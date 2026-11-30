@@ -30,15 +30,15 @@ OUT = ev.ARCHIVE / "calibration_2026-11-21.json"
 AS_OF = "2026-11-20"
 
 GRID = {
-    "fade_keep": [0.0, 0.1, 0.2, 0.285, 0.35, 0.45, 0.6],
+    "fade_keep": [0.285],   # pinned: reproduces his tied names exactly (30% -> 14.1% / -26.1%)
     "bull_growth_add": [0.0, 0.025, 0.05, 0.10],
     "pe_at_10pct": [12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 25.0],
-    "pe_per_pp": [0.25, 0.5, 0.75, 1.0, 1.5, 2.0],
+    "pe_per_pp": [0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0],
     "memory_mid_margin": [0.10, 0.15, 0.20, 0.25, 0.30, 0.40],
-    "evs_at_10pct": [1.0, 2.0, 3.0, 4.0, 6.0],
-    "evs_per_pp": [0.1, 0.2, 0.35, 0.5, 0.75],
+    "evs_at_10pct": [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0],
+    "evs_per_pp": [0.025, 0.05, 0.1, 0.2, 0.35, 0.5, 0.75],
     "evs_hi": [8.0, 10.0, 15.0, 20.0],
-    "evs_noprofit_haircut": [0.5, 0.7, 0.85, 1.0],
+    "evs_noprofit_haircut": [0.25, 0.4, 0.5, 0.7, 0.85, 1.0],
     "rev_bull_multiple": [1.0, 1.1, 1.25],
     "gq_w_growth": [0.4, 0.5, 0.6, 0.7, 0.8],
     "gq_growth_full": [0.2, 0.25, 0.3, 0.4, 0.5],
@@ -101,6 +101,9 @@ def metrics(rows, his):
     out["spearman_bear_3y_total"] = _spearman([hmap[t]["bear_3y_total"] for t in ov], [ours[t]["bear_3y_total"] for t in ov])
     out["median_abs_err_pw_3y_return"] = _median([abs(hmap[t]["pw_3y_return"] - ours[t]["pw_3y_return"]) for t in ov])
     out["median_abs_err_bear_3y_total"] = _median([abs(hmap[t]["bear_3y_total"] - ours[t]["bear_3y_total"]) for t in ov])
+    rg = [abs(hmap[t]["next_fy_rev_growth"] - ours[t]["next_fy_rev_growth"]) for t in ov
+          if hmap[t].get("next_fy_rev_growth") is not None and ours[t].get("next_fy_rev_growth") is not None]
+    out["median_abs_err_next_fy_rev_growth"] = _median(rg)   # data check: same fiscal years, same consensus?
     out["label_agreement"] = sum(hmap[t]["label"] == ours[t]["label"] for t in ov) / len(ov)
     out["hurdle_label_agreement"] = sum(hmap[t]["label"].split(" +")[0] == ours[t]["label"].split(" +")[0] for t in ov) / len(ov)
     out["high_bear_flag_agreement"] = sum(("HIGH BEAR" in hmap[t]["label"]) == ours[t]["high_bear_risk"] for t in ov) / len(ov)
@@ -200,7 +203,11 @@ def main() -> int:
                           f"{m['label_agreement']:.0%}. {m['top10_overlap']} of his Top 10 are in our Top 10. Exact match is "
                           f"not expected: his estimates are Yahoo's (pulled 24 Oct - 21 Nov), ours are FMP's as of today, "
                           f"and FMP's screener is today's list."),
-        "metrics_start": m0, "metrics": m, "loss_start": loss(m0), "loss_final": best_l,
+        "run_date": "2026-11-21", "status": "OK",
+        "metrics_start": m0,
+        "metrics": {**m, "median_abs_err_pw": m.get("median_abs_err_pw_3y_return"),
+                    "median_abs_err_bear": m.get("median_abs_err_bear_3y_total"),
+                    "label_agreement_pct": 100 * m["label_agreement"] if m.get("label_agreement") is not None else None}, "loss_start": loss(m0), "loss_final": best_l,
         "assumptions_start": A0, "assumptions_final": best,
         "assumptions_changed": {k: {"from": A0[k], "to": best[k]} for k in best if best[k] != A0[k]},
         "tuned_only": "ev_finder.ASSUMPTIONS (undisclosed gaps (a)-(f) and the rank-score scale). ev_finder.STATED untouched.",

@@ -102,7 +102,7 @@ ASSUMPTIONS = {
     # (c) fade + faded growth -> exit P/E
     "fade_keep": 0.285,             # each later year keeps this share of the gap above 10%
     "pe_at_10pct": 18.0,            # exit P/E when faded growth is 10%
-    "pe_per_pp": 1.0,               # exit P/E points per percentage point of faded growth above 10%
+    "pe_per_pp": 1.5,               # exit P/E points per percentage point of faded growth above 10%
     # (d) memory / storage mid-cycle
     "memory_mid_margin": 0.20,      # mid-cycle net margin on consensus revenue
     # (e) revenue method
@@ -118,7 +118,7 @@ ASSUMPTIONS = {
 }
 
 ASSUMPTION_WHY = {
-    "gq_w_growth": "(a) Growth quality = this share of a growth score + the rest from a fundamentals score; his write-up names both scores but not their make-up.",
+    "gq_w_growth": "(a) His growth test needs a 'growth quality score' of 40+, and his rank uses growth quality 'from the fundamentals growth score and overall fundamentals score'. We read it as: the growth score alone (0-100) must be 40+; the rank's 35 quality points = this share of the growth score + the rest from a fundamentals score. Neither score's make-up is published.",
     "gq_growth_full": "(a) Revenue growth (next FY consensus, or 3y CAGR) that earns a full 100 in the growth score; linear from 0.",
     "gq_w_next": "(a) Growth score weight on next-FY consensus revenue growth.",
     "gq_w_cagr": "(a) Growth score weight on 3-year revenue CAGR (FMP annual statements).",
@@ -127,8 +127,8 @@ ASSUMPTION_WHY = {
     "gq_w_altman": "(a) Fundamentals score weight on Altman Z (1.8 scores 0, 3.0 scores 100).",
     "gq_w_margin": "(a) Fundamentals score weight on latest annual operating margin (-10% scores 0, +30% scores 100).",
     "bull_growth_add": "(b) Bull growth = base growth + this, still capped at 30% and clipped to revenue + 5pp; bull P/E = band P/E of bull faded growth, capped at 1.10x forward P/E (stated).",
-    "fade_keep": "(c) Fade: year 1 = base growth; each later year keeps this share of the gap above 10% (growth under 10% does not fade up). Fitted to his 13 capped names printing 14.1% / -26.1%.",
-    "pe_at_10pct": "(c) Exit P/E from faded growth (year-4 growth): this at 10%, clipped to his 12x-30x band, then capped at forward P/E (base).",
+    "fade_keep": "(c) Fade: year 1 = base growth; each later year keeps this share of its gap to 10% (from above or below). 0.285 reproduces his capped names exactly (30% growth -> 14.1% expected, -26.1% bear).",
+    "pe_at_10pct": "(c) Exit P/E from faded growth (the compound annual growth over the 3 modelled years): this at 10%, clipped to his stated 12x-30x band, then capped at today's forward P/E (base) or 1.10x it (bull), as he states.",
     "pe_per_pp": "(c) Exit P/E points added per percentage point of faded growth above 10%.",
     "memory_mid_margin": "(d) Memory/storage (MU, WDC, STX, SNDK): exit earnings capped at this net margin on the mean consensus revenue of the current and next two fiscal years.",
     "evs_at_10pct": "(e) Revenue method: exit EV/sales at 10% faded revenue growth; never above today's forward EV/sales in the base case.",
@@ -148,25 +148,69 @@ ASSUMPTION_WHY = {
 
 # ------------------------------------------------------------------ FMP access + cache
 class _Rate:
+    """Shared pacing for every worker. A 429 pauses ALL workers together and steps the rate down (the
+    300-a-minute allowance is shared with the PM's other jobs); it creeps back up after 200 clean calls."""
     def __init__(self, per_sec):
-        self.gap, self.next, self.lock = 1.0 / per_sec, 0.0, threading.Lock()
+        self.max, self.rate, self.next, self.lock = per_sec, per_sec, 0.0, threading.Lock()
+        self.pause_until, self.clean = 0.0, 0
 
     def wait(self):
+        while True:
+            with self.lock:
+                now = time.monotonic()
+                if now < self.pause_until:
+                    t = None
+                else:
+                    t = max(now, self.next)
+                    self.next = t + 1.0 / self.rate
+            if t is None:
+                time.sleep(min(1.0, self.pause_until - now + 0.01))
+                continue
+            time.sleep(max(0.0, t - now))
+            if time.monotonic() >= self.pause_until:
+                return
+
+    def hit_429(self):
         with self.lock:
-            now = time.monotonic()
-            t = max(now, self.next)
-            self.next = t + self.gap
-        time.sleep(max(0.0, t - now))
+            self.rate = max(1.0, self.rate * 0.7)
+            self.pause_until = max(self.pause_until, time.monotonic() + 20)
+            self.clean = 0
+            CALLS["429"] = CALLS.get("429", 0) + 1
+
+    def ok(self):
+        with self.lock:
+            self.clean += 1
+            if self.clean >= 200 and self.rate < self.max:
+                self.rate, self.clean = min(self.max, self.rate + 0.5), 0
 
 
+def _load_key():
+    """FMP key for laptop runs: environment first, then the same files the desk server reads (the key is
+    never printed or sent anywhere but FMP). Cloud sessions get it injected by the proxy instead."""
+    if os.environ.get("FMP_API_KEY"):
+        return
+    root = HERE.parent
+    for f in (root / ".env", root / "FMP.env", root.parent / "FMP.env", root.parent / ".env"):
+        try:
+            for line in f.read_text(encoding="utf-8-sig").splitlines():
+                k, _, v = line.partition("=")
+                v = v.strip().strip('"').strip("'")
+                if k.strip() == "FMP_API_KEY" and len(v) > 5:
+                    os.environ["FMP_API_KEY"] = v
+                    return
+        except OSError:
+            continue
+
+
+_load_key()
 RATE = _Rate(RATE_PER_SEC)
 S = requests.Session()
-S.headers.update({"apikey": os.environ.get("FMP_API_KEY") or "proxy-injected", "User-Agent": "aqev2-ev-finder"})
-CALLS = {"n": 0, "cache": 0}
+S.headers.update({"apikey": os.environ.get("FMP_API_KEY") or "proxy-injected", "User-Agent": "aqev2-desk/1.0"})
+CALLS = {"n": 0, "cache": 0, "429": 0}
 OFFLINE = {"on": False}
 
 
-def _get(path, params, tries=5):
+def _get(path, params, tries=12):
     if OFFLINE["on"]:
         raise RuntimeError("offline: not in cache")
     for i in range(tries):
@@ -174,19 +218,23 @@ def _get(path, params, tries=5):
         CALLS["n"] += 1
         try:
             r = S.get(f"{FMP}/{path}", params=params, timeout=40)
-            if r.status_code == 429 or r.status_code >= 500:
-                time.sleep(2 ** i)
+            if r.status_code == 429:
+                RATE.hit_429()
+                continue
+            if r.status_code >= 500:
+                time.sleep(min(30, 2 ** i))
                 continue
             if r.status_code in (401, 403):
                 raise RuntimeError(f"FMP refused the key ({r.status_code})")
             if r.status_code == 402:
                 raise RuntimeError(f"{path}: not on this FMP plan (402)")
             r.raise_for_status()
+            RATE.ok()
             return r.json()
         except requests.RequestException:
             if i == tries - 1:
                 raise
-            time.sleep(2 ** i)
+            time.sleep(min(30, 2 ** i))
     raise RuntimeError(f"{path}: FMP kept answering 429/5xx")
 
 
@@ -237,7 +285,8 @@ def prices(sym, need_date: str):
             rows = json.loads(p.read_text(encoding="utf-8"))["d"]
         except Exception:  # noqa: BLE001
             rows = None
-    if rows and rows[-1][0] >= need_date and rows[0][0] <= start:
+    enough = (date.fromisoformat(need_date) - timedelta(days=STATED["min_history_days"] + 10)).isoformat()
+    if rows and rows[-1][0] >= need_date and rows[0][0] <= enough:     # covers the 1-year history test
         CALLS["cache"] += 1
         return rows
     pan = _panel_rows(sym)
@@ -273,24 +322,47 @@ def pmap(fn, items, label):
             except Exception as exc:  # noqa: BLE001
                 out[it] = exc
             done += 1
-            if done % 250 == 0:
-                print(f"  {label}: {done}/{len(items)} ({time.time() - t0:.0f}s, {CALLS['n']} FMP calls)", flush=True)
+            if done % 250 == 0 or (done % 50 == 0 and time.time() - t0 > 30):
+                print(f"  {label}: {done}/{len(items)} ({time.time() - t0:.0f}s, {CALLS['n']} FMP calls, {CALLS['429']} x 429, rate {RATE.rate:.1f}/s)", flush=True)
     return out
 
 
 # ------------------------------------------------------------------ EDGAR checks
-EDGAR_UA = {"User-Agent": "aqev2 research (contact via repo owner)"}
+EDGAR_UA = {"User-Agent": "aqev2-desk/1.0 research"}
 EFTS = "https://efts.sec.gov/LATEST/search-index"
+GC_PHRASES = ('"substantial doubt about its ability to continue as a going concern"',
+              '"substantial doubt about the Company\'s ability to continue as a going concern"',
+              '"substantial doubt about our ability to continue as a going concern"')
+# A hit is only a fail when the filing STATES the doubt. Risk-factor wording ("could raise substantial doubt")
+# and resolved doubt ("alleviated") are not going-concern language about the company today.
+GC_HEDGE = re.compile(r"\b(could|may|might|would|will|can|cannot|if|whether|unless|not|no|absent|future|"
+                      r"potential(ly)?|possible|alleviat\w*|mitigat\w*)\b", re.I)
+GC_RESOLVED = re.compile(r"(alleviat\w*|mitigat\w*)\s+(the\s+)?(substantial\s+)?doubt|"
+                         r"substantial doubt[^.]{0,120}(has|have|was|were) (been )?(alleviated|mitigated)", re.I)
+
+
+def _edgar_get(url, params=None, tries=4):
+    for i in range(tries):
+        time.sleep(0.15)                                   # SEC asks for <= 10 requests a second
+        try:
+            r = requests.get(url, params=params, headers=EDGAR_UA, timeout=60)
+            if r.status_code in (429, 500, 502, 503):
+                time.sleep(2 ** i)
+                continue
+            r.raise_for_status()
+            return r
+        except requests.RequestException:
+            if i == tries - 1:
+                raise
+            time.sleep(2 ** i)
+    raise RuntimeError(f"SEC kept refusing {url}")
 
 
 def _efts_all(q, forms, start, end):
     hits, frm = [], 0
     while True:
-        time.sleep(0.13)
-        r = requests.get(EFTS, params={"q": q, "forms": forms, "dateRange": "custom", "startdt": start,
-                                       "enddt": end, "from": frm}, headers=EDGAR_UA, timeout=40)
-        r.raise_for_status()
-        js = r.json()
+        js = _edgar_get(EFTS, {"q": q, "forms": forms, "dateRange": "custom", "startdt": start,
+                               "enddt": end, "from": frm}).json()
         h = js.get("hits", {}).get("hits", [])
         hits += h
         total = js.get("hits", {}).get("total", {}).get("value", 0)
@@ -300,29 +372,65 @@ def _efts_all(q, forms, start, end):
     return hits
 
 
-def edgar_flags(as_of: str):
-    """{cik_int: {...}} for going-concern (latest ~13 months of 10-K) and 8-K Item 4.02 (2 years)."""
-    kind = "edgar"
-    p = CACHE / kind / f"flags_{as_of}.json"
+def _gc_stated(text):
+    """True when the document states substantial doubt about the company today (not hedged, not resolved)."""
+    t = re.sub(r"<[^>]+>", " ", text)
+    t = re.sub(r"&#?\w+;", " ", t)
+    t = re.sub(r"\s+", " ", t)
+    if GC_RESOLVED.search(t) and not re.search(r"(raise|raises|raised) substantial doubt", t, re.I):
+        return False
+    for m in re.finditer(r"substantial doubt", t, re.I):
+        head = t[max(0, m.start() - 160):m.start()]
+        head = re.split(r"[.;:]\s", head)[-1]               # same sentence only
+        if re.search(r"\b(raise|raises|raised|is|exists|existed|there is)\b", head, re.I) and not GC_HEDGE.search(head):
+            return True
+    return False
+
+
+def edgar_flags(as_of: str, universe_ciks: set):
+    """Going-concern language in an annual report filed in the ~13 months to as_of (checked in the document),
+    and 8-K Item 4.02 (non-reliance / restatement) in the 2 years to as_of. Cached per as_of."""
+    p = CACHE / "edgar" / f"flags_{as_of}.json"
     if p.exists():
-        return json.loads(p.read_text(encoding="utf-8"))
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        if doc.get("version") == 2:
+            return doc
     d = date.fromisoformat(as_of)
-    gc, rs = {}, {}
-    for phrase in ('"substantial doubt about its ability to continue as a going concern"',
-                   '"substantial doubt about the Company\'s ability to continue as a going concern"'):
-        for h in _efts_all(phrase, "10-K", (d - timedelta(days=395)).isoformat(), as_of):
+    tick = {v["ticker"].upper(): str(int(v["cik_str"]))
+            for v in _edgar_get("https://www.sec.gov/files/company_tickers.json").json().values()}
+    ucik = {tick[s] for s in universe_ciks if s in tick}
+    gc_hits = {}
+    for phrase in GC_PHRASES:
+        for h in _efts_all(phrase, "10-K,20-F,40-F", (d - timedelta(days=395)).isoformat(), as_of):
             s = h["_source"]
             for c in s.get("ciks") or []:
-                gc.setdefault(str(int(c)), s.get("file_date"))
+                c = str(int(c))
+                if c in ucik:
+                    gc_hits.setdefault(c, {})[h["_id"]] = s.get("file_date")
+    gc, gc_dismissed = {}, {}
+    for c, docs in gc_hits.items():
+        for _id, fdate in sorted(docs.items(), key=lambda kv: kv[1], reverse=True):
+            adsh, fname = _id.split(":", 1)
+            url = f"https://www.sec.gov/Archives/edgar/data/{c}/{adsh.replace('-', '')}/{fname}"
+            try:
+                if _gc_stated(_edgar_get(url).text):
+                    gc[c] = {"file_date": fdate, "url": url}
+                    break
+            except Exception as exc:  # noqa: BLE001
+                gc[c] = {"file_date": fdate, "url": url, "unverified": str(exc)}
+                break
+        if c not in gc:
+            gc_dismissed[c] = "phrase found only as hedged or resolved wording"
+    rs = {}
     for h in _efts_all('"Item 4.02"', "8-K", (d - timedelta(days=730)).isoformat(), as_of):
         s = h["_source"]
         if "4.02" in (s.get("items") or []):
             for c in s.get("ciks") or []:
-                rs.setdefault(str(int(c)), s.get("file_date"))
-    r = requests.get("https://www.sec.gov/files/company_tickers.json", headers=EDGAR_UA, timeout=40)
-    r.raise_for_status()
-    tick = {v["ticker"].upper(): str(v["cik_str"]) for v in r.json().values()}
-    out = {"going_concern": gc, "restatement": rs, "tickers": tick}
+                c = str(int(c))
+                if c not in rs or s.get("file_date", "") > rs[c]:
+                    rs[c] = s.get("file_date")
+    out = {"version": 2, "going_concern": gc, "going_concern_dismissed": gc_dismissed, "restatement": rs,
+           "tickers": tick}
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out), encoding="utf-8")
     return out
@@ -468,10 +576,16 @@ def hard_filter(sym, sector, inc, bal, edg, A):
             partial.append("no SEC CIK (EDGAR checks not run for this name)")
         else:
             cik = str(int(cik))
-            if cik in edg["going_concern"]:
-                return "fail", f"going-concern language in a 10-K filed {edg['going_concern'][cik]}"
+            gc = edg["going_concern"].get(cik)
+            last_annual = inc[0].get("filingDate") or inc[0].get("date") or ""
+            # a newer annual report (filed > 30 days after the flagged one) replaces it
+            if gc and not (last_annual and last_annual > (date.fromisoformat(gc["file_date"]) + timedelta(days=30)).isoformat()):
+                if gc.get("unverified"):
+                    partial.append(f"going-concern hit in the annual report filed {gc['file_date']} could not be read")
+                else:
+                    return "fail", f"going-concern language in the annual report filed {gc['file_date']}"
             if cik in edg["restatement"]:
-                return "fail", f"8-K Item 4.02 restatement filed {edg['restatement'][cik]}"
+                return "fail", f"8-K Item 4.02 (restatement / non-reliance) filed {edg['restatement'][cik]}"
     if not is_financial(sector):
         i0, b0 = inc[0], bal[0]
         ebitda, ebit, intexp = _f(i0.get("ebitda")), _f(i0.get("ebit") or i0.get("operatingIncome")), _f(i0.get("interestExpense"))
@@ -500,9 +614,19 @@ def _path(g, A, n=3, add=0.0):
     out, gt = [], g + add
     for _ in range(n + 1):
         out.append(gt)
-        if gt > STATED["fade_target"]:
-            gt = STATED["fade_target"] + (gt - STATED["fade_target"]) * A["fade_keep"]
+        gt = STATED["fade_target"] + (gt - STATED["fade_target"]) * A["fade_keep"]
     return out
+
+
+def _faded(path):
+    """'Faded growth' that sets the exit multiple: the compound annual growth over the 3 modelled years."""
+    return math.prod(1 + x for x in path[:3]) ** (1 / 3) - 1
+
+
+def _bear_g(g):
+    """Bear growth = one quarter of base growth; when base growth is negative the bear keeps the full decline
+    (a quarter of a decline would make the bear kinder than the base)."""
+    return STATED["bear_growth_frac"] * g if g > 0 else g
 
 
 def _band_pe(gf, A):
@@ -515,7 +639,6 @@ def value_earnings(v, A):
     fpe = P / E1
     raw = (E1 / E0 - 1) if (E0 and E0 > 0) else v["rev_g"]
     g = min(raw, STATED["eps_growth_cap"], v["rev_g"] + STATED["eps_growth_rev_clip_pp"])
-    g = max(g, 0.0)
     gb = min(g + A["bull_growth_add"], STATED["eps_growth_cap"], v["rev_g"] + STATED["eps_growth_rev_clip_pp"])
     fin = is_financial(v["sector"])
     mem = v["sym"] in STATED["memory_storage"]
@@ -526,11 +649,11 @@ def value_earnings(v, A):
         return math.prod(1 + x for x in path[:3])
 
     pb = _path(g, A)
-    pe_base = min(_band_pe(pb[3], A), fpe)
+    pe_base = min(_band_pe(_faded(pb), A), fpe)
     pbu = _path(gb, A)
-    pe_bull = min(_band_pe(pbu[3], A), STATED["bull_pe_vs_fwd"] * fpe)
+    pe_bull = min(_band_pe(_faded(pbu), A), STATED["bull_pe_vs_fwd"] * fpe)
     e_base, e_bull = E1 * gfac(pb), E1 * gfac(pbu)
-    e_bear = E1 * (1 + STATED["bear_growth_frac"] * g) ** 3
+    e_bear = E1 * (1 + _bear_g(g)) ** 3
     if mem and v.get("mid_eps"):
         cap = v["mid_eps"]
         e_base, e_bull, e_bear = min(e_base, cap), min(e_bull, cap), min(e_bear, cap)
@@ -555,7 +678,7 @@ def value_revenue(v, A):
     nd = v["net_debt"]
     ev = v["mcap"] + nd
     m0 = ev / S1
-    g = max(v["rev_g"], 0.0)
+    g = v["rev_g"]
     dil = max(STATED["rev_dilution_min"], v.get("dil_hist") or 0.0)
     sh3 = shares * (1 + dil) ** 3
 
@@ -568,9 +691,9 @@ def value_revenue(v, A):
     pbu = _path(g + A["bull_growth_add"], A)
     s_base = S1 * math.prod(1 + x for x in pb[:3])
     s_bull = S1 * math.prod(1 + x for x in pbu[:3])
-    s_bear = S1 * (1 + STATED["bear_growth_frac"] * g) ** 3
-    m_base = min(mband(pb[3]), m0)
-    m_bull = min(mband(pbu[3]) * A["rev_bull_multiple"], m0 * A["rev_bull_multiple"])
+    s_bear = S1 * (1 + _bear_g(g)) ** 3
+    m_base = min(mband(_faded(pb)), m0)
+    m_bull = min(mband(_faded(pbu)) * A["rev_bull_multiple"], m0 * A["rev_bull_multiple"])
     m_bear = STATED["rev_bear_multiple"] * m_base
     eq = {k: s * m - nd for k, s, m in (("base", s_base, m_base), ("bull", s_bull, m_bull), ("bear", s_bear, m_bear))}
     ok = all(x > 0 for x in eq.values())
@@ -630,11 +753,24 @@ def gather(as_of: str):
             continue
         cands[sym] = x
     print(f"  screener: {len(scr)} names, {len(cands)} candidates after symbol/fund screen", flush=True)
-    px = pmap(lambda s: prices(s, as_of), sorted(cands), "prices")
     uni, uwhy = {}, {}
     ufail = {"close < $5": 0, "63-session $ volume < $10m": 0, "market cap < $500m": 0,
-                      "< 1 year of history": 0, "no price data": 0}
+             "< 1 year of history": 0, "no price data": 0}
+    # Pre-check on the screener's own figures, with wide margins, so price history is only pulled for names
+    # that could pass (saves ~1,300 calls on a shared allowance). The real tests run on the price history.
+    pulled = {}
     for sym, x in cands.items():
+        p_, v_, mc_ = _f(x.get("price")) or 0, _f(x.get("avgVolume")) or 0, _f(x.get("marketCap")) or 0
+        if p_ * v_ < 0.35 * STATED["min_adv_63"]:
+            ufail["63-session $ volume < $10m"] += 1
+            uwhy[sym] = f"screener average $ volume {p_ * v_ / 1e6:.1f}m, far under $10m"
+        elif mc_ < 0.6 * STATED["min_mcap"]:
+            ufail["market cap < $500m"] += 1
+            uwhy[sym] = f"screener market cap {mc_ / 1e6:.0f}m, far under $500m"
+        else:
+            pulled[sym] = x
+    px = pmap(lambda s: prices(s, as_of), sorted(pulled), "prices")
+    for sym, x in pulled.items():
         rows = px.get(sym)
         if isinstance(rows, Exception) or not rows:
             ufail["no price data"] += 1
@@ -666,8 +802,10 @@ def gather(as_of: str):
             ufail["< 1 year of history"] += 1
             uwhy[sym] = "< 1 year of history"
             continue
+        div = _f(x.get("lastAnnualDividend")) or 0.0
         uni[sym] = {"sym": sym, "name": x.get("companyName"), "sector": x.get("sector"), "industry": x.get("industry"),
-                    "country": x.get("country"), "price": close, "mcap": mcap, "adv63": adv}
+                    "country": x.get("country"), "price": close, "mcap": mcap, "adv63": adv,
+                    "div_yield": div / now_px if now_px and div > 0 else 0.0}
     print(f"  liquidity/size: {len(uni)} names", flush=True)
 
     def fund1(sym):
@@ -677,9 +815,11 @@ def gather(as_of: str):
 
     f1 = pmap(fund1, sorted(uni), "statements")
     try:
-        edg = edgar_flags(as_of)
-        notes.append(f"EDGAR: {len(edg['going_concern'])} filers with going-concern language (10-K, ~13 months), "
-                     f"{len(edg['restatement'])} with an 8-K Item 4.02 (2 years).")
+        edg = edgar_flags(as_of, set(uni))
+        notes.append(f"SEC EDGAR: {len(edg['going_concern'])} names in our universe state going-concern doubt in an "
+                     f"annual report filed in the 13 months to {as_of} ({len(edg['going_concern_dismissed'])} more only "
+                     f"use the phrase as risk-factor or resolved wording, so they pass); {len(edg['restatement'])} SEC "
+                     f"filers made an 8-K Item 4.02 restatement filing in the 2 years to {as_of}.")
     except Exception as exc:  # noqa: BLE001
         edg = None
         checks_not_run.append({"check": "Going-concern language (latest 10-K) and 8-K Item 4.02 restatements",
@@ -688,9 +828,11 @@ def gather(as_of: str):
 
 
 def fund2(sym):
-    est = cached("estimates", sym, "analyst-estimates", {"symbol": sym, "period": "annual", "limit": 10})
-    sc = cached("scores", sym, "financial-scores", {"symbol": sym})
-    return est, sc
+    return cached("estimates", sym, "analyst-estimates", {"symbol": sym, "period": "annual", "limit": 10})
+
+
+def fund_scores(sym):
+    return cached("scores", sym, "financial-scores", {"symbol": sym})
 
 
 def fund3(sym):
@@ -742,10 +884,11 @@ def model(as_of, uni, f1, f2, f3, edg, A=None):
         gq, gs, fs = growth_quality(g, sc, A)
         rg_ok = (g["rev_next_g"] is not None and g["rev_next_g"] >= STATED["growth_rev_next_min"]) or \
                 (g["cagr3"] is not None and g["cagr3"] >= STATED["growth_cagr3_min"])
-        if not (rg_ok and gq is not None and gq >= STATED["growth_quality_min"]):
+        gtest = gs if gs is not None else gq        # his "fundamentals growth score" gates; the blend ranks
+        if not (rg_ok and gtest is not None and gtest >= STATED["growth_quality_min"]):
             stage[sym] = (f"growth test: next-FY rev growth {g['rev_next_g'] if g['rev_next_g'] is None else round(g['rev_next_g'], 3)}, "
-                          f"3y CAGR {g['cagr3'] if g['cagr3'] is None else round(g['cagr3'], 3)}, growth quality "
-                          f"{gq if gq is None else round(gq, 1)}")
+                          f"3y CAGR {g['cagr3'] if g['cagr3'] is None else round(g['cagr3'], 3)}, growth score "
+                          f"{gtest if gtest is None else round(gtest, 1)}")
             continue
         funnel["growth_pass"] += 1
         recs.append((sym, u, inc, bal, est, sc, g, gq, gs, fs, st))
@@ -753,29 +896,32 @@ def model(as_of, uni, f1, f2, f3, edg, A=None):
     for sym, u, inc, bal, est, sc, g, gq, gs, fs, st in recs:
         cur, nxt = g["cur"], g["nxt"]
         pens, conf = [], "normal"
-        # data check: non-USD estimates
-        cur_ccy = g.get("currency") or "USD"
-        if cur_ccy != "USD":
-            excl.append((sym, f"estimates not in US dollars (reports in {cur_ccy})"))
+        # Non-USD consensus: FMP serves it in the reporting currency; converted at the day's rate (see notes)
+        ccy = g.get("currency") or "USD"
+        fx = f3.get(ccy) if isinstance(f3, dict) else (1.0 if ccy == "USD" else None)
+        if fx is None:
+            excl.append((sym, f"estimates not in US dollars ({ccy}) and no exchange rate"))
             continue
         if not cur or not nxt or not _f(nxt.get("revenueAvg")) or g["rev_next_g"] is None:
             excl.append((sym, "no usable current/next fiscal-year consensus"))
             continue
         rev_g = g["rev_next_g"]
         eps0, eps1 = _f(cur.get("epsAvg")), _f(nxt.get("epsAvg"))
+        if ccy != "USD":
+            # per US-listed share: consensus net income in dollars over the listing's share count (mcap / price),
+            # so ADR ratios drop out
+            sh_us = u["mcap"] / u["price"]
+            ni0, ni1 = _f(cur.get("netIncomeAvg")), _f(nxt.get("netIncomeAvg"))
+            eps0 = ni0 * fx / sh_us if ni0 is not None else None
+            eps1 = ni1 * fx / sh_us if ni1 is not None else None
         n_an = min(int(nxt.get("numAnalystsEps") or 0), int(nxt.get("numAnalystsRevenue") or 0)) or \
             int(nxt.get("numAnalystsRevenue") or 0)
         b0 = bal[0]
         cash = _f(b0.get("cashAndShortTermInvestments")) or _f(b0.get("cashAndCashEquivalents")) or 0.0
-        nd = (_f(b0.get("totalDebt")) or 0.0) - cash
-        eq_book = _f(b0.get("totalStockholdersEquity"))
-        rt = f3.get(sym)
-        dps = None
-        if isinstance(rt, list) and rt:
-            dps = _f(rt[0].get("dividendPerShareTTM"))
+        nd = ((_f(b0.get("totalDebt")) or 0.0) - cash) * fx
         v = {"sym": sym, "sector": u["sector"], "price": u["price"], "mcap": u["mcap"], "eps0": eps0, "eps1": eps1,
-             "rev_g": rev_g, "rev1": _f(nxt["revenueAvg"]), "net_debt": nd,
-             "div3": 3 * dps / u["price"] if dps and dps > 0 else 0.0}
+             "rev_g": rev_g, "rev1": _f(nxt["revenueAvg"]) * fx, "net_debt": nd, "ccy": ccy,
+             "div3": 3 * (u.get("div_yield") or 0.0)}
         shs = [_f(r.get("weightedAverageShsOutDil")) for r in inc]
         if len(shs) >= 2 and shs[0] and shs[min(3, len(shs) - 1)]:
             k = min(3, len(shs) - 1)
@@ -784,7 +930,7 @@ def model(as_of, uni, f1, f2, f3, edg, A=None):
         if sym in STATED["memory_storage"]:
             rv = [_f(e.get("revenueAvg")) for e in g["fut"][:3] if _f(e.get("revenueAvg"))]
             sh = u["mcap"] / u["price"]
-            v["mid_eps"] = A["memory_mid_margin"] * (sum(rv) / len(rv)) / sh if rv else None
+            v["mid_eps"] = A["memory_mid_margin"] * fx * (sum(rv) / len(rv)) / sh if rv else None
         fpe = (u["price"] / eps1) if (eps1 and eps1 > 0) else None
         if fpe is None or fpe > STATED["rev_method_fpe_above"]:
             if rev_g >= STATED["rev_method_min_growth"]:
@@ -804,7 +950,7 @@ def model(as_of, uni, f1, f2, f3, edg, A=None):
             pens.append({"points": -STATED["pen_low_conf"], "why": f"fewer than 3 analysts ({n_an})"})
         wb, wm, wu = val["weights"]
         tot = wb * val["bear"] + wm * val["base"] + wu * val["bull"]
-        if 1 + tot <= 0 or not val["equity_ok"] or (eq_book is not None and eq_book <= 0 and val["method"] == "Revenue"):
+        if 1 + tot <= 0 or not val["equity_ok"]:
             excl.append((sym, "non-positive equity in a scenario"))
             continue
         pw = (1 + tot) ** (1 / 3) - 1
@@ -850,74 +996,115 @@ def model(as_of, uni, f1, f2, f3, edg, A=None):
 
 
 # ------------------------------------------------------------------ reference rows
-def reference(res):
-    """SPY / QQQ: 1 / trailing P/E + 2.5% inflation. FMP gives no fund P/E or holdings on this plan, so the
-    P/E is a PROXY: cap-weighted (sum of market caps / sum of latest-annual net income) over the 500 largest
-    US-domiciled names in our scanned set (SPY) and the 100 largest Nasdaq-listed non-financials (QQQ)."""
-    as_of, out = res["as_of"], []
-    scr = res.get("scr") or {}
-    pool = []
-    for sym, u in res["uni"].items():
-        got = res["f1"].get(sym)
-        if isinstance(got, Exception) or not got or not got[0]:
-            continue
-        inc = sorted([r for r in got[0] if (r.get("filingDate") or r["date"]) <= as_of], key=lambda r: r["date"], reverse=True)
-        if not inc or (inc[0].get("reportedCurrency") or "USD") != "USD":
-            continue
-        ni = _f(inc[0].get("netIncome"))
-        if ni is None:
-            continue
-        x = scr.get(sym, {})
-        pool.append((u["mcap"], ni, u.get("country"), (x.get("exchangeShortName") or x.get("exchange") or ""), u["sector"]))
-    defs = {"SPY": ([p for p in pool if p[2] == "US"], 500, "500 largest US-domiciled names"),
-            "QQQ": ([p for p in pool if p[3].upper() == "NASDAQ" and p[4] != "Financial Services"], 100,
-                    "100 largest Nasdaq-listed non-financials")}
-    for etf, (cands, n, what) in defs.items():
-        top = sorted(cands, key=lambda p: -p[0])[:n]
-        if len(top) < n * 0.9:
-            out.append({"name": etf, "rate": None, "status": "UNAVAILABLE",
-                        "how": f"Not available: only {len(top)} names to build the P/E proxy from."})
-            continue
-        pe = sum(p[0] for p in top) / sum(p[1] for p in top)
-        out.append({"name": etf, "rate": 1 / pe + STATED["inflation_add"], "trailing_pe": round(pe, 2), "basis": "proxy",
-                    "how": f"1 / trailing P/E of {pe:.2f} = {1 / pe:.2%}, plus 2.5% inflation. PROXY P/E: FMP gives no fund "
-                           f"P/E or holdings on this plan, so it is total market cap / total latest-annual net income of the "
-                           f"{what} in the scanned set, as of {as_of}."})
+def tbill(as_of):
+    """3-month T-bill. FRED DTB3 first (plain User-Agent; FRED stalls browser-like ones). FRED refuses some
+    cloud networks, so if it does not answer, FMP's 3-month Treasury yield is used and labelled as such."""
     try:
-        r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", timeout=40,
-                         headers={"User-Agent": "aqev2 research"})
+        r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv", timeout=30,
+                         params={"id": "DTB3", "cosd": (date.fromisoformat(as_of) - timedelta(days=30)).isoformat()},
+                         headers={"User-Agent": "aqev2-desk/1.0"})
         r.raise_for_status()
         obs = [ln.split(",") for ln in r.text.strip().splitlines()[1:]]
         obs = [(d, float(x)) for d, x in obs if x not in (".", "") and d <= as_of]
         d, x = obs[-1]
-        out.append({"name": "3-month T-bill", "rate": x / 100,
-                    "how": f"FRED DTB3 (discount basis), observation {d}."})
+        return {"name": "3-month T-bill", "rate": x / 100, "status": "OK", "source": "FRED DTB3",
+                "how": f"FRED series DTB3 (discount basis), observation {d}."}
     except Exception as exc:  # noqa: BLE001
-        out.append({"name": "3-month T-bill", "rate": None, "status": "UNAVAILABLE", "how": f"FRED DTB3 not read: {exc}."})
+        fred_err = f"{type(exc).__name__}"
+    try:
+        rows = cached("treasury", as_of, "treasury-rates",
+                      {"from": (date.fromisoformat(as_of) - timedelta(days=10)).isoformat(), "to": as_of}, ttl_days=1)
+        row = max((x for x in rows if x.get("date", "") <= as_of and _f(x.get("month3"))), key=lambda x: x["date"])
+        return {"name": "3-month T-bill", "rate": _f(row["month3"]) / 100, "status": "PARTIAL", "source": "FMP treasury-rates",
+                "how": f"FRED did not answer from this machine ({fred_err}), so this is FMP's 3-month Treasury yield "
+                       f"(constant-maturity, bond-equivalent basis, a few hundredths above FRED's discount basis), {row['date']}."}
+    except Exception as exc:  # noqa: BLE001
+        return {"name": "3-month T-bill", "rate": None, "status": "UNAVAILABLE",
+                "how": f"Not available: FRED ({fred_err}) and FMP ({type(exc).__name__}) both failed."}
+
+
+def reference(res):
+    """SPY / QQQ: 1 / trailing P/E + 2.5% inflation, as he states. FMP serves no fund P/E or holdings on this
+    plan, so the P/E is built from members: total market cap / total trailing-12-month earnings (FMP ratios-ttm)
+    of the 500 largest US-domiciled names (SPY) and the 100 largest Nasdaq-listed non-financials (QQQ)."""
+    as_of, out, scr = res["as_of"], [], res.get("scr") or {}
+    pool = []
+    for sym, x in scr.items():
+        mc_now, px_now = _f(x.get("marketCap")), _f(x.get("price"))
+        if not mc_now or not px_now or not PLAIN.match(sym):
+            continue
+        pool.append((sym, mc_now, x.get("country"), (x.get("exchangeShortName") or "").upper(), x.get("sector")))
+    defs = {"SPY": ([p for p in pool if p[2] == "US"], 500, "500 largest US-domiciled stocks"),
+            "QQQ": ([p for p in pool if p[3] == "NASDAQ" and p[4] != "Financial Services"], 100,
+                    "100 largest Nasdaq-listed non-financial stocks")}
+    for etf, (cands, n, what) in defs.items():
+        top = sorted(cands, key=lambda p: -p[1])[:n]
+        got = pmap(fund3, [p[0] for p in top], f"{etf} members")
+        cap = earn = 0.0
+        used = 0
+        for sym, mc_now, *_ in top:
+            rt = got.get(sym)
+            pe = _f(rt[0].get("priceToEarningsRatioTTM")) if isinstance(rt, list) and rt else None
+            if pe is None or pe == 0:
+                continue
+            u = res["uni"].get(sym)
+            mc = u["mcap"] if u else mc_now
+            cap += mc
+            earn += mc_now / pe                            # trailing earnings (losses count as negative)
+            used += 1
+        if used < 0.9 * n or earn <= 0:
+            out.append({"name": etf, "rate": None, "status": "UNAVAILABLE",
+                        "how": f"Not available: trailing earnings found for only {used} of the {what}."})
+            continue
+        pe = cap / earn
+        out.append({"name": etf, "rate": 1 / pe + STATED["inflation_add"], "trailing_pe": round(pe, 2), "status": "OK",
+                    "how": f"1 / trailing P/E of {pe:.2f} = {1 / pe:.2%}, plus 2.5% inflation. FMP has no fund P/E, so the "
+                           f"P/E is total market cap over total trailing-12-month earnings of the {what} ({used} with data), "
+                           f"prices {as_of}."})
+    out.append(tbill(as_of))
     return out
 
 
 # ------------------------------------------------------------------ run
+def fx_rates(ccys, as_of):
+    """{currency: US dollars per unit} on as_of (FMP forex daily), for converting non-USD consensus."""
+    out = {"USD": 1.0}
+    for c in sorted(set(ccys) - {"USD", None, ""}):
+        try:
+            rows = cached("fx", f"{c}USD_{as_of}", "historical-price-eod/light",
+                          {"symbol": f"{c}USD", "from": (date.fromisoformat(as_of) - timedelta(days=10)).isoformat(),
+                           "to": as_of}, ttl_days=30)
+            row = max((r for r in rows if r.get("date", "") <= as_of and _f(r.get("price"))), key=lambda r: r["date"])
+            out[c] = _f(row["price"])
+        except Exception:  # noqa: BLE001
+            out[c] = None
+    return out
+
+
 def run(as_of=None, A=None, offline=False):
     OFFLINE["on"] = offline
     t0 = time.time()
     as_of = as_of or latest_session()
     print(f"EV Finder: price date {as_of}", flush=True)
     scr, cands, drop, ufail, uni, f1, edg, notes, cnr, uwhy = gather(as_of)
-    # estimates + scores only for names past filters + routing (cheap pre-pass of the model)
+    # consensus only for names past routing (cheap pre-pass of the model)
     pre = [s for s, u in uni.items() if not routed_out(s, adj_sector(s, u["sector"], u["industry"]), u["industry"], u.get("name"))
            and not isinstance(f1.get(s), Exception) and f1.get(s) and f1[s][0]]
-    f2 = pmap(fund2, sorted(pre), "estimates+scores")
-    # ratios-ttm (dividends) only for names that could pass the growth test
-    need3 = []
+    est = pmap(fund2, sorted(pre), "estimates")
+    # quality scores only for names that pass the revenue-growth half of the growth test
+    need = []
     for s in pre:
-        got = f2.get(s)
-        if isinstance(got, Exception) or not got:
+        e = est.get(s)
+        if isinstance(e, Exception) or not e:
             continue
-        g = growth_inputs(s, as_of, got[0], f1[s][0])
-        if (g["rev_next_g"] or -1) >= 0.10 or (g["cagr3"] or -1) >= 0.12:
-            need3.append(s)
-    f3 = pmap(fund3, sorted(need3), "ratios-ttm")
+        g = growth_inputs(s, as_of, e, f1[s][0])
+        if (g["rev_next_g"] or -1) >= STATED["growth_rev_next_min"] or (g["cagr3"] or -1) >= STATED["growth_cagr3_min"]:
+            need.append(s)
+    sc = pmap(fund_scores, sorted(need), "scores")
+    f2 = {s: (est[s], None if isinstance(sc.get(s), Exception) else sc.get(s))
+          for s in pre if not isinstance(est.get(s), Exception) and est.get(s)}
+    ccys = {(f1[s][0][0].get("reportedCurrency") if f1[s][0] else None) for s in f2}
+    f3 = fx_rates(ccys, as_of)
     rows, funnel, detail = model(as_of, uni, f1, f2, f3, edg, A)
     return {"as_of": as_of, "rows": rows, "funnel": funnel, "detail": detail, "notes": notes, "checks_not_run": cnr,
             "uni": uni, "f1": f1, "scr": scr, "f2": f2, "f3": f3, "edg": edg, "drop": drop, "ufail": ufail,
@@ -925,10 +1112,13 @@ def run(as_of=None, A=None, offline=False):
 
 
 CHECKS_ALWAYS_NOT_RUN = [
-    {"check": "Repair of a broken +1-year EPS row (year-ago figure vs current-year estimate > 25%)",
-     "why": "FMP's annual estimates carry no year-ago column, so the test cannot be made. No EPS figure is repaired; the low-confidence penalty for repairs is never applied."},
-    {"check": "Stale-data penalty (Yahoo data older than a week)",
-     "why": "Not applicable as written: every FMP estimate here is pulled in the same run (or cached under 7 days). FMP gives no per-estimate date, so a stale consensus inside FMP cannot be detected."},
+    {"check": "Repair of a broken next-year earnings row (and its 5-point low-confidence penalty)",
+     "why": "His repair fixes a Yahoo quirk: the next-year row's 'year-ago' figure disagreeing with the current-year "
+            "estimate. FMP serves one consensus row per fiscal year with no year-ago column, so the fault cannot "
+            "occur or be tested. No earnings figure is repaired and no name takes that penalty."},
+    {"check": "Stale-estimate penalty (5 points when the Yahoo pull was older than a week)",
+     "why": "Every consensus figure here is pulled fresh in the run (cache under 7 days), so no name is stale by his "
+            "test. FMP gives no per-analyst revision date, so a stale consensus inside FMP itself cannot be seen."},
 ]
 
 
@@ -982,8 +1172,24 @@ def to_output(res, A=None):
             "Data source: FMP (stable API) for prices, statements, consensus, scores; his run used Yahoo Finance, so estimates and sectors can differ.",
             "Fiscal years: 'current' = the first consensus year after the last reported annual statement; 'next' = the one after (Yahoo's 0y / +1y).",
             "Forward P/E = last close / next-fiscal-year consensus EPS.",
-            "Non-US-dollar estimates: any name whose statements are not reported in USD is excluded (FMP estimates carry no currency field).",
-            "Dividends: 3 x trailing-12-month dividend per share (FMP ratios-ttm), full in base/bull, half in bear.",
+            "Non-US-dollar estimates (deliberate deviation): he excluded names whose Yahoo estimates were not in dollars "
+            "(21 names on 21 Nov). Yahoo shows many foreign listings in dollars and others not; FMP serves every foreign "
+            "filer's consensus in its home currency, so copying his rule would drop names he kept (TSM, SAP). Instead the "
+            "consensus is converted at that day's exchange rate (FMP forex) and valued per US-listed share (consensus "
+            "net income / (market cap / price)), so ADR ratios drop out.",
+            "Dividends: 3 x the latest annual dividend yield (FMP screener: last annual dividend / price), full in base "
+            "and bull, half in bear.",
+            "Going concern: SEC full-text search of annual reports (10-K, 20-F, 40-F) filed in the 13 months to the "
+            "price date, then each hit read in the filing itself. Only a sentence that states the doubt counts; risk-"
+            "factor wording ('could raise substantial doubt') and doubt management says is alleviated do not. A newer "
+            "annual report filed after the flagged one clears it.",
+            "Restatements: SEC full-text search of 8-Ks tagged Item 4.02 (non-reliance on previous financials) in the "
+            "2 years to the price date, matched to our names by SEC CIK.",
+            "Trailing revenue and the 3-year revenue growth rate use the latest annual statements (FMP), not a "
+            "trailing-12-month sum.",
+            "Run time: a full weekly run makes about 7,000-9,000 FMP calls. At the 4.5-a-second ceiling that is about "
+            "35 minutes; when the PM's other jobs share the 300-a-minute allowance it slows down by itself (about 1-2 "
+            "hours). Reruns within 7 days reuse the cache and take a few minutes.",
             "Excluded counts include data checks; names excluded keep their reason in excluded_names."],
         "excluded_names": res["detail"]["excluded_names"],
         "hard_filter_fails": res["detail"]["hard_filter_fails"],
