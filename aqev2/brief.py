@@ -129,13 +129,16 @@ def _today():
     return _CUT.date() if _CUT is not None else date.today()
 
 
-def _cap():
-    return _CUT if _CUT is not None else _CLOSED
+# _SESSION: the last completed session in the AQEv2 price file. Every downloaded series is cut there too, so a
+# build run while the US market is open never mixes a part-day price into a closed session's numbers.
+_SESSION: pd.Timestamp | None = None
 
 
 def _trim(s: pd.Series) -> pd.Series:
-    c = _cap()
-    return s[s.index <= c] if c is not None else s
+    for cut in (_CUT, _SESSION):
+        if cut is not None:
+            s = s[s.index <= cut]
+    return s
 
 
 def _cached(key, fn):
@@ -387,7 +390,7 @@ def _pairs(panel):
     return out
 
 
-def _sentiment(panel, crown, errors):
+def _sentiment(panel, errors):
     out = {"status": "OK"}
     try:
         def fetch_vix():
@@ -427,9 +430,6 @@ def _sentiment(panel, crown, errors):
     except Exception as exc:  # noqa: BLE001
         errors.append(f"put/call: {exc}")
         out["put_call"] = _unavail(str(exc)[:160])
-    r = (crown or {}).get("readings") or {}
-    out["positioning"] = r.get("positioning") or _unavail("Crown positioning missing")
-    out["volatility"] = r.get("volatility") or _unavail("Crown volatility missing")
     out["fear_greed"] = _unavail("CNN Fear & Greed blocks automated reads; no free feed. Shown only in the house view if read by hand.")
     return out
 
@@ -624,28 +624,17 @@ def build(panel: pd.DataFrame | None, input_root: str, as_of: str | None = None)
     """as_of=None: the live build. as_of='YYYY-MM-DD': rebuild that session from history (backfill). AQE's
     context files (Crown, Stage Weather, scenarios) exist only for today, so a backfilled session leaves
     them out and says so instead of showing today's reading under a past date."""
-    global _CUT, _CLOSED
+    global _CUT, _SESSION
     _CUT = pd.Timestamp(as_of) if as_of else None
-    _CLOSED = None if as_of else last_closed_session()
+    _SESSION = pd.Timestamp(pd.to_datetime(panel["date"]).max()).normalize() if panel is not None and len(panel) else None
     try:
         return _build(panel, input_root, as_of)
     finally:
-        _CUT = _CLOSED = None
+        _CUT = _SESSION = None
 
 
 def _build(panel, input_root, as_of):
     errors: list[str] = []
-    def load(rel):
-        # The desk server's GitHub download first, then this checkout's copy.
-        for base in (Path(input_root), ROOT):
-            f = base / rel
-            if f.exists():
-                return json.loads(f.read_text(encoding="utf-8"))
-        errors.append(f"{rel} not found")
-        return None
-    crown = load("aegis/output/aqe_crown_macro.json")
-    stage = load("aegis/output/aqe_stage_weather.json")
-    scen = load("aegis/output/macro_scenarios.json")
     # The stock list and sectors come from the AQEv2 feed (aqev2/feed.py -> aqev2/data/universe.json).
     try:
         smap = json.loads((ROOT / "aqev2" / "data" / "universe.json").read_text(encoding="utf-8")).get("tickers") or {}
@@ -658,11 +647,11 @@ def _build(panel, input_root, as_of):
     panel["date"] = pd.to_datetime(panel["date"])
     panel = panel[panel["date"] <= _cap()]  # never a partial (intraday) bar, live or backfill
     if as_of:
-        crown = stage = scen = None  # not archived for past sessions: left out, never today's under a past date
+        panel = panel[panel["date"] <= pd.Timestamp(as_of)]
     score = _safe("scorecard", lambda: _scorecard(errors), errors)
     br = _safe("breadth", lambda: _breadth(panel, set(smap)), errors)
     pairs = _safe("pairs", lambda: _pairs(panel), errors)
-    sent = _safe("sentiment", lambda: _sentiment(panel, crown, errors), errors)
+    sent = _safe("sentiment", lambda: _sentiment(panel, errors), errors)
     rc = _safe("rates", lambda: _rates_credit(errors), errors)
     tech = {}
     for t, name in TECH:
@@ -672,10 +661,14 @@ def _build(panel, input_root, as_of):
         except Exception as exc:  # noqa: BLE001
             errors.append(f"tech {t}: {exc}")
             tech[t] = {"name": name, **_unavail(str(exc)[:120])}
+    # Stage of each chart from the AQEv2 price file (aqev2/market_v2.py), never a v1 file.
+    import market_v2 as MV
+    stg = MV.stages(panel, [t for t, _ in TECH] + [s for s, _ in SECTORS])
     for t in tech:
-        st = ((stage or {}).get("market") or {}).get(t) or {}
-        tech[t]["stage"] = _stage_name(st.get("stage_name") or st.get("stage"))
+        st = stg.get(t) or {}
+        tech[t]["stage"] = st.get("stage_name")
         tech[t]["stage_weeks"] = st.get("weeks_in_stage")
+    stage = {"sectors": stg}
     out = {
         "status": "OK", "built_at": datetime.now().astimezone().isoformat(timespec="minutes"),
         "as_of": str(panel["date"].max().date()),
@@ -687,22 +680,15 @@ def _build(panel, input_root, as_of):
         "assets": _safe("assets", lambda: _assets(panel, errors), errors),
         "sectors": _safe("sectors", lambda: _sectors(panel, smap, stage), errors),
         "technicals": tech,
-        "key_levels": [dict(k, what=_plain(k.get("what")), if_it_breaks=_plain(k.get("if_it_breaks")))
-                       for k in (crown or {}).get("key_levels") or []],
         "calendar": _safe("calendar", lambda: _calendar(smap, errors), errors),
-        "crown": {k: (_plain_deep((crown or {}).get(k)) if k in ("read_me_first", "the_call", "what_is_coming") else (crown or {}).get(k))
-                  for k in ("read_me_first", "the_call", "scenario", "what_is_coming", "status", "how_current")},
-        "stage_market": _plain_deep((stage or {}).get("market_read")),
-        "stage_read": _plain_deep((stage or {}).get("read_me_first")),
-        "scenarios": {k: (scen or {}).get(k) for k in ("leading", "runner_up", "contested", "reading", "as_of")},
+        "stage_read": MV.stage_read(stg),
     }
     out["confirmation"] = _confirmation(out["breadth"] if isinstance(out["breadth"], dict) else {}, out["pairs"],
                                         sent if isinstance(sent, dict) else {}, rc if isinstance(rc, dict) else {})
     out["lines"] = _lines(score if isinstance(score, dict) else {})
     out["errors"] = errors
     if as_of:
-        out["backfilled"] = ("Rebuilt after the fact from price history. Crown, Stage Weather, scenarios and that "
-                             "day's trend weather were not archived for this session, so they are left out.")
+        out["backfilled"] = ("Rebuilt after the fact from price history.")
     return out
 
 

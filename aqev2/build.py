@@ -1,16 +1,15 @@
-"""AQEv2 -- build the dashboard's data file from AQE's own outputs.
+"""AQEv2 -- build the desk's data file. Everything comes from AQEv2's own feed (PM 30 Nov 2026: nothing from v1).
 
     python aqev2/build.py            (repo root; no arguments)
 
 Writes aqev2/dist/data.json, next to aqev2/dist/index.html (the page).
 The page reads ONLY data.json, so it can later be lifted into AEGIS as-is.
 
-Reuses AQE's own calculations, never re-derives them:
-  * weather / no-buy / setups ... aegis/output/aqe_valen_dashboard.json (Step 6i)
-  * theme + industry-group blocks  aqev2/engine/themes.py (same functions the v1 weather page calls)
-  * focus flags, brackets ........ aegis/output/aqe_daily_export.json
-  * journal ...................... aegis/data/persistent ARCHIVE + aegis/data/journal/*.json
-Adds only: per-member leader rows inside each theme, and chart bars for the Model Book.
+Inputs:
+  * prices, stock list ........... aqev2/data/panel_daily.parquet + universe.json (aqev2/feed.py, FMP)
+  * trend, breadth, stages ....... aqev2/market_v2.py (computed from the price file)
+  * theme + industry-group blocks  aqev2/engine/themes.py
+  * journal (Aegis, the PM's fund)  aegis/data/persistent ARCHIVE + aegis/data/journal/*.json
 
 A missing source is LOUD: its section carries status UNAVAILABLE + the reason,
 never an empty table that reads as "nothing today" (AQE rule).
@@ -35,13 +34,10 @@ OUT_JS = os.path.join(ROOT, "aqev2", "dist", "data.js")
 INPUT_ROOT = os.environ.get("AQEV2_INPUT_ROOT") or ROOT
 SGT = ZoneInfo("Asia/Singapore")
 
-WEATHER = "aegis/output/aqe_valen_dashboard.json"
-EXPORT = "aegis/output/aqe_daily_export.json"
 PANEL = "aqev2/data/panel_daily.parquet"
 ARCHIVE = "aegis/data/persistent/aegis_trade_journal_ARCHIVE_master.json"
 JOURNALS = "aegis/data/journal/aegis_journal_*.json"
 FUND = "aegis/plugin/aegis-core/config/aegis_fund.md"
-CHART_BARS = 120
 
 
 def _load(rel):
@@ -81,59 +77,6 @@ def _one_r():
 
 
 # ---------------------------------------------------------------- weather
-def build_weather(v, journal):
-    if v is None:
-        return _unavail("weather file missing")
-    trend = {t["symbol"]: t for t in v.get("trend") or []}
-    br = {b["label"]: b for b in v.get("breadth") or []}
-
-    def b_ok(label):
-        r = br.get(label) or {}
-        return None if r.get("status") != "OK" else bool(r.get("flag", r.get("value")))
-
-    q = trend.get("QQQ") or {}
-    t2108 = (br.get("T2108 — stocks above their 40-day line") or {})
-    last5 = journal.get("last5_net") if isinstance(journal, dict) else None
-    checks = [
-        {"group": "Trend, on QQQ", "label": "Daily buy signal", "pass": q.get("daily_buy_signal")},
-        {"group": "Trend, on QQQ", "label": "Weekly buy signal", "pass": q.get("weekly_buy_signal")},
-        {"group": "Trend, on QQQ", "label": "Above a rising 5-day line", "pass": q.get("above_rising_5d")},
-        {"group": "Breadth, whole market", "label": "More up 4% than down 4% today", "pass": b_ok("Today's count green")},
-        {"group": "Breadth, whole market", "label": "5-day up/down ratio 1.00 or more", "pass": b_ok("5-day count (1.00+ to pass)")},
-        {"group": "Breadth, whole market", "label": "Net new highs rising (8-day over 20-day)", "pass": b_ok("Net High/Net Low (8d vs 20d)")},
-        {"group": "Breadth, whole market", "label": "T2108 over 50",
-         "pass": None if t2108.get("status") != "OK" else t2108.get("value", 0) > 50},
-        {"group": "Your own tape", "label": "Last 5 closed trades net positive",
-         "pass": None if last5 is None else last5 > 0},
-    ]
-    rm = dict(v.get("read_me_first") or {})
-    # Artifacts written before the 2026-11-30 explain.py fix say "sits -1.88 ATRs above";
-    # restate a negative multiple as "below" so an old file never reads as a stretch.
-    import re
-    fix = lambda t: re.sub(r"sits -(\d+(?:\.\d+)?) ATRs above", r"sits \1 ATRs below", t or "")
-    # Plain English for v1's words (PM writing rule, 30 Nov 2026; aqev2/plain.py, Market read section).
-    try:
-        from aqev2.plain import plain, deep
-    except ImportError:
-        from plain import plain, deep
-    rm["because"] = [plain(fix(x)) for x in rm.get("because") or []]
-    rm["headline"] = plain(fix(rm.get("headline")))
-    rm["so_what"] = plain(rm.get("so_what"))
-    rm["watch_for"] = deep(rm.get("watch_for") or [])
-    v = dict(v, gex=deep(v.get("gex") or {}))
-    fresh = (v.get("data_freshness") or {}).get("legs_table") or []
-    return {
-        "status": "OK", "date": v.get("date"), "exported_at": v.get("exported_at"),
-        "stance": (v.get("stance") or {}).get("word"), "stance_status": (v.get("stance") or {}).get("status"),
-        "regime": v.get("regime"), "headline": rm.get("headline"), "because": rm.get("because") or [],
-        "so_what": rm.get("so_what"), "watch_for": rm.get("watch_for") or [], "caveats": rm.get("caveats") or [],
-        "checks": checks, "trend": v.get("trend") or [], "extension": v.get("extension") or [],
-        "breadth": v.get("breadth") or [], "history": v.get("history") or [], "gex": v.get("gex") or {},
-        "cockpit": v.get("crown_cockpit") or {}, "neighbourhood": v.get("neighbourhood") or [],
-        "freshness": [{"leg": f.get("leg"), "as_of": f.get("as_of"), "reason": f.get("reason")} for f in fresh],
-    }
-
-
 # ---------------------------------------------------------------- panel helpers
 def _member_stats(panel, tickers):
     """close, MA50/150, returns, off-high, 20d avg dollar volume per ticker."""
@@ -172,14 +115,8 @@ def _member_stats(panel, tickers):
     return out
 
 
-def _bars(panel, ticker, n=CHART_BARS):
-    s = panel[panel["ticker"] == ticker].sort_values("date").tail(n)
-    return [[str(r.date)[:10], _num(r.open), _num(r.high), _num(r.low), _num(r.close)]
-            for r in s.itertuples()]
-
-
 # ---------------------------------------------------------------- themes / industry
-def build_themes(panel, export_rows):
+def build_themes(panel, held):
     if panel is None:
         return _unavail(f"{PANEL} missing -- theme block not computed")
     from engine import themes as T
@@ -194,11 +131,7 @@ def build_themes(panel, export_rows):
             s = stats.get(m)
             if not s:
                 continue
-            x = export_rows.get(m) or {}
-            focus = bool(x.get("on_longlist") and x.get("on_elder"))
-            rows.append({"ticker": m, **s, "dot": "focus" if focus and s["dot"] == "strong" else s["dot"],
-                         "on_longlist": bool(x.get("on_longlist")), "on_elder": bool(x.get("on_elder")),
-                         "held": bool(x.get("held")), "rs_rank": _num(x.get("rs_rank_pct"), 0)})
+            rows.append({"ticker": m, **s, "held": m in held})
         rows.sort(key=lambda r: (r["ret_1m"] is None, -(r["ret_1m"] or 0)))
         b["leaders"] = rows
     return {"status": "OK", "as_of": tb.get("as_of"), "summary": tb.get("summary"),
@@ -223,35 +156,7 @@ def build_industry(panel):
             "cooling": gb.get("cooling"), "definitions": gb.get("definitions")}
 
 
-# ---------------------------------------------------------------- model book
-def build_model_book(v, panel, export_rows):
-    if v is None:
-        return _unavail("weather file missing")
-    house = v.get("house") or {}
-    if not house.get("graded"):
-        return _unavail(house.get("grade_reason") or "setups not graded this run")
-    entries = []
-    for s in house.get("setups") or []:
-        for g in s.get("grades") or []:
-            if g.get("status") == "FAILED":
-                continue
-            x = export_rows.get(s["ticker"]) or {}
-            entries.append({
-                "ticker": s["ticker"], "setup": g.get("setup"), "status": g.get("status"),
-                "pivot": _num(g.get("pivot")), "stop": _num(g.get("stop")), "note": g.get("note"),
-                "as_of": g.get("as_of"), "gap_day": g.get("gap_day"),
-                "checks": g.get("checks") or [], "fails": g.get("fails") or [],
-                "held": s.get("held"), "on_longlist": s.get("on_longlist"), "on_elder": s.get("on_elder"),
-                "sector": x.get("gics_sector_name") or x.get("gics_sector"),
-                "stage": x.get("stage"), "days_to_earnings": x.get("days_to_earnings"),
-                "bars": _bars(panel, s["ticker"]) if panel is not None else [],
-            })
-    order = {"TRIGGERED": 0, "READY": 1, "WATCH": 2, "PAST_PIVOT": 3, "WARNING": 4}
-    entries.sort(key=lambda e: (order.get(e["status"], 9), e["setup"] or "", e["ticker"]))
-    return {"status": "OK", "n_graded": len(house.get("setups") or []), "entries": entries}
-
-
-# ---------------------------------------------------------------- journal
+# ---------------------------------------------------------------- journal (Aegis)
 def build_journal():
     arch, err = _load(ARCHIVE)
     if arch is None:
@@ -297,75 +202,25 @@ def build_journal():
     return out
 
 
-# ---------------------------------------------------------------- playbook
-def build_playbook(v, weather, themes, model, journal):
-    if v is None:
-        return _unavail("weather file missing")
-    sel = v.get("selection") or {}
-    ex = v.get("execution") or {}
-    leading = [b for b in (themes.get("baskets") or []) if b.get("leading")] if themes.get("status") == "OK" else []
-    leading.sort(key=lambda b: -(b.get("rs_1m") or 0))
-    best = {}
-    for b in leading:
-        for r in b.get("leaders", []):
-            if r["dot"] in ("strong", "focus"):
-                best[r["ticker"]] = max(best.get(r["ticker"], -1e9), r["ret_1m"] or -1e9)
-    strong_in_leading = sorted(best, key=lambda t: -best[t])  # strongest month first
-    ents = model.get("entries") or [] if model.get("status") == "OK" else []
-    passed = [c for c in weather.get("checks", []) if c["pass"] is True]
-    known = [c for c in weather.get("checks", []) if c["pass"] is not None]
-    valid = [e for e in ex.get("entries") or [] if e.get("bracket_valid")]
-    return {"status": "OK", "layers": [
-        {"n": 1, "name": "Market weather", "tab": "weather",
-         "asks": "Is the tape paying breakouts right now, and how hard should I lean in?",
-         "answer": f"{weather.get('stance') or 'No stance'} · {len(passed)} of {len(known)} checks pass",
-         "detail": weather.get("so_what")},
-        {"n": 2, "name": "Themes and groups", "tab": "themes",
-         "asks": "Where is the money going this week and this month?",
-         "answer": f"{len(leading)} themes leading",
-         "detail": ", ".join(b["display_name"] for b in leading[:6]) or "None leading"},
-        {"n": 3, "name": "Leaders", "tab": "themes",
-         "asks": "Which names inside the leading themes sit above both the 50- and 150-day lines?",
-         "answer": f"{len(strong_in_leading)} strong names inside leading themes",
-         "detail": ", ".join(strong_in_leading[:14])},
-        {"n": 4, "name": "Catalyst", "tab": "model-book",
-         "asks": "Is there a fresh reason for buyers to show up: an earnings gap, news, a first surprise?",
-         "answer": f"{sum(1 for e in ents if 'pivot' in (e['setup'] or '').lower() and e['status'] in ('READY', 'WATCH', 'TRIGGERED'))} episodic pivots live",
-         "detail": ", ".join(f"{e['ticker']} ({e['status'].lower()})" for e in ents if 'pivot' in (e['setup'] or '').lower())},
-        {"n": 5, "name": "Setup", "tab": "model-book",
-         "asks": "Is the chart a setup with a defined pivot and a stop that fits?",
-         "answer": f"{sum(1 for e in ents if e['status'] in ('READY', 'TRIGGERED'))} ready · {sum(1 for e in ents if e['status'] == 'WATCH')} on watch · {len(valid)} entries with a valid bracket",
-         "detail": ", ".join(f"{e['ticker']} stop {e['stop']} ({e['risk_pct']}%)" for e in valid[:10])},
-        {"n": 6, "name": "Risk", "tab": "playbook",
-         "asks": "Does it clear the no-buy list, and is the size set from the stop, not the story?",
-         "answer": f"{len(sel.get('no_buy_list') or [])} names on the no-buy list · 1R ${journal.get('one_r_usd') or '-'}",
-         "detail": "Stop breaches today: " + (", ".join(b.get("ticker", "?") for b in ex.get("stop_breaches") or []) or "none")},
-    ], "funnel": sel.get("funnel") or [], "no_buy": sel.get("no_buy_list") or [],
-        "entries": ex.get("entries") or [], "one_r_usd": journal.get("one_r_usd")}
-
-
 def main():
     import pandas as pd
-    v, verr = _load(WEATHER)
-    exp, eerr = _load(EXPORT)
-    export_rows = {r["ticker"]: r for r in (exp or {}).get("daily_list") or []}
-    for r in (exp or {}).get("held_positions") or []:
-        export_rows.setdefault(r.get("ticker"), r)["held"] = True
     panel_path = os.path.join(ROOT, PANEL)
     panel = pd.read_parquet(panel_path) if os.path.exists(panel_path) else None
     journal = build_journal()
-    weather = build_weather(v, journal)
-    themes = build_themes(panel, export_rows)
+    held = {str(p.get("ticker") or p.get("symbol") or "").upper() for p in (journal.get("open_positions") or []) if isinstance(p, dict)}
+    import market_v2 as MV  # aqev2/market_v2.py: trend, breadth and stages from the AQEv2 price file
+    try:
+        uni = json.load(open(os.path.join(ROOT, "aqev2", "data", "universe.json"), encoding="utf-8")).get("tickers") or {}
+        weather = MV.weather(panel, set(uni), journal)
+    except Exception as exc:  # noqa: BLE001
+        weather = _unavail(f"trend and breadth not computed: {type(exc).__name__}: {exc}")
+    themes = build_themes(panel, held)
     industry = build_industry(panel)
-    model = build_model_book(v, panel, export_rows)
-    playbook = build_playbook(v, weather, themes, model, journal)
+    asof = str(panel["date"].max())[:10] if panel is not None else None
     data = {
         "meta": {"built_at": datetime.now(SGT).strftime("%Y-%m-%d %H:%M SGT"),
-                 "session": (v or {}).get("date"), "export_date": (exp or {}).get("date"),
-                 "panel_as_of": str(panel["date"].max())[:10] if panel is not None else None,
-                 "errors": [e for e in (verr, eerr) if e]},
-        "weather": weather, "themes": themes, "industry": industry,
-        "playbook": playbook, "model_book": model, "journal": journal,
+                 "session": asof, "panel_as_of": asof, "source": "AQEv2 feed (FMP)", "errors": []},
+        "weather": weather, "themes": themes, "industry": industry, "journal": journal,
     }
     # Market Brief (mechanical view, daily + weekly) and the CS Weekly facts. Wrapped so an addition can
     # never take the rest of the page down; a failure shows on the Brief tab with its reason.
@@ -429,7 +284,7 @@ def main():
     with open(OUT_JS, "w", encoding="utf-8") as f:
         f.write("window.AQE_DATA=" + body.replace("</", "<\\/") + ";\n")
     print(f"wrote {OUT} ({os.path.getsize(OUT) // 1024} KB) and {os.path.basename(OUT_JS)}")
-    for k in ("weather", "themes", "industry", "playbook", "model_book", "journal", "brief"):
+    for k in ("weather", "themes", "industry", "journal", "brief"):
         print(f"  {k:11s} {data[k].get('status')} {data[k].get('reason') or ''}")
     import insights  # aqev2/insights.py: Adhoc insights -> dist/insights.js
     print(f"  insights    {insights.build()['status']}")

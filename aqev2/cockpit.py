@@ -220,12 +220,12 @@ def read(snap: dict, base: dict) -> dict:
     bB, bW = base["brief"], base.get("weather_one")
     turns, b, n = _turns(bB, bW, nB, nW, snap["session"])
     spx = _spx(nB)
-    # Next lines from THIS session: the averages move every day, so the weekly brief's lines (its base close)
-    # read stale (30 Nov: 200-day 7,349 from 20 Nov beside the card's 7,354 from 27 Nov). Base only as fallback.
-    L = (nB.get("lines") if (nB.get("lines") or {}).get("status") == "OK" else None) or bB.get("lines") or {}
+    # Averages move every day, so the line above is read from THIS session (one 200-day on the page, never last
+    # week's). The line below stays the weekly brief's line (the week's lowest close).
+    L, Ln = bB.get("lines") or {}, nB.get("lines") or {}
     c = spx.get("close")
     lv = lambda x: dict(x, distance_pct=round((x["level"] / c - 1) * 100, 2)) if x and c else x
-    up = lv((L.get("above") or [None])[0])
+    up = lv(((Ln.get("above") or L.get("above")) or [None])[0])
     dn = lv((L.get("below") or [None])[0])
     ahead = [e for e in _g(nB, "calendar", "ahead") or [] if e.get("impact") == "High"][:3]
     out = {

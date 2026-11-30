@@ -12,7 +12,7 @@ The AQEv2's **Weekly brief** and **Daily brief** modules (and the Market read **
   into `aqev2/dist/house_view.json`, then published to the page with `python aqev2/house_view.py`.
 
 **Layout (PM 2026-11-30).** Weekly brief = Outlook + headline + `exec` (the 30-second read: 4-6 plain bullets,
-the last one saying what changes the outlook), levels (S&P 20/50/100/200-day, SPY option walls, Crown), `unpriced`
+the last one saying what changes the outlook), levels (S&P 20/50/100/200-day and the stage of the market), `unpriced`
 risks, then the numbers. Daily brief (macro) = Weather today (the one 16-signal reading) + the table against the weekly brief + the day in numbers + next sessions; Daily market action = what moved (market action table, sectors, theme movers) + leadership; the latest day's `exec`, outlook and sharp turns lead the Market read Summary module (no standing cockpit card on any tab). `exec`
 is REQUIRED (house_view.py refuses an entry without it); `points` and `wrong_if` are optional background.
 
@@ -62,8 +62,9 @@ Daily notes follow the same rules inside `exec` and `points` (3-5 points; a tabl
 2. **Read the build**, all of it that matters: `brief.scorecard`, `brief.confirmation` (the 8 cross-asset checks),
    `brief.lines`, `brief.breadth` (+ `days`), `brief.pairs`, `brief.sentiment` (VIX vs realised, put/call,
    positioning), `brief.rates_credit` (curve, junk-bond spread, breakevens), `brief.assets`, `brief.sectors`,
-   `brief.technicals`, `brief.key_levels`, `brief.calendar`, `brief.crown`, `brief.stage_read`, `brief.scenarios`,
-   and `data.json["weather"]` (the 8-check stance). Read `data.json["cs_view"]` for the CS Weekly's facts.
+   `brief.technicals` (with each index's stage), `brief.calendar`, `brief.stage_read` (the market's stage, v2),
+   `data.json["weather"]` (trend + breadth checks from `market_v2.py`) and `data.json["weather_one"]` (the ONE 16-signal reading).
+   Everything is v2 (PM 30 Nov): there is no Crown macro engine, scenario file, option walls or v1 stage file any more. Read `data.json["cs_view"]` for the CS Weekly's facts.
 3. **Know which read you are writing.** The tab is organised by week (`data.json["week"]`):
    - **Weekly brief** for the week starting Monday M: written from the snapshot of the previous week's last
      session (`week.current.weekly.brief`), reviewing that week and setting the week's lines. Write it once per
@@ -98,5 +99,5 @@ Daily notes follow the same rules inside `exec` and `points` (3-5 points; a tabl
   Never trader jargon ("flat", "no lean", "risk-on tilt"): PM 2026-11-30. AQE's mechanical layer still makes no decision and no sizing; the house view is labelled as Claude's.
 - **Our words, not the CS report's.** The CS Weekly's facts (his read, levels, sector labels) are inputs to the one
   call; cite them as "CS's line" etc., settle any disagreement inside the call, never copy his prose.
-- Plain English, short sentences, no jargon without its meaning (same voice as Crown's `explain.py`).
+- Plain English, short sentences, no jargon without its meaning (see the writing rule above).
 - Timestamps in SGT; market times in ET.

@@ -38,14 +38,8 @@ SGT = ZoneInfo("Asia/Singapore")
 PY = sys.executable
 
 # Files build.py reads that the AQE nightly run publishes to GitHub.
-GIT_FILES = [
-    "aegis/output/aqe_valen_dashboard.json",
-    "aegis/output/aqe_daily_export.json",
+GIT_FILES = [  # Aegis journal only (the PM's fund). Nothing from v1 (PM 30 Nov 2026).
     "aegis/data/persistent/aegis_trade_journal_ARCHIVE_master.json",
-    # Market Brief inputs
-    "aegis/output/aqe_crown_macro.json",
-    "aegis/output/aqe_stage_weather.json",
-    "aegis/output/macro_scenarios.json",
 ]
 GIT_DIRS = ["aegis/data/journal"]
 
@@ -203,9 +197,9 @@ def build_job():
     with LOCK:
         STATE.update(running=True, started=now(), finished=None, steps=[], log=[])
     try:
-        step("1 · AQE outputs from GitHub", "running")
+        step("1 · Aegis journal from GitHub", "running")
         ok, d = sync_inputs()
-        step("1 · AQE outputs from GitHub", "ok" if ok else "failed",
+        step("1 · Aegis journal from GitHub", "ok" if ok else "failed",
              d if ok else d + " · building from the copy already on this PC")
 
         # AQEv2 feed: the stock list + daily prices from FMP (aqev2/feed.py). Judged by its own status file.

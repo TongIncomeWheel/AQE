@@ -12,8 +12,9 @@ every piece of work: what changed, which files, which PM decision, what is open.
   | Section (left rail) | Tabs | Agent |
   |---|---|---|
   | Market read | Summary, Weekly brief, Daily brief, Daily market action, Adhoc insights | `aqev2-market-read` |
-  | Where the money is | Summary, Sectors, Industry rank, Theme leaders, EV Finder | `aqev2-money` (EV Finder engine: its own session, branch `claude/ev-finder`) |
-  | Playbook & model book | Playbook, Model book, Daily Scan (+ Top picks) | `aqev2-playbook` |
+  | Where the money is | Summary, Sectors, Industry rank, Theme leaders | `aqev2-where-the-money-is` |
+  | Daily Scan | Daily Scan (scan, reason per stock, Top picks = the playbook overlay) | `aqev2-daily-scan` |
+  | EV Finder | EV Finder (independent; its own session, branch `claude/ev-finder`) | `aqev2-ev-finder` |
   | Journal | hidden by the PM until he asks for it back | — |
 - **Conductor**: the "AQEv2 UI" session owns `main`, the shared plumbing below, merges and publishing.
 
@@ -21,9 +22,10 @@ every piece of work: what changed, which files, which PM decision, what is open.
 | File | What |
 |---|---|
 | `aqev2/feed.py` | Stock list (NYSE/Nasdaq, mcap ≥ $2B, ETFs/funds out, dropped if no bar in 5 sessions) + daily OHLCV from FMP → `aqev2/data/panel_daily.parquet`, `universe.json`, `feed_status.json` (all gitignored). First pull ~3 years (~15 min), later top-ups. Needs `pyarrow`. |
-| `aqev2/build.py` | Builds `dist/data.json` + `data.js`, then insights, EV view, bundle. |
+| `aqev2/build.py` | Builds `dist/data.json` + `data.js` from the AQEv2 feed (trend/breadth/stages via `market_v2.py`), then insights, EV view, the Daily Scan, bundle. |
+| `aqev2/market_v2.py` | Trend checks, whole-market breadth, stages (weekly close vs 30-week average) from the price file. |
 | `aqev2/bundle.py` | One-file desk `dist/AQEv2.html` (gitignored). |
-| `aqev2/server.py` + `run_aqev2.bat` | PM's laptop: "Build data & refresh" button (GitHub files → feed → build). |
+| `aqev2/server.py` + `run_aqev2.bat` | PM's laptop: "Build data & refresh" button (Aegis journal from GitHub → feed → build). |
 | `aqev2/data/theme_baskets.json` | 96 theme baskets + 155 group ETFs. |
 
 ## How the PM sees the desk
@@ -39,6 +41,9 @@ File cards sent in chat are snapshots and do NOT update; the PM does not want ne
 - FRED: send a plain User-Agent (`aqev2-desk/1.0`); FRED stalls browser-like ones.
 
 ## PM rules (never violate)
+- **Everything is v2 (PM 30 Nov).** No v1 file, field or wording on the desk: no `aegis/output/` inputs, no Crown macro
+  engine, no v1 stage weather, no option walls (no v2 source), no Longlist/Elder focus dots, no v1 Playbook or Model book.
+  Trend, breadth, stages: `aqev2/market_v2.py`. If a v2 source does not exist yet, leave the item out; never fall back to v1.
 - **Writing rule (PM 30 Nov) for anything the PM reads on the desk:** bottom line first with the call in bold; plain headers; tables for comparisons; say what every number means; no trading shorthand; disagreements as what each side waits for; end with what would change the call. Full text: `.claude/skills/market-brief/SKILL.md`.
 - No terminal for the PM; buttons and double-clicks only.
 - Plain English, answer first, numbers in sentences; no jargon, codes or "verbal vomit". Executive tone.
