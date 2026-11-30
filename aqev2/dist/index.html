@@ -813,6 +813,7 @@ function dailyScan(){
   html+=picksPanel(P);
   html+=playbookPanel(S.playbook);
   const main=(S.rows||[]).filter(r=>r.list==='Main'),watch=(S.rows||[]).filter(r=>r.list==='Watch');
+  html+=`<p class="small mute" style="margin:14px 0 0"><b>Reading the look-back:</b> M = Main list, W = Watch list, the number is the rank; · = not on the scan that day. A flush often flips between rank 2 (Flush Ready: a 3% down day with a forceful fall) and rank 6 (Flush Building) from one day to the next. That is the grade switching on the day's move, not the stock changing character.</p>`;
   html+=`<h3 style="margin:18px 0 6px">Main list (${main.length})</h3>${main.length?scanTable(main):'<p class="small mute">No Main names today.</p>'}`;
   html+=`<h3 style="margin:18px 0 6px">Watch list (${watch.length})</h3>${watch.length?scanTable(watch):'<p class="small mute">No Watch names today.</p>'}`;
   const b=S.baseline||{};

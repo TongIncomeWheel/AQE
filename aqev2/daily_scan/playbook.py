@@ -146,11 +146,17 @@ def _history(rows: list, session: str) -> dict:
         path = [{"date": d, "rank": (m.get(t) or (None, None))[0], "list": (m.get(t) or (None, None))[1]} for d, m in past]
         path.append({"date": session, "rank": rk, "list": ls})
         seen = [p for p in path[:-1] if p["rank"] is not None]
-        days = 1
+        days = 1  # consecutive scans on the list, ending today
         for p in reversed(path[:-1]):
             if p["rank"] is None:
                 break
             days += 1
+        streak = 1  # consecutive scans at the same list AND rank, ending today
+        for p in reversed(path[:-1]):
+            if (p["rank"], p["list"]) != (rk, ls):
+                break
+            streak += 1
+        was_main = [p["date"] for p in path[:-1] if p["list"] == "Main"] if ls == "Watch" else []
         if not seen:
             change, word = "new", "New today"
         else:
@@ -164,10 +170,13 @@ def _history(rows: list, session: str) -> dict:
             elif rk > prev["rank"]:
                 change, word = "down", f"Moved down from rank {prev['rank']}"
             else:
-                change, word = "same", f"Same rank, {days} scan{'s' if days != 1 else ''} running"
+                change, word = "same", (f"Same rank {streak} scan{'s' if streak != 1 else ''}"
+                                        + (f" (on the scan {days})" if days > streak else ""))
             if path[-2]["rank"] is None:
                 word += " (back after a gap)"
-        out[t] = {"path": path, "change": change, "change_read": word, "scans_running": days}
+            if was_main and change != "demoted":
+                word += f"; was on the Main list on {pd.Timestamp(was_main[-1]):%a %d %b}"
+        out[t] = {"path": path, "change": change, "change_read": word, "scans_running": days, "same_rank_streak": streak}
     return out
 
 
