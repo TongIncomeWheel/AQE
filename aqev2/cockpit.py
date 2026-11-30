@@ -110,7 +110,9 @@ def _turns(bB, bW, nB, nW, session):
 
     spx = _spx(nB)
     close = spx.get("close")
-    L = bB.get("lines") or {}
+    # Next lines from THIS session: the averages move every day, so the weekly brief's lines (its base close)
+    # read stale (30 Nov: 200-day 7,349 from 20 Nov beside the card's 7,354 from 27 Nov). Base only as fallback.
+    L = (nB.get("lines") if (nB.get("lines") or {}).get("status") == "OK" else None) or bB.get("lines") or {}
     if close and L.get("status") == "OK":
         for x in L.get("above") or []:
             if close > x["level"]:
@@ -218,7 +220,9 @@ def read(snap: dict, base: dict) -> dict:
     bB, bW = base["brief"], base.get("weather_one")
     turns, b, n = _turns(bB, bW, nB, nW, snap["session"])
     spx = _spx(nB)
-    L = bB.get("lines") or {}
+    # Next lines from THIS session: the averages move every day, so the weekly brief's lines (its base close)
+    # read stale (30 Nov: 200-day 7,349 from 20 Nov beside the card's 7,354 from 27 Nov). Base only as fallback.
+    L = (nB.get("lines") if (nB.get("lines") or {}).get("status") == "OK" else None) or bB.get("lines") or {}
     c = spx.get("close")
     lv = lambda x: dict(x, distance_pct=round((x["level"] / c - 1) * 100, 2)) if x and c else x
     up = lv((L.get("above") or [None])[0])

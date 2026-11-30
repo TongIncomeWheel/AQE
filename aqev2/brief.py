@@ -29,6 +29,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+try:  # plain English for v1 text (PM writing rule, 30 Nov 2026)
+    from aqev2.plain import deep as _plain_deep, plain as _plain, stage_name as _stage_name
+except ImportError:  # run from inside aqev2/
+    from plain import deep as _plain_deep, plain as _plain, stage_name as _stage_name
+
 ROOT = Path(__file__).resolve().parents[1]
 FMP = "https://financialmodelingprep.com/stable"
 UA = {"User-Agent": "Mozilla/5.0 (aqev2)"}
@@ -100,14 +105,37 @@ def _fmp(path, **params):
 # series to that date; _CACHE keeps one download per source per process so a backfill does not refetch.
 _CUT: pd.Timestamp | None = None
 _CACHE: dict = {}
+# Live builds stop every series at the last COMPLETED US session (_CLOSED). FMP's daily history carries a
+# partial bar for today while New York is open; without this cap a build run during US hours wrote intraday
+# quotes into the previous close's snapshot (30 Nov 2026: S&P 7,351 saved as Friday's 7,297).
+_CLOSED: pd.Timestamp | None = None
+SETTLED_ET_HOUR = 18  # a US day's bar counts as final from 18:00 New York time (close 16:00 + settle)
+
+
+def last_closed_session(now=None) -> pd.Timestamp:
+    """The latest weekday whose US close has settled, by New York time. Holidays need no list: the series
+    simply has no bar that day, so capping at the date is still right."""
+    from zoneinfo import ZoneInfo
+    now = now or datetime.now(ZoneInfo("America/New_York"))
+    d = now.date()
+    if d.weekday() >= 5 or now.hour < SETTLED_ET_HOUR:
+        d -= timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return pd.Timestamp(d)
 
 
 def _today():
     return _CUT.date() if _CUT is not None else date.today()
 
 
+def _cap():
+    return _CUT if _CUT is not None else _CLOSED
+
+
 def _trim(s: pd.Series) -> pd.Series:
-    return s[s.index <= _CUT] if _CUT is not None else s
+    c = _cap()
+    return s[s.index <= c] if c is not None else s
 
 
 def _cached(key, fn):
@@ -336,7 +364,7 @@ def _sectors(panel, smap, stage):
         rows.append({"etf": etf, "name": name, "chg_1d": _chg(s, 1), "chg_1w": _wk(s), "chg_1m": _chg(s, 21),
                      "chg_3m": _chg(s, 63), "ytd": _ytd(s), "vs_spy_1m": _num((_chg(s, 21) or 0) - (_chg(c["SPY"], 21) or 0)),
                      "breadth": b, "assessment": label,
-                     "stage": st.get("stage_name") or st.get("stage"), "stage_weeks": st.get("weeks_in_stage")})
+                     "stage": _stage_name(st.get("stage_name") or st.get("stage")), "stage_weeks": st.get("weeks_in_stage")})
     rows.sort(key=lambda r: -(r["chg_1w"] or -999))
     return {"status": "OK", "rows": rows,
             "rule": "STRONG = at least half of members above their 50-day; SHORT-TERM BOUNCE = 80%+ above the 5-day but under "
@@ -416,6 +444,8 @@ def _rates_credit(errors):
         df = pd.DataFrame(tr)
         df["date"] = pd.to_datetime(df["date"])
         df = df.set_index("date").sort_index()
+        if _cap() is not None:
+            df = df[df.index <= _cap()]
         cols = ["month1", "month3", "month6", "year1", "year2", "year3", "year5", "year7", "year10", "year20", "year30"]
         last = df.iloc[-1]
 
@@ -594,12 +624,13 @@ def build(panel: pd.DataFrame | None, input_root: str, as_of: str | None = None)
     """as_of=None: the live build. as_of='YYYY-MM-DD': rebuild that session from history (backfill). AQE's
     context files (Crown, Stage Weather, scenarios) exist only for today, so a backfilled session leaves
     them out and says so instead of showing today's reading under a past date."""
-    global _CUT
+    global _CUT, _CLOSED
     _CUT = pd.Timestamp(as_of) if as_of else None
+    _CLOSED = None if as_of else last_closed_session()
     try:
         return _build(panel, input_root, as_of)
     finally:
-        _CUT = None
+        _CUT = _CLOSED = None
 
 
 def _build(panel, input_root, as_of):
@@ -625,8 +656,8 @@ def _build(panel, input_root, as_of):
         return _unavail("aqev2/data/panel_daily.parquet missing -- press Build data & refresh with the FMP key set")
     panel = panel.copy()
     panel["date"] = pd.to_datetime(panel["date"])
+    panel = panel[panel["date"] <= _cap()]  # never a partial (intraday) bar, live or backfill
     if as_of:
-        panel = panel[panel["date"] <= pd.Timestamp(as_of)]
         crown = stage = scen = None  # not archived for past sessions: left out, never today's under a past date
     score = _safe("scorecard", lambda: _scorecard(errors), errors)
     br = _safe("breadth", lambda: _breadth(panel, set(smap)), errors)
@@ -643,7 +674,7 @@ def _build(panel, input_root, as_of):
             tech[t] = {"name": name, **_unavail(str(exc)[:120])}
     for t in tech:
         st = ((stage or {}).get("market") or {}).get(t) or {}
-        tech[t]["stage"] = st.get("stage_name") or st.get("stage")
+        tech[t]["stage"] = _stage_name(st.get("stage_name") or st.get("stage"))
         tech[t]["stage_weeks"] = st.get("weeks_in_stage")
     out = {
         "status": "OK", "built_at": datetime.now().astimezone().isoformat(timespec="minutes"),
@@ -656,11 +687,13 @@ def _build(panel, input_root, as_of):
         "assets": _safe("assets", lambda: _assets(panel, errors), errors),
         "sectors": _safe("sectors", lambda: _sectors(panel, smap, stage), errors),
         "technicals": tech,
-        "key_levels": (crown or {}).get("key_levels") or [],
+        "key_levels": [dict(k, what=_plain(k.get("what")), if_it_breaks=_plain(k.get("if_it_breaks")))
+                       for k in (crown or {}).get("key_levels") or []],
         "calendar": _safe("calendar", lambda: _calendar(smap, errors), errors),
-        "crown": {k: (crown or {}).get(k) for k in ("read_me_first", "the_call", "scenario", "what_is_coming", "status", "how_current")},
-        "stage_market": (stage or {}).get("market_read"),
-        "stage_read": (stage or {}).get("read_me_first"),
+        "crown": {k: (_plain_deep((crown or {}).get(k)) if k in ("read_me_first", "the_call", "what_is_coming") else (crown or {}).get(k))
+                  for k in ("read_me_first", "the_call", "scenario", "what_is_coming", "status", "how_current")},
+        "stage_market": _plain_deep((stage or {}).get("market_read")),
+        "stage_read": _plain_deep((stage or {}).get("read_me_first")),
         "scenarios": {k: (scen or {}).get(k) for k in ("leading", "runner_up", "contested", "reading", "as_of")},
     }
     out["confirmation"] = _confirmation(out["breadth"] if isinstance(out["breadth"], dict) else {}, out["pairs"],

@@ -111,8 +111,16 @@ def build_weather(v, journal):
     # restate a negative multiple as "below" so an old file never reads as a stretch.
     import re
     fix = lambda t: re.sub(r"sits -(\d+(?:\.\d+)?) ATRs above", r"sits \1 ATRs below", t or "")
-    rm["because"] = [fix(x) for x in rm.get("because") or []]
-    rm["headline"] = fix(rm.get("headline"))
+    # Plain English for v1's words (PM writing rule, 30 Nov 2026; aqev2/plain.py, Market read section).
+    try:
+        from aqev2.plain import plain, deep
+    except ImportError:
+        from plain import plain, deep
+    rm["because"] = [plain(fix(x)) for x in rm.get("because") or []]
+    rm["headline"] = plain(fix(rm.get("headline")))
+    rm["so_what"] = plain(rm.get("so_what"))
+    rm["watch_for"] = deep(rm.get("watch_for") or [])
+    v = dict(v, gex=deep(v.get("gex") or {}))
     fresh = (v.get("data_freshness") or {}).get("legs_table") or []
     return {
         "status": "OK", "date": v.get("date"), "exported_at": v.get("exported_at"),
