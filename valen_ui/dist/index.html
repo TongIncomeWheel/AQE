@@ -164,6 +164,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <aside class="rail" id="rail">
   <div class="lab">Market read</div>
   <nav id="nav" aria-label="Sections">
+    <a href="#summary"><span class="ic">&#9673;</span>Summary</a>
     <a href="#weekly"><span class="ic">&#9733;</span>Weekly brief</a>
     <a href="#daily"><span class="ic">&#9734;</span>Daily brief</a>
     <a href="#action"><span class="ic">&#8645;</span>Daily market action</a>
@@ -183,6 +184,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <main class="wrap">
 <div id="buildbox" role="status" aria-live="polite"></div>
 <section id="cockpit" class="cockpit" aria-label="Cockpit" hidden></section>
+<section class="view" id="v-summary"></section>
 <section class="view" id="v-weekly"></section>
 <section class="view" id="v-daily"></section>
 <section class="view" id="v-action"></section>
@@ -537,7 +539,7 @@ function dayView(id,title,render){
   const today=new Date().toISOString().slice(0,10),dmap={};days.forEach(d=>dmap[d.session]=d);
   let html=weekNav(W,wk,wkD,'data-wkd')+`<div class="tools">${wk.sessions.map(x=>dmap[x]?`<button data-day="${x}" aria-pressed="${dSel===x}">${E(dShort(x))}</button>`:`<button disabled title="${x>today?'after this close':'no close saved for this session (holiday or not built)'}" style="opacity:.45">${E(dShort(x))}</button>`).join('')}</div>`;
   const snap=dmap[dSel];
-  if(snap){const vb=snap.vs_brief||{};ckDay=Object.assign({},D.cockpit||{},vb,{status:'OK',session:snap.session,week_label:wk.label,week_monday:wk.monday,next_week:null,base_session:vb.base_session||null,turns:vb.turns||[],exec_auto:vb.exec_auto||[]});if(location.hash==='#'+id)cockpit(ckDay)}
+  if(snap){const vb=snap.vs_brief||{};ckDay=Object.assign({},D.cockpit||{},vb,{status:'OK',session:snap.session,week_label:wk.label,week_monday:wk.monday,next_week:null,base_session:vb.base_session||null,turns:vb.turns||[],exec_auto:vb.exec_auto||[]});}
   html+=snap?render(snap,wk,H()||{})+(id==='daily'?errList(snap.brief):''):`<div class="warn">No daily read yet for ${E(wk.label)}. Monday's appears after its close is built.</div>`;
   el.innerHTML=html;
   el.querySelectorAll('[data-wkd]').forEach(b=>b.onclick=()=>{wkD=b.dataset.wkd;dSel=null;drawn.daily=drawn.action=0;me();drawn[id]=1;scrollTo(0,0)});
@@ -559,7 +561,7 @@ function renderDaily(snap,wk,hv){
   const spx=((B.scorecard||{}).rows||[]).find(r=>r.symbol==='^GSPC')||{};
   const exec=(h&&(h.exec||[]).length)?h.exec:((K&&K.exec_auto)||[]);
   const live=snap.session===((D.brief||{}).as_of);
-  let html=`<p class="small mute" style="margin:0 0 4px">${E(dShort(snap.session))} close${K?`, measured against the ${E(wk.label.split(' · ')[0])} weekly brief (${E(dShort(K.base_session))} close)`:''}. The cockpit above is this day's 30-second read and sharp turns.${B.backfilled?' '+E(B.backfilled):''}</p>`;
+  let html=`<p class="small mute" style="margin:0 0 4px">${E(dShort(snap.session))} close${K?`, measured against the ${E(wk.label.split(' · ')[0])} weekly brief (${E(dShort(K.base_session))} close)`:''}.${B.backfilled?' '+E(B.backfilled):''}</p>`;
   html+=sec('1','Weather today','The 16 market signals in one reading: trend, breadth, participation, credit, rates, volatility and your own trades.',live?weatherDetail(snap.weather_one||D.weather_one||{}):`<p style="font-weight:600;margin:0">${E((snap.weather_one||{}).headline||'')}</p><p class="lede" style="margin-top:4px">${E((snap.weather_one||{}).summary||'')}</p><div class="panel" style="margin-top:12px">${weatherGrid(snap.weather_one)}</div><p class="small mute">Breadth meters and the index trend table are kept for the latest close only.</p>`);
   html+=sec('2','Against the weekly brief','What has changed since the weekly brief was written.',K?cmpTable(K):'<p class="small mute">No weekly brief for this week to measure against.</p>');
   html+=`<h3 style="margin-top:22px">The day in numbers</h3>${scoreTiles(B,'d')}`;
@@ -684,20 +686,50 @@ function money(){
   html+=pair('Themes','#themes',th,10,'th','Ranked by score = 1-month strength + this week\'s thrust (each 0–100).');
   el.innerHTML=html}
 
+
+/* Market read: summary. The call, the 30-second read, sharp turns since the weekly brief, and one line each
+   from the weather, the index, where the money is and the next releases. Latest close vs its week's brief. */
+function summary(){
+  const el=$('v-summary'),K=D.cockpit;
+  if(!K||K.status!=='OK'){el.innerHTML=unavail(K||{reason:'Not built yet: press Build data & refresh.'},'Summary');return}
+  const hv=H()||{},hd=(hv.days||{})[K.session],hw=(hv.weeks||{})[K.week_monday],hn=K.next_week&&(hv.weeks||{})[K.next_week.monday];
+  const mn=(hv.money||{})[K.session]||null;
+  const head=(hd&&hd.headline)||(hw&&hw.headline)||(K.exec_auto||[])[0]||'';
+  const ov=(hd&&outlookOf(hd))?hd:hw;
+  const turns=[...((hd&&hd.surprises)||[]).map(t=>({sev:'house',text:t})),...(K.turns||[])];
+  const nSharp=turns.filter(t=>t.sev==='sharp').length;
+  const exec=(hd&&(hd.exec||[]).length)?hd.exec:(K.exec_auto||[]);
+  const wo=K.weather||D.weather_one||{},sp=K.spx||{},lu=K.line_up,ld=K.line_down;
+  const tile=(lab,href,body)=>`<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="font-size:15px;margin:0">${lab}</h3><a class="small" href="${href}">Open →</a></div>${body}</div>`;
+  let html=`<p class="small mute" style="margin:0 0 6px">${E(dShort(K.session))} close, measured against the ${E(K.week_label.split(' · ')[0])} weekly brief (${E(dShort(K.base_session||''))} close).</p>
+  <h2 style="margin-top:0">${outlookOf(ov)?`<span style="margin-right:10px;vertical-align:4px">${outlookChip(ov)}</span>`:''}${E(head)}</h2>
+  ${ov&&ov.outlook_why?`<p class="lede">${E(ov.outlook_why)}</p>`:''}
+  ${K.next_week?`<p class="small mute" style="margin:4px 0 0"><b>${E(K.next_week.label)}:</b> ${hn&&hn.headline?E(hn.headline):'weekly brief set'} · ${E(K.next_week.note)}</p>`:''}`;
+  html+=`<div class="grid2" style="margin-top:16px">
+    <div class="panel"><h3>30-second read</h3><ul style="margin:6px 0 0;padding-left:18px">${exec.map(x=>`<li style="margin:6px 0">${E(x)}</li>`).join('')}</ul>${hd&&hd.exec?`<p class="small mute" style="margin:8px 0 0">Claude's note · ${E(hd.written_at||'')}</p>`:'<p class="small mute" style="margin:8px 0 0">Built from the numbers. Claude\'s note replaces it after "write the market brief".</p>'}</div>
+    <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>Sharp turns since the weekly brief</h3><span><span class="chip ${nSharp?'c-r':'c-n'}">${nSharp} sharp</span> <span class="chip c-n">${turns.length-nSharp} other</span></span></div>${turnsList(turns,8)}</div></div>`;
+  html+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px">
+    ${tile('Weather','#daily',`<div class="score" style="gap:10px;margin:6px 0"><span class="chip ${stanceCls(wo.word)}">${E(wo.word||'NOT READ')}</span><span class="big" style="font-size:28px">${wo.passed??'–'}<span class="mute" style="font-size:.5em"> / ${wo.known??'–'}</span></span><span class="small mute">signals good</span></div><p class="small" style="margin:0">${E(wo.headline||'')}</p>${K.weather_brief?`<p class="small mute" style="margin:6px 0 0">At the weekly brief: ${E(cap(K.weather_brief.word||''))}.</p>`:''}`)}
+    ${tile('S&amp;P 500','#weekly',`<div class="big" style="font-size:28px;margin:6px 0">${N(sp.close,0)}</div><p class="small" style="margin:0">${pc(sp.chg_1d)} on the day · ${pc(sp.since_brief_pct)} since the weekly brief</p><p class="small mute" style="margin:6px 0 0">${lu?`Next line above: ${E(lu.what)} at ${N(lu.level,0)}, ${N(lu.distance_pct,1)}% away.`:'No line above.'}${ld?` Next line below: ${E(ld.what)} at ${N(ld.level,0)}, ${N(ld.distance_pct,1)}% away.`:''}</p>`)}
+    ${tile('Where the money is','#money',`<p style="margin:6px 0 0">${mn?E(mn.headline):'Claude\'s write-up appears after "write the market brief".'}</p><p class="small mute" style="margin:6px 0 0">What moved today and who is leading: <a href="#action">Daily market action →</a></p>`)}
+    ${tile('Next releases','#daily',(K.next_events||[]).length?`<ul style="margin:6px 0 0;padding-left:18px">${K.next_events.map(e=>`<li class="small" style="margin:4px 0"><b>${E(e.date)}</b> ${E(e.event)}</li>`).join('')}</ul>`:'<p class="small mute">No high or medium impact US releases ahead.</p>')}
+  </div>`;
+  el.innerHTML=html}
+function cap(w){w=String(w||'').toLowerCase();return w.charAt(0).toUpperCase()+w.slice(1)}
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
-const VIEWS={weekly,daily,action,money,sectors,themes,industry,playbook,'model-book':modelBook,journal};
+const VIEWS={summary,weekly,daily,action,money,sectors,themes,industry,playbook,'model-book':modelBook,journal};
 const drawn={};
-function route(){let h=(location.hash||'#weekly').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'weekly';
+function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  const ck=$('cockpit');if(ck&&ck.innerHTML)ck.hidden=!['weekly','daily','action'].includes(v);if(v==='weekly')cockpit();else if((v==='daily'||v==='action')&&ckDay&&drawn[v])cockpit(ckDay); // cockpit on the Market read tabs only
+  
   document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
   if(!drawn[v]&&D){try{VIEWS[v]();drawn[v]=1}catch(e){$('v-'+v).innerHTML=`<div class="warn">This tab failed to draw: ${E(e.message)}</div>`}}}
 addEventListener('hashchange',route);
 // data.js (window.VALEN_DATA) works when the page is opened straight from a folder (file://),
 // where browsers block fetch(); data.json is the fallback when served over http.
 (window.VALEN_DATA?Promise.resolve(window.VALEN_DATA):fetch('data.json').then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()})).then(d=>{D=d;const m=d.meta;
-  $('meta').innerHTML=`Session ${E(m.session)} · prices to ${E(m.panel_as_of)}<br>built ${E(m.built_at)}${m.errors.length?'<br><span style="color:var(--red)">'+E(m.errors.join('; '))+'</span>':''}`;try{cockpit()}catch(e){$('cockpit').hidden=false;$('cockpit').innerHTML=`<div class="warn">Cockpit failed to draw: ${E(e.message)}</div>`}route()})
+  $('meta').innerHTML=`Session ${E(m.session)} · prices to ${E(m.panel_as_of)}<br>built ${E(m.built_at)}${m.errors.length?'<br><span style="color:var(--red)">'+E(m.errors.join('; '))+'</span>':''}`;route()})
 .catch(e=>{$('meta').textContent='';document.querySelector('main').insertAdjacentHTML('afterbegin',`<div class="warn"><b>No data loaded.</b> ${E(e.message)}. Run valen_ui/build.py (or double-click build_valen_ui.bat) to write data.js and data.json next to this page.</div>`)});
 }
 </script>

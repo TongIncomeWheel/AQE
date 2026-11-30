@@ -5,7 +5,7 @@ description: Write the VALEN desk's house view (daily + weekly Market Brief) fro
 
 # Market brief: the house view
 
-The VALEN desk's **Weekly brief** and **Daily brief** modules (and the cockpit on every tab) have two layers:
+The VALEN desk's **Weekly brief** and **Daily brief** modules (and the Market read **Summary**) have two layers:
 - **Mechanical view**: computed by `valen_ui/build.py` → `valen_ui/brief.py` into `valen_ui/dist/data.json["brief"]`
   (plus the CS Weekly facts in `data.json["cs_view"]`). Numbers only, readings only.
 - **House view**: written by Claude in this session (the PM's subscription; no API key, no script calls a model)
@@ -13,7 +13,7 @@ The VALEN desk's **Weekly brief** and **Daily brief** modules (and the cockpit o
 
 **Layout (PM 2026-11-30).** Weekly brief = Outlook + headline + `exec` (the 30-second read: 4-6 plain bullets,
 the last one saying what changes the outlook), levels (S&P 20/50/100/200-day, SPY option walls, Crown), `unpriced`
-risks, then the numbers. Daily brief (macro) = Weather today (the one 16-signal reading) + the table against the weekly brief + the day in numbers + next sessions; Daily market action = what moved (market action table, sectors, theme movers) + leadership; the day's `exec` and sharp turns show in the cockpit, which follows the selected day. `exec`
+risks, then the numbers. Daily brief (macro) = Weather today (the one 16-signal reading) + the table against the weekly brief + the day in numbers + next sessions; Daily market action = what moved (market action table, sectors, theme movers) + leadership; the latest day's `exec`, outlook and sharp turns lead the Market read Summary module (no standing cockpit card on any tab). `exec`
 is REQUIRED (house_view.py refuses an entry without it); `points` and `wrong_if` are optional background.
 
 **Where the money is: Summary** (PM 2026-11-30). With each daily note, also write `money["<session>"]` in
@@ -27,7 +27,7 @@ Weekly's facts are both inputs to a single call. Never write "ours vs CS". Where
 label, a line), the call settles it in one of its points and says why. The page opens on the Final assessment
 (the call, what would make us wrong, not yet priced) and puts the evidence below it.
 
-**The cockpit** (top of every tab, `data.json["cockpit"]`, from `valen_ui/cockpit.py`) compares the latest session
+**The cockpit data** (shown in the Market read Summary module, `data.json["cockpit"]`, from `valen_ui/cockpit.py`) compares the latest session
 with its week's weekly brief and lists the sharp turns by fixed thresholds. The day's house entry feeds it:
 its `headline`, plus optional `exec` (3-5 bullets: the 30-second read, replacing the mechanical one) and optional
 `surprises` (strings: turns the thresholds cannot see, e.g. a release that moved one sector).
