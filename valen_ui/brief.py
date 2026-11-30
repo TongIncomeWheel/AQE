@@ -33,8 +33,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FMP = "https://financialmodelingprep.com/stable"
 UA = {"User-Agent": "Mozilla/5.0 (valen-desk)"}
 
-IDX = [("^GSPC", "S&P 500"), ("QQQ", "Nasdaq 100 (QQQ)"), ("^RUT", "Russell 2000"), ("^DJI", "Dow Jones"),
-       ("^IXIC", "Nasdaq Composite"), ("^VIX", "VIX")]
+IDX = [("^GSPC", "S&P 500"), ("QQQ", "Nasdaq 100 (QQQ)"), ("IWM", "Russell 2000 (IWM)"), ("^RUT", "Russell 2000"),
+       ("^DJI", "Dow Jones"), ("^IXIC", "Nasdaq Composite"), ("^VIX", "VIX")]
+# US100 cash (^NDX) answers 402 on the FMP Starter plan: the page says so on its card instead of guessing.
 TECH = [("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("IWM", "Russell 2000"), ("DIA", "Dow")]
 SECTORS = [("XLK", "Technology"), ("XLV", "Health Care"), ("XLF", "Financials"), ("XLE", "Energy"),
            ("XLI", "Industrials"), ("XLY", "Discretionary"), ("XLP", "Staples"), ("XLU", "Utilities"),

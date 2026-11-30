@@ -28,7 +28,7 @@ Left rail, top to bottom:
 
 | Group | Module | Hash | What it shows |
 |---|---|---|---|
-| Market read | Summary | `#summary` (default) | The call (Outlook rating + headline + why), 30-second read, sharp turns since the weekly brief, "Where the macro read is" (SPY put/call walls + flip, Crown macro read, Valen market read), tiles: Weather, S&P 500 + nearest average, Where the money is headline, next releases |
+| Market read | Summary | `#summary` (default) | The call (Outlook rating + headline + why), 30-second read, sharp turns since the weekly brief, Key indexes (S&P 500, QQQ, IWM cards; US100 cash card says it is not on the FMP Starter plan, ^NDX answers 402), "Where the macro read is" (Technical market read = the Valen trend/extension read + SPY put/call walls and flip; Crown macro read beside it), tiles: Weather, Where the money is headline, next releases |
 | | Weekly brief | `#weekly` | 1 30-second read · 2 Risks not priced · 3 Levels (S&P 20/50/100/200-day, SPY put/call walls + flip, Crown headlines) · the week in numbers · 04 scorecard · 05 sentiment · 06 breadth · 07 technicals · 08 multi-asset · 09 week ahead. Week picker. |
 | | Daily brief | `#daily` | The macro read for a chosen day: 1 Weather today (one 16-signal reading, ✓ holding left / ✗ not holding right per section) · 2 Against the weekly brief (table) · the day in numbers · 3 Next sessions |
 | | Daily market action | `#action` | What moved that day: market action table, sectors best → worst, theme movers; leadership (leading groups + fresh surge as header lines, leading themes table). Shares the day picker with Daily brief. |
