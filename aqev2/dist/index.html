@@ -763,12 +763,13 @@ function insights(){
   const n={AGREES:0,ADDS:0,CHALLENGES:0};recent.forEach(x=>n[x.verdict]++);
   html+=`<div class="panel" style="margin-top:16px"><h3>Food for consideration</h3><p class="small mute" style="margin:2px 0 8px">From the ${recent.length} update${recent.length===1?'':'s'} in the two weeks to ${E(dShort(cut))}: ${n.AGREES} agree with our read, ${n.ADDS} add to it, ${n.CHALLENGES} challenge it.</p>
     <ul style="margin:0;padding-left:18px">${cons.map(x=>`<li style="margin:6px 0">${E(x.c)} <span class="small mute">· ${E(x.src)}, ${E(dShort(x.d))}</span></li>`).join('')||'<li class="mute">Nothing to check.</li>'}</ul></div>`;
-  html+=`<div class="cards">${items.map(x=>{const v=VERD[x.verdict]||['',''];
+  html+=`<div style="display:grid;gap:16px;margin-top:16px">${items.map(x=>{const v=VERD[x.verdict]||['',''];
     return`<article class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><b>${E(x.source)}</b><span class="small mute">${E(dShort(x.received))}${x.via?` · via ${E(x.via)}`:''}</span></div>
       <h3 style="font-size:16px;margin:6px 0 4px">${E(x.title)}</h3>
       <p style="margin:4px 0 8px;font-weight:700;color:${v[1]}">${E(v[0])}: <span style="font-weight:400;color:var(--ink)">${E(x.vs_our_read)}</span></p>
-      <div class="small mute">What they said</div><ul style="margin:2px 0 8px;padding-left:18px">${(x.said||[]).map(p=>`<li style="margin:3px 0">${E(p)}</li>`).join('')}</ul>
-      <div class="small mute">To consider</div><ul style="margin:2px 0 8px;padding-left:18px">${(x.consider||[]).map(p=>`<li style="margin:3px 0">${E(p)}</li>`).join('')}</ul>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24em),1fr));gap:8px 28px">
+      <div><div class="small mute">What they said</div><ul style="margin:2px 0 8px;padding-left:18px">${(x.said||[]).map(p=>`<li style="margin:3px 0">${E(p)}</li>`).join('')}</ul></div>
+      <div><div class="small mute">To consider</div><ul style="margin:2px 0 8px;padding-left:18px">${(x.consider||[]).map(p=>`<li style="margin:3px 0">${E(p)}</li>`).join('')}</ul></div></div>
       ${(x.names||[]).length||(x.themes||[]).length?`<p class="small" style="margin:4px 0">${(x.names||[]).map(t=>`<b>${E(t)}</b>`).join(' · ')}${(x.names||[]).length&&(x.themes||[]).length?' · ':''}${E((x.themes||[]).join(' · '))}</p>`:''}
       ${x.summary_impact&&x.summary_impact!=='none'?`<p class="small" style="margin:6px 0 0"><b>Summary:</b> ${E(x.summary_impact)}</p>`:''}</article>`}).join('')}</div>`;
   el.innerHTML=html}
