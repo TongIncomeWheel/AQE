@@ -48,18 +48,16 @@ def _dl(d):
     return (f"{d:%a} {d.day} {d:%b}", f"{d:%a} {d:%d} {d:%b}")
 
 
-def _measures(B, V):
+def _measures(B, WO):
     spx, br, vx = _spx(B), B.get("breadth") or {}, _g(B, "sentiment", "vix") or {}
-    c, w = B.get("confirmation") or {}, _g(V, "weather") or {}
+    wo = WO or {}
     return {
         "spx": spx.get("close"), "breadth50": br.get("above_50"), "highs": br.get("highs_52w"),
         "lows": br.get("lows_52w"), "spread": _g(B, "rates_credit", "hy_spread", "bp"), "vix": vx.get("close"),
         "vix_gap": vx.get("vix_less_realised"), "two_y": _two_y(B),
         "rsp": _pair(B, "RSP - SPY").get("gap_3m"), "smh": _pair(B, "SMH - SPY").get("gap_3m"),
-        "confirm": f"{c.get('word')} {c.get('passed')}/{c.get('known')}" if c.get("status") == "OK" else None,
-        "confirm_word": c.get("word") if c.get("status") == "OK" else None,
-        "stance": f"{w.get('stance')} {w.get('passed')}/{w.get('known')}" if w else None,
-        "stance_word": w.get("stance") if w else None,
+        "weather": (f"{wo['word'].title()}, {wo['passed']} of {wo['known']}" if wo.get("word") else None),
+        "weather_word": wo.get("word"),
     }
 
 
@@ -68,8 +66,7 @@ ROWS = [  # key, label, decimals, unit
     ("highs", "52-week highs", 0, ""), ("lows", "52-week lows", 0, ""),
     ("spread", "Junk-bond spread", 0, "bp"), ("vix", "VIX", 2, ""), ("vix_gap", "VIX less actual swings (realised)", 1, ""),
     ("two_y", "2-year yield", 2, "%"), ("rsp", "RSP less SPY (3m, pts)", 1, ""),
-    ("smh", "SMH less SPY (3m, pts)", 1, ""), ("confirm", "Market signals backing the move (of 8)", None, ""),
-    ("stance", "Valen market checks (of 8)", None, ""),
+    ("smh", "SMH less SPY (3m, pts)", 1, ""), ("weather", "Weather (checks holding)", None, ""),
 ]
 
 
@@ -95,8 +92,16 @@ def _compare(b, n):
     return out
 
 
-def _turns(bB, bV, nB, nV, session):
-    b, n = _measures(bB, bV), _measures(nB, nV)
+def _common(bW, nW):
+    """Checks holding on the checks both readings have (an older snapshot may have saved fewer)."""
+    flat = lambda W: {c["label"]: c["pass"] for g in (W or {}).get("groups") or [] for c in g["checks"] if c["pass"] is not None}
+    b, n = flat(bW), flat(nW)
+    both = [k for k in b if k in n]
+    return sum(1 for k in both if b[k]), sum(1 for k in both if n[k]), len(both)
+
+
+def _turns(bB, bW, nB, nW, session):
+    b, n = _measures(bB, bW), _measures(nB, nW)
     out = []
 
     def add(sev, what, text):
@@ -117,12 +122,12 @@ def _turns(bB, bV, nB, nV, session):
     d1 = spx.get("chg_1d")
     if d1 is not None:
         add(_sev(d1, T_DAY_PCT), "day", f"S&P 500 {'+' if d1 > 0 else ''}{d1:.1f}% on the session, a large one-day move.")
-    if b["confirm_word"] and n["confirm_word"] and b["confirm_word"] != n["confirm_word"]:
-        nb_, bb_ = n["confirm"].split()[-1], b["confirm"].split()[-1]
-        add("sharp", "confirm", f"Market signals backing the move went from {bb_.replace('/', ' of ')} at the brief to {nb_.replace('/', ' of ')} "
-            f"(read: {b['confirm_word'].lower()} → {n['confirm_word'].lower()}).")
-    if b["stance_word"] and n["stance_word"] and b["stance_word"] != n["stance_word"]:
-        add("sharp", "stance", f"Weather stance turned {n['stance_word']} (weekly brief: {b['stance_word']}).")
+    cb, cn, ck = _common(bW, nW)
+    if b["weather_word"] and n["weather_word"] and b["weather_word"] != n["weather_word"]:
+        add("sharp", "weather", f"Weather turned {n['weather_word'].title()} (at the brief: {b['weather_word'].title()}); "
+            f"on the {ck} checks both readings share, {cb} held then and {cn} hold now.")
+    elif ck and abs(cn - cb) >= 3:
+        add("notable", "weather", f"Weather still {n['weather_word'].title()}, but {cn} of {ck} shared checks hold now against {cb} at the brief.")
     if b["spread"] is not None and n["spread"] is not None:
         ch = n["spread"] - b["spread"]
         add(_sev(ch, T_SPREAD_BP), "credit", f"Junk-bond spread {'+' if ch > 0 else ''}{ch:.0f}bp since the weekly brief, to {n['spread']:.0f}bp "
@@ -189,13 +194,13 @@ def build(W: dict) -> dict:
            "next_week": None if wk is cur else {"label": cur["label"], "monday": cur["monday"],
                                                 "note": "This week's weekly brief is set; its first daily read arrives after Monday's close."},
            "backfilled": bool(snap["brief"].get("backfilled"))}
-    nB, nV = snap["brief"], snap.get("valen") or {}
+    nB, nW = snap["brief"], snap.get("weather_one")
     if not base:
         out.update({"base_session": None, "compare": [], "turns": [],
                     "reason": "no weekly brief for this week, so nothing to compare against"})
         return out
-    bB, bV = base["brief"], base.get("valen") or {}
-    turns, b, n = _turns(bB, bV, nB, nV, snap["session"])
+    bB, bW = base["brief"], base.get("weather_one")
+    turns, b, n = _turns(bB, bW, nB, nW, snap["session"])
     spx = _spx(nB)
     L = bB.get("lines") or {}
     c = spx.get("close")
@@ -209,14 +214,15 @@ def build(W: dict) -> dict:
         "spx": {"close": spx.get("close"), "chg_1d": spx.get("chg_1d"), "since_brief_pct":
                 round((spx["close"] / b["spx"] - 1) * 100, 2) if spx.get("close") and b["spx"] else None},
         "line_up": up, "line_down": dn,
-        "confirm": n["confirm"], "confirm_brief": b["confirm"], "stance": n["stance"], "stance_brief": b["stance"],
+        "weather": nW, "weather_brief": {k: (bW or {}).get(k) for k in ("word", "passed", "known", "status")},
+        "weather_common": dict(zip(("brief", "now", "of"), _common(bW, nW))),
         "next_events": [{"date": e.get("date"), "event": e.get("event")} for e in ahead],
     })
     out["exec_auto"] = _exec(out, nB, base["session"])
     return out
 
 
-def _evidence(B):
+def _evidence(B, W=None):
     """Each of the 8 cross-asset checks as a plain sentence of what is actually happening, split into
     (joining the move, not joining). Built from the numbers, never from the check's label."""
     hy = _g(B, "rates_credit", "hy_spread") or {}
@@ -254,8 +260,18 @@ def _evidence(B):
             (yes if ok else no).append(f"{br['above_50']:.1f}% of stocks are above their 50-day average")
         elif "52-week" in lab and br.get("highs_52w") is not None:
             (yes if ok else no).append(f"{br['highs_52w']} stocks at 52-week highs against {br['lows_52w']} at lows")
+    tr = next((g for g in (W or {}).get("groups") or [] if g["name"] == "Trend"), None)
+    if tr:
+        off = [c["label"].lower() for c in tr["checks"] if c["pass"] is False]
+        on = [c["label"].lower() for c in tr["checks"] if c["pass"]]
+        if off:
+            no.append("QQQ trend: no " + " or ".join(x.replace("daily buy signal", "daily").replace("weekly buy signal", "weekly")
+                                                    for x in off if "buy signal" in x) + " buy signal"
+                      if any("buy signal" in x for x in off) else "QQQ trend: " + "; ".join(off) + " not met")
+        if on:
+            yes.append("QQQ " + "; ".join(on).replace("above a rising 5-day line", "is above a rising 5-day line"))
     # strongest evidence first: participation and breadth, then credit, then the rest
-    rank = lambda t: 0 if ("average stock" in t or "50-day" in t or "52-week" in t) else 1 if ("junk" in t) else 2
+    rank = lambda t: 0 if ("QQQ" in t or "average stock" in t or "50-day" in t or "52-week" in t) else 1 if ("junk" in t) else 2
     return sorted(yes, key=rank), sorted(no, key=rank)
 
 
@@ -280,22 +296,21 @@ def _exec(o, nB, base_session):
         if dn:
             t += f" Line below: {dn['what']} at {dn['level']:,.0f}, {abs(dn['distance_pct']):.1f}% away."
         pts.append(t)
-    yes, no = _evidence(nB)
+    W, wb, cm = o.get("weather") or {}, o.get("weather_brief") or {}, o.get("weather_common") or {}
+    if W.get("word"):
+        t = f"Weather: {W['word'].title()}, {W['passed']} of {W['known']} checks hold."
+        if wb.get("word"):
+            if wb.get("known") == W.get("known"):
+                t += f" At the brief: {wb['word'].title()}, {wb['passed']} of {wb['known']}."
+            elif cm.get("of"):
+                t += f" At the brief: {wb['word'].title()} on the {cm['of']} checks it saved; {cm['brief']} of those held then, {cm['now']} now."
+        pts.append(t)
+    yes, no = _evidence(nB, W)
     word = "rally" if (s.get("since_brief_pct") or 0) >= 0 else "fall"
     if yes:
         pts.append(f"Backing the {word}: " + "; ".join(yes[:3]) + ".")
     if no:
-        pts.append(f"Not backing it: " + "; ".join(no[:3]) + ".")
-    c = _g(nB, "confirmation") or {}
-    if c.get("status") == "OK":
-        b = o.get("confirm_brief")
-        bn = b.split()[-1].split("/")[0] if b else None
-        t = f"{c['passed']} of {c['known']} market signals back the {word}"
-        t += f" (at the brief: {bn} of {c['known']})." if bn is not None else "."
-        if o.get("stance"):
-            st = o["stance"].split()
-            t += f" Valen's market checks: {st[-1].replace('/', ' of ')} pass, stance {' '.join(st[:-1]).title()}."
-        pts.append(t)
+        pts.append(f"Not backing it: " + "; ".join(no[:4]) + ".")
     if o.get("next_events"):
         pts.append("Next test: " + "; ".join(f"{e['event']}, {e['date']}" for e in o["next_events"]) + ".")
     return [_cap(p) for p in pts]

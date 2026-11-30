@@ -32,7 +32,7 @@ def valen_daily(data: dict) -> dict:
         known = [c for c in w.get("checks") or [] if c.get("pass") is not None]
         out["weather"] = {"stance": w.get("stance"), "headline": w.get("headline"), "regime": w.get("regime"),
                           "passed": sum(1 for c in known if c["pass"]), "known": len(known),
-                          "checks": [{"label": c["label"], "pass": c["pass"]} for c in w.get("checks") or []]}
+                          "checks": [{"group": c.get("group"), "label": c["label"], "pass": c["pass"]} for c in w.get("checks") or []]}
     if th.get("status") == "OK":
         bs = th.get("baskets") or []
         r1 = lambda b: ((b.get("ret_pct") or {}).get("1d"))
@@ -92,7 +92,12 @@ def _snaps():
 
 
 def _load(f):
-    return json.loads(f.read_text(encoding="utf-8"))
+    """A snapshot, with the one Weather reading attached (computed from what the snapshot saved)."""
+    from valen_ui import weather_one as WO
+    snap = json.loads(f.read_text(encoding="utf-8"))
+    w = (snap.get("valen") or {}).get("weather") or {}
+    snap["weather_one"] = WO.build(w.get("checks"), (snap.get("brief") or {}).get("confirmation"))
+    return snap
 
 
 def trading_monday(now: datetime | None = None) -> date:

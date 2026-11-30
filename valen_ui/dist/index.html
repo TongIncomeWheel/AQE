@@ -209,16 +209,11 @@ function weather(){
   const br=w.breadth.filter(b=>b.kind==='pct_0_100');
   const other=w.breadth.filter(b=>b.kind!=='pct_0_100');
   const g=w.gex||{};
-  el.innerHTML=`<h2>${E(w.headline||'')}</h2>
-  <p class="lede">${E((w.because||[]).slice(1).join(' '))}</p>
+  const wo=D.weather_one||{};
+  el.innerHTML=`<h2>${E(wo.headline||w.headline||'')}</h2>
+  <p class="lede">One reading from every check the desk measures: trend, breadth, participation, credit, rates, volatility and your own trades. Trend regime: ${E((w.regime||'').toLowerCase())}.</p>
   <div class="grid2">
-    <div class="panel">
-      <div class="score"><span class="chip ${stanceCls(w.stance)}">${E(w.stance||w.stance_status)}</span><span class="big">${pass.length}<span class="mute" style="font-size:.5em"> / ${known.length}</span></span><span class="mute small">market checks pass<br>regime ${E(w.regime)}</span></div>
-      <details open style="margin-top:8px"><summary>Show what's behind it</summary>
-      ${groups.map(gr=>`<div class="small mute" style="margin-top:8px;font-weight:600">${E(gr)}</div>`+w.checks.filter(c=>c.group===gr).map(c=>`<div class="ck"><span class="${c.pass==null?'na':c.pass?'ok':'no'}">${c.pass==null?'–':c.pass?'✓':'✗'}</span><span>${E(c.label)}</span></div>`).join('')).join('')}
-      </details>
-      <p class="small" style="margin-top:12px"><b>Handbook doctrine for this reading:</b> ${E(w.so_what||'')}</p>
-    </div>
+    <div class="panel">${weatherBlock(wo,false)}</div>
     <div>
       <h3>Breadth, whole market</h3>
       ${br.map(b=>`<div class="meter"><span>${E(b.label)}</span><span class="bar"><i style="width:${b.value??0}%"></i><b title="50"></b></span><span class="num">${N(b.value)}%</span></div>`).join('')}
@@ -415,11 +410,17 @@ function confirmBlock(c,compact){
   if(!c||c.status!=='OK')return`<div class="warn">Cross-asset confirmation not read.</div>`;
   return`<div class="score" style="gap:10px"><span class="chip ${chipW(c.word)}">${E(c.word||'NOT READ')}</span><span class="big" style="font-size:34px">${c.passed}<span class="mute" style="font-size:.5em"> / ${c.known}</span></span><span class="small mute">market signals back the move (✓ = holding, ✗ = not)</span></div>
   ${c.checks.map(k=>`<div class="ck"><span class="${k.pass==null?'na':k.pass?'ok':'no'}">${k.pass==null?'–':k.pass?'✓':'✗'}</span><span>${E(k.label)}${compact?'':`<br><span class="small mute">${E(k.detail)}</span>`}</span></div>`).join('')}`}
+function weatherBlock(wo,compact){
+  if(!wo||!wo.groups)return`<div class="warn">Weather not read for this session.</div>`;
+  return`<div class="score" style="gap:10px"><span class="chip ${stanceCls(wo.word)}">${E(wo.word||'NOT READ')}</span><span class="big" style="font-size:34px">${wo.passed}<span class="mute" style="font-size:.5em"> / ${wo.known}</span></span><span class="small mute">checks hold (✓ holding, ✗ not)</span></div>
+  ${(wo.missing||[]).map(m=>`<p class="small mute" style="margin:4px 0">${E(m)}.</p>`).join('')}
+  ${wo.groups.map(g=>`<div class="small" style="margin-top:8px;font-weight:600;display:flex;justify-content:space-between"><span>${E(g.name)}</span><span class="mute">${g.passed} of ${g.known}</span></div>`+g.checks.map(c=>`<div class="ck"><span class="${c.pass==null?'na':c.pass?'ok':'no'}">${c.pass==null?'–':c.pass?'✓':'✗'}</span><span>${E(c.label)}${!compact&&c.detail?` <span class="small mute">· ${E(c.detail)}</span>`:''}</span></div>`).join('')).join('')}
+  <p class="small mute" style="margin-top:8px">${E(wo.rule||'')}</p>`}
 function houseBlock(v,label,asof){
   if(!v)return`<div class="banner small"><b>No house view for ${E(label)} yet.</b> Ask Claude Code: <i>"write the market brief"</i>. It reads the build and writes the house view (your subscription, no API key).</div>`;
   const stale=v.for_session&&asof&&v.for_session<asof;
   return`${stale?`<div class="warn">Written for the ${E(v.for_session)} close; this read is ${E(asof)}. Ask Claude to refresh it.</div>`:''}
-  <div class="score" style="gap:10px;margin-bottom:6px">${v.lean?`<span class="chip ${leanCls(v.lean)}">${E(v.lean)}</span>`:''}<span class="small mute">Claude's call, AQE and CS read together · written ${E(v.written_at||'')}</span></div>
+  <div class="score" style="gap:10px;margin-bottom:6px">${v.lean?`<span class="chip ${leanCls(v.lean)}">${E(v.lean)}</span>`:''}<span class="small mute">Claude's call · written ${E(v.written_at||'')}</span></div>
   ${v.headline?`<p style="font-weight:600;margin:6px 0">${E(v.headline)}</p>`:''}
   ${(v.points||[]).length?`<ul style="margin:6px 0 0 18px;padding:0">${v.points.map(p=>`<li style="margin:4px 0">${p.b?`<b>${E(p.b)}</b> `:''}${E(p.t||p)}</li>`).join('')}</ul>`:''}`}
 function csBlock(cs,br,lean){
@@ -461,18 +462,17 @@ function renderWeekly(wk,hv){
   const CS=window.VALEN_CS&&window.VALEN_CS.status==='OK'?window.VALEN_CS:null,lean=h&&h.lean;
   const csAgree=CS&&lean&&CS.direction?((/flat|neutral/i.test(lean)&&/flat|neutral/i.test(CS.direction))||(/up|bull/i.test(lean)&&/up|bull/i.test(CS.direction))||(/down|bear/i.test(lean)&&/down|bear/i.test(CS.direction))):null;
   const num=v=>{const x=parseFloat(String(v??'').replace(/,/g,''));return isNaN(x)?null:x};
-  const lineRows=[...(L.status==='OK'?L.above.slice(0,2).map(x=>[x.what,x.level,x.distance_pct,'up','AQE']):[]),...(CS&&CS.lines&&num(CS.lines.above)?[["CS's line above",num(CS.lines.above),null,'up','CS Weekly']]:[]),
-    ...(L.status==='OK'?L.below.slice(0,2).map(x=>[x.what,x.level,x.distance_pct,'down','AQE']):[]),...(CS&&CS.lines&&num(CS.lines.below)?[["CS's line below",num(CS.lines.below),null,'down','CS Weekly']]:[])]
-    .map(([w,lv,d,side,src])=>{const dd=d!=null?d:(L.close&&lv?(lv/L.close-1)*100:null);return`<tr><td>${side==='up'?'▲':'▼'} ${E(w)}</td><td class="num">${N(lv,0)}</td><td class="num">${P(dd)}</td><td class="small mute">${src}</td></tr>`});
-  let html=`<h2>${E((h&&h.headline)||rmf.headline||('Weekly brief for '+wk.label))}</h2><p class="lede">Review of the week to ${E(dShort(B.as_of))}, written for ${E(wk.label.split(' · ')[1]||'the week ahead')}. One report: AQE's measurements and the CS Weekly's facts read together.${B.backfilled?' '+E(B.backfilled):''}</p>
+  const lineRows=[...(L.status==='OK'?L.above.slice(0,2).map(x=>[x.what,x.level,x.distance_pct,'up','AQE']):[]),...(CS&&CS.lines&&num(CS.lines.above)?[["CS line above",num(CS.lines.above),null,'up','CS Weekly']]:[]),
+    ...(L.status==='OK'?L.below.slice(0,2).map(x=>[x.what,x.level,x.distance_pct,'down','AQE']):[]),...(CS&&CS.lines&&num(CS.lines.below)?[["CS line below",num(CS.lines.below),null,'down','CS Weekly']]:[])]
+    .map(([w,lv,d,side,src])=>{const dd=d!=null?d:(L.close&&lv?(lv/L.close-1)*100:null);return`<tr><td>${side==='up'?'▲':'▼'} ${E(w)}</td><td class="num">${N(lv,0)}</td><td class="num">${P(dd)}</td></tr>`});
+  let html=`<h2>${E((h&&h.headline)||rmf.headline||('Weekly brief for '+wk.label))}</h2><p class="lede">Review of the week to ${E(dShort(B.as_of))}, written for ${E(wk.label.split(' · ')[1]||'the week ahead')}.${B.backfilled?' '+E(B.backfilled):''}</p>
   ${scoreTiles(B,'w')}`;
-  html+=sec('01','Final assessment','The call for the week first, what it rests on beside it. Where AQE and CS disagree, the call says which way and why.',`<div class="grid2" style="margin-top:0">
+  html+=sec('01','Final assessment','The call for the week, with the Weather reading and the lines for the week beside it.',`<div class="grid2" style="margin-top:0">
     <div class="panel"><h3>The call</h3>${houseBlock(h,'this week',B.as_of)}
       ${h&&(h.wrong_if||[]).length?`<h3 style="margin-top:14px">What would make us wrong</h3><ul style="margin:0 0 0 18px;padding:0">${h.wrong_if.map(x=>`<li style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:''}
       ${h&&(h.unpriced||[]).length?`<h3 style="margin-top:14px">Not yet priced</h3>${h.unpriced.map(u=>`<div class="ck"><span class="chip ${/escal/i.test(u.status)?'c-r':/develop/i.test(u.status)?'c-y':'c-n'}" style="font-size:10px">${E(u.status||'')}</span><span class="small">${E(u.text)}</span></div>`).join('')}`:''}</div>
-    <div class="panel"><h3>What it rests on</h3>${confirmBlock(C,true)}
-      <h3 style="margin-top:14px">The week's lines (S&amp;P 500, close ${N(L.close,0)})</h3>${lineRows.length?`<table><tbody>${lineRows.join('')}</tbody></table>`:'<p class="small mute">No lines.</p>'}
-      ${CS?`<p class="small" style="margin-top:12px"><b>CS Weekly (${E(CS.week)}):</b> directional read <b>${E(CS.direction||'–')}</b>${csAgree==null?'':csAgree?' <span class="ok">· agrees with the call</span>':' <span class="no">· differs from the call (the call says why)</span>'} · prefers ${E((CS.prefer||[]).join(', ')||'–')} · avoids ${E((CS.avoid||[]).join(', ')||'–')}<br><span class="mute">His key levels: ${Object.entries(CS.key_levels||{}).map(([k,v])=>`${E(k)} ${E(v||'–')}`).join(' · ')}</span></p>`:`<p class="small mute" style="margin-top:12px">${E((window.VALEN_CS&&window.VALEN_CS.reason)||'No CS Weekly in the drop folder this week.')}</p>`}
+    <div class="panel"><h3>Weather</h3>${weatherBlock(snap.weather_one,true)}
+      </div><div class="panel" style="margin-top:0"><h3>The week's lines (S&amp;P 500, close ${N(L.close,0)})</h3>${lineRows.length?`<table><tbody>${lineRows.join('')}</tbody></table>`:'<p class="small mute">No lines.</p>'}
       ${rmf.headline?`<p class="small"><b>Crown:</b> ${E(rmf.headline)} <span class="mute">· family ${E((cr.the_call||{}).expression_family||'–')} · scenario ${E((B.scenarios||{}).leading||'–')}</span></p>`:''}
       ${(B.stage_read||{}).headline?`<p class="small"><b>Stage:</b> ${E(B.stage_read.headline)}</p>`:''}</div></div>`);
   const s=B.sentiment||{},vx=s.vix||{},pcr=(s.put_call||{}).ratios||{},pos=s.positioning||{},vol=s.volatility||{};
@@ -506,21 +506,20 @@ function renderDaily(snap,wk,hv){
   const spx=((B.scorecard||{}).rows||[]).find(r=>r.symbol==='^GSPC')||{};const br=B.breadth||{},dl=(br.days||[]).slice(-1)[0]||{};
   const auto=`S&P 500 ${pc(spx.chg_1d).replace(/<[^>]+>/g,'')} to ${N(spx.close,0)}; ${dl.up??'?'} stocks up, ${dl.down??'?'} down; cross-asset ${C&&C.word||'not read'}`;
   const WL=(wkB&&wkB.lines)||{};const lines=[...(WL.above||[]).slice(0,2).map(x=>({...x,side:'above'})),...(WL.below||[]).slice(0,1).map(x=>({...x,side:'below'}))];
-  let html=`<h2>${E((h&&h.headline)||auto)}</h2><p class="lede">${E(dShort(snap.session))} close · the CS-style daily and the Valen daily in one read.${B.backfilled?' '+E(B.backfilled):''}</p>
+  let html=`<h2>${E((h&&h.headline)||auto)}</h2><p class="lede">${E(dShort(snap.session))} close.${B.backfilled?' '+E(B.backfilled):''}</p>
   ${scoreTiles(B,'d')}
   <div class="grid2"><div class="panel"><h3>The call · the day</h3>${houseBlock(h,dShort(snap.session),B.as_of)}</div>
-  <div class="panel"><h3>What it rests on · the day</h3>${confirmBlock(C,true)}</div></div>`;
+  <div class="panel"><h3>Weather · the day</h3>${weatherBlock(snap.weather_one,true)}</div></div>`;
   html+=sec('1','Against the week\'s lines','The levels set in this week\'s weekly brief, against this close.',lines.length?tbl(['Line (from the weekly brief)','Level','Close','Status'],lines.map(x=>{const c=spx.close;const st=x.side==='above'?(c>x.level?'<b class="ok">closed above</b>':'still under'):(c<x.level?'<b class="no">closed below</b>':'held');return`<tr><td>${E(x.what)}</td><td class="num">${N(x.level,2)}</td><td class="num">${N(c,2)}</td><td>${st}</td></tr>`})):`<p class="small mute">No weekly brief for this week to measure against.</p>`);
   html+=sec('2','Market action','The session against the one before; WTD = week to date.',marketTable(B)+
     `<div class="grid2"><div>${tbl(['Sector (best → worst today)','1d','WTD'],((B.sectors||{}).rows||[]).slice().sort((a,b)=>(b.chg_1d||0)-(a.chg_1d||0)).map(r=>`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td></tr>`))}</div>
     <div>${V.themes?tbl(['Themes: biggest and smallest moves today','1d'],[...V.themes.up_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`),...V.themes.down_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)]):`<div class="panel small mute">Theme moves: ${E(V.reason||'not archived for this session')}</div>`}</div></div>`);
   const w=V.weather;
-  html+=sec('3','Valen daily','Weather, leading themes and groups, live setups: from the same build.',
-    (w?`<div class="grid2"><div class="panel"><div class="score" style="gap:10px"><span class="chip ${stanceCls(w.stance)}">${E(w.stance||'–')}</span><span class="big" style="font-size:34px">${w.passed}<span class="mute" style="font-size:.5em"> / ${w.known}</span></span><span class="small mute">market checks pass · regime ${E(w.regime||'')}</span></div>${w.checks.map(c=>`<div class="ck"><span class="${c.pass==null?'na':c.pass?'ok':'no'}">${c.pass==null?'–':c.pass?'✓':'✗'}</span><span>${E(c.label)}</span></div>`).join('')}</div>
-     <div>${V.themes?tbl(['Leading themes','RS 1M','Thrust','1d'],V.themes.leading.map(t=>`<tr><td>${E(t.name)} <span class="small mute">${E(t.sector||'')}</span></td><td class="num" style="${gfill(t.rs_1m)}">${N(t.rs_1m,0)}</td><td class="num" style="${gfill(t.thrust)}">${N(t.thrust,0)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)):''}
-     ${V.groups?`<p class="small" style="margin-top:10px"><b>Leading groups:</b> ${E(V.groups.leading.map(g=>g.ticker).join(', ')||'–')} · <b>fresh surge:</b> ${E(V.groups.fresh_surge.map(g=>g.ticker).join(', ')||'–')}</p>`:''}</div></div>
+  html+=sec('3','Leadership','Leading themes and groups, live setups.',
+    (V.themes||V.groups||V.setups?`<div class="grid2"><div>${V.themes?tbl(['Leading themes','RS 1M','Thrust','1d'],V.themes.leading.map(t=>`<tr><td>${E(t.name)} <span class="small mute">${E(t.sector||'')}</span></td><td class="num" style="${gfill(t.rs_1m)}">${N(t.rs_1m,0)}</td><td class="num" style="${gfill(t.thrust)}">${N(t.thrust,0)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)):''}
+     </div><div>${V.groups?`<p class="small" style="margin-top:0"><b>Leading groups:</b> ${E(V.groups.leading.map(g=>g.ticker).join(', ')||'–')} · <b>fresh surge:</b> ${E(V.groups.fresh_surge.map(g=>g.ticker).join(', ')||'–')}</p>`:''}</div></div>
      ${(V.setups||[]).length?tbl(['Live setups','Setup','Status','Pivot','Stop','Sector'],V.setups.map(s=>`<tr><td><b>${E(s.ticker)}</b></td><td class="small">${E(s.setup)}</td><td><span class="chip ${s.status==='TRIGGERED'?'c-g':s.status==='READY'?'c-g':'c-y'}">${E(s.status.toLowerCase())}</span></td><td class="num">${N(s.pivot,2)}</td><td class="num">${N(s.stop,2)}</td><td class="small">${E(s.sector||'')}</td></tr>`)):''}`
-     :`<div class="warn">${E(V.reason||'The Valen daily was not archived for this session.')} Weather, themes and setups are saved with each live build from now on.</div>`));
+     :`<div class="warn">Themes, groups and setups were not saved for this session (rebuilt from price history).</div>`));
   const ah=((B.calendar||{}).ahead||[]).slice(0,10);
   html+=sec('4','Next sessions','US releases rated high or medium impact.',tbl(['When (ET)','Event','Est.','Prev.'],ah.map(e=>`<tr><td class="small">${E(e.date)}</td><td>${E(e.event)}</td><td class="num">${e.estimate??'–'}</td><td class="num">${e.previous??'–'}</td></tr>`)));
   return html}
@@ -536,12 +535,6 @@ function brief(){
   el.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{wkSel=b.dataset.wk;store.set('wkSel',wkSel);rdSel=null;brief();scrollTo(0,0)});
   el.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{rdSel=b.dataset.rd;brief();scrollTo(0,0)});
 }
-
-/* Weather: cross-asset confirmation beside the 8 checks (a reading, not part of the score). */
-const _weather0=weather;
-weather=function(){_weather0();const B=D.brief;if(!B||B.status!=='OK')return;
-  $('v-weather').insertAdjacentHTML('afterbegin',`<div class="panel" style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3 style="margin:0">Cross-asset confirmation</h3><a href="#brief" class="small">Open the market brief →</a></div><p class="small mute" style="margin:4px 0 8px">${E(B.confirmation&&B.confirmation.means||'')}</p>${confirmBlock(B.confirmation,false)}</div>`)};
-
 
 /* ---------------- Cockpit: on every tab. Latest close vs its week's weekly brief, sharp turns, 30-second read ---------------- */
 function cockpit(){
@@ -567,11 +560,11 @@ function cockpit(){
     <div style="display:flex;gap:8px;align-items:center"><span class="chip ${nSharp?'c-r':'c-n'}">${nSharp} sharp</span><span class="chip c-n">${turns.length-nSharp} other</span>
       <button id="cktog" aria-expanded="${open}" style="min-height:32px;padding:4px 10px;font-size:12.5px">${open?'Collapse':'Expand'}</button></div></div>
   ${open?`<div class="ckgrid">
-    <div><h4>30-second read</h4><ul>${exec.map(x=>`<li>${E(x)}</li>`).join('')}</ul>${hd&&hd.exec?'':'<p class="small mute" style="margin:6px 0 0">Mechanical read. Claude\'s house note replaces it after "write the market brief".</p>'}</div>
+    <div><h4>30-second read</h4><ul>${exec.map(x=>`<li>${E(x)}</li>`).join('')}</ul>${hd&&hd.exec?'':'<p class="small mute" style="margin:6px 0 0">Built from the numbers. Claude\'s note replaces it after "write the market brief".</p>'}</div>
     <div><h4>Sharp turns &amp; surprises since the brief</h4>${turns.length?turns.slice(0,5).map(t=>`<div class="turn">${sevChip(t.sev)}<span>${E(t.text)}</span></div>`).join('')+(turns.length>5?`<details class="small"><summary style="min-height:30px">${turns.length-5} more</summary>${turns.slice(5).map(t=>`<div class="turn">${sevChip(t.sev)}<span>${E(t.text)}</span></div>`).join('')}</details>`:''):'<p class="small mute">None: the tape is doing what the weekly brief set up.</p>'}</div>
     <div class="ckc"><h4>Against the weekly brief</h4><div class="scroll"><table class="ckcmp"><thead><tr><th>Measure</th><th class="num">Brief</th><th class="num">Now</th><th class="num">Change</th></tr></thead><tbody>
       ${(K.compare||[]).map(r=>`<tr><td>${E(r.label)}</td><td class="num">${fmt(r,r.brief)}</td><td class="num"><b>${fmt(r,r.now)}</b></td><td class="num">${chg(r)}</td></tr>`).join('')}</tbody></table></div>
-      ${K.base_backfilled?'<p class="small mute" style="margin:6px 0 0">The brief\'s snapshot was rebuilt from price history: no Weather stance was saved for it.</p>':''}
+      ${K.base_backfilled?'<p class="small mute" style="margin:6px 0 0">The brief\'s snapshot was rebuilt from price history, so only 8 of the 16 Weather checks were saved for it.</p>':''}
       <p class="small" style="margin:6px 0 0"><a href="#brief">Open the market brief →</a></p></div></div>`:''}`;
   $('cktog').onclick=()=>{store.set('ckOpen',!open);cockpit()}}
 

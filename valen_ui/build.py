@@ -372,6 +372,12 @@ def main():
         data["week"] = WK.view()
     except Exception as exc:  # noqa: BLE001
         data["week"] = _unavail(f"week view failed: {type(exc).__name__}: {exc}")
+    # ONE Weather reading: trend + breadth (VALEN file) and credit/rates/volatility/participation (brief).
+    try:
+        from valen_ui import weather_one as WO
+        data["weather_one"] = WO.build((data.get("weather") or {}).get("checks"), (data.get("brief") or {}).get("confirmation"))
+    except Exception as exc:  # noqa: BLE001
+        data["weather_one"] = _unavail(f"weather reading failed: {type(exc).__name__}: {exc}")
     # Cockpit (the strip on every tab): latest session against its week's weekly brief, and what turned.
     try:
         from valen_ui import cockpit as CK
