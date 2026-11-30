@@ -386,13 +386,26 @@ def main():
         CK.attach(data["week"])
     except Exception as exc:  # noqa: BLE001
         data["cockpit"] = _unavail(f"cockpit failed: {type(exc).__name__}: {exc}")
-    # CS Weekly facts go to their own file (cs_view.json / cs_view.js), which git ignores: they come from a
-    # paid newsletter and the AQE repo is public. The page loads cs_view.js when it is there.
+    # CS Weekly facts go to their own file (cs_view.json / cs_view.js; committed, PM 2026-11-30). They are read
+    # from the week's PDF when one is on this machine and archived as JSON (aqev2/archive/cs_weekly/). With no
+    # PDF here, the newest archived week is used and says so -- a good CS read is never overwritten by "not found".
     try:
         from aqev2 import brief as BR
         cs = BR.cs_view()
     except Exception as exc:  # noqa: BLE001
         cs = _unavail(f"CS view failed: {type(exc).__name__}: {exc}")
+    cs_arch = os.path.join(ROOT, "aqev2", "archive", "cs_weekly")
+    if cs.get("status") == "OK":
+        os.makedirs(cs_arch, exist_ok=True)
+        wk = "".join(ch for ch in str(cs.get("week") or "") if ch.isdigit())[:2]
+        with open(os.path.join(cs_arch, f"{datetime.now(SGT):%Y}-W{wk or 'XX'}.json"), "w", encoding="utf-8") as f:
+            json.dump(cs, f, indent=1, default=str)
+    else:
+        saved = sorted(glob.glob(os.path.join(cs_arch, "*.json")))
+        if saved:
+            with open(saved[-1], encoding="utf-8") as f:
+                cs = json.load(f)
+            cs["source_note"] = f"no CS PDF on this machine: using the archived {os.path.basename(saved[-1])}"
     cs_body = json.dumps(cs, separators=(",", ":"), default=str)
     with open(os.path.join(os.path.dirname(OUT), "cs_view.json"), "w", encoding="utf-8") as f:
         f.write(cs_body)

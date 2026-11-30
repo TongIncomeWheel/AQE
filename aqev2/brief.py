@@ -119,7 +119,13 @@ def _cached(key, fn):
 def _fred(series, start=None):
     def fetch():
         st = (date.today() - timedelta(days=1900)).isoformat()
-        body = _http(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={st}").decode()
+        url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={st}"
+        # FRED stalls requests whose User-Agent pretends to be a browser (30 Nov 2026): send a plain one.
+        hdr = {"User-Agent": "aqev2-desk/1.0"}
+        try:
+            body = _http(url, headers=hdr).decode()
+        except Exception:  # noqa: BLE001  one retry for a genuine blip
+            body = _http(url, timeout=60, headers=hdr).decode()
         rows = [r for r in csv.reader(io.StringIO(body))][1:]
         return pd.Series({pd.Timestamp(d): float(v) for d, v in rows if v not in ("", ".")}, dtype=float).sort_index()
     return _trim(_cached(("fred", series), fetch))
