@@ -17,6 +17,7 @@ This repo also holds the **Aegis PMA desk** (`aegis/`). AQEv2 and Aegis are one 
 |---|---|
 | `aqev2/` | The desk: `dist/index.html` (the page), `build.py` + `brief.py week.py weather_one.py cockpit.py house_view.py` (builders), `engine/` (theme + group ranking), `server.py` (laptop button), `data/theme_baskets.json`, `dist/archive/` (one snapshot per session), `dist/house_view.json` (Claude's notes). Details: `aqev2/README.md` |
 | `.claude/skills/market-brief/` | Writes the daily/weekly house view + money write-up into `dist/house_view.json` |
+| `.claude/skills/adhoc-insight/` | Turns a guru update the PM drops in chat into an Adhoc insights entry (`dist/insights.json`) |
 | `aegis/` | Aegis PMA desk (committee, journal, fund config). Not AQEv2 code |
 
 ## PM rules (never violate)
@@ -35,7 +36,7 @@ This repo also holds the **Aegis PMA desk** (`aegis/`). AQEv2 and Aegis are one 
 - **Singapore time** (`ZoneInfo("Asia/Singapore")`); data is US close-of-day.
 - **Show the full list** when asked for a list; never cap at 25.
 - **FMP key** lives in `.env` (gitignored) or the `FMP_API_KEY` secret. Never commit or print it.
-- **The repo is public.** Never commit the PM's private files: `aqev2/dist/cs_view.*`, the raw layout capture.
+- **The repo is public.** The CS Weekly facts (`aqev2/dist/cs_view.*`) and the Adhoc insights (`aqev2/dist/insights.*`) ARE committed by PM decision (2026-11-30: private content, not under copyright). The raw layout capture stays out of git.
 
 ## Before shipping a page change
 

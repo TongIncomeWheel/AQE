@@ -12,6 +12,7 @@ in the page; they never change how the page loads.
 | | Weekly brief | 30-second read, risks not priced, levels, the week in numbers, scorecard, sentiment, breadth, technicals, multi-asset, week ahead |
 | | Daily brief | ONE Weather reading for the day (16 checks), against the weekly brief, the day in numbers, next sessions |
 | | Daily market action | What moved: market action, sectors best to worst, theme movers, leadership |
+| | Adhoc insights | Guru updates a peer forwards, summarised by Claude, each marked agrees / adds / challenges against our read, plus food for consideration |
 | Where the money is | Summary, Sectors, Industry rank, Theme leaders | Claude's write-up plus top/bottom tables and charts |
 | Playbook & model book | Playbook, Model book | v1 of each, due a rebuild |
 | Journal | Journal | Closed Aegis trades: win rate, average win/loss, profit factor, cumulative and monthly P&L |
@@ -28,6 +29,9 @@ aegis/data/journal/*.json + persistent ARCHIVE (trade journal)     aqev2/data/th
                         weather_one.py  the ONE Weather reading (16 checks, one count, one word)
                         cockpit.py      latest session vs its week's weekly brief
                         house_view.py   validates dist/house_view.json (Claude's notes) -> house_view.js
+                        insights.py     validates dist/insights.json (Adhoc insights) -> insights.js
+                        feed.py         stock list + daily prices from FMP (run first)
+                        bundle.py       packs the page + data into dist/AQEv2.html for the Claude app
                         engine/         theme + industry-group ranking
 ```
 
@@ -54,10 +58,11 @@ frozen. The v2 data feed (prices from FMP, weather, export) is the first thing t
 API. The house view replaces the auto text when written. Outlook is one of BULLISH / MILDLY BULLISH
 / NEUTRAL / MILDLY BEARISH / BEARISH.
 
-## Private files (never in git; the repo is public)
+## Private content
 
-- `dist/cs_view.json`, `dist/cs_view.js`: facts from the PM's paid CS Weekly PDF.
-- The raw layout capture (screens, saved pages, CSS) behind `design/*.md`. Only the written specs are tracked.
+- `dist/cs_view.*` (CS Weekly facts) and `dist/insights.*` (Adhoc insights) are committed by PM decision
+  (2026-11-30). The repo is public, so anyone can read them.
+- The raw layout capture (screens, saved pages, CSS) behind `design/*.md` stays out of git.
 
 ## Design notes
 

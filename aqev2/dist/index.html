@@ -170,6 +170,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#weekly"><span class="ic">&#9733;</span>Weekly brief</a>
     <a href="#daily"><span class="ic">&#9734;</span>Daily brief</a>
     <a href="#action"><span class="ic">&#8645;</span>Daily market action</a>
+    <a href="#insights"><span class="ic">&#10022;</span>Adhoc insights</a>
     <div class="lab">Where the money is</div>
     <a href="#money"><span class="ic">&#9673;</span>Summary</a>
     <a href="#sectors"><span class="ic">&#9636;</span>Sectors</a>
@@ -190,6 +191,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-weekly"></section>
 <section class="view" id="v-daily"></section>
 <section class="view" id="v-action"></section>
+<section class="view" id="v-insights"></section>
 <section class="view" id="v-money"></section>
 <section class="view" id="v-sectors"></section>
 <section class="view" id="v-themes"></section>
@@ -204,6 +206,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <script src="data.js" onerror="this.remove()"></script>
 <script src="house_view.js" onerror="this.remove()"></script>
 <script src="cs_view.js" onerror="this.remove()"></script>
+<script src="insights.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -731,14 +734,44 @@ function summary(){
   </div></section>`;
   html+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px">
     ${tile('Weather','#daily',`<div class="score" style="gap:10px;margin:6px 0"><span class="chip ${stanceCls(wo.word)}">${E(wo.word||'NOT READ')}</span><span class="big" style="font-size:28px">${wo.passed??'–'}<span class="mute" style="font-size:.5em"> / ${wo.known??'–'}</span></span><span class="small mute">signals good</span></div><p class="small" style="margin:0">${E(wo.headline||'')}</p>${K.weather_brief?`<p class="small mute" style="margin:6px 0 0">At the weekly brief: ${E(cap(K.weather_brief.word||''))}.</p>`:''}`)}
+    ${(()=>{const I=INS(),it=(I&&I.items)||[],x=it[0];const v=x&&VERD[x.verdict];
+      return tile('Adhoc insights','#insights',x?`<p style="margin:6px 0 0"><b>${E(x.source)}</b> <span class="small mute">${E(dShort(x.received))}</span></p><p style="margin:4px 0 0"><span style="font-weight:700;color:${v[1]}">${E(v[0])}.</span> ${E(x.vs_our_read)}</p><p class="small mute" style="margin:6px 0 0">${it.length} update${it.length===1?'':'s'} on file · ${(x.consider||[]).length} thing${(x.consider||[]).length===1?'':'s'} to consider from the latest</p>`:'<p class="small mute" style="margin:6px 0 0">No guru updates yet. Drop one in the chat and ask Claude to add it.</p>')})()}
     ${tile('Where the money is','#money',`<p style="margin:6px 0 0">${mn?E(mn.headline):'Claude\'s write-up appears after "write the market brief".'}</p><p class="small mute" style="margin:6px 0 0">What moved today and who is leading: <a href="#action">Daily market action →</a></p>`)}
     ${tile('Next releases','#daily',(K.next_events||[]).length?`<ul style="margin:6px 0 0;padding-left:18px">${K.next_events.map(e=>`<li class="small" style="margin:4px 0"><b>${E(e.date)}</b> ${E(e.event)}</li>`).join('')}</ul>`:'<p class="small mute">No high or medium impact US releases ahead.</p>')}
   </div>`;
   el.innerHTML=html}
+
+/* Market read: Adhoc insights. Guru updates a peer forwards, summarised by Claude (aqev2/insights.py,
+   the adhoc-insight skill). Each one is held against the desk's own read: agrees, adds or challenges,
+   and what it gives us to consider. Food for thought, never a signal or a size. */
+const INS=()=>window.AQE_INSIGHTS||null;
+const VERD={AGREES:['Agrees with our read','var(--g)'],ADDS:['Adds to our read','var(--goldb)'],CHALLENGES:['Challenges our read','var(--o)']};
+function insights(){
+  const el=$('v-insights'),I=INS(),items=(I&&I.items)||[];
+  let html=`<h2>Adhoc insights</h2><p class="lede">Guru updates passed on by a peer, in plain English, each held against our own read. Food for consideration, not a signal.</p>`;
+  if(!I){el.innerHTML=html+`<div class="warn" style="margin-top:16px">The insights file did not load on this machine (dist/insights.js).</div>`;return}
+  if(I.status==='UNAVAILABLE')html+=`<div class="warn" style="margin-top:16px">${E(I.reason)}</div>`;
+  if((I.rejected||[]).length)html+=`<div class="warn" style="margin-top:16px">Not shown, needs fixing: ${I.rejected.map(r=>`${E(r.id||'?')} (${E(r.reason)})`).join('; ')}</div>`;
+  if(!items.length){el.innerHTML=html+`<div class="panel" style="margin-top:16px"><p style="margin:0">No insights yet. Paste or drop a guru update in the chat and ask Claude to add it to Adhoc insights.</p></div>`;return}
+  const cut=items[0].received,recent=items.filter(x=>x.received>=isoMinus(cut,14));
+  const cons=recent.flatMap(x=>(x.consider||[]).map(c=>({c,src:x.source,d:x.received})));
+  const n={AGREES:0,ADDS:0,CHALLENGES:0};recent.forEach(x=>n[x.verdict]++);
+  html+=`<div class="panel" style="margin-top:16px"><h3>Food for consideration</h3><p class="small mute" style="margin:2px 0 8px">From the ${recent.length} update${recent.length===1?'':'s'} in the two weeks to ${E(dShort(cut))}: ${n.AGREES} agree with our read, ${n.ADDS} add to it, ${n.CHALLENGES} challenge it.</p>
+    <ul style="margin:0;padding-left:18px">${cons.map(x=>`<li style="margin:6px 0">${E(x.c)} <span class="small mute">· ${E(x.src)}, ${E(dShort(x.d))}</span></li>`).join('')||'<li class="mute">Nothing to check.</li>'}</ul></div>`;
+  html+=`<div class="cards">${items.map(x=>{const v=VERD[x.verdict]||['',''];
+    return`<article class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><b>${E(x.source)}</b><span class="small mute">${E(dShort(x.received))}${x.via?` · via ${E(x.via)}`:''}</span></div>
+      <h3 style="font-size:16px;margin:6px 0 4px">${E(x.title)}</h3>
+      <p style="margin:4px 0 8px;font-weight:700;color:${v[1]}">${E(v[0])}: <span style="font-weight:400;color:var(--ink)">${E(x.vs_our_read)}</span></p>
+      <div class="small mute">What they said</div><ul style="margin:2px 0 8px;padding-left:18px">${(x.said||[]).map(p=>`<li style="margin:3px 0">${E(p)}</li>`).join('')}</ul>
+      <div class="small mute">To consider</div><ul style="margin:2px 0 8px;padding-left:18px">${(x.consider||[]).map(p=>`<li style="margin:3px 0">${E(p)}</li>`).join('')}</ul>
+      ${(x.names||[]).length||(x.themes||[]).length?`<p class="small" style="margin:4px 0">${(x.names||[]).map(t=>`<b>${E(t)}</b>`).join(' · ')}${(x.names||[]).length&&(x.themes||[]).length?' · ':''}${E((x.themes||[]).join(' · '))}</p>`:''}
+      ${x.summary_impact&&x.summary_impact!=='none'?`<p class="small" style="margin:6px 0 0"><b>Summary:</b> ${E(x.summary_impact)}</p>`:''}</article>`}).join('')}</div>`;
+  el.innerHTML=html}
+function isoMinus(d,n){const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-n);return t.toISOString().slice(0,10)}
 function cap(w){w=String(w||'').toLowerCase();return w.charAt(0).toUpperCase()+w.slice(1)}
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
-const VIEWS={summary,weekly,daily,action,money,sectors,themes,industry,playbook,'model-book':modelBook,journal};
+const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,playbook,'model-book':modelBook,journal};
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
