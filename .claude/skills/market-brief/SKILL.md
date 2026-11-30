@@ -41,24 +41,27 @@ its `headline`, plus optional `exec` (3-5 bullets: the 30-second read, replacing
    ```json
    {"written_by": "Claude (Claude Code session, PM's subscription)",
     "weeks": {"<Monday M>": {"for_session": "<previous week's last session>", "written_at": "YYYY-MM-DD HH:MM SGT",
-              "lean": "FLAT: no lean | UP: ... | DOWN: ...", "headline": "...",
+              "outlook": "BULLISH | MILDLY BULLISH | NEUTRAL | MILDLY BEARISH | BEARISH",
+              "outlook_why": "One plain sentence: what the rating means this week and which level changes it.",
+              "headline": "...",
               "points": [{"b": "Bold lead.", "t": "Sentence with the numbers."}],
               "wrong_if": ["..."], "unpriced": [{"status": "ESCALATED|DEVELOPING|STANDING", "text": "..."}]}},
-    "days":  {"<session S>": {"for_session": "<S>", "written_at": "...", "lean": "...", "headline": "...",
+    "days":  {"<session S>": {"for_session": "<S>", "written_at": "...", "outlook": "...", "outlook_why": "...", "headline": "...",
               "points": [{"b": "...", "t": "..."}],
               "exec": ["30-second read, 3-5 bullets"], "surprises": ["optional"]}}}
    ```
-   Weekly: 5-7 points; daily: 3-5 points, and say how the day sits against the weekly lines and lean. Then run
+   Weekly: 5-7 points; daily: 3-5 points, and say how the day sits against the weekly lines and outlook. Then run
    `python valen_ui/house_view.py` (validates and writes `house_view.js`, which the page loads).
-5. Tell the PM the lean and the headline in two lines; offer to publish the desk artifact.
+5. Tell the PM the outlook and the headline in two lines; offer to publish the desk artifact.
 
 ## How to write it (the house view is judgement, the mechanical view is not)
 - **Lead with what the data disagrees about**, not a list of numbers: e.g. breadth repairing while credit widens.
   That tension is the intelligence; the tables already show the data.
 - **Every claim carries its number and its source field** (3.3 points, 377bp, 52.5% of 1,702 names). Never a number
   that is not in the build. If a source is UNAVAILABLE, say what is missing instead of guessing.
-- **A lean is allowed** (PM decision 2026-11-30: mechanical view + house view), with the lines that would change it
-  (`wrong_if`). AQE's mechanical layer still makes no decision and no sizing; the house view is labelled as Claude's.
+- **The rating is the Outlook**, one of five plain words (Bullish, Mildly bullish, Neutral, Mildly bearish, Bearish),
+  with `outlook_why` saying in one plain sentence what it means and which level changes it, plus `wrong_if`.
+  Never trader jargon ("flat", "no lean", "risk-on tilt"): PM 2026-11-30. AQE's mechanical layer still makes no decision and no sizing; the house view is labelled as Claude's.
 - **Our words, not the CS report's.** The CS Weekly's facts (his read, levels, sector labels) are inputs to the one
   call; cite them as "CS's line" etc., settle any disagreement inside the call, never copy his prose.
 - Plain English, short sentences, no jargon without its meaning (same voice as Crown's `explain.py`).
