@@ -137,6 +137,16 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .ckcmp td,.ckcmp th{padding:4px 5px;font-size:12.5px}.ckcmp td.num{white-space:nowrap}
 @media(max-width:1250px){.ckgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ckgrid .ckc{grid-column:1/3}}
 @media(max-width:700px){.ckgrid{grid-template-columns:minmax(0,1fr)}.ckgrid .ckc{grid-column:auto}}
+.rbwrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(24em,1fr));gap:16px;margin:16px 0 4px}
+.rb h3{margin:0 0 2px;font-size:15px}.rb .sub{margin:0 0 10px}
+.rbrow{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 4.6em;gap:10px;align-items:center;min-height:24px;padding:1px 0;cursor:default;border-radius:6px}
+.rbrow:hover{background:rgba(255,255,255,.05)}:root[data-theme=light] .rbrow:hover{background:rgba(0,0,0,.04)}
+.rbrow .lb{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbrow .tr{position:relative;height:14px}
+.rbrow .tr i{position:absolute;top:0;bottom:0;border-radius:4px}
+.rbrow .tr b{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--faint)}
+.rbrow .vl{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+#rbtip{position:fixed;z-index:50;pointer-events:none;background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:7px 10px;font-size:12.5px;line-height:1.4;max-width:22em;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none}
 </style>
 </head>
 <body>
@@ -573,6 +583,57 @@ function cockpit(){
     <div><h4>Sharp turns &amp; surprises since the brief</h4>${turnsList(turns,5)}</div>
     <p class="small" style="grid-column:1/-1;margin:0"><a href="#daily">Open the daily brief: the full comparison with the weekly brief →</a></p></div>`:''}`;
   $('cktog').onclick=()=>{store.set('ckOpen',!open);cockpit()}}
+
+
+/* ---------------- Charts at the top of Sectors / Industry rank / Theme leaders ---------------- */
+/* Ranked horizontal bars. Diverging (green up / orange-red down, zero line) for returns; one gold hue for
+   a share or score, with an optional reference mark. Labels in ink; colour carries direction only. */
+function rankBars(title,sub,rows,o){
+  o=o||{};const vals=rows.map(r=>r.v).filter(v=>v!=null);if(!vals.length)return'';
+  const div=!!o.diverging,mx=div?Math.max(...vals.map(Math.abs),0.01):(o.max||Math.max(...vals,0.01));
+  const fmt=o.fmt||(v=>N(v,1));
+  return`<div class="panel rb"><h3>${E(title)}</h3><p class="small mute sub">${sub}</p>${rows.map(r=>{
+    let bar;if(r.v==null)bar='';else if(div){const w=Math.abs(r.v)/mx*50;bar=`<b style="left:50%"></b><i style="${r.v>=0?`left:50%;width:${w}%;background:var(--in)`:`left:${50-w}%;width:${w}%;background:var(--out)`}"></i>`}
+    else{bar=`<i style="left:0;width:${Math.max(0,Math.min(100,r.v/mx*100))}%;background:var(--goldb)"></i>${o.ref!=null?`<b style="left:${o.ref/mx*100}%"></b>`:''}`}
+    return`<div class="rbrow" data-tip="${E(r.tip||'')}"><span class="lb">${r.html||E(r.label)}</span><span class="tr">${bar}</span><span class="vl">${r.v==null?'–':fmt(r.v)}</span></div>`}).join('')}</div>`}
+function rbTips(root){
+  let t=$('rbtip');if(!t){t=document.createElement('div');t.id='rbtip';document.body.appendChild(t)}
+  root.querySelectorAll('.rbrow[data-tip]').forEach(r=>{
+    r.onmousemove=e=>{if(!r.dataset.tip)return;t.textContent=r.dataset.tip;t.style.display='block';const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8);t.style.left=x+'px';t.style.top=(e.clientY+14)+'px'};
+    r.onmouseleave=()=>{t.style.display='none'}})}
+const cSide=store.get('cSide',{sectors:'strong',industry:'strong',themes:'strong'});
+function putCharts(el,key,html,redraw){if(!html)return;const at=el.querySelector('.lede')||el.querySelector('h2');
+  const bar=document.createElement('div');bar.className='tools';bar.style.margin='14px 0 0';
+  bar.innerHTML=`<span class="small mute">Show</span><button data-side="strong" aria-pressed="${cSide[key]==='strong'}">Strongest</button><button data-side="weak" aria-pressed="${cSide[key]==='weak'}">Weakest</button>`;
+  const box=document.createElement('div');box.className='rbwrap';box.innerHTML=html;
+  if(at){at.after(bar);bar.after(box)}else{el.prepend(box);el.prepend(bar)}rbTips(box);
+  bar.querySelectorAll('[data-side]').forEach(btn=>btn.onclick=()=>{cSide[key]=btn.dataset.side;store.set('cSide',cSide);redraw()})}
+const pct=v=>(v>0?'+':'')+N(v,1)+'%';
+// rank = 1-month strength + thrust; strongest = top n, weakest = bottom n (weakest first)
+const rankScore=x=>(x.rs_1m||0)+(x.thrust||0);
+function pick(items,score,side,n){const s=items.filter(x=>score(x)!=null).sort((a,b)=>score(b)-score(a));return side==='weak'?s.slice(-n).reverse():s.slice(0,n)}
+
+const _sectors0=sectors;
+sectors=function(){_sectors0();const B=D.brief;if(!B||B.status!=='OK')return;const rows=((B.sectors||{}).rows||[]),w=cSide.sectors==='weak';
+  const ord=(f)=>rows.filter(r=>f(r)!=null).sort((a,b)=>w?f(a)-f(b):f(b)-f(a));
+  const wk=ord(r=>r.chg_1w).map(r=>({label:r.name,v:r.chg_1w,tip:`${r.etf} ${r.name}: ${pct(r.chg_1w)} this week, ${pct(r.chg_1m)} this month · ${(r.assessment||'').toLowerCase()}`}));
+  const br=ord(r=>(r.breadth||{}).above_50).map(r=>({label:r.name,v:(r.breadth||{}).above_50,tip:`${r.name}: ${N((r.breadth||{}).above_50,0)}% of ${(r.breadth||{}).n||'its'} members above their 50-day (a week earlier ${N((r.breadth||{}).above_50_1w,0)}%)`}));
+  putCharts($('v-sectors'),'sectors',rankBars('This week\'s move',`Sector fund return over the week, ${w?'worst to best':'best to worst'}.`,wk,{diverging:true,fmt:pct})+
+    rankBars('Stocks above their 50-day average',`Share of each sector\'s members, ${w?'lowest':'highest'} first; the line marks half.`,br,{max:100,ref:50,fmt:v=>N(v,0)+'%'}),sectors)};
+
+const _industry0=industry;
+industry=function(){_industry0();const I=D.industry;if(!I||I.status!=='OK')return;const side=cSide.industry,w=side==='weak';
+  const top=pick(I.groups,rankScore,side,12).map(x=>({html:`<b>${E(x.ticker)}</b> <span class="mute">${E(x.name)}</span>`,v:rankScore(x),tip:`${x.ticker} ${x.name}: strength ${x.rs_1m} of 100, thrust ${x.thrust} of 100 · ${pct(x.ret_pct['1w'])} week, ${pct(x.ret_pct['1m'])} month`}));
+  const mv=pick(I.groups,x=>x.ret_pct['1w'],side,12).map(x=>({html:`<b>${E(x.ticker)}</b> <span class="mute">${E(x.name)}</span>`,v:x.ret_pct['1w'],tip:`${x.ticker} ${x.name}: ${pct(x.ret_pct['1w'])} this week, ${pct(x.ret_pct['1m'])} this month`}));
+  putCharts($('v-industry'),'industry',rankBars(`${w?'Weakest':'Strongest'} 12 groups`,'Rank score = 1-month strength + this week\'s thrust (each 0–100).',top,{max:200,fmt:v=>N(v,0)})+
+    rankBars(`${w?'Worst':'Best'} 12 this week`,`Industry groups by weekly return, ${w?'worst':'best'} first.`,mv,{diverging:true,fmt:pct}),industry)};
+
+const _themes0=themes;
+themes=function(){_themes0();const T=D.themes;if(!T||T.status!=='OK')return;const side=cSide.themes,w=side==='weak';
+  const top=pick(T.baskets,rankScore,side,12).map(x=>({label:x.display_name,v:rankScore(x),tip:`${x.display_name}: strength ${x.rs_1m} of 100, thrust ${x.thrust} of 100 · ${N((x.share_above||{}).sma50,0)}% of ${x.n_names} names above the 50-day · ${pct(x.ret_pct['1w'])} week`}));
+  const mv=pick(T.baskets,x=>x.ret_pct['1w'],side,12).map(x=>({label:x.display_name,v:x.ret_pct['1w'],tip:`${x.display_name}: ${pct(x.ret_pct['1w'])} this week, ${pct(x.ret_pct['1m'])} this month`}));
+  putCharts($('v-themes'),'themes',rankBars(`${w?'Weakest':'Strongest'} 12 themes`,'Rank score = 1-month strength + this week\'s thrust (each 0–100).',top,{max:200,fmt:v=>N(v,0)})+
+    rankBars(`${w?'Worst':'Best'} 12 this week`,`Themes by weekly return, ${w?'worst':'best'} first.`,mv,{diverging:true,fmt:pct}),themes)};
 
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
