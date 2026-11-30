@@ -125,6 +125,18 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 @media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}.rail{display:none;position:fixed;z-index:30;top:56px;left:0;width:260px;box-shadow:0 24px 60px rgba(0,0,0,.55)}.rail.open{display:block}.burger{display:block}.grid2{grid-template-columns:minmax(0,1fr)}.layer{grid-template-columns:2.6em minmax(0,1fr)}.layer .det{grid-column:2}.meta{display:none}}
 @media(max-width:600px){table{font-size:12.5px}th,td{padding:6px 4px}.meter{grid-template-columns:minmax(0,1fr) 4em}.meter .bar{grid-column:1/3;grid-row:2}.logo span{display:none}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
+.cockpit{margin-top:16px;background:var(--panel2);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:12px;padding:12px 16px}
+.cockpit .ckhead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.cockpit .hl{font:600 16px/1.35 var(--font);margin:4px 0 0;max-width:90ch}
+.cockpit .kick{font:700 11px var(--font);letter-spacing:.08em;color:var(--gold);text-transform:uppercase}
+.ckgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(22em,1fr);gap:16px;margin-top:12px}
+.ckgrid h4{margin:0 0 6px;font:700 12px var(--font);letter-spacing:.04em;color:var(--mute);text-transform:uppercase}
+.ckgrid ul{margin:0;padding-left:18px}.ckgrid li{margin:3px 0;font-size:13.5px;line-height:1.45}
+.turn{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px solid var(--rule);font-size:13.5px;line-height:1.4}
+.turn .chip{font-size:10px;padding:1px 7px;justify-content:center;align-self:start;margin-top:2px}
+.ckcmp td,.ckcmp th{padding:4px 5px;font-size:12.5px}.ckcmp td.num{white-space:nowrap}
+@media(max-width:1250px){.ckgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ckgrid .ckc{grid-column:1/3}}
+@media(max-width:700px){.ckgrid{grid-template-columns:minmax(0,1fr)}.ckgrid .ckc{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -153,6 +165,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 </aside>
 <main class="wrap">
 <div id="buildbox" role="status" aria-live="polite"></div>
+<section id="cockpit" class="cockpit" aria-label="Cockpit" hidden></section>
 <section class="view" id="v-brief"></section>
 <section class="view" id="v-weather"></section>
 <section class="view" id="v-themes"></section>
@@ -406,7 +419,7 @@ function houseBlock(v,label,asof){
   if(!v)return`<div class="banner small"><b>No house view for ${E(label)} yet.</b> Ask Claude Code: <i>"write the market brief"</i>. It reads the build and writes the house view (your subscription, no API key).</div>`;
   const stale=v.for_session&&asof&&v.for_session<asof;
   return`${stale?`<div class="warn">Written for the ${E(v.for_session)} close; this read is ${E(asof)}. Ask Claude to refresh it.</div>`:''}
-  <div class="score" style="gap:10px;margin-bottom:6px">${v.lean?`<span class="chip ${leanCls(v.lean)}">${E(v.lean)}</span>`:''}<span class="small mute">House view · written ${E(v.written_at||'')}</span></div>
+  <div class="score" style="gap:10px;margin-bottom:6px">${v.lean?`<span class="chip ${leanCls(v.lean)}">${E(v.lean)}</span>`:''}<span class="small mute">Claude's call, AQE and CS read together · written ${E(v.written_at||'')}</span></div>
   ${v.headline?`<p style="font-weight:600;margin:6px 0">${E(v.headline)}</p>`:''}
   ${(v.points||[]).length?`<ul style="margin:6px 0 0 18px;padding:0">${v.points.map(p=>`<li style="margin:4px 0">${p.b?`<b>${E(p.b)}</b> `:''}${E(p.t||p)}</li>`).join('')}</ul>`:''}`}
 function csBlock(cs,br,lean){
@@ -445,13 +458,23 @@ function weekNav(W,wk,days){
 function renderWeekly(wk,hv){
   const snap=wk.weekly;if(!snap)return`<div class="warn">No snapshot of the previous week's last session, so there is no weekly brief for ${E(wk.label)} yet. It appears after the first build following that week's close.</div>`;
   const B=snap.brief,h=(hv.weeks||{})[wk.monday],C=B.confirmation,cr=B.crown||{},rmf=cr.read_me_first||{},L=B.lines||{};
-  let html=`<h2>${E((h&&h.headline)||rmf.headline||('Weekly brief for '+wk.label))}</h2><p class="lede">Review of the week to ${E(dShort(B.as_of))}, written for ${E(wk.label.split(' · ')[1]||'the week ahead')}.${B.backfilled?' '+E(B.backfilled):''}</p>
-  ${scoreTiles(B,'w')}
-  <div class="grid2"><div class="panel"><h3>Mechanical view</h3>${confirmBlock(C,true)}
-    ${L.status==='OK'?`<p class="small" style="margin-top:12px"><b>The week's lines (S&amp;P 500):</b> above ${L.above.slice(0,2).map(x=>`${E(x.what)} ${N(x.level,0)} (${P(x.distance_pct)})`).join(', ')||'–'}; below ${L.below.slice(0,2).map(x=>`${E(x.what)} ${N(x.level,0)} (${P(x.distance_pct)})`).join(', ')||'–'}.</p>`:''}
-    ${rmf.headline?`<p class="small"><b>Crown:</b> ${E(rmf.headline)} <span class="mute">· family ${E((cr.the_call||{}).expression_family||'–')} · scenario ${E((B.scenarios||{}).leading||'–')}</span></p>`:''}
-    ${(B.stage_read||{}).headline?`<p class="small"><b>Stage:</b> ${E(B.stage_read.headline)}</p>`:''}</div>
-  <div class="panel"><h3>House view · the week</h3>${houseBlock(h,'this week',B.as_of)}</div></div>`;
+  const CS=window.VALEN_CS&&window.VALEN_CS.status==='OK'?window.VALEN_CS:null,lean=h&&h.lean;
+  const csAgree=CS&&lean&&CS.direction?((/flat|neutral/i.test(lean)&&/flat|neutral/i.test(CS.direction))||(/up|bull/i.test(lean)&&/up|bull/i.test(CS.direction))||(/down|bear/i.test(lean)&&/down|bear/i.test(CS.direction))):null;
+  const num=v=>{const x=parseFloat(String(v??'').replace(/,/g,''));return isNaN(x)?null:x};
+  const lineRows=[...(L.status==='OK'?L.above.slice(0,2).map(x=>[x.what,x.level,x.distance_pct,'up','AQE']):[]),...(CS&&CS.lines&&num(CS.lines.above)?[["CS's line above",num(CS.lines.above),null,'up','CS Weekly']]:[]),
+    ...(L.status==='OK'?L.below.slice(0,2).map(x=>[x.what,x.level,x.distance_pct,'down','AQE']):[]),...(CS&&CS.lines&&num(CS.lines.below)?[["CS's line below",num(CS.lines.below),null,'down','CS Weekly']]:[])]
+    .map(([w,lv,d,side,src])=>{const dd=d!=null?d:(L.close&&lv?(lv/L.close-1)*100:null);return`<tr><td>${side==='up'?'▲':'▼'} ${E(w)}</td><td class="num">${N(lv,0)}</td><td class="num">${P(dd)}</td><td class="small mute">${src}</td></tr>`});
+  let html=`<h2>${E((h&&h.headline)||rmf.headline||('Weekly brief for '+wk.label))}</h2><p class="lede">Review of the week to ${E(dShort(B.as_of))}, written for ${E(wk.label.split(' · ')[1]||'the week ahead')}. One report: AQE's measurements and the CS Weekly's facts read together.${B.backfilled?' '+E(B.backfilled):''}</p>
+  ${scoreTiles(B,'w')}`;
+  html+=sec('01','Final assessment','The call for the week first, what it rests on beside it. Where AQE and CS disagree, the call says which way and why.',`<div class="grid2" style="margin-top:0">
+    <div class="panel"><h3>The call</h3>${houseBlock(h,'this week',B.as_of)}
+      ${h&&(h.wrong_if||[]).length?`<h3 style="margin-top:14px">What would make us wrong</h3><ul style="margin:0 0 0 18px;padding:0">${h.wrong_if.map(x=>`<li style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:''}
+      ${h&&(h.unpriced||[]).length?`<h3 style="margin-top:14px">Not yet priced</h3>${h.unpriced.map(u=>`<div class="ck"><span class="chip ${/escal/i.test(u.status)?'c-r':/develop/i.test(u.status)?'c-y':'c-n'}" style="font-size:10px">${E(u.status||'')}</span><span class="small">${E(u.text)}</span></div>`).join('')}`:''}</div>
+    <div class="panel"><h3>What it rests on</h3>${confirmBlock(C,true)}
+      <h3 style="margin-top:14px">The week's lines (S&amp;P 500, close ${N(L.close,0)})</h3>${lineRows.length?`<table><tbody>${lineRows.join('')}</tbody></table>`:'<p class="small mute">No lines.</p>'}
+      ${CS?`<p class="small" style="margin-top:12px"><b>CS Weekly (${E(CS.week)}):</b> directional read <b>${E(CS.direction||'–')}</b>${csAgree==null?'':csAgree?' <span class="ok">· agrees with the call</span>':' <span class="no">· differs from the call (the call says why)</span>'} · prefers ${E((CS.prefer||[]).join(', ')||'–')} · avoids ${E((CS.avoid||[]).join(', ')||'–')}<br><span class="mute">His key levels: ${Object.entries(CS.key_levels||{}).map(([k,v])=>`${E(k)} ${E(v||'–')}`).join(' · ')}</span></p>`:`<p class="small mute" style="margin-top:12px">${E((window.VALEN_CS&&window.VALEN_CS.reason)||'No CS Weekly in the drop folder this week.')}</p>`}
+      ${rmf.headline?`<p class="small"><b>Crown:</b> ${E(rmf.headline)} <span class="mute">· family ${E((cr.the_call||{}).expression_family||'–')} · scenario ${E((B.scenarios||{}).leading||'–')}</span></p>`:''}
+      ${(B.stage_read||{}).headline?`<p class="small"><b>Stage:</b> ${E(B.stage_read.headline)}</p>`:''}</div></div>`);
   const s=B.sentiment||{},vx=s.vix||{},pcr=(s.put_call||{}).ratios||{},pos=s.positioning||{},vol=s.volatility||{};
   const sc=(B.scorecard||{}).rows||[];
   html+=sec('02','Index scorecard','Closes and changes. Nasdaq 100 through QQQ.',tbl(['Index','Close','1d','1w','1m','YTD','From 3y high','200-day'],sc.filter(r=>r.close!=null).map(r=>`<tr><td><b>${E(r.name)}</b></td><td class="num">${N(r.close,2)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="num">${pc(r.ytd)}</td><td class="num">${N(r.from_high,1)}%</td><td class="num">${N(r.ma_200,0)}</td></tr>`)));
@@ -472,15 +495,11 @@ function renderWeekly(wk,hv){
     <div><div class="panel"><h3>Credit &amp; inflation</h3><div class="big" style="font-size:34px">${hy.bp??'–'}bp</div><p class="small">Junk-bond spread · ${bp(hy.chg_1w_bp)} on the week · ${bp(hy.chg_1m_bp)} on the month · ${bp(hy.chg_ytd_bp)} YTD${hy.is_1y_high?' · <b class="no">widest of the past year</b>':''}<br><span class="mute">${E(hy.source||'')}</span></p>
     <p class="small">2s10s ${bp(spr['2s10s_bp'])} (${bp(spr['2s10s_1w_bp'])} wk) · 10s30s ${bp(spr['10s30s_bp'])} · 1y less 6m ${bp(spr['1y_minus_6m_bp'])}<br>Breakevens: 5y ${N(inf.be5,2)}% (${bp(inf.be5_1w_bp)}) · 10y ${N(inf.be10,2)}% (${bp(inf.be10_1w_bp)}) · 10y real ${N(inf.real10,2)}% (${bp(inf.real10_1w_bp)})</p>
     <p class="small mute">Fed funds futures pricing: no free feed.</p></div></div></div>`);
-  html+=sec('07','Sectors','SPDR sector funds; breadth = share of each sector\'s members (AQE sector map) above their averages.',tbl(['Sector','1d','1w','1m','3m','YTD','% >5d','% >20d','% >50d','% >200d','Assessment','Stage'],((B.sectors||{}).rows||[]).map(r=>{const b=r.breadth||{};return`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="num">${pc(r.chg_3m)}</td><td class="num">${pc(r.ytd)}</td>${['above_5','above_20','above_50','above_200'].map(k=>`<td class="num" style="${gfill(b[k])}">${N(b[k],0)}</td>`).join('')}<td><span class="chip ${r.assessment==='STRONG'?'c-g':r.assessment==='WEAK'?'c-r':'c-y'}">${E(r.assessment)}</span></td><td class="small">${E(r.stage||'–')}</td></tr>`})));
+  const csSec={};if(CS){const m={'Information Technology':'Technology','Consumer Discretionary':'Discretionary','Consumer Staples':'Staples','Communication Services':'Communication'};Object.entries(CS.sector_assessment||{}).forEach(([k,v])=>csSec[m[k]||k]=v)}
+  html+=sec('07','Sectors','SPDR sector funds; breadth = share of each sector\'s members (AQE sector map) above their averages. CS = the CS Weekly\'s label for the same sector (orange where it differs from ours).',tbl(['Sector','1d','1w','1m','3m','YTD','% >5d','% >20d','% >50d','% >200d','Assessment','CS','Stage'],((B.sectors||{}).rows||[]).map(r=>{const b=r.breadth||{};return`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="num">${pc(r.chg_3m)}</td><td class="num">${pc(r.ytd)}</td>${['above_5','above_20','above_50','above_200'].map(k=>`<td class="num" style="${gfill(b[k])}">${N(b[k],0)}</td>`).join('')}<td><span class="chip ${r.assessment==='STRONG'?'c-g':r.assessment==='WEAK'?'c-r':'c-y'}">${E(r.assessment)}</span></td><td class="small ${csSec[r.name]?(csSec[r.name]===r.assessment?'':'no'):'na'}">${E(csSec[r.name]?csSec[r.name].toLowerCase():'–')}</td><td class="small">${E(r.stage||'–')}</td></tr>`})));
   const cal=B.calendar||{};
   html+=sec('08','Week ahead','US releases (high/medium impact) and the largest reporters in AQE\'s universe.',`<div class="grid2"><div>${tbl(['When (ET)','Event','Est.','Prev.'],(cal.ahead||[]).map(e=>`<tr><td class="small">${E(e.date)}</td><td>${E(e.event)}</td><td class="num">${e.estimate??'–'}</td><td class="num">${e.previous??'–'}</td></tr>`))}</div><div>${tbl(['Date','Company','Sector','EPS est.','Rev est. $bn'],(cal.earnings||[]).map(e=>`<tr><td class="small">${E(e.date)}</td><td><b>${E(e.symbol)}</b></td><td class="small">${E(e.sector||'')}</td><td class="num">${N(e.eps_est,2)}</td><td class="num">${N(e.rev_est_bn,1)}</td></tr>`))}</div></div>
     <h3 style="margin-top:14px">The week's releases, actual vs estimate</h3>${tbl(['When','Event','Actual','Est.','Prev.'],(cal.past||[]).filter(e=>e.actual!=='n/a').slice(-14).map(e=>`<tr><td class="small">${E(e.date)}</td><td>${E(e.event)}</td><td class="num"><b>${e.actual??'–'}</b></td><td class="num">${e.estimate??'–'}</td><td class="num">${e.previous??'–'}</td></tr>`))}`);
-  html+=sec('09','Final assessment','The house view beside the mechanical read.',`<div class="grid2"><div class="panel"><h3>House view</h3>${houseBlock(h,'this week',B.as_of)}
-    ${h&&(h.wrong_if||[]).length?`<h3 style="margin-top:12px">What would make us wrong</h3><ul style="margin:0 0 0 18px;padding:0">${h.wrong_if.map(x=>`<li style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:''}
-    ${h&&(h.unpriced||[]).length?`<h3 style="margin-top:12px">Not yet priced</h3>${h.unpriced.map(u=>`<div class="ck"><span class="chip ${/escal/i.test(u.status)?'c-r':/develop/i.test(u.status)?'c-y':'c-n'}" style="font-size:10px">${E(u.status||'')}</span><span class="small">${E(u.text)}</span></div>`).join('')}`:''}</div>
-    <div class="panel"><h3>Mechanical read</h3>${confirmBlock(C,false)}</div></div>`);
-  html+=sec('CS','CS Weekly beside ours','Collin Seow\'s Weekly Market Overview, newest PDF in the drop folder.',`<div class="panel">${csBlock(window.VALEN_CS,B,h&&h.lean)}</div>`);
   return html}
 function renderDaily(snap,wk,hv){
   const B=snap.brief,V=snap.valen||{},h=(hv.days||{})[snap.session],wkB=wk.weekly&&wk.weekly.brief,C=B.confirmation;
@@ -489,8 +508,8 @@ function renderDaily(snap,wk,hv){
   const WL=(wkB&&wkB.lines)||{};const lines=[...(WL.above||[]).slice(0,2).map(x=>({...x,side:'above'})),...(WL.below||[]).slice(0,1).map(x=>({...x,side:'below'}))];
   let html=`<h2>${E((h&&h.headline)||auto)}</h2><p class="lede">${E(dShort(snap.session))} close · the CS-style daily and the Valen daily in one read.${B.backfilled?' '+E(B.backfilled):''}</p>
   ${scoreTiles(B,'d')}
-  <div class="grid2"><div class="panel"><h3>Mechanical read · the day</h3>${confirmBlock(C,true)}</div>
-  <div class="panel"><h3>House view · the day</h3>${houseBlock(h,dShort(snap.session),B.as_of)}</div></div>`;
+  <div class="grid2"><div class="panel"><h3>The call · the day</h3>${houseBlock(h,dShort(snap.session),B.as_of)}</div>
+  <div class="panel"><h3>What it rests on · the day</h3>${confirmBlock(C,true)}</div></div>`;
   html+=sec('1','Against the week\'s lines','The levels set in this week\'s weekly brief, against this close.',lines.length?tbl(['Line (from the weekly brief)','Level','Close','Status'],lines.map(x=>{const c=spx.close;const st=x.side==='above'?(c>x.level?'<b class="ok">closed above</b>':'still under'):(c<x.level?'<b class="no">closed below</b>':'held');return`<tr><td>${E(x.what)}</td><td class="num">${N(x.level,2)}</td><td class="num">${N(c,2)}</td><td>${st}</td></tr>`})):`<p class="small mute">No weekly brief for this week to measure against.</p>`);
   html+=sec('2','Market action','The session against the one before; WTD = week to date.',marketTable(B)+
     `<div class="grid2"><div>${tbl(['Sector (best → worst today)','1d','WTD'],((B.sectors||{}).rows||[]).slice().sort((a,b)=>(b.chg_1d||0)-(a.chg_1d||0)).map(r=>`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td></tr>`))}</div>
@@ -523,6 +542,39 @@ const _weather0=weather;
 weather=function(){_weather0();const B=D.brief;if(!B||B.status!=='OK')return;
   $('v-weather').insertAdjacentHTML('afterbegin',`<div class="panel" style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3 style="margin:0">Cross-asset confirmation</h3><a href="#brief" class="small">Open the market brief →</a></div><p class="small mute" style="margin:4px 0 8px">${E(B.confirmation&&B.confirmation.means||'')}</p>${confirmBlock(B.confirmation,false)}</div>`)};
 
+
+/* ---------------- Cockpit: on every tab. Latest close vs its week's weekly brief, sharp turns, 30-second read ---------------- */
+function cockpit(){
+  const el=$('cockpit'),K=D.cockpit;el.hidden=false;
+  if(!K||K.status!=='OK'){el.innerHTML=`<div class="kick">Cockpit</div><p class="small mute" style="margin:4px 0 0">${E((K&&K.reason)||'Not built yet: press Build data & refresh.')}</p>`;return}
+  const hv=H()||{},hd=(hv.days||{})[K.session],hw=(hv.weeks||{})[K.week_monday],hn=K.next_week&&(hv.weeks||{})[K.next_week.monday];
+  const open=store.get('ckOpen',true);
+  const head=(hd&&hd.headline)||(hw&&hw.headline)||(K.exec_auto||[])[0]||'';
+  const lean=(hd&&hd.lean)||(hw&&hw.lean);
+  const turns=[...((hd&&hd.surprises)||[]).map(t=>({sev:'house',text:t})),...(K.turns||[])];
+  const nSharp=turns.filter(t=>t.sev==='sharp').length;
+  const exec=(hd&&(hd.exec||[]).length)?hd.exec:(K.exec_auto||[]);
+  const sevChip=v=>v==='sharp'?'<span class="chip c-r">SHARP</span>':v==='house'?'<span class="chip c-y">HOUSE</span>':'<span class="chip c-n">NOTABLE</span>';
+  const fmt=(r,v)=>v==null?'<span class="na">–</span>':r.dec==null?E(v):N(v,r.dec)+(r.unit==='%'?'%':r.unit==='bp'?'bp':'');
+  const chg=r=>{if(r.dec==null)return r.changed?'<b class="no" style="color:var(--goldb)">changed</b>':'<span class="na">same</span>';if(r.change==null)return'<span class="na">–</span>';
+    const good={spx:1,breadth50:1,highs:1,lows:-1,spread:-1,vix:-1,vix_gap:0,two_y:0,rsp:1,smh:1}[r.key]||0;const col=good===0||r.change===0?'var(--ink)':(r.change*good>0?'var(--gfg)':'var(--rfg)');
+    return`<span style="color:${col}">${r.change>0?'+':''}${N(r.change,r.change_unit==='%'?1:Math.min(r.dec||0,1))}${r.change_unit==='%'?'%':r.change_unit?' '+r.change_unit:''}</span>`};
+  el.innerHTML=`<div class="ckhead"><div style="min-width:0;flex:1">
+      <div class="kick">Cockpit · ${E(dShort(K.session))} close vs the ${E(K.week_label.split(' · ')[0])} weekly brief (${E(dShort(K.base_session||''))} close)</div>
+      <p class="hl">${lean?`<span class="chip ${leanCls(lean)}" style="margin-right:8px;vertical-align:2px">${E(lean)}</span>`:''}${E(head)}</p>
+      ${K.next_week?`<p class="small mute" style="margin:4px 0 0"><b>${E(K.next_week.label)}:</b> ${hn&&hn.headline?E(hn.headline):'weekly brief set'} <span class="mute">· ${E(K.next_week.note)}</span></p>`:''}
+    </div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="chip ${nSharp?'c-r':'c-n'}">${nSharp} sharp</span><span class="chip c-n">${turns.length-nSharp} other</span>
+      <button id="cktog" aria-expanded="${open}" style="min-height:32px;padding:4px 10px;font-size:12.5px">${open?'Collapse':'Expand'}</button></div></div>
+  ${open?`<div class="ckgrid">
+    <div><h4>30-second read</h4><ul>${exec.map(x=>`<li>${E(x)}</li>`).join('')}</ul>${hd&&hd.exec?'':'<p class="small mute" style="margin:6px 0 0">Mechanical read. Claude\'s house note replaces it after "write the market brief".</p>'}</div>
+    <div><h4>Sharp turns &amp; surprises since the brief</h4>${turns.length?turns.slice(0,5).map(t=>`<div class="turn">${sevChip(t.sev)}<span>${E(t.text)}</span></div>`).join('')+(turns.length>5?`<details class="small"><summary style="min-height:30px">${turns.length-5} more</summary>${turns.slice(5).map(t=>`<div class="turn">${sevChip(t.sev)}<span>${E(t.text)}</span></div>`).join('')}</details>`:''):'<p class="small mute">None: the tape is doing what the weekly brief set up.</p>'}</div>
+    <div class="ckc"><h4>Against the weekly brief</h4><div class="scroll"><table class="ckcmp"><thead><tr><th>Measure</th><th class="num">Brief</th><th class="num">Now</th><th class="num">Change</th></tr></thead><tbody>
+      ${(K.compare||[]).map(r=>`<tr><td>${E(r.label)}</td><td class="num">${fmt(r,r.brief)}</td><td class="num"><b>${fmt(r,r.now)}</b></td><td class="num">${chg(r)}</td></tr>`).join('')}</tbody></table></div>
+      ${K.base_backfilled?'<p class="small mute" style="margin:6px 0 0">The brief\'s snapshot was rebuilt from price history: no Weather stance was saved for it.</p>':''}
+      <p class="small" style="margin:6px 0 0"><a href="#brief">Open the market brief →</a></p></div></div>`:''}`;
+  $('cktog').onclick=()=>{store.set('ckOpen',!open);cockpit()}}
+
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
 const VIEWS={brief,weather,themes,industry,playbook,'model-book':modelBook,journal};
@@ -535,7 +587,7 @@ addEventListener('hashchange',route);
 // data.js (window.VALEN_DATA) works when the page is opened straight from a folder (file://),
 // where browsers block fetch(); data.json is the fallback when served over http.
 (window.VALEN_DATA?Promise.resolve(window.VALEN_DATA):fetch('data.json').then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()})).then(d=>{D=d;const m=d.meta;
-  $('meta').innerHTML=`Session ${E(m.session)} · prices to ${E(m.panel_as_of)}<br>built ${E(m.built_at)}${m.errors.length?'<br><span style="color:var(--red)">'+E(m.errors.join('; '))+'</span>':''}`;route()})
+  $('meta').innerHTML=`Session ${E(m.session)} · prices to ${E(m.panel_as_of)}<br>built ${E(m.built_at)}${m.errors.length?'<br><span style="color:var(--red)">'+E(m.errors.join('; '))+'</span>':''}`;try{cockpit()}catch(e){$('cockpit').hidden=false;$('cockpit').innerHTML=`<div class="warn">Cockpit failed to draw: ${E(e.message)}</div>`}route()})
 .catch(e=>{$('meta').textContent='';document.querySelector('main').insertAdjacentHTML('afterbegin',`<div class="warn"><b>No data loaded.</b> ${E(e.message)}. Run valen_ui/build.py (or double-click build_valen_ui.bat) to write data.js and data.json next to this page.</div>`)});
 }
 </script>

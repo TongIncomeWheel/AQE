@@ -372,6 +372,12 @@ def main():
         data["week"] = WK.view()
     except Exception as exc:  # noqa: BLE001
         data["week"] = _unavail(f"week view failed: {type(exc).__name__}: {exc}")
+    # Cockpit (the strip on every tab): latest session against its week's weekly brief, and what turned.
+    try:
+        from valen_ui import cockpit as CK
+        data["cockpit"] = CK.build(data["week"])
+    except Exception as exc:  # noqa: BLE001
+        data["cockpit"] = _unavail(f"cockpit failed: {type(exc).__name__}: {exc}")
     # CS Weekly facts go to their own file (cs_view.json / cs_view.js), which git ignores: they come from a
     # paid newsletter and the AQE repo is public. The page loads cs_view.js when it is there.
     try:

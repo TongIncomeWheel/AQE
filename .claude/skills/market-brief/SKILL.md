@@ -11,6 +11,16 @@ The VALEN desk's **Market brief** tab has two layers:
 - **House view**: written by Claude in this session (the PM's subscription; no API key, no script calls a model)
   into `valen_ui/dist/house_view.json`, then published to the page with `python valen_ui/house_view.py`.
 
+**One report, not two views (PM 2026-11-30).** The brief is ONE integrated report: AQE's measurements and the CS
+Weekly's facts are both inputs to a single call. Never write "ours vs CS". Where they disagree (direction, a sector
+label, a line), the call settles it in one of its points and says why. The page opens on the Final assessment
+(the call, what would make us wrong, not yet priced) and puts the evidence below it.
+
+**The cockpit** (top of every tab, `data.json["cockpit"]`, from `valen_ui/cockpit.py`) compares the latest session
+with its week's weekly brief and lists the sharp turns by fixed thresholds. The day's house entry feeds it:
+its `headline`, plus optional `exec` (3-5 bullets: the 30-second read, replacing the mechanical one) and optional
+`surprises` (strings: turns the thresholds cannot see, e.g. a release that moved one sector).
+
 ## Steps
 1. **Fresh data first.** If `data.json`'s `brief.as_of` is older than the last US close, ask the PM to press
    **Build data & refresh** on the desk (or run `python valen_ui/build.py` after the price refresh). Never write a
@@ -35,7 +45,8 @@ The VALEN desk's **Market brief** tab has two layers:
               "points": [{"b": "Bold lead.", "t": "Sentence with the numbers."}],
               "wrong_if": ["..."], "unpriced": [{"status": "ESCALATED|DEVELOPING|STANDING", "text": "..."}]}},
     "days":  {"<session S>": {"for_session": "<S>", "written_at": "...", "lean": "...", "headline": "...",
-              "points": [{"b": "...", "t": "..."}]}}}
+              "points": [{"b": "...", "t": "..."}],
+              "exec": ["30-second read, 3-5 bullets"], "surprises": ["optional"]}}}
    ```
    Weekly: 5-7 points; daily: 3-5 points, and say how the day sits against the weekly lines and lean. Then run
    `python valen_ui/house_view.py` (validates and writes `house_view.js`, which the page loads).
@@ -48,7 +59,7 @@ The VALEN desk's **Market brief** tab has two layers:
   that is not in the build. If a source is UNAVAILABLE, say what is missing instead of guessing.
 - **A lean is allowed** (PM decision 2026-11-30: mechanical view + house view), with the lines that would change it
   (`wrong_if`). AQE's mechanical layer still makes no decision and no sizing; the house view is labelled as Claude's.
-- **Our words, not the CS report's.** The CS Weekly is a separate source: compare with it (agree/differ), never copy
-  its prose. Facts like his levels may be cited as "CS's line".
+- **Our words, not the CS report's.** The CS Weekly's facts (his read, levels, sector labels) are inputs to the one
+  call; cite them as "CS's line" etc., settle any disagreement inside the call, never copy his prose.
 - Plain English, short sentences, no jargon without its meaning (same voice as Crown's `explain.py`).
 - Timestamps in SGT; market times in ET.
