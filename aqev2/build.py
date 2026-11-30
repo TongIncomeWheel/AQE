@@ -427,6 +427,13 @@ def main():
     print(f"  insights    {insights.build()['status']}")
     import ev_view  # aqev2/ev_view.py: EV Finder -> dist/ev_finder.js
     print('  ev_finder   ' + ' · '.join(f"{k} {v.get('status')}" for k, v in ev_view.build().items()))
+    # Daily Scan module (aqev2/daily_scan/): the scan + Top picks -> dist/scan.js. Runs after data.json and
+    # ev_finder.js are written (Top picks read both). Own process; a failure is LOUD and keeps the last scan.
+    import subprocess
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "daily_scan", "scan.py")],
+                       capture_output=True, text=True, timeout=15 * 60)
+    tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
+    print(f"  daily_scan  {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last scan): '}{tail}")
     import bundle  # aqev2/bundle.py: the one-file desk for the Claude app
     print(f"wrote {bundle.bundle()} (the whole desk in one file)")
 

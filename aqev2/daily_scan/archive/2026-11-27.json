@@ -2,7 +2,7 @@
  "status": "OK",
  "reason": null,
  "session": "2026-11-27",
- "run_at": "2026-11-30 21:01 SGT",
+ "run_at": "2026-12-01 02:55 SGT",
  "universe": "1957 NYSE/Nasdaq stocks over $2B (AQEv2 feed)",
  "counts": {
   "universe": 1952,
@@ -1685,5 +1685,358 @@
  ],
  "entry_note": "When to buy (review session): the next morning's open. If it opens 2% or more higher overnight the odds are worse; if it opens lower they are better. If it has not closed above the signal day's high within 5 days, the set-up has probably failed (not yet tested as an exit rule).",
  "spec": "AQEv2_build_spec.md (AQE Backtest and Scoring Review, PM-approved 2026-11-30)",
- "seconds": 23.8
+ "picks": {
+  "status": "OK",
+  "reason": null,
+  "session": "2026-11-27",
+  "summary": "1 top pick today out of 58 names on the scan. The best is ABCL (Retrace Ready, with divergence or accumulation): 56% chance of a 15% rise against 49% chance of a 10% drop within 20 trading days.",
+  "backdrop": {
+   "state": "mixed",
+   "word": "Mixed",
+   "read": "SPY is 0.7% below its 200-day line, 55% of stocks are above their 50-day line and 54% above their 40-day. No washout and no confirmed uptrend. Flushes have done clearly worse in this backdrop.",
+   "turns": [
+    "constructive if SPY closes back above its 200-day line (0.7% away) while 50%+ of stocks stay above their 50-day (now 55%)",
+    "washout if fewer than 30% of stocks are above their 40-day line (now 54%)"
+   ],
+   "b40": 54,
+   "b50": 55,
+   "spy_vs_200_pct": -0.7,
+   "weather_word": "NEUTRAL",
+   "rules": {
+    "washout": "Fewer than 30% of stocks above their 40-day line, or under 25% above their 50-day at any point in the last 10 sessions",
+    "constructive": "SPY above its 200-day line and at least 50% of stocks above their 50-day line",
+    "mixed": "Anything else"
+   },
+   "window": "2024-02-08 to 2026-10-29",
+   "days": {
+    "constructive": 352,
+    "mixed": 226,
+    "washout": 106
+   }
+  },
+  "rule": "A pick is a name on today's scan whose chance of a 15% rise beats its chance of a 10% drop once the market backdrop is allowed for. The backdrop moves a set-up's odds only where it went the same way in every year tested. Themes and the EV Finder are shown as context; they do not move a name.",
+  "picks": [
+   {
+    "ticker": "ABCL",
+    "name": "AbCellera Biologics Inc.",
+    "rank": 3,
+    "list": "Main",
+    "setup": "Retrace Ready, with divergence or accumulation",
+    "industry": "Biotechnology",
+    "close": 10.82,
+    "group": "Retrace Ready",
+    "ladder_rise15": 56,
+    "ladder_drop10": 49,
+    "rise15": 56,
+    "drop10": 49,
+    "gap": 7,
+    "best": 16.9,
+    "bull_div_count": 3,
+    "backdrop_applied": false,
+    "backdrop_read": "Retrace Ready set-ups in a mixed market: 45% rise / 60% drop (515 cases, 2 of 3 years the same way)",
+    "themes": [
+     {
+      "name": "Biotechnology",
+      "bullish": true,
+      "leading": true
+     }
+    ],
+    "ev_finder": null,
+    "on_scan_before": 3
+   }
+  ],
+  "next_in_line": [
+   {
+    "ticker": "TOP",
+    "name": "TOP Financial Group Limited",
+    "rank": 5,
+    "list": "Main",
+    "setup": "Momentum high Money flow",
+    "industry": "Financial - Capital Markets",
+    "close": 17.3,
+    "group": "Momentum high Money flow",
+    "ladder_rise15": 61,
+    "ladder_drop10": 61,
+    "rise15": 61,
+    "drop10": 61,
+    "gap": 0,
+    "best": 20.2,
+    "bull_div_count": 0,
+    "backdrop_applied": false,
+    "backdrop_read": "Momentum high Money flow set-ups in a mixed market: 61% rise / 72% drop (158 cases, 1 of 2 years the same way)",
+    "themes": [],
+    "ev_finder": null,
+    "on_scan_before": 5
+   },
+   {
+    "ticker": "APPF",
+    "name": "AppFolio Inc.",
+    "rank": 9,
+    "list": "Watch",
+    "setup": "Coil",
+    "industry": "Software - Application",
+    "close": 215.65,
+    "group": "Coil",
+    "ladder_rise15": 33,
+    "ladder_drop10": 41,
+    "rise15": 33,
+    "drop10": 41,
+    "gap": -8,
+    "best": 10.0,
+    "bull_div_count": 0,
+    "backdrop_applied": false,
+    "backdrop_read": "Coil set-ups in a mixed market: 35% rise / 44% drop (152 cases, 1 of 2 years the same way)",
+    "themes": [],
+    "ev_finder": "AQEv2 run: below hurdle + high bear risk",
+    "on_scan_before": 9
+   },
+   {
+    "ticker": "GDS",
+    "name": "GDS Holdings Limited",
+    "rank": 6,
+    "list": "Main",
+    "setup": "Flush Building",
+    "industry": "Information Technology Services",
+    "close": 13.49,
+    "group": "Flush",
+    "ladder_rise15": 50,
+    "ladder_drop10": 52,
+    "rise15": 39,
+    "drop10": 57,
+    "gap": -18,
+    "best": 15.2,
+    "bull_div_count": 0,
+    "backdrop_applied": true,
+    "backdrop_read": "Flush set-ups in a mixed market: 38% rise / 53% drop (1,658 cases, 3 of 3 years the same way)",
+    "themes": [
+     {
+      "name": "China",
+      "bullish": false,
+      "leading": false
+     },
+     {
+      "name": "Data Centers",
+      "bullish": false,
+      "leading": false
+     }
+    ],
+    "ev_finder": null,
+    "on_scan_before": 6
+   },
+   {
+    "ticker": "HIMS",
+    "name": "Hims & Hers Health, Inc.",
+    "rank": 6,
+    "list": "Main",
+    "setup": "Flush Building",
+    "industry": "Medical - Care Facilities",
+    "close": 15.0,
+    "group": "Flush",
+    "ladder_rise15": 50,
+    "ladder_drop10": 52,
+    "rise15": 39,
+    "drop10": 57,
+    "gap": -18,
+    "best": 15.2,
+    "bull_div_count": 0,
+    "backdrop_applied": true,
+    "backdrop_read": "Flush set-ups in a mixed market: 38% rise / 53% drop (1,658 cases, 3 of 3 years the same way)",
+    "themes": [
+     {
+      "name": "AI Healthcare",
+      "bullish": false,
+      "leading": false
+     },
+     {
+      "name": "Telehealth",
+      "bullish": false,
+      "leading": false
+     }
+    ],
+    "ev_finder": "AQEv2 run: below hurdle + high bear risk",
+    "on_scan_before": 6
+   },
+   {
+    "ticker": "MSTR",
+    "name": "Strategy Inc",
+    "rank": 6,
+    "list": "Main",
+    "setup": "Flush Building",
+    "industry": "Software - Application",
+    "close": 81.62,
+    "group": "Flush",
+    "ladder_rise15": 50,
+    "ladder_drop10": 52,
+    "rise15": 39,
+    "drop10": 57,
+    "gap": -18,
+    "best": 15.2,
+    "bull_div_count": 0,
+    "backdrop_applied": true,
+    "backdrop_read": "Flush set-ups in a mixed market: 38% rise / 53% drop (1,658 cases, 3 of 3 years the same way)",
+    "themes": [
+     {
+      "name": "Crypto Non Mining",
+      "bullish": false,
+      "leading": false
+     }
+    ],
+    "ev_finder": null,
+    "on_scan_before": 6
+   }
+  ],
+  "previous_session": "2026-11-25",
+  "groups": {
+   "Flush": {
+    "all": {
+     "cases": 4575,
+     "rise15": 49,
+     "drop10": 48,
+     "vs_spy": 3.3
+    },
+    "now": {
+     "cases": 1658,
+     "rise15": 38,
+     "drop10": 53,
+     "vs_spy": -0.2,
+     "years": 3,
+     "years_same_way": 3,
+     "rise_shift": -11,
+     "drop_shift": 5
+    }
+   },
+   "Retrace Ready": {
+    "all": {
+     "cases": 2360,
+     "rise15": 47,
+     "drop10": 53,
+     "vs_spy": 4.1
+    },
+    "now": {
+     "cases": 515,
+     "rise15": 45,
+     "drop10": 60,
+     "vs_spy": 3.8,
+     "years": 3,
+     "years_same_way": 2,
+     "rise_shift": -2,
+     "drop_shift": 7
+    }
+   },
+   "Momentum high Money flow": {
+    "all": {
+     "cases": 1327,
+     "rise15": 59,
+     "drop10": 67,
+     "vs_spy": 4.1
+    },
+    "now": {
+     "cases": 158,
+     "rise15": 61,
+     "drop10": 72,
+     "vs_spy": 1.2,
+     "years": 2,
+     "years_same_way": 1,
+     "rise_shift": 2,
+     "drop_shift": 5
+    }
+   },
+   "Momentum high Ready": {
+    "all": {
+     "cases": 1608,
+     "rise15": 44,
+     "drop10": 50,
+     "vs_spy": 3.3
+    },
+    "now": {
+     "cases": 256,
+     "rise15": 43,
+     "drop10": 54,
+     "vs_spy": 2.5,
+     "years": 2,
+     "years_same_way": 1,
+     "rise_shift": -1,
+     "drop_shift": 4
+    }
+   },
+   "Coil": {
+    "all": {
+     "cases": 2092,
+     "rise15": 34,
+     "drop10": 38,
+     "vs_spy": 0.2
+    },
+    "now": {
+     "cases": 152,
+     "rise15": 35,
+     "drop10": 44,
+     "vs_spy": 0.7,
+     "years": 2,
+     "years_same_way": 1,
+     "rise_shift": 1,
+     "drop_shift": 6
+    }
+   },
+   "Retrace Building": {
+    "all": {
+     "cases": 11616,
+     "rise15": 44,
+     "drop10": 56,
+     "vs_spy": 1.9
+    },
+    "now": {
+     "cases": 2284,
+     "rise15": 40,
+     "drop10": 62,
+     "vs_spy": 1.5,
+     "years": 3,
+     "years_same_way": 3,
+     "rise_shift": -4,
+     "drop_shift": 6
+    }
+   },
+   "Momentum high Watch and Building": {
+    "all": {
+     "cases": 27298,
+     "rise15": 37,
+     "drop10": 49,
+     "vs_spy": 1.6
+    },
+    "now": {
+     "cases": 3522,
+     "rise15": 33,
+     "drop10": 53,
+     "vs_spy": 0.7,
+     "years": 3,
+     "years_same_way": 3,
+     "rise_shift": -4,
+     "drop_shift": 4
+    }
+   },
+   "Any stock that moves enough": {
+    "all": {
+     "cases": 326235,
+     "rise15": 37,
+     "drop10": 45,
+     "vs_spy": 1.8
+    },
+    "now": {
+     "cases": 89776,
+     "rise15": 34,
+     "drop10": 47,
+     "vs_spy": 1.0,
+     "years": 3,
+     "years_same_way": 3,
+     "rise_shift": -3,
+     "drop_shift": 2
+    }
+   }
+  },
+  "limits": [
+   "The backdrop study covers about 3 years (2024-02-08 to 2026-10-29) on today's stock list, so it is flattered a little and rests on fewer years than the ladder.",
+   "The ladder odds are averages for a set-up, not a forecast for one stock.",
+   "Entry is the next open. A gap up of 2% or more at the open has made the 10% drop more likely; a lower open has helped."
+  ]
+ },
+ "seconds": 21.0
 }

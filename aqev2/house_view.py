@@ -38,6 +38,14 @@ def main():
                     sys.exit(f"{group}[{key}] is missing '{f}'")
             if v["outlook"] not in OUTLOOKS:
                 sys.exit(f"{group}[{key}]: outlook must be one of {', '.join(OUTLOOKS)}")
+            for i, sec in enumerate(v.get("sections") or []):  # PM writing rule 30 Nov: plain headers, tables
+                if not sec.get("h") or not any(sec.get(k) for k in ("text", "bullets", "table")):
+                    sys.exit(f"{group}[{key}].sections[{i}] needs 'h' and one of text / bullets / table")
+                t = sec.get("table")
+                if t and any(len(r) != len(t.get("cols") or []) for r in t.get("rows") or []):
+                    sys.exit(f"{group}[{key}].sections[{i}]: every table row needs one cell per column")
+            if len(v["exec"]) > 6:
+                sys.exit(f"{group}[{key}]: 'exec' is the bottom line: 3-4 bullets (6 at most)")
     for key, v in (j.get("money") or {}).items():  # Where the money is: summary write-up, keyed by session
         date.fromisoformat(key)
         for f in ("for_session", "written_at", "headline", "points"):

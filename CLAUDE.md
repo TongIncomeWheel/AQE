@@ -16,6 +16,7 @@ This repo also holds the **Aegis PMA desk** (`aegis/`). AQEv2 and Aegis are one 
 | Path | What |
 |---|---|
 | `aqev2/` | The desk: `dist/index.html` (the page), `build.py` + `brief.py week.py weather_one.py cockpit.py house_view.py` (builders), `engine/` (theme + group ranking), `server.py` (laptop button), `data/theme_baskets.json`, `dist/archive/` (one snapshot per session), `dist/house_view.json` (Claude's notes). Details: `aqev2/README.md` |
+| `aqev2/daily_scan/` | The Daily Scan module: scan, frozen odds ladder, Top picks, review pack, archive. Runs inside the Build button; `aqev2/run_daily_scan.bat` reruns it. Details: `aqev2/daily_scan/README.md` |
 | `.claude/skills/market-brief/` | Writes the daily/weekly house view + money write-up into `dist/house_view.json` |
 | `.claude/skills/adhoc-insight/` | Turns a guru update the PM drops in chat into an Adhoc insights entry (`dist/insights.json`) |
 | `aegis/` | Aegis PMA desk (committee, journal, fund config). Not AQEv2 code |

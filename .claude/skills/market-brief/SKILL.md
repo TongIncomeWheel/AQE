@@ -32,6 +32,29 @@ with its week's weekly brief and lists the sharp turns by fixed thresholds. The 
 its `headline`, plus optional `exec` (3-5 bullets: the 30-second read, replacing the mechanical one) and optional
 `surprises` (strings: turns the thresholds cannot see, e.g. a release that moved one sector).
 
+## Writing rule (PM, 30 Nov 2026): every daily and weekly note
+Write every note the way the Crown-letter comparison was written. Model: the 30 Nov weekly in `dist/house_view.json`.
+1. **Bottom line first:** `exec` = 3-4 short bullets, the call in **bold** (`**...**` renders bold; nothing else is markup).
+2. **Plain headers that say what the section is for** ("Where the market stands", "Stocks against lenders: what each
+   side is waiting for", "The levels that matter", "The week ahead"). Weekly: put them in `sections` (below).
+3. **When two things are compared, use a table, not a paragraph** (us vs a letter, stocks vs lenders, level vs action).
+4. **After every number, say what it means** ("377bp, the widest in a year: lenders want more pay to fund risky companies").
+5. **No trading shorthand.** Not "distribution days", "Stage 3", "realised vol percentile", fund tickers without a
+   name, scenario codes (DOLLAR_SQUEEZE). Say "heavy-volume down days", "the index is under its 30-week average",
+   "options are cheap compared with how much prices are actually moving", "chips beating the S&P", "a dollar squeeze".
+6. **Explain a disagreement as what each side is waiting for** (a table: side | what it shows | what it is waiting for).
+7. **End with what would change the call:** `wrong_if`, each line starting with a bold outcome ("**Turns bullish:** ...").
+Outside letters (Crown, CS, gurus) are inputs to the one call: a comparison table "Our read against the <letter>"
+with a "Where it settles" column. Leave out any idea the letter raises that our own data has not confirmed yet
+(PM 30 Nov: refiners stay out until our data confirms them).
+
+Weekly entry fields for this layout (validated by `house_view.py`):
+- `sections`: `[{"h": "Header", "sub": "optional one line", "text": "optional", "bullets": ["optional"],
+  "table": {"cols": [...], "rows": [[...]]}, "after": "optional closing line"}]`, rendered in order after the Bottom line.
+- `unpriced`: `[{"status": "ESCALATED|DEVELOPING|STANDING", "title": "Plain name of the risk", "text": "..."}]`.
+- `wrong_if`: shown as "What would change the call" after the risks.
+Daily notes follow the same rules inside `exec` and `points` (3-5 points; a table only where the page supports it).
+
 ## Steps
 1. **Fresh data first.** If `data.json`'s `brief.as_of` is older than the last US close, ask the PM to press
    **Build data & refresh** on the desk (or run `python aqev2/build.py` after the price refresh). Never write a

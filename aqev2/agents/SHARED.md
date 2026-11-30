@@ -39,6 +39,7 @@ File cards sent in chat are snapshots and do NOT update; the PM does not want ne
 - FRED: send a plain User-Agent (`aqev2-desk/1.0`); FRED stalls browser-like ones.
 
 ## PM rules (never violate)
+- **Writing rule (PM 30 Nov) for anything the PM reads on the desk:** bottom line first with the call in bold; plain headers; tables for comparisons; say what every number means; no trading shorthand; disagreements as what each side waits for; end with what would change the call. Full text: `.claude/skills/market-brief/SKILL.md`.
 - No terminal for the PM; buttons and double-clicks only.
 - Plain English, answer first, numbers in sentences; no jargon, codes or "verbal vomit". Executive tone.
 - One integrated report: outside sources are inputs, never rival views. One Weather reading.
