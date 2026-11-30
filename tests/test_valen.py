@@ -1230,3 +1230,14 @@ def _aqe35_basket_set(monkeypatch, tmp_path):
     tests/test_valen_baskets.py covers the Valen set."""
     from src.valen import baskets as _vb
     monkeypatch.setattr(_vb, "BASKETS_FILE", tmp_path / "no_valen_baskets.json")
+
+
+def test_extension_sentence_says_below_when_the_multiple_is_negative():
+    # 2026-11-28 artifact read "SPY sits -1.88 ATRs above its 50-day line".
+    from src.valen import explain
+    s = explain._extension_sentence({"index_atr": {
+        "SPY": {"atr_multiple_from_50d": -1.88, "stretched": False},
+        "QQQ": {"atr_multiple_from_50d": 4.2, "stretched": True}}})
+    assert "SPY sits 1.88 ATRs below its 50-day line" in s
+    assert "QQQ sits 4.2 ATRs above its 50-day line (stretched)" in s
+    assert "-1.88" not in s

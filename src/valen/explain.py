@@ -40,7 +40,10 @@ def _extension_sentence(extension: dict) -> str | None:
         mult = row.get("atr_multiple_from_50d")
         if mult is not None:
             word = "stretched" if row.get("stretched") else "not stretched"
-            bits.append(f"{sym} sits {mult} ATRs above its 50-day line ({word})")
+            # Sign-aware: a negative multiple is BELOW the line. "-1.88 ATRs
+            # above" read as a stretch to anyone skimming the lead paragraph.
+            side = "above" if mult >= 0 else "below"
+            bits.append(f"{sym} sits {abs(mult)} ATRs {side} its 50-day line ({word})")
     vv = extension.get("vix_vix3m") or {}
     if vv.get("ratio") is not None:
         if vv.get("uncertainty"):
