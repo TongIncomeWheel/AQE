@@ -26,6 +26,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import scan_spec as S  # noqa: E402
+import picks as PK  # noqa: E402
 from engine import aqe_fields as F  # noqa: E402
 
 PANEL = HERE / "data" / "panel_daily.parquet"
@@ -238,7 +239,12 @@ def run(day: str | None = None) -> dict:
            "ladder": [{"rank": r[0], "setup": r[1], "list": r[2], "rise15": r[3], "drop10": r[4], "best": r[5],
                        "worst": r[6], "per_day": r[7], "cases": r[8]} for r in S.LADDER],
            "baseline": S.BASELINE, "odds_meaning": S.ODDS_MEANING, "limits": S.LIMITS, "entry_note": S.ENTRY_NOTE,
-           "spec": S.SPEC_SOURCE, "seconds": round(time.time() - t0, 1)}
+           "spec": S.SPEC_SOURCE}
+    try:
+        doc["picks"] = PK.build(rows, ind, spy, doc["session"])
+    except Exception as e:  # LOUD, never silent
+        doc["picks"] = {"status": "FAILED", "reason": f"Top picks could not be built: {type(e).__name__}: {e}"}
+    doc["seconds"] = round(time.time() - t0, 1)
     OUT.write_text(json.dumps(doc, indent=1), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"))
     (HERE / "dist" / "scan.js").write_text("window.AQE_SCAN=" + body.replace("</", "<\\/") + ";\n", encoding="utf-8")

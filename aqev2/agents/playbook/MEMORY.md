@@ -17,11 +17,19 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Playbook, Model book, Dail
 - Entry (review session): buy the next open; a 2%+ gap up worsens the odds, opening lower improves them; no close above the signal-day high within 5 days = set-up probably failed (untested as an exit rule).
 
 ## Open items
-1. Acceptance test vs the review's `AQEv2_sample_scan_2026-11-18.csv` (pack requested from the review session on branch `claude/aqev2-pack`; the review session waits for the PM's word in that session).
-2. Top-picks intelligence layer + Daily Scan tab.
+1. Top picks first cut LIVE (30 Nov); awaiting PM steer. Candidates not yet used: 5-day "set-up failed" check on repeat names; intraday entry trigger test on hourly bars (review session has ~1,600 stocks of hourly history); "new today" needs one archived scan per session (archive backfilled 19-27 Nov).
 3. Playbook rebuild (six layers as a checklist; layer 1 = the one Weather reading; Setups today move here), then Model book rebuild.
 4. Testing-scenarios module (scope to be set with the PM).
 5. Held book module (positions, stop distance, R multiple, stage, exit line) — when the PM asks.
 
+## Top picks (v1 of the layer, 30 Nov) — aqev2/picks.py, called by scan.py
+- Backdrop from our own breadth: washout (<30% above 40-day, or <25% above 50-day in last 10 sessions) / constructive (SPY > 200-day AND >=50% above 50-day) / mixed. Research: aqev2/research/backdrop_odds.py -> scan_pack/backdrop_odds.json (Feb 2024-Oct 2026, today's list).
+- Findings: washout lifts Flush (67/45 vs 49/48, 3 of 3 yrs) and Retrace Ready (52/52, 3/3); hurts Coil (21/67) and Momentum high Ready (38/57, 2/2). Mixed hurts Flush (38/53, 3/3), Retrace Building, MH Watch/Building. Constructive: MH best by vs-SPY; no dependable odds shift.
+- Rule: shift a rank's frozen ladder odds by its group's backdrop move ONLY if the move went the same way every year; pick = adjusted rise15 > drop10; order by gap, rank, divergences.
+- Where the money is = context only (theme basket dot, EV Finder label): industry rank thirds did not lift these set-ups over 3 years (review: sector no edge; bottom-third leaders slightly better).
+- 27 Nov (mixed, SPY 0.7% below 200-day, 55% above 50-day): 1 pick ABCL (Retrace Ready + div/accum, 56/49). Flush Building names fall to 39/57.
+- Desk Weather word shown beside the backdrop; the backdrop is a breadth reading for the scan, not a second Weather.
+
 ## Log
 - 2026-11-30 — Playbook/Model book carried over (v1); Daily Scan engine built (WIP); Journal hidden by the PM.
+- 2026-11-30 — Top picks layer built and published (backdrop research + picks.py + panel); review transcript fully read (notes in session scratch).
