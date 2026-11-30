@@ -2,6 +2,9 @@
 
     python aqev2/build.py            (repo root; no arguments)
 
+Playbook and Model book still read v1's LAST files (frozen 28 Nov 2026, v1 retired 30 Nov); each carries a
+"source" block so the page says so loudly until their rebuild on the AQEv2 feed.
+
 Writes aqev2/dist/data.json, next to aqev2/dist/index.html (the page).
 The page reads ONLY data.json, so it can later be lifted into AEGIS as-is.
 
@@ -215,6 +218,23 @@ def build_industry(panel):
             "cooling": gb.get("cooling"), "definitions": gb.get("definitions")}
 
 
+def _v1_source(v, exp, panel):
+    """Where the Playbook and Model book read from: v1's LAST nightly files, frozen since v1 was retired
+    (30 Nov 2026). The page shows this loudly on both tabs until their rebuild on the AQEv2 feed."""
+    run_date = (v or {}).get("date")
+    close = behind = None
+    if panel is not None and run_date:
+        days = sorted({str(d)[:10] for d in panel["date"].unique()})
+        prior = [d for d in days if d < run_date]  # the v1 run is dated in Singapore, the morning after the US close
+        close = prior[-1] if prior else None
+        behind = sum(1 for d in days if close and d > close)
+    return {"frozen": True, "file": WEATHER, "run_date": run_date,
+            "exported_at": (v or {}).get("exported_at"), "us_close": close,
+            "export_file": EXPORT, "export_date": (exp or {}).get("date"),
+            "prices_to": str(panel["date"].max())[:10] if panel is not None else None,
+            "sessions_behind": behind}
+
+
 # ---------------------------------------------------------------- model book
 def build_model_book(v, panel, export_rows):
     if v is None:
@@ -351,6 +371,9 @@ def main():
     industry = build_industry(panel)
     model = build_model_book(v, panel, export_rows)
     playbook = build_playbook(v, weather, themes, model, journal)
+    src = _v1_source(v, exp, panel)
+    for sec in (playbook, model):
+        sec["source"] = src
     data = {
         "meta": {"built_at": datetime.now(SGT).strftime("%Y-%m-%d %H:%M SGT"),
                  "session": (v or {}).get("date"), "export_date": (exp or {}).get("date"),

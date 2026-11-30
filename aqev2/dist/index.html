@@ -186,7 +186,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#journal"><span class="ic">&#9636;</span>Journal</a>
     -->
   </nav>
-  <p class="railnote">Built from AQE's own outputs. Readings and levels only: AQE makes no trade decision and sets no size.</p>
+  <p class="railnote">Built from the AQEv2 price feed (Playbook and Model book: v1's last file, frozen). Readings and levels only: AQE makes no trade decision and sets no size.</p>
 </aside>
 <main class="wrap">
 <div id="buildbox" role="status" aria-live="polite"></div>
@@ -205,7 +205,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-model-book"></section>
 <section class="view" id="v-scan"></section>
 <section class="view" id="v-journal"></section>
-<p class="small mute foot">Built from AQE's own nightly outputs (aqev2/build.py). Readings and levels only: AQE makes no trade decision and sets no size. The position calculator is arithmetic on the numbers you type.</p>
+<p class="small mute foot">Built by aqev2/build.py from the AQEv2 price feed. The Playbook and Model book tabs still read v1's last nightly file, frozen since v1 was retired on 30 Nov 2026, until they are rebuilt. Readings and levels only: AQE makes no trade decision and sets no size. The position calculator is arithmetic on the numbers you type.</p>
 </main>
 </div>
 
@@ -331,12 +331,19 @@ function industry(){
 }
 
 /* ---------------- Playbook ---------------- */
+/* Playbook and Model book still read v1's last nightly file (frozen; v1 retired 30 Nov 2026). Say it loudly. */
+const v1Day=x=>{if(!x)return'?';const d=new Date(String(x).slice(0,10)+'T12:00:00');return isNaN(d)?E(x):d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+function v1box(S,what,rebuild){const s=S&&S.source;if(!s||!s.frozen)return'';const b=s.sessions_behind;
+  const gap=b>0?`The desk's prices are already <b>${b} trading day${b===1?'':'s'} newer</b> (to ${v1Day(s.prices_to)}), and the gap grows by one every trading day.`:`Today the desk's prices end on the same close (${v1Day(s.prices_to)}), so the gap is zero trading days; it grows by one every trading day from here.`;
+  return`<p class="small mute" style="margin:2px 0 0">As of the ${v1Day(s.us_close)} US close, from v1's last run (${E(s.exported_at||s.run_date||'?')}).</p>
+  <div class="warn"><b>Frozen since ${v1Day(s.run_date)}: these readings will not update.</b> ${what} comes from v1's last nightly file (${E(String(s.file||'').split('/').pop())}). v1 was retired on 30 Nov 2026 and its nightly run is switched off, so nothing here refreshes when you press Build. ${gap} <b>What changes this:</b> the ${E(rebuild)} rebuild on the AQEv2 price feed.</div>`}
 function playbook(){
   const p=D.playbook,el=$('v-playbook');if(p.status!=='OK'){el.innerHTML=unavail(p,'Playbook');return}
   const c=store.get('calc',{acct:62000,r:p.one_r_usd||620,entry:'',stop:''});
   const valid=p.entries.filter(e=>e.bracket_valid);
   el.innerHTML=`<h2>Six questions, in order, before any buy</h2>
-  <p class="lede">Each layer is a gate. Today's answers come from the nightly run; click through to the tab behind each one.</p>
+  ${v1box(p,'Every answer, entry, stop and name on this tab','Playbook')}
+  <p class="lede">Each layer is a gate. The answers below are v1's last reading (see the date above); click through to the tab behind each one.</p>
   ${p.layers.map(l=>`<div class="layer"><div class="ln">${l.n}</div><div><h3><a href="#${E(l.tab)}">${E(l.name)}</a></h3><div class="mute small">${E(l.asks)}</div></div><div class="det"><b>${E(l.answer)}</b><div class="small">${E(l.detail||'')}</div></div></div>`).join('')}
   <div class="grid2"><div class="rule"><h3>Position size from the stop</h3>
     <div class="calc"><label>Account $<input id="c-acct" type="number" inputmode="decimal" value="${E(c.acct)}"></label><label>1R $ (risk per trade)<input id="c-r" type="number" inputmode="decimal" value="${E(c.r)}"></label><label>Entry<input id="c-entry" type="number" inputmode="decimal" step="0.01" value="${E(c.entry)}"></label><label>Stop<input id="c-stop" type="number" inputmode="decimal" step="0.01" value="${E(c.stop)}"></label></div>
@@ -375,6 +382,7 @@ function modelBook(){
   const rows=M.entries.filter(e=>(!mSet||e.setup===mSet)&&(!mStat||e.status===mStat));
   const sc={READY:'c-g',TRIGGERED:'c-g',WATCH:'c-y',PAST_PIVOT:'c-n',WARNING:'c-r'};
   el.innerHTML=`<h2>${M.entries.filter(e=>e.status==='READY'||e.status==='TRIGGERED').length} ready, ${M.entries.filter(e=>e.status==='WATCH').length} on watch among ${M.n_graded} names graded</h2>
+  ${v1box(M,'Every setup, grade, pivot, stop and checklist on this tab (the price charts alone are current)','Model book')}
   <p class="lede">Every live example of the house setups (VCP, high tight flag, undercut and rally, episodic pivot) and the risk warnings, each with its checklist and the last ${E((M.entries[0]||{bars:[]}).bars.length)} sessions. Failed shapes are left out. Your notes stay in this browser.</p>
   <div class="tools"><select id="mset" aria-label="Setup"><option value="">All setups</option>${sets.map(s=>`<option ${s===mSet?'selected':''}>${E(s)}</option>`).join('')}</select>
   <select id="mstat" aria-label="Status"><option value="">All statuses</option>${stats.map(s=>`<option ${s===mStat?'selected':''}>${E(s)}</option>`).join('')}</select><span class="small mute">${rows.length} shown</span></div>
