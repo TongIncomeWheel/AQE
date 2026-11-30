@@ -601,7 +601,10 @@ def build(panel: pd.DataFrame | None, input_root: str, as_of: str | None = None)
     them out and says so instead of showing today's reading under a past date."""
     global _CUT, _SESSION
     _CUT = pd.Timestamp(as_of) if as_of else None
-    _SESSION = pd.Timestamp(pd.to_datetime(panel["date"]).max()).normalize() if panel is not None and len(panel) else None
+    from sessions import last_closed_session
+    _SESSION = pd.Timestamp(last_closed_session())
+    if panel is not None and len(panel):
+        _SESSION = min(_SESSION, pd.Timestamp(pd.to_datetime(panel["date"]).max()).normalize())
     try:
         return _build(panel, input_root, as_of)
     finally:
