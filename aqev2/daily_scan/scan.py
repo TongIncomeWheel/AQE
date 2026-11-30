@@ -30,6 +30,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(1, str(AQ))
 import scan_spec as S  # noqa: E402
 import picks as PK  # noqa: E402
+import playbook as PB  # noqa: E402
 import aqe_fields as F  # noqa: E402
 
 PANEL = AQ / "data" / "panel_daily.parquet"
@@ -268,7 +269,7 @@ def run(day: str | None = None) -> dict:
         rows.append({k: _clean(v) for k, v in {
             "rank": int(r["rank"]), "list": L[2], "setup": L[1], "ticker": r["ticker"],
             "name": (tick.get(r["ticker"]) or {}).get("name"), "industry": r["industry"],
-            "sector": (tick.get(r["ticker"]) or {}).get("gics_sector_name"), "close": r["close"],
+            "sector": (tick.get(r["ticker"]) or {}).get("gics_sector_name"), "sector_etf": (tick.get(r["ticker"]) or {}).get("gics_etf"), "close": r["close"],
             "rise15": L[3], "drop10": L[4], "best": L[5], "worst": L[6],
             "atr_pct": r["atr_pct"], "rsi": r["rsi"], "gain_12m_pct": r["ret252"] * 100,
             "from_52wk_high_pct": (r["close"] / r["hi252"] - 1) * 100, "pullback_atr": r["pullback_atr"],
@@ -294,6 +295,10 @@ def run(day: str | None = None) -> dict:
         doc["picks"] = PK.build(rows, ind, spy, doc["session"])
     except Exception as e:  # LOUD, never silent
         doc["picks"] = {"status": "FAILED", "reason": f"Top picks could not be built: {type(e).__name__}: {e}"}
+    try:  # Playbook: the entry overlay (entry rules, levels, set-up check, sector and theme view)
+        doc["playbook"] = PB.build(rows, bars, doc["session"])
+    except Exception as e:  # LOUD, never silent
+        doc["playbook"] = {"status": "FAILED", "reason": f"Playbook could not be built: {type(e).__name__}: {e}"}
     doc["seconds"] = round(time.time() - t0, 1)
     OUT.write_text(json.dumps(doc, indent=1), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"))

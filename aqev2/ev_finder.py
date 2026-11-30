@@ -185,8 +185,8 @@ class _Rate:
 
 
 def _load_key():
-    """FMP key for laptop runs: environment first, then the same files the desk server reads (the key is
-    never printed or sent anywhere but FMP). Cloud sessions get it injected by the proxy instead."""
+    """FMP key: the environment (cloud sessions get it injected by the proxy), else a local .env / FMP.env.
+    The key is never printed or sent anywhere but FMP."""
     if os.environ.get("FMP_API_KEY"):
         return
     root = HERE.parent
@@ -328,7 +328,12 @@ def pmap(fn, items, label):
 
 
 # ------------------------------------------------------------------ EDGAR checks
-EDGAR_UA = {"User-Agent": "aqev2-desk/1.0 research"}
+# SEC fair access: a declared User-Agent with a contact address (a bare tool name gets 403), at most 10
+# requests a second. Generic contact, never the PM's own details.
+EDGAR_UA = {"User-Agent": "aqev2-desk research contact@example.com"}
+SEC_GAP = 0.2                                              # <= 5 requests a second, shared by every caller
+_SEC_LOCK = threading.Lock()
+_SEC_NEXT = [0.0]
 EFTS = "https://efts.sec.gov/LATEST/search-index"
 GC_PHRASES = ('"substantial doubt about its ability to continue as a going concern"',
               '"substantial doubt about the Company\'s ability to continue as a going concern"',
@@ -337,25 +342,66 @@ GC_PHRASES = ('"substantial doubt about its ability to continue as a going conce
 # and resolved doubt ("alleviated") are not going-concern language about the company today.
 GC_HEDGE = re.compile(r"\b(could|may|might|would|will|can|cannot|if|whether|unless|not|no|absent|future|"
                       r"potential(ly)?|possible|alleviat\w*|mitigat\w*)\b", re.I)
+GC_OTHERS = re.compile(r"\b(tenants?|lessees?|operators?|borrowers?|customers?|charterers?|counterpart(y|ies)|"
+                       r"subsidiar(y|ies)|investees?|portfolio compan(y|ies)|guarantors?|obligors?|issuers?|"
+                       r"franchisees?|suppliers?|vendors?|partners?|licensees?|clients?|insureds?)\b", re.I)
 GC_RESOLVED = re.compile(r"(alleviat\w*|mitigat\w*)\s+(the\s+)?(substantial\s+)?doubt|"
                          r"substantial doubt[^.]{0,120}(has|have|was|were) (been )?(alleviated|mitigated)", re.I)
 
 
+def _sec_wait():
+    with _SEC_LOCK:
+        now = time.monotonic()
+        t = max(now, _SEC_NEXT[0])
+        _SEC_NEXT[0] = t + SEC_GAP
+    time.sleep(max(0.0, t - now))
+
+
 def _edgar_get(url, params=None, tries=4):
+    """GET from SEC. A 403/429 is SEC's fair-access block (about 10 minutes): wait 10 minutes, retry once."""
+    waited = False
     for i in range(tries):
-        time.sleep(0.15)                                   # SEC asks for <= 10 requests a second
+        _sec_wait()
         try:
             r = requests.get(url, params=params, headers=EDGAR_UA, timeout=60)
-            if r.status_code in (429, 500, 502, 503):
+            if r.status_code in (403, 429):
+                if waited:
+                    r.raise_for_status()
+                print(f"  SEC answered {r.status_code}: waiting 10 minutes (fair-access limit), then one retry", flush=True)
+                time.sleep(600)
+                waited = True
+                continue
+            if r.status_code in (500, 502, 503):
                 time.sleep(2 ** i)
                 continue
             r.raise_for_status()
             return r
+        except requests.HTTPError:
+            raise
         except requests.RequestException:
             if i == tries - 1:
                 raise
             time.sleep(2 ** i)
     raise RuntimeError(f"SEC kept refusing {url}")
+
+
+GC_XBRL = ("SubstantialDoubtAboutGoingConcernManagementsEvaluation",
+           "SubstantialDoubtAboutGoingConcernConditionsOrEventsDescription",
+           "SubstantialDoubtAboutGoingConcernManagementsPlansDescription")
+
+
+def _xbrl_gc(cik, since):
+    """Positive flag only: an annual filing since `since` tagged with a going-concern doubt element (sparse)."""
+    try:
+        facts = _edgar_get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{int(cik):010d}.json", tries=2).json()
+    except Exception:  # noqa: BLE001
+        return None
+    for tag in GC_XBRL:
+        for unit in (facts.get("facts", {}).get("us-gaap", {}).get(tag, {}).get("units", {}) or {}).values():
+            for f in unit:
+                if f.get("form") in ("10-K", "20-F", "40-F") and (f.get("filed") or "") >= since:
+                    return f.get("filed")
+    return None
 
 
 def _efts_all(q, forms, start, end):
@@ -372,16 +418,41 @@ def _efts_all(q, forms, start, end):
     return hits
 
 
+def _gc_resolved(t):
+    """Doubt the filing says management's plans have alleviated (and not 'do not alleviate')."""
+    for m in GC_RESOLVED.finditer(t):
+        if not re.search(r"\b(not|no longer|cannot|did not|do not|does not|have not|has not)\b",
+                         t[max(0, m.start() - 30):m.end()], re.I):
+            return True
+    return False
+
+
 def _gc_stated(text):
-    """True when the document states substantial doubt about the company today (not hedged, not resolved)."""
+    """True when the document states substantial doubt about the company today (not hedged, not resolved).
+    Auditor consents (EX-23) that mention an 'explanatory paragraph' on going concern count as stated."""
     t = re.sub(r"<[^>]+>", " ", text)
     t = re.sub(r"&#?\w+;", " ", t)
     t = re.sub(r"\s+", " ", t)
-    if GC_RESOLVED.search(t) and not re.search(r"(raise|raises|raised) substantial doubt", t, re.I):
+    if _gc_resolved(t):
         return False
     for m in re.finditer(r"substantial doubt", t, re.I):
         head = t[max(0, m.start() - 160):m.start()]
         head = re.split(r"[.;:]\s", head)[-1]               # same sentence only
+        tail = re.split(r"[.;]\s", t[m.end():m.end() + 200])[0]
+        if not re.search(r"going concern", tail, re.I):
+            continue                                       # some other doubt (courts, tax, collectability...)
+        subj = re.match(r"\s*(about|regarding|as to|concerning)?\s*(the\s+)?([\w.,'’ -]{0,60}?)\s*abilit", tail, re.I)
+        if subj and subj.group(3) and not re.fullmatch(r"(its|our|the company['’]?s?|the partnership['’]?s?|the trust['’]?s?|"
+                                                        r"the registrant['’]?s?|the group['’]?s?|our,?)", subj.group(3).strip(), re.I) \
+                and not re.search(r"\b(our|its|company)\b", subj.group(3), re.I):
+            continue                                       # doubt about a named third party
+        if re.match(r"\s*(about|regarding|as to|concerning)\s+its\b", tail, re.I) and re.search(r"\b(we|us|our)\b", head, re.I):
+            continue                                       # a filer speaking as 'we' means someone else by 'its'
+                                                           # (e.g. 'information we obtained from <tenant>... its ability')
+        if GC_OTHERS.search(head + " " + tail) and not re.search(r"\b(our|the company['’]s)\b", tail[:30], re.I):
+            continue                                       # doubt about a tenant, borrower, customer..., not the filer
+        if re.search(r"explanatory paragraph|emphasis of matter", head, re.I):
+            return True
         if re.search(r"\b(raise|raises|raised|is|exists|existed|there is)\b", head, re.I) and not GC_HEDGE.search(head):
             return True
     return False
@@ -394,7 +465,7 @@ def edgar_flags(as_of: str, sym_cik: dict):
     if p.exists():
         doc = json.loads(p.read_text(encoding="utf-8"))
         # reuse a cached result only if every going-concern hit was read in the filing
-        if doc.get("version") == 3 and not any(v.get("unverified") for v in doc["going_concern"].values()):
+        if doc.get("version") == 4 and not any(v.get("unverified") for v in doc["going_concern"].values()):
             return doc
     d = date.fromisoformat(as_of)
     tick = {s: str(int(c)) for s, c in sym_cik.items() if c}        # SEC CIK from FMP's statements
@@ -408,24 +479,35 @@ def edgar_flags(as_of: str, sym_cik: dict):
                 if c in ucik:
                     gc_hits.setdefault(c, {})[h["_id"]] = s.get("file_date")
     gc, gc_dismissed, blocked = {}, {}, {"err": None}
+    since = (d - timedelta(days=395)).isoformat()
     for c, docs in gc_hits.items():
+        err = None
         for _id, fdate in sorted(docs.items(), key=lambda kv: kv[1], reverse=True):
             adsh, fname = _id.split(":", 1)
             url = f"https://www.sec.gov/Archives/edgar/data/{c}/{adsh.replace('-', '')}/{fname}"
             if blocked["err"]:
-                gc[c] = {"file_date": fdate, "url": url, "unverified": blocked["err"]}
+                err = blocked["err"]
                 break
             try:
                 if _gc_stated(_edgar_get(url, tries=2).text):
-                    gc[c] = {"file_date": fdate, "url": url}
+                    gc[c] = {"file_date": fdate, "url": url, "how": "read in the filing"}
                     break
             except Exception as exc:  # noqa: BLE001
-                if "403" in str(exc):
-                    blocked["err"] = "SEC's document site refused this machine (403, rate threshold)"
-                gc[c] = {"file_date": fdate, "url": url, "unverified": blocked["err"] or str(exc)}
+                err = f"SEC did not serve the filing ({type(exc).__name__}: {str(exc)[:80]})"
+                if "403" in str(exc) or "429" in str(exc):
+                    blocked["err"] = err                    # stop hammering; the rest go to the fallback
                 break
-        if c not in gc:
-            gc_dismissed[c] = "phrase found only as hedged or resolved wording"
+        if c in gc:
+            continue
+        if err is None:
+            gc_dismissed[c] = "phrase found only as hedged, policy or resolved wording"
+            continue
+        # fallback: the company's own XBRL going-concern tags (positive flag only; tagging is sparse)
+        tagged = _xbrl_gc(c, since)
+        if tagged:
+            gc[c] = {"file_date": tagged, "url": url, "how": "XBRL going-concern tag"}
+        else:
+            gc[c] = {"file_date": fdate, "url": url, "unverified": err}
     rs = {}
     for h in _efts_all('"Item 4.02"', "8-K", (d - timedelta(days=730)).isoformat(), as_of):
         s = h["_source"]
@@ -434,7 +516,7 @@ def edgar_flags(as_of: str, sym_cik: dict):
                 c = str(int(c))
                 if c not in rs or s.get("file_date", "") > rs[c]:
                     rs[c] = s.get("file_date")
-    out = {"version": 3, "going_concern": gc, "going_concern_dismissed": gc_dismissed, "restatement": rs,
+    out = {"version": 4, "going_concern": gc, "going_concern_dismissed": gc_dismissed, "restatement": rs,
            "tickers": tick}
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out), encoding="utf-8")
@@ -738,9 +820,14 @@ def screener():
 
 
 def latest_session():
-    rows = cached("spy_latest", date.today().isoformat(), "historical-price-eod/full",
-                  {"symbol": "SPY", "from": (date.today() - timedelta(days=10)).isoformat()}, ttl_days=0.25)
-    return max(r["date"] for r in rows)
+    """Newest CLOSED US session. A bar dated today (New York) counts only after 16:15 New York time, so a run
+    during US hours never uses a partial day."""
+    ny = datetime.now(ZoneInfo("America/New_York"))
+    closed_today = ny.time() >= datetime.strptime("16:15", "%H:%M").time()
+    rows = _get("historical-price-eod/full", {"symbol": "SPY", "from": (ny.date() - timedelta(days=10)).isoformat()})
+    days = sorted(r["date"] for r in rows if r["date"] < ny.date().isoformat()
+                  or (r["date"] == ny.date().isoformat() and closed_today))
+    return days[-1]
 
 
 def gather(as_of: str):
@@ -1185,8 +1272,10 @@ def to_output(res, A=None):
             "and bull, half in bear.",
             "Going concern: SEC full-text search of annual reports (10-K, 20-F, 40-F) filed in the 13 months to the "
             "price date, then each hit read in the filing itself. Only a sentence that states the doubt counts; risk-"
-            "factor wording ('could raise substantial doubt') and doubt management says is alleviated do not. A newer "
-            "annual report filed after the flagged one clears it.",
+            "factor wording ('could raise substantial doubt'), accounting-policy text, doubt about a tenant, customer or "
+            "other third party, and doubt management says is alleviated do not. A newer annual report filed after the "
+            "flagged one clears it. If SEC will not serve a filing, the company's own XBRL going-concern tags are checked "
+            "(a positive flag only); anything still unread is 'passed with partial data', never passed.",
             "Restatements: SEC full-text search of 8-Ks tagged Item 4.02 (non-reliance on previous financials) in the "
             "2 years to the price date, matched to our names by SEC CIK.",
             "Trailing revenue and the 3-year revenue growth rate use the latest annual statements (FMP), not a "
