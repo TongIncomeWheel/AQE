@@ -110,9 +110,7 @@ def _turns(bB, bW, nB, nW, session):
 
     spx = _spx(nB)
     close = spx.get("close")
-    # Next lines from THIS session: the averages move every day, so the weekly brief's lines (its base close)
-    # read stale (30 Nov: 200-day 7,349 from 20 Nov beside the card's 7,354 from 27 Nov). Base only as fallback.
-    L = (nB.get("lines") if (nB.get("lines") or {}).get("status") == "OK" else None) or bB.get("lines") or {}
+    L = bB.get("lines") or {}
     if close and L.get("status") == "OK":
         for x in L.get("above") or []:
             if close > x["level"]:

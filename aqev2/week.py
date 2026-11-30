@@ -55,15 +55,6 @@ def desk_daily(data: dict) -> dict:
     return out
 
 
-def _close_diff(old: dict, new: dict):
-    """Index closes that differ between two snapshots of the same session."""
-    o = {r.get("symbol"): r.get("close") for r in (old.get("scorecard") or {}).get("rows") or []}
-    for r in (new.get("scorecard") or {}).get("rows") or []:
-        a, b = o.get(r.get("symbol")), r.get("close")
-        if a is not None and b is not None and abs(a - b) > 0.005:
-            yield r.get("symbol"), a, b
-
-
 def save(brief: dict, desk_daily: dict | None):
     """Archive this build's snapshot under its session date. A live build replaces a backfilled one; a backfill
     never replaces a live one."""
@@ -71,26 +62,12 @@ def save(brief: dict, desk_daily: dict | None):
         return None
     ARCH.mkdir(parents=True, exist_ok=True)
     f = ARCH / f"{brief['as_of']}.json"
-    # A bar dated after the session means live quotes leaked in: refuse to save rather than file them under it.
-    late = [r.get("symbol") for r in (brief.get("scorecard") or {}).get("rows") or []
-            if (r.get("week_closes") or [[""]])[-1][0] > brief["as_of"]]
-    if late:
-        print(f"  WARNING: snapshot {brief['as_of']} NOT saved: {', '.join(late)} carry bars after that session")
-        return None
-    if f.exists():
+    if brief.get("backfilled") and f.exists():
         try:
-            old = json.loads(f.read_text(encoding="utf-8")).get("brief", {})
-        except Exception:  # noqa: BLE001
-            old = {}
-        if brief.get("backfilled") and old and not old.get("backfilled"):
-            return f
-        # A closed session's live snapshot keeps its closes: a rebuild may refresh it only if the index
-        # closes match (to the cent). Different closes mean the new build read something else (live quotes).
-        if old and not old.get("backfilled") and not brief.get("backfilled"):
-            moved = [f"{s} {a} -> {b}" for s, a, b in _close_diff(old, brief)]
-            if moved:
-                print(f"  WARNING: snapshot {brief['as_of']} kept: a closed session's closes never change ({'; '.join(moved)})")
+            if not json.loads(f.read_text(encoding="utf-8")).get("brief", {}).get("backfilled"):
                 return f
+        except Exception:  # noqa: BLE001
+            pass
     snap = {"session": brief["as_of"], "saved_at": datetime.now(ET).isoformat(timespec="minutes"),
             "brief": brief, "desk_daily": desk_daily or {"status": "UNAVAILABLE", "reason": "not archived for this session"}}
     f.write_text(json.dumps(snap, separators=(",", ":"), default=str), encoding="utf-8")
