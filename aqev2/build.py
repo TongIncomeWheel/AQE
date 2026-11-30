@@ -410,6 +410,8 @@ def main():
     print(f"wrote {OUT} ({os.path.getsize(OUT) // 1024} KB) and {os.path.basename(OUT_JS)}")
     for k in ("weather", "themes", "industry", "playbook", "model_book", "journal", "brief"):
         print(f"  {k:11s} {data[k].get('status')} {data[k].get('reason') or ''}")
+    import bundle  # aqev2/bundle.py: the one-file desk for the Claude app
+    print(f"wrote {bundle.bundle()} (the whole desk in one file)")
 
 
 if __name__ == "__main__":
