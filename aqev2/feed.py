@@ -32,6 +32,11 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import requests
 
+try:  # the price file is parquet: fail before a 10-minute pull, not after it
+    import pyarrow  # noqa: F401
+except ImportError:
+    sys.exit("feed: pyarrow is not installed (pip install pyarrow); nothing pulled")
+
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 PANEL = DATA / "panel_daily.parquet"
