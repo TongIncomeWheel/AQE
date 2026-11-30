@@ -1,0 +1,55 @@
+# AQEv2 — shared memory for every section agent
+
+Read this first, then your section's `MEMORY.md`. Update your section's memory (not this file) at the end of
+every piece of work: what changed, which files, which PM decision, what is open. Dated entries, newest last.
+
+## The system
+- **AQEv2** = the clean-slate rebuild of AQE (PM, 30 Nov 2026). AQE v1 is retired and frozen in branch
+  `archive/aqe-v1`; read it for formulas, never run it. The desk is one static page, `aqev2/dist/index.html`,
+  reading data files beside it (`data.js`, `house_view.js`, `cs_view.js`, `insights.js`, `ev_finder.js`,
+  `scan.js`). `aqev2/bundle.py` packs page + data into `aqev2/dist/AQEv2.html`.
+- **Sections and owners**
+  | Section (left rail) | Tabs | Agent |
+  |---|---|---|
+  | Market read | Summary, Weekly brief, Daily brief, Daily market action, Adhoc insights | `aqev2-market-read` |
+  | Where the money is | Summary, Sectors, Industry rank, Theme leaders, EV Finder | `aqev2-money` (EV Finder engine: its own session, branch `claude/ev-finder`) |
+  | Playbook & model book | Playbook, Model book, Daily Scan (+ Top picks) | `aqev2-playbook` |
+  | Journal | hidden by the PM until he asks for it back | — |
+- **Conductor**: the "AQEv2 UI" session owns `main`, the shared plumbing below, merges and publishing.
+
+## Shared plumbing (conductor-owned; change only with the conductor)
+| File | What |
+|---|---|
+| `aqev2/feed.py` | Stock list (NYSE/Nasdaq, mcap ≥ $2B, ETFs/funds out, dropped if no bar in 5 sessions) + daily OHLCV from FMP → `aqev2/data/panel_daily.parquet`, `universe.json`, `feed_status.json` (all gitignored). First pull ~3 years (~15 min), later top-ups. Needs `pyarrow`. |
+| `aqev2/build.py` | Builds `dist/data.json` + `data.js`, then insights, EV view, bundle. |
+| `aqev2/bundle.py` | One-file desk `dist/AQEv2.html` (gitignored). |
+| `aqev2/server.py` + `run_aqev2.bat` | PM's laptop: "Build data & refresh" button (GitHub files → feed → build). |
+| `aqev2/data/theme_baskets.json` | 96 theme baskets + 155 group ETFs. |
+
+## How the PM sees the desk
+The pinned artifact **"AQEv2"** (slug `d2abf11c-46a0-4cd4-9bb0-299abeef5cb2`). After ANY desk change: rebuild,
+then republish with `publish_files` (index.html, data.js, data.json, house_view.js, cs_view.js, insights.js,
+ev_finder.js, scan.js). Check its read value first (`get_artifact`); pass `shared_live` only if it is not `owner`.
+File cards sent in chat are snapshots and do NOT update; the PM does not want new cards or new file names.
+
+## Data access
+- FMP: header `apikey: proxy-injected` (the environment injects the key), base `https://financialmodelingprep.com/stable`,
+  ≤ 4.5 calls/s (300/min shared). Do NOT trust the screener's `isActivelyTrading` (it marks live names dead).
+  Not on the plan: `income-statement-ttm`, `^NDX`.
+- FRED: send a plain User-Agent (`aqev2-desk/1.0`); FRED stalls browser-like ones.
+
+## PM rules (never violate)
+- No terminal for the PM; buttons and double-clicks only.
+- Plain English, answer first, numbers in sentences; no jargon, codes or "verbal vomit". Executive tone.
+- One integrated report: outside sources are inputs, never rival views. One Weather reading.
+- A missing source is LOUD (`status` + `reason`), never an empty table.
+- Sizing is the PM's (1R = $620, `aegis/plugin/aegis-core/config/aegis_fund.md`). Readings and levels; the PM
+  now WANTS recommended Top picks from the Daily Scan (30 Nov) — recommendations, never sizes.
+- No outside branding: the product is AQEv2 (never "Valen"). Valen agent/code is decommissioned.
+- The repo is public and the PM has ruled that CS Weekly facts and Adhoc insights ARE committed and the pinned
+  page MAY be public with everything on it (not copyright).
+- Show full lists when asked; never cap at 25.
+- Before shipping a page change: `node --check` every inline script of index.html, open it in a browser
+  (Playwright pre-installed), then republish. Commits end with
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Work on your own branch; the conductor merges to `main`.

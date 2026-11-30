@@ -20,6 +20,15 @@ This repo also holds the **Aegis PMA desk** (`aegis/`). AQEv2 and Aegis are one 
 | `.claude/skills/adhoc-insight/` | Turns a guru update the PM drops in chat into an Adhoc insights entry (`dist/insights.json`) |
 | `aegis/` | Aegis PMA desk (committee, journal, fund config). Not AQEv2 code |
 
+## Section agents (PM, 30 Nov 2026)
+Each desk section has its own agent and durable memory. Read `aqev2/agents/SHARED.md`, then the section's memory:
+| Section | Agent (`.claude/agents/`) | Memory |
+|---|---|---|
+| Market read | `aqev2-market-read` | `aqev2/agents/market_read/MEMORY.md` |
+| Where the money is | `aqev2-money` (EV Finder engine: own session, branch `claude/ev-finder`) | `aqev2/agents/money/MEMORY.md` |
+| Playbook & model book (incl. Daily Scan) | `aqev2-playbook` | `aqev2/agents/playbook/MEMORY.md` |
+Update the section memory at the end of every piece of work.
+
 ## PM rules (never violate)
 
 - **No terminal for the PM.** Everything is a button or a double-click (`.bat`).
