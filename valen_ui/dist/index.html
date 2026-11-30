@@ -150,6 +150,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 #rbtip{position:fixed;z-index:50;pointer-events:none;background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:7px 10px;font-size:12.5px;line-height:1.4;max-width:22em;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none}
 .wgrid td{vertical-align:top;padding:9px 8px}.wgrid td:nth-child(2){background:color-mix(in srgb,var(--in) 6%,transparent)}.wgrid td:nth-child(3){background:color-mix(in srgb,var(--out) 6%,transparent)}
 .wgi{display:grid;grid-template-columns:18px minmax(0,1fr);gap:4px;font-size:13.5px;line-height:1.4;padding:2px 0}
+.macro3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}.macro3>.panel{min-width:0}@media (max-width:640px){.macro3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -712,9 +713,9 @@ function summary(){
   const vwhy=(()=>{try{return Array.isArray(vw.because)?vw.because:JSON.parse(vw.because||'[]')}catch(e){return vw.because?[String(vw.because)]:[]}})();
   const wall=(lab,v,dec)=>`<tr><td>${lab}</td><td class="num"><b>${N(v,dec)}</b></td><td class="num small mute">${g.price&&v?`${v>=g.price?'+':'−'}${N(Math.abs(v/g.price-1)*100,1)}%`:''}</td></tr>`;
   html+=`<section class="rule" style="margin-top:22px"><h3>Where the macro read is</h3><p class="small mute" style="margin:2px 0 10px">The option walls on SPY, Crown's macro read and Valen's market read, from the latest build (${E(D.meta.session)}).</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+  <div class="macro3">
     <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="font-size:15px;margin:0">Put / call walls (SPY${g.price?` ${N(g.price,2)}`:''})</h3><a class="small" href="#weekly">Levels →</a></div>
-      ${g.status==='OK'?`<table style="margin-top:6px"><tbody>${wall('Call wall (resistance)',g.call_wall,0)}${wall('Flip (above it moves calm, below they grow)',g.flip,2)}${wall('Put wall (support)',g.put_wall,0)}</tbody></table><p class="small" style="margin:8px 0 0">${g.price&&g.flip?(g.price<g.flip?`Price is below the flip: dealers add to moves both ways, so swings run bigger than the news.`:`Price is above the flip: dealers damp moves, so swings run smaller.`):''}</p>`:`<p class="small mute">${E(g.reason||'Option walls not read.')}</p>`}</div>
+      ${g.status==='OK'?`<table style="margin-top:6px"><tbody>${wall('Call wall (resistance)',g.call_wall,0)}${wall('Flip',g.flip,2)}${wall('Put wall (support)',g.put_wall,0)}</tbody></table><p class="small" style="margin:8px 0 0">${g.price&&g.flip?(g.price<g.flip?`Price is below the flip: dealers add to moves both ways, so swings run bigger than the news.`:`Price is above the flip: dealers damp moves, so swings run smaller.`):''}</p>`:`<p class="small mute">${E(g.reason||'Option walls not read.')}</p>`}</div>
     <div class="panel"><h3 style="font-size:15px;margin:0">Crown macro read</h3>${rmf.headline?`<p style="font-weight:600;margin:6px 0">${E(rmf.headline)}</p><ul style="margin:0;padding-left:18px">${(rmf.why||[]).slice(0,4).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(cr.reason||'No Crown read saved for this close.')}</p>`}</div>
     <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="font-size:15px;margin:0">Valen market read</h3><a class="small" href="#daily">Weather →</a></div>${vw.status==='OK'?`<p style="font-weight:600;margin:6px 0">${E(String(vw.headline||'').replace(/^Stance:\s*/,'Reading: '))}</p><ul style="margin:0;padding-left:18px">${vwhy.slice(1,4).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(vw.reason||'No Valen read saved for this close.')}</p>`}</div>
   </div></section>`;
