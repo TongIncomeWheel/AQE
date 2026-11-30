@@ -365,6 +365,13 @@ def main():
         data["brief"] = BR.build(panel, INPUT_ROOT)
     except Exception as exc:  # noqa: BLE001
         data["brief"] = _unavail(f"brief failed: {type(exc).__name__}: {exc}")
+    # Week structure: archive this session (brief + the Valen daily), then bundle this week and last week.
+    try:
+        from valen_ui import week as WK
+        WK.save(data["brief"], WK.valen_daily(data))
+        data["week"] = WK.view()
+    except Exception as exc:  # noqa: BLE001
+        data["week"] = _unavail(f"week view failed: {type(exc).__name__}: {exc}")
     # CS Weekly facts go to their own file (cs_view.json / cs_view.js), which git ignores: they come from a
     # paid newsletter and the AQE repo is public. The page loads cs_view.js when it is there.
     try:

@@ -2,28 +2,41 @@
 house_view.js next to it (the page loads it as a script, so it also works opened from the folder).
 
     python valen_ui/house_view.py
+
+Shape (one entry per week, keyed by the week's Monday; one per session, keyed by its date):
+  {"written_by": "...",
+   "weeks": {"2026-11-30": {"for_session": "2026-11-27", "written_at": "...", "lean": "...", "headline": "...",
+                            "points": [{"b": "...", "t": "..."}], "wrong_if": ["..."],
+                            "unpriced": [{"status": "...", "text": "..."}]}},
+   "days":  {"2026-11-30": {"for_session": "2026-11-30", "written_at": "...", "lean": "...", "headline": "...",
+                            "points": [{"b": "...", "t": "..."}]}}}
 """
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 DIST = Path(__file__).resolve().parent / "dist"
-REQUIRED = {"written_at", "for_session", "weekly", "daily"}
 
 
 def main():
-    src = DIST / "house_view.json"
-    j = json.loads(src.read_text(encoding="utf-8"))
-    missing = REQUIRED - set(j)
-    if missing:
-        sys.exit(f"house_view.json is missing {sorted(missing)}")
-    for mode in ("weekly", "daily"):
-        v = j[mode]
-        if not v.get("headline") or not v.get("points"):
-            sys.exit(f"house_view.json: '{mode}' needs a headline and points")
+    j = json.loads((DIST / "house_view.json").read_text(encoding="utf-8"))
+    for group in ("weeks", "days"):
+        if not isinstance(j.get(group), dict):
+            sys.exit(f"house_view.json needs a '{group}' object")
+        for key, v in j[group].items():
+            try:
+                d = date.fromisoformat(key)
+            except ValueError:
+                sys.exit(f"{group}: key {key!r} is not a date")
+            if group == "weeks" and d.weekday() != 0:
+                sys.exit(f"weeks: {key} is not a Monday (key each week by its Monday)")
+            for f in ("for_session", "written_at", "headline", "points"):
+                if not v.get(f):
+                    sys.exit(f"{group}[{key}] is missing '{f}'")
     body = json.dumps(j, ensure_ascii=False).replace("</", "<\\/")
     (DIST / "house_view.js").write_text("window.VALEN_HOUSE=" + body + ";\n", encoding="utf-8")
-    print(f"house view for {j['for_session']} published ({len(j['weekly']['points'])} weekly, {len(j['daily']['points'])} daily points)")
+    print(f"house view published: weeks {sorted(j['weeks'])}, days {sorted(j['days'])}")
 
 
 if __name__ == "__main__":

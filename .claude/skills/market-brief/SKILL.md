@@ -20,19 +20,26 @@ The VALEN desk's **Market brief** tab has two layers:
    positioning), `brief.rates_credit` (curve, junk-bond spread, breakevens), `brief.assets`, `brief.sectors`,
    `brief.technicals`, `brief.key_levels`, `brief.calendar`, `brief.crown`, `brief.stage_read`, `brief.scenarios`,
    and `data.json["weather"]` (the 8-check stance). Read `data.json["cs_view"]` for the CS Weekly's facts.
-3. **Write `valen_ui/dist/house_view.json`** in this shape:
+3. **Know which read you are writing.** The tab is organised by week (`data.json["week"]`):
+   - **Weekly brief** for the week starting Monday M: written from the snapshot of the previous week's last
+     session (`week.current.weekly.brief`), reviewing that week and setting the week's lines. Write it once per
+     week, after the Friday close (or on the weekend).
+   - **Daily read** for each session S of the week: from that session's snapshot in `week.current.days`
+     (`brief` + `valen`: weather checks, leading themes/groups, live setups). It is the CS-style daily and the
+     Valen daily in one: what the session did, how the week's lines held, what the Valen side changed.
+4. **Edit `valen_ui/dist/house_view.json`** (keep earlier entries; add or replace only the one you write):
    ```json
    {"written_by": "Claude (Claude Code session, PM's subscription)",
-    "written_at": "YYYY-MM-DD HH:MM SGT", "for_session": "<brief.as_of>",
-    "inputs": "data.json built <meta.built_at>",
-    "weekly": {"lean": "FLAT: no lean | UP: ... | DOWN: ...", "headline": "...",
-               "points": [{"b": "Bold lead.", "t": "Sentence with the numbers."}],
-               "wrong_if": ["..."], "unpriced": [{"status": "ESCALATED|DEVELOPING|STANDING", "text": "..."}]},
-    "daily":  {"lean": "...", "headline": "...", "points": [{"b": "...", "t": "..."}]}}
+    "weeks": {"<Monday M>": {"for_session": "<previous week's last session>", "written_at": "YYYY-MM-DD HH:MM SGT",
+              "lean": "FLAT: no lean | UP: ... | DOWN: ...", "headline": "...",
+              "points": [{"b": "Bold lead.", "t": "Sentence with the numbers."}],
+              "wrong_if": ["..."], "unpriced": [{"status": "ESCALATED|DEVELOPING|STANDING", "text": "..."}]}},
+    "days":  {"<session S>": {"for_session": "<S>", "written_at": "...", "lean": "...", "headline": "...",
+              "points": [{"b": "...", "t": "..."}]}}}
    ```
-   Weekly: 5-7 points; daily: 3-5 points. Then run `python valen_ui/house_view.py` (validates and writes
-   `house_view.js`, which the page loads).
-4. Tell the PM the lean and the headline in two lines; offer to publish the desk artifact.
+   Weekly: 5-7 points; daily: 3-5 points, and say how the day sits against the weekly lines and lean. Then run
+   `python valen_ui/house_view.py` (validates and writes `house_view.js`, which the page loads).
+5. Tell the PM the lean and the headline in two lines; offer to publish the desk artifact.
 
 ## How to write it (the house view is judgement, the mechanical view is not)
 - **Lead with what the data disagrees about**, not a list of numbers: e.g. breadth repairing while credit widens.

@@ -98,11 +98,33 @@ def _fmp(path, **params):
     return j
 
 
-def _fred(series, start):
-    body = _http(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={start}").decode()
-    rows = [r for r in csv.reader(io.StringIO(body))][1:]
-    s = pd.Series({pd.Timestamp(d): float(v) for d, v in rows if v not in ("", ".")}, dtype=float)
-    return s.sort_index()
+# "As of" support: build(as_of=...) rebuilds a past session from history (the backfill). _CUT trims every
+# series to that date; _CACHE keeps one download per source per process so a backfill does not refetch.
+_CUT: pd.Timestamp | None = None
+_CACHE: dict = {}
+
+
+def _today():
+    return _CUT.date() if _CUT is not None else date.today()
+
+
+def _trim(s: pd.Series) -> pd.Series:
+    return s[s.index <= _CUT] if _CUT is not None else s
+
+
+def _cached(key, fn):
+    if key not in _CACHE:
+        _CACHE[key] = fn()
+    return _CACHE[key]
+
+
+def _fred(series, start=None):
+    def fetch():
+        st = (date.today() - timedelta(days=1900)).isoformat()
+        body = _http(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={st}").decode()
+        rows = [r for r in csv.reader(io.StringIO(body))][1:]
+        return pd.Series({pd.Timestamp(d): float(v) for d, v in rows if v not in ("", ".")}, dtype=float).sort_index()
+    return _trim(_cached(("fred", series), fetch))
 
 
 def _safe(name, fn, errors):
@@ -139,11 +161,12 @@ def _ytd(s: pd.Series):
     return _num((s.iloc[-1] / prev.iloc[-1] - 1) * 100) if len(prev) else None
 
 
-def _hist_from_fmp(sym, years=2):
-    start = (date.today() - timedelta(days=int(365 * years) + 10)).isoformat()
-    j = _fmp("historical-price-eod/light", symbol=sym, **{"from": start})
-    s = pd.Series({pd.Timestamp(r["date"]): float(r.get("price") or r.get("close")) for r in j}, dtype=float)
-    return s.sort_index()
+def _hist_from_fmp(sym, years=3):
+    def fetch():
+        start = (date.today() - timedelta(days=int(365 * 3) + 10)).isoformat()
+        j = _fmp("historical-price-eod/light", symbol=sym, **{"from": start})
+        return pd.Series({pd.Timestamp(r["date"]): float(r.get("price") or r.get("close")) for r in j}, dtype=float).sort_index()
+    return _trim(_cached(("fmp", sym), fetch))
 
 
 def _pct_rank(series: pd.Series, value):
@@ -219,12 +242,7 @@ def _scorecard(errors):
     rows = []
     for sym, name in IDX:
         try:
-            if sym == "QQQ":
-                s = _hist_from_fmp("QQQ", 3)
-                q = {"price": s.iloc[-1], "yearHigh": s.tail(252).max()}
-            else:
-                q = _fmp("quote", symbol=sym)[0]
-                s = _hist_from_fmp(sym, 3)
+            s = _hist_from_fmp(sym, 3)
             rec = s.max()
             rows.append({"symbol": sym, "name": name, "close": _num(s.iloc[-1]), "chg_1d": _chg(s, 1), "chg_1w": _wk(s),
                          "chg_1m": _chg(s, 21), "ytd": _ytd(s), "high_3y": _num(rec),
@@ -340,9 +358,11 @@ def _pairs(panel):
 def _sentiment(panel, crown, errors):
     out = {"status": "OK"}
     try:
-        body = _http("https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv").decode()
-        rows = list(csv.DictReader(io.StringIO(body)))
-        vix = pd.Series({pd.Timestamp(datetime.strptime(r["DATE"], "%m/%d/%Y")): float(r["CLOSE"]) for r in rows}).sort_index()
+        def fetch_vix():
+            body = _http("https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv").decode()
+            rows = list(csv.DictReader(io.StringIO(body)))
+            return pd.Series({pd.Timestamp(datetime.strptime(r["DATE"], "%m/%d/%Y")): float(r["CLOSE"]) for r in rows}).sort_index()
+        vix = _trim(_cached(("cboe", "vix"), fetch_vix))
         spy = _closes(panel, ["SPY"])["SPY"].dropna()
         rv = (np.log(spy).diff().rolling(20).std() * math.sqrt(252) * 100)
         gap = (vix.reindex(rv.index).ffill() - rv).dropna()
@@ -360,7 +380,8 @@ def _sentiment(panel, crown, errors):
         for back in range(0, 6):
             dd = (d - timedelta(days=back)).date().isoformat()
             try:
-                j = json.loads(_http(f"https://cdn.cboe.com/data/us/options/market_statistics/daily/{dd}_daily_options"))
+                j = _cached(("cboe", dd), lambda dd=dd: json.loads(
+                    _http(f"https://cdn.cboe.com/data/us/options/market_statistics/daily/{dd}_daily_options")))
                 got = (dd, j)
                 break
             except Exception:  # noqa: BLE001
@@ -386,8 +407,8 @@ def _rates_credit(errors):
     try:
         # FMP serves about three months per call, oldest first if asked for more: ask for 45 days here,
         # and ago() fetches the 1-year-ago point with its own call.
-        start = (date.today() - timedelta(days=45)).isoformat()
-        tr = _fmp("treasury-rates", **{"from": start, "to": date.today().isoformat()})
+        start = (_today() - timedelta(days=45)).isoformat()
+        tr = _cached(("tr", start), lambda: _fmp("treasury-rates", **{"from": start, "to": _today().isoformat()}))
         df = pd.DataFrame(tr)
         df["date"] = pd.to_datetime(df["date"])
         df = df.set_index("date").sort_index()
@@ -466,12 +487,14 @@ def _assets(panel, errors):
 
 def _calendar(smap, errors):
     out = {"status": "OK"}
-    today = date.today()
+    today = _today()
     try:
-        ev = _fmp("economic-calendar", **{"from": (today - timedelta(days=8)).isoformat(), "to": (today + timedelta(days=8)).isoformat()})
+        ev = _cached(("econ", today), lambda: _fmp("economic-calendar", **{"from": (today - timedelta(days=8)).isoformat(),
+                                                                          "to": (today + timedelta(days=8)).isoformat()}))
         from zoneinfo import ZoneInfo
         et, utc = ZoneInfo("America/New_York"), ZoneInfo("UTC")
-        now_et = datetime.now(et)
+        # Live: now. As of a past session: that day's close (17:00 ET), so "ahead" means after that close.
+        now_et = datetime.now(et) if _CUT is None else datetime(today.year, today.month, today.day, 17, 0, tzinfo=et)
         us = []
         for e in ev:
             if e.get("country") != "US" or e.get("impact") not in ("High", "Medium") or "CFTC" in (e.get("event") or ""):
@@ -493,7 +516,7 @@ def _calendar(smap, errors):
         out["past"] = out["ahead"] = None
         out["econ_error"] = str(exc)[:160]
     try:
-        er = _fmp("earnings-calendar", **{"from": today.isoformat(), "to": (today + timedelta(days=7)).isoformat()})
+        er = _cached(("earn", today), lambda: _fmp("earnings-calendar", **{"from": today.isoformat(), "to": (today + timedelta(days=7)).isoformat()}))
         uni = set(smap)
         big = [e for e in er if e.get("symbol") in uni]
         big.sort(key=lambda e: -(e.get("revenueEstimated") or 0))
@@ -563,7 +586,19 @@ def _lines(score):
             "below": [{"what": n, "level": _num(v), "distance_pct": _num((v / c - 1) * 100)} for n, v in below]}
 
 
-def build(panel: pd.DataFrame | None, input_root: str) -> dict:
+def build(panel: pd.DataFrame | None, input_root: str, as_of: str | None = None) -> dict:
+    """as_of=None: the live build. as_of='YYYY-MM-DD': rebuild that session from history (backfill). AQE's
+    context files (Crown, Stage Weather, scenarios) exist only for today, so a backfilled session leaves
+    them out and says so instead of showing today's reading under a past date."""
+    global _CUT
+    _CUT = pd.Timestamp(as_of) if as_of else None
+    try:
+        return _build(panel, input_root, as_of)
+    finally:
+        _CUT = None
+
+
+def _build(panel, input_root, as_of):
     errors: list[str] = []
     def load(rel):
         # The desk server's GitHub download first, then this checkout's copy.
@@ -581,6 +616,9 @@ def build(panel: pd.DataFrame | None, input_root: str) -> dict:
         return _unavail("data/panel_daily.parquet missing -- press Build data & refresh with the FMP key set")
     panel = panel.copy()
     panel["date"] = pd.to_datetime(panel["date"])
+    if as_of:
+        panel = panel[panel["date"] <= pd.Timestamp(as_of)]
+        crown = stage = scen = None  # not archived for past sessions: left out, never today's under a past date
     score = _safe("scorecard", lambda: _scorecard(errors), errors)
     br = _safe("breadth", lambda: _breadth(panel, set(smap)), errors)
     pairs = _safe("pairs", lambda: _pairs(panel), errors)
@@ -620,6 +658,9 @@ def build(panel: pd.DataFrame | None, input_root: str) -> dict:
                                         sent if isinstance(sent, dict) else {}, rc if isinstance(rc, dict) else {})
     out["lines"] = _lines(score if isinstance(score, dict) else {})
     out["errors"] = errors
+    if as_of:
+        out["backfilled"] = ("Rebuilt after the fact from price history. Crown, Stage Weather, scenarios and that "
+                             "day's Valen weather were not archived for this session, so they are left out.")
     return out
 
 
