@@ -14,7 +14,9 @@ in the page; they never change how the page loads.
 | | Daily market action | What moved: market action, sectors best to worst, theme movers, leadership |
 | | Adhoc insights | Guru updates a peer forwards, summarised by Claude, each marked agrees / adds / challenges against our read, plus food for consideration |
 | Where the money is | Summary, Sectors, Industry rank, Theme leaders | Claude's write-up plus top/bottom tables and charts |
+| | EV Finder | A peer's weekly growth list (bear / base / bull valuation, 3-year expected return, labels, Top 10 capped at 2 per sector), recalculated by AQEv2 on FMP + SEC data and shown in his format, with his own published list and the calibration beside it |
 | Playbook & model book | Playbook, Model book | v1 of each, due a rebuild |
+| | Daily Scan | The AQEv2 scan (set-up, rank, backtested odds) with Top picks on top. Module `daily_scan/` (see its README) |
 | Journal | Journal | **Hidden** (PM 2026-11-30) until the PM asks for it back. Code kept: closed Aegis trades, win rate, P&L |
 
 ## How the data is built
@@ -50,6 +52,20 @@ frozen. The v2 data feed (prices from FMP, weather, export) is the first thing t
   `build.py`, (4) reloads the page.
 - **Without the server:** double-click `dist/index.html`; it shows the last built data.
 - `aqev2/build_aqev2.bat` rebuilds `data.json` from the files in the checkout.
+
+## EV Finder (weekly, Saturdays)
+
+- **Laptop:** double-click `aqev2/run_ev_finder.bat` (runs `ev_finder.py`, `ev_view.py`, `bundle.py`).
+  35 minutes at FMP's full speed; 1-2 hours when the PM's other jobs share the 300-a-minute allowance (the
+  engine slows itself down on "too many requests"). Reruns within 7 days reuse `data/ev_cache/` and take minutes.
+- `ev_finder.py`: universe -> SEC going-concern / 8-K Item 4.02 / leverage filters -> sector routing -> growth
+  tests -> bear/base/bull valuation -> data checks -> labels -> rank score -> Top 10 (2 per sector) -> reference
+  rates (SPY, QQQ, 3-month T-bill from FRED, FMP fallback). Writes `dist/ev_finder.json` + `archive/ev_finder/<date>_aqev2.json`.
+  Every number the peer states is in `STATED` (never tuned); every gap we filled is in `ASSUMPTIONS`, with its
+  reason, and ships in the output. Checks that cannot run are listed in `checks_not_run`, never counted as passed.
+- `ev_calibrate.py`: reruns the model as of 20 Nov 2026 and scores it against the peer's 447 names
+  (`archive/ev_finder/2026-11-21_published.json`); tunes ONLY `ASSUMPTIONS`; writes `archive/ev_finder/calibration_2026-11-21.json`.
+- `ev_view.py` packs ours + his + the calibration into `dist/ev_finder.js` for the page.
 
 ## Claude's house view
 

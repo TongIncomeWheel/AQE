@@ -29,13 +29,32 @@ Adhoc insights** (left-rail group "Market read").
 - Stage engine (Weinstein, v1 `src/stages`, built 10 Nov) carried over UNCHANGED: weekly close vs 30-week SMA; Stage 2 above with MA up > 0.5% over 4 weeks; Stage 4 below with MA down > 0.5%; else 3 after a rise / 1 after a fall; 2-week confirmation; 4+ distribution days in 25 sessions = top warning.
 - Merge plan: `aqev2/docs/MERGE_PLAN.md` (signed off 30 Nov).
 
+## Writing rule (PM, 30 Nov) — binding for every daily and weekly note
+Full text in `.claude/skills/market-brief/SKILL.md` ("Writing rule"). Model note: the 30 Nov weekly in `dist/house_view.json`.
+Bottom line first (3-4 bullets, call in bold) · plain headers saying what the section is for · comparisons as tables ·
+after every number say what it means · no trading shorthand (heavy-volume down days, under its 30-week average,
+options cheap vs actual moves, chips vs the S&P, a dollar squeeze) · disagreements as what each side is waiting for ·
+end with what would change the call. Letters are inputs to one call ("Our read against the <letter>" table);
+leave out letter ideas our data has not confirmed (refiners stay out until our data shows them).
+Page support (30 Nov): weekly `sections` [{h, sub, text, bullets, table{cols,rows}, after}], `unpriced[].title`,
+`**bold**` in house text; house_view.py validates.
+
+## 30 Nov weekly (rewritten in the new style, Crown folded in)
+Neutral. Test zone 7,000-7,349 (7,000 = floor, Crown's line; 7,183 = bearish line; 7,349 = 200-day, bullish line
+with the junk spread narrowing). Risks: AI funding stress (Oracle default insurance record 367.5bp, CoreWeave bonds
+74c), the Fed raising rates into flat spending (core PCE 3.3% rising, short yields +14-20bp a month, spending +0.3%
+after +0.6%), cheap protection, a dollar squeeze. Week ahead adds Jensen Huang's Senate testimony Thu 3 Dec.
+
 ## Open items
 1. **Trend and breadth checks still come from v1's frozen file** `aegis/output/aqe_valen_dashboard.json` (28 Nov), read in `build.build_weather()` (shared plumbing: agree the change with the conductor). The trend checks are **QQQ only** today, which breaks the PM rule that all three indexes count. Rebuild natively on the feed (S&P 500, Nasdaq 100, Russell 2000; whole-market breadth over $2B) — merge plan step 2. The same file also feeds the Summary's technical read and SPY put/call walls; those need a native source or a loud "not read".
 2. Port the stage engine; add a Stage map tile on Summary (SPY/QQQ/IWM stage, weeks in stage, share of stocks in each stage now vs 4 weeks ago, 11 sectors strip) and the SPY/QQQ/IWM stage as Weather checks.
-3. Bug (confirmed 30 Nov): S&P 500 200-day reads 7,354 on the Key index card (`brief` scorecard `ma_200` = 7,354.27) but 7,349 in the line under it (`cockpit.line_up` level = 7,348.58). Two calculations; make `cockpit.py` use the scorecard figure.
+3. Bug (confirmed 30 Nov): S&P 500 200-day reads 7,354 on the Key index card and Levels card (`brief` scorecard `ma_200` = 7,354.27) but 7,349 in the line under it (`cockpit.line_up` = 7,348.58). The PM's test zone uses 7,349. Make one calculation and say which.
+6. **Bug (30 Nov): a build run while the US session is open writes INTRADAY index quotes into the previous close's saved snapshot** (`dist/archive/<last close>.json` and the weekly brief: S&P showed 7,351 instead of Friday's 7,297). Restored by the conductor. Fix in brief.py/build.py: use the completed daily bar for `as_of`, never a live quote; refuse to overwrite a closed session's snapshot with different closes.
+7. Mechanical text still carries jargon the writing rule bans (Levels card: "dealers are short gamma"; Crown panel; stage_read headline). Reword in plain English.
 4. Crown macro, stage weather and scenario inputs in the brief still read frozen v1 files in `aegis/output/`.
 5. "Your own tape" check reads the journal; the Journal tab is hidden (PM) but the check still counts (it fails on 27 Nov; without it the read is 8 of 15, still NEUTRAL). Ask the PM whether it stays in the Weather.
 
 ## Log
 - 2026-11-30 — Section set up from the VALEN desk; renamed AQEv2; Adhoc insights tab added; index cards reworded; CS archive fallback; FRED fix.
 - 2026-11-30 — Memory checked against the code (no code change): Weather is 8 native + 8 v1-frozen checks, trend on QQQ only; Summary technical read, put/call walls and Crown also read frozen v1 files; 200-day bug confirmed with both figures; house-view keying noted.
+- 2026-11-30 — PM writing rule adopted; 30 Nov weekly rewritten with Crown folded in; page renders sections/tables; intraday-snapshot bug found and restored.
