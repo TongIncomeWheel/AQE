@@ -119,7 +119,7 @@ def build(rows: list, ind: pd.DataFrame, spy: pd.Series, session: str) -> dict:
         rise, drop = r["rise15"] + ds, r["drop10"] + dd
         th = themes.get(r["ticker"]) or []
         rec = {"ticker": r["ticker"], "name": r.get("name"), "rank": r["rank"], "list": r["list"], "setup": r["setup"],
-               "industry": r.get("industry"), "close": r.get("close"), "group": gname,
+               "industry": r.get("industry"), "close": r.get("close"), "group": gname, "reason": r.get("reason"),
                "ladder_rise15": r["rise15"], "ladder_drop10": r["drop10"], "rise15": rise, "drop10": drop, "gap": rise - drop,
                "best": r.get("best"), "bull_div_count": r.get("bull_div_count"),
                "backdrop_applied": bool(ds or dd),
