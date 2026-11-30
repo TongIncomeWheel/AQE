@@ -517,7 +517,7 @@ addEventListener('hashchange',route);
   $('nav').addEventListener('click',()=>$('rail').classList.remove('open'));
 
   const box=$('buildbox'), btn=$('buildbtn');
-  const served=location.protocol.startsWith('http');
+  const served=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
   let last=null, timer=null, wasRunning=false;
   const icon={ok:'✓',failed:'✗',skipped:'!',running:'…'};
 
@@ -564,7 +564,7 @@ addEventListener('hashchange',route);
     sessionStorage.setItem('valen-built','1'); location.reload();
   }
   btn.onclick=async()=>{
-    if(!served){box.classList.add('on');box.innerHTML=`<div class="warn"><b>The build button needs the desk server.</b> Close this tab and double-click <b>Valen Desk.bat</b> in the Valen Dashboard folder. It opens this page with the button working. (Opened as a plain file the page still shows the last built data.)</div>`;return}
+    if(!served){box.classList.add('on');box.innerHTML=location.protocol==='file:'?`<div class="warn"><b>The build button needs the desk server.</b> Close this tab and double-click <b>Valen Desk.bat</b> in the Valen Dashboard folder. It opens this page with the button working. (Opened as a plain file the page still shows the last built data.)</div>`:`<div class="banner small"><b>This is a published snapshot</b> (data to ${E((D&&D.meta&&D.meta.panel_as_of)||'?')}). To refresh it: press Build data &amp; refresh on the desk (Valen Desk.bat on the PC), then ask Claude Code to <i>publish the desk</i>.</div>`;return}
     btn.disabled=true;
     const r=await fetch('/api/build',{method:'POST',headers:{'X-Valen':'1'}});
     const j=await r.json(); if(!j.ok){box.classList.add('on');box.insertAdjacentHTML('afterbegin',`<div class="warn">${esc(j.error)}</div>`)}
