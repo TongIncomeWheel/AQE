@@ -27,6 +27,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent          # aqev2/daily_scan
 AQ = HERE.parent                                 # aqev2
 sys.path.insert(0, str(HERE))
+sys.path.insert(1, str(AQ))
 import scan_spec as S  # noqa: E402
 import picks as PK  # noqa: E402
 import aqe_fields as F  # noqa: E402
@@ -237,6 +238,8 @@ def run(day: str | None = None) -> dict:
     tick = uni["tickers"]
     p = pd.read_parquet(PANEL)
     p["date"] = pd.to_datetime(p["date"]).astype("datetime64[ns]")
+    from sessions import last_closed_session  # aqev2/sessions.py: never a part-day bar
+    p = p[p["date"] <= pd.Timestamp(last_closed_session())]
     spy = p[p["ticker"] == "SPY"].set_index("date")["close"].astype(float)
     bars = p[p["ticker"].isin(set(tick))].copy()
     profile = pd.DataFrame({"ticker": list(tick), "industry": [v.get("industry") for v in tick.values()]})
