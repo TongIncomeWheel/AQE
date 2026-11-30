@@ -13,7 +13,7 @@ The VALEN desk's **Weekly brief** and **Daily brief** modules (and the cockpit o
 
 **Layout (PM 2026-11-30).** Weekly brief = Outlook + headline + `exec` (the 30-second read: 4-6 plain bullets,
 the last one saying what changes the outlook), levels (S&P 20/50/100/200-day, SPY option walls, Crown), `unpriced`
-risks, then the numbers. Daily brief = the day's `exec` + the table against the weekly brief + sharp turns. `exec`
+risks, then the numbers. Daily brief = Weather today (the one 16-signal reading; Weather is no longer its own module) + the table against the weekly brief; the day's `exec` and sharp turns show in the cockpit, which follows the selected day. `exec`
 is REQUIRED (house_view.py refuses an entry without it); `points` and `wrong_if` are optional background.
 
 **Where the money is: Summary** (PM 2026-11-30). With each daily note, also write `money["<session>"]` in
