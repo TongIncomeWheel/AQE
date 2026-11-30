@@ -675,6 +675,7 @@ const VIEWS={weekly,daily,weather,money,sectors,themes,industry,playbook,'model-
 const drawn={};
 function route(){let h=(location.hash||'#weekly').slice(1);if(h==='brief')h='weekly';const v=VIEWS[h]?h:'weekly';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  const ck=$('cockpit');if(ck&&ck.innerHTML)ck.hidden=!['weekly','daily','weather'].includes(v); // cockpit on the Market read tabs only
   document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
   if(!drawn[v]&&D){try{VIEWS[v]();drawn[v]=1}catch(e){$('v-'+v).innerHTML=`<div class="warn">This tab failed to draw: ${E(e.message)}</div>`}}}
 addEventListener('hashchange',route);
