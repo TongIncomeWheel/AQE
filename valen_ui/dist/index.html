@@ -413,7 +413,7 @@ function sec(n,title,sub,body){return`<section class="rule" style="margin-top:26
 function tbl(head,rows){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr>${head.map(h=>`<th class="${/^(Close|Now|Change|1d|1w|1m|3m|YTD|1y|Yield|Est|Prev|Actual|WTD|Level|Distance|%|Up|Down|Share|52w|EPS|Rev|Rel)/i.test(h)?'num':''}">${E(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')||'<tr><td class="small mute">nothing to show</td></tr>'}</tbody></table></div>`}
 function confirmBlock(c,compact){
   if(!c||c.status!=='OK')return`<div class="warn">Cross-asset confirmation not read.</div>`;
-  return`<div class="score" style="gap:10px"><span class="chip ${chipW(c.word)}">${E(c.word||'NOT READ')}</span><span class="big" style="font-size:34px">${c.passed}<span class="mute" style="font-size:.5em"> / ${c.known}</span></span><span class="small mute">cross-asset checks back the tape</span></div>
+  return`<div class="score" style="gap:10px"><span class="chip ${chipW(c.word)}">${E(c.word||'NOT READ')}</span><span class="big" style="font-size:34px">${c.passed}<span class="mute" style="font-size:.5em"> / ${c.known}</span></span><span class="small mute">market signals back the move (✓ = holding, ✗ = not)</span></div>
   ${c.checks.map(k=>`<div class="ck"><span class="${k.pass==null?'na':k.pass?'ok':'no'}">${k.pass==null?'–':k.pass?'✓':'✗'}</span><span>${E(k.label)}${compact?'':`<br><span class="small mute">${E(k.detail)}</span>`}</span></div>`).join('')}`}
 function houseBlock(v,label,asof){
   if(!v)return`<div class="banner small"><b>No house view for ${E(label)} yet.</b> Ask Claude Code: <i>"write the market brief"</i>. It reads the build and writes the house view (your subscription, no API key).</div>`;

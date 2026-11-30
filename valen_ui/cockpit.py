@@ -66,10 +66,10 @@ def _measures(B, V):
 ROWS = [  # key, label, decimals, unit
     ("spx", "S&P 500", 0, ""), ("breadth50", "Universe above 50-day", 1, "%"),
     ("highs", "52-week highs", 0, ""), ("lows", "52-week lows", 0, ""),
-    ("spread", "Junk-bond spread", 0, "bp"), ("vix", "VIX", 2, ""), ("vix_gap", "VIX less realised", 1, ""),
+    ("spread", "Junk-bond spread", 0, "bp"), ("vix", "VIX", 2, ""), ("vix_gap", "VIX less actual swings (realised)", 1, ""),
     ("two_y", "2-year yield", 2, "%"), ("rsp", "RSP less SPY (3m, pts)", 1, ""),
-    ("smh", "SMH less SPY (3m, pts)", 1, ""), ("confirm", "Cross-asset confirmation", None, ""),
-    ("stance", "Weather stance", None, ""),
+    ("smh", "SMH less SPY (3m, pts)", 1, ""), ("confirm", "Market signals backing the move (of 8)", None, ""),
+    ("stance", "Valen market checks (of 8)", None, ""),
 ]
 
 
@@ -118,7 +118,9 @@ def _turns(bB, bV, nB, nV, session):
     if d1 is not None:
         add(_sev(d1, T_DAY_PCT), "day", f"S&P 500 {'+' if d1 > 0 else ''}{d1:.1f}% on the session, a large one-day move.")
     if b["confirm_word"] and n["confirm_word"] and b["confirm_word"] != n["confirm_word"]:
-        add("sharp", "confirm", f"Cross-asset read turned {n['confirm_word']} (weekly brief: {b['confirm_word']}); now {n['confirm']}.")
+        nb_, bb_ = n["confirm"].split()[-1], b["confirm"].split()[-1]
+        add("sharp", "confirm", f"Market signals backing the move went from {bb_.replace('/', ' of ')} at the brief to {nb_.replace('/', ' of ')} "
+            f"(read: {b['confirm_word'].lower()} → {n['confirm_word'].lower()}).")
     if b["stance_word"] and n["stance_word"] and b["stance_word"] != n["stance_word"]:
         add("sharp", "stance", f"Weather stance turned {n['stance_word']} (weekly brief: {b['stance_word']}).")
     if b["spread"] is not None and n["spread"] is not None:
@@ -214,32 +216,86 @@ def build(W: dict) -> dict:
     return out
 
 
+def _evidence(B):
+    """Each of the 8 cross-asset checks as a plain sentence of what is actually happening, split into
+    (joining the move, not joining). Built from the numbers, never from the check's label."""
+    hy = _g(B, "rates_credit", "hy_spread") or {}
+    vx = _g(B, "sentiment", "vix") or {}
+    br = B.get("breadth") or {}
+    yes, no = [], []
+    for k in _g(B, "confirmation", "checks") or []:
+        lab, ok = k.get("label", ""), k.get("pass")
+        if ok is None:
+            continue
+        if "spread not widening" in lab:
+            t = (f"the junk-bond spread is {hy.get('bp', 0):.0f}bp, {hy.get('chg_1w_bp', 0):+.0f}bp on the week"
+                 + (", the widest in a year" if hy.get("is_1y_high") else ""))
+            (yes if ok else no).append(t)
+        elif "investment grade" in lab:
+            g = _pair(B, "HYG - LQD").get("gap_3m")
+            if g is not None:
+                (yes if ok else no).append(f"junk bonds {'keep pace with' if g >= 0 else 'trail'} investment-grade bonds "
+                                           f"({abs(g):.1f} points over 3 months)")
+        elif "2-year" in lab:
+            ch = next((r.get("chg_1w_bp") for r in _g(B, "rates_credit", "curve", "rows") or [] if r.get("tenor") == "2Y"), None)
+            if ch is not None:
+                (yes if ok else no).append(f"the 2-year yield {'is steady' if ok else 'jumped'} ({ch:+.0f}bp on the week)")
+        elif "VIX under" in lab:
+            (yes if ok else no).append(f"VIX {vx.get('close', 0):.1f} is {'at or under' if ok else 'above'} its 20-day average ({vx.get('ma_20', 0):.1f})")
+        elif "Average stock" in lab:
+            g = _pair(B, "RSP - SPY").get("gap_3m")
+            if g is not None:
+                (yes if ok else no).append(f"the average stock {'leads' if g >= 0 else 'trails'} the index by {abs(g):.1f} points over 3 months")
+        elif "Chips" in lab:
+            g = _pair(B, "SMH - SPY").get("gap_3m")
+            if g is not None:
+                (yes if ok else no).append(f"chips {'lead' if g >= 0 else 'trail'} the index by {abs(g):.1f} points over 3 months")
+        elif "50-day" in lab and br.get("above_50") is not None:
+            (yes if ok else no).append(f"{br['above_50']:.1f}% of stocks are above their 50-day average")
+        elif "52-week" in lab and br.get("highs_52w") is not None:
+            (yes if ok else no).append(f"{br['highs_52w']} stocks at 52-week highs against {br['lows_52w']} at lows")
+    # strongest evidence first: participation and breadth, then credit, then the rest
+    rank = lambda t: 0 if ("average stock" in t or "50-day" in t or "52-week" in t) else 1 if ("junk" in t) else 2
+    return sorted(yes, key=rank), sorted(no, key=rank)
+
+
+def _cap(t):
+    return t[:1].upper() + t[1:] if t else t
+
+
 def _exec(o, nB, base_session):
-    """The 30-second read, mechanical version (the house view's "exec" bullets replace it on the page)."""
+    """The 30-second read, mechanical version (the house view's "exec" bullets replace it on the page).
+    Plain English, answer first: where the index is, who is joining, who is not, how that changed, what is next."""
     s, pts = o["spx"], []
     try:
         bd = _dl(date.fromisoformat(base_session))[0]
     except ValueError:
         bd = base_session
     if s.get("close"):
-        ln = []
-        if o.get("line_up"):
-            ln.append(f"line up {o['line_up']['what']} {o['line_up']['level']:,.0f} ({o['line_up']['distance_pct']:+.1f}%)")
-        if o.get("line_down"):
-            ln.append(f"line down {o['line_down']['what']} {o['line_down']['level']:,.0f} ({o['line_down']['distance_pct']:+.1f}%)")
-        pts.append(f"S&P 500 {s['close']:,.0f}: {s['since_brief_pct']:+.1f}% since the weekly brief ({bd}), "
-                   f"{s['chg_1d']:+.1f}% on the session." + (" The brief's " + "; ".join(ln) + "." if ln else ""))
-    pts.append(f"Cross-asset {o.get('confirm') or 'not read'} (brief: {o.get('confirm_brief') or 'not read'})"
-               + (f" · Weather {o['stance']}" if o.get("stance") else "") + ".")
-    fails = [k["label"] for k in _g(nB, "confirmation", "checks") or [] if k.get("pass") is False]
-    if fails:
-        pts.append("Not backing the tape: " + "; ".join(fails[:3]) + ".")
-    sharp = [t for t in o["turns"] if t["sev"] == "sharp"]
-    if o["turns"]:
-        pts.append(f"{len(sharp)} sharp turn{'s' if len(sharp) != 1 else ''} and {len(o['turns']) - len(sharp)} notable since the brief; "
-                   f"the first: {o['turns'][0]['text']}")
-    else:
-        pts.append("No sharp turns since the brief: the tape is doing what the weekly brief set up.")
+        t = (f"S&P 500 at {s['close']:,.0f}: {'up' if s['since_brief_pct'] >= 0 else 'down'} {abs(s['since_brief_pct']):.1f}% "
+             f"since the weekly brief ({bd} close), {s['chg_1d']:+.1f}% on the day.")
+        up, dn = o.get("line_up"), o.get("line_down")
+        if up:
+            t += f" Next line above: the {up['what']} at {up['level']:,.0f}, {abs(up['distance_pct']):.1f}% away."
+        if dn:
+            t += f" Line below: {dn['what']} at {dn['level']:,.0f}, {abs(dn['distance_pct']):.1f}% away."
+        pts.append(t)
+    yes, no = _evidence(nB)
+    word = "rally" if (s.get("since_brief_pct") or 0) >= 0 else "fall"
+    if yes:
+        pts.append(f"Backing the {word}: " + "; ".join(yes[:3]) + ".")
+    if no:
+        pts.append(f"Not backing it: " + "; ".join(no[:3]) + ".")
+    c = _g(nB, "confirmation") or {}
+    if c.get("status") == "OK":
+        b = o.get("confirm_brief")
+        bn = b.split()[-1].split("/")[0] if b else None
+        t = f"{c['passed']} of {c['known']} market signals back the {word}"
+        t += f" (at the brief: {bn} of {c['known']})." if bn is not None else "."
+        if o.get("stance"):
+            st = o["stance"].split()
+            t += f" Valen's market checks: {st[-1].replace('/', ' of ')} pass, stance {' '.join(st[:-1]).title()}."
+        pts.append(t)
     if o.get("next_events"):
-        pts.append("Next: " + "; ".join(f"{e['event']} ({e['date']})" for e in o["next_events"]) + ".")
-    return pts
+        pts.append("Next test: " + "; ".join(f"{e['event']}, {e['date']}" for e in o["next_events"]) + ".")
+    return [_cap(p) for p in pts]
