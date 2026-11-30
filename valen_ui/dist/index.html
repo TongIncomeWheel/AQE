@@ -166,6 +166,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   <nav id="nav" aria-label="Sections">
     <a href="#weekly"><span class="ic">&#9733;</span>Weekly brief</a>
     <a href="#daily"><span class="ic">&#9734;</span>Daily brief</a>
+    <a href="#action"><span class="ic">&#8645;</span>Daily market action</a>
     <div class="lab">Where the money is</div>
     <a href="#money"><span class="ic">&#9673;</span>Summary</a>
     <a href="#sectors"><span class="ic">&#9636;</span>Sectors</a>
@@ -184,6 +185,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section id="cockpit" class="cockpit" aria-label="Cockpit" hidden></section>
 <section class="view" id="v-weekly"></section>
 <section class="view" id="v-daily"></section>
+<section class="view" id="v-action"></section>
 <section class="view" id="v-money"></section>
 <section class="view" id="v-sectors"></section>
 <section class="view" id="v-themes"></section>
@@ -525,19 +527,33 @@ function renderWeekly(wk,hv){
     <h3 style="margin-top:14px">The week's releases, actual vs estimate</h3>${tbl(['When','Event','Actual','Est.','Prev.'],(cal.past||[]).filter(e=>e.actual!=='n/a').slice(-14).map(e=>`<tr><td class="small">${E(e.date)}</td><td>${E(e.event)}</td><td class="num"><b>${e.actual??'–'}</b></td><td class="num">${e.estimate??'–'}</td><td class="num">${e.previous??'–'}</td></tr>`))}`);
   return html}
 /* Daily brief: one per session, measured against its week's weekly brief */
-function daily(){
-  const W=D.week,el=$('v-daily');if(!W||W.status!=='OK'){el.innerHTML=unavail(W,'Daily brief');return}
+function daily(){dayView('daily','Daily brief',renderDaily)}
+function action(){dayView('action','Daily market action',renderAction)}
+function dayView(id,title,render){
+  const W=D.week,el=$('v-'+id),me=id==='daily'?daily:action;if(!W||W.status!=='OK'){el.innerHTML=unavail(W,title);return}
   if(!wkD)wkD=(W.current.days||[]).length?'current':'previous';
   const wk=W[wkD]||W.current,days=wk.days||[];
   if(!dSel||!days.some(d=>d.session===dSel))dSel=days.length?days[days.length-1].session:null;
   const today=new Date().toISOString().slice(0,10),dmap={};days.forEach(d=>dmap[d.session]=d);
   let html=weekNav(W,wk,wkD,'data-wkd')+`<div class="tools">${wk.sessions.map(x=>dmap[x]?`<button data-day="${x}" aria-pressed="${dSel===x}">${E(dShort(x))}</button>`:`<button disabled title="${x>today?'after this close':'no close saved for this session (holiday or not built)'}" style="opacity:.45">${E(dShort(x))}</button>`).join('')}</div>`;
   const snap=dmap[dSel];
-  if(snap){const vb=snap.vs_brief||{};ckDay=Object.assign({},D.cockpit||{},vb,{status:'OK',session:snap.session,week_label:wk.label,week_monday:wk.monday,next_week:null,base_session:vb.base_session||null,turns:vb.turns||[],exec_auto:vb.exec_auto||[]});if(location.hash==='#daily')cockpit(ckDay)}
-  html+=snap?renderDaily(snap,wk,H()||{})+errList(snap.brief):`<div class="warn">No daily read yet for ${E(wk.label)}. Monday's appears after its close is built.</div>`;
+  if(snap){const vb=snap.vs_brief||{};ckDay=Object.assign({},D.cockpit||{},vb,{status:'OK',session:snap.session,week_label:wk.label,week_monday:wk.monday,next_week:null,base_session:vb.base_session||null,turns:vb.turns||[],exec_auto:vb.exec_auto||[]});if(location.hash==='#'+id)cockpit(ckDay)}
+  html+=snap?render(snap,wk,H()||{})+(id==='daily'?errList(snap.brief):''):`<div class="warn">No daily read yet for ${E(wk.label)}. Monday's appears after its close is built.</div>`;
   el.innerHTML=html;
-  el.querySelectorAll('[data-wkd]').forEach(b=>b.onclick=()=>{wkD=b.dataset.wkd;dSel=null;daily();scrollTo(0,0)});
-  el.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{dSel=b.dataset.day;daily();scrollTo(0,0)})}
+  el.querySelectorAll('[data-wkd]').forEach(b=>b.onclick=()=>{wkD=b.dataset.wkd;dSel=null;drawn.daily=drawn.action=0;me();drawn[id]=1;scrollTo(0,0)});
+  el.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{dSel=b.dataset.day;drawn.daily=drawn.action=0;me();drawn[id]=1;scrollTo(0,0)})}
+function renderAction(snap,wk,hv){
+  const B=snap.brief,V=snap.valen||{};
+  let html=`<p class="small mute" style="margin:0 0 4px">${E(dShort(snap.session))} close: what moved, and who is leading. The macro read for this day is in the Daily brief.${B.backfilled?' '+E(B.backfilled):''}</p>`;
+  html+=sec('1','Market action','The session against the one before; WTD = week to date.',marketTable(B)+
+    `<div class="grid2"><div>${tbl(['Sector (best → worst today)','1d','WTD'],((B.sectors||{}).rows||[]).slice().sort((a,b)=>(b.chg_1d||0)-(a.chg_1d||0)).map(r=>`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td></tr>`))}</div>
+    <div>${V.themes?tbl(['Themes: biggest and smallest moves today','1d'],[...V.themes.up_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`),...V.themes.down_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)]):`<div class="panel small mute">Theme moves were not saved for this session.</div>`}</div></div>`);
+  const gl=xs=>(xs||[]).map(g=>`${E(g.name)} <span class="mute">(${E(g.ticker)})</span>`).join(', ')||'–';
+  html+=sec('2','Leadership','Leading industry groups and themes. Setups live in the Model book.',
+    (V.themes||V.groups?`${V.groups?`<div class="panel" style="margin-bottom:12px"><p style="margin:0 0 6px"><b>Leading industry groups</b> <span class="small mute">(strong over the month and this week):</span> ${gl(V.groups.leading)}</p><p style="margin:0"><b>Fresh surge</b> <span class="small mute">(strong push this week, month not yet strong):</span> ${gl(V.groups.fresh_surge)}</p></div>`:''}
+     ${V.themes?tbl(['Leading themes','Sector','1-month strength (0–100)','This week\'s thrust (0–100)','Today'],V.themes.leading.map(t=>`<tr><td><b>${E(t.name)}</b></td><td class="small mute">${E(t.sector||'')}</td><td class="num" style="${gfill(t.rs_1m)}">${N(t.rs_1m,0)}</td><td class="num" style="${gfill(t.thrust)}">${N(t.thrust,0)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)):''}`
+     :`<div class="warn">Themes and groups were not saved for this session (rebuilt from price history).</div>`));
+  return html}
 function renderDaily(snap,wk,hv){
   const B=snap.brief,V=snap.valen||{},h=(hv.days||{})[snap.session],K=snap.vs_brief;
   const spx=((B.scorecard||{}).rows||[]).find(r=>r.symbol==='^GSPC')||{};
@@ -547,16 +563,8 @@ function renderDaily(snap,wk,hv){
   html+=sec('1','Weather today','The 16 market signals in one reading: trend, breadth, participation, credit, rates, volatility and your own trades.',live?weatherDetail(snap.weather_one||D.weather_one||{}):`<p style="font-weight:600;margin:0">${E((snap.weather_one||{}).headline||'')}</p><p class="lede" style="margin-top:4px">${E((snap.weather_one||{}).summary||'')}</p><div class="panel" style="margin-top:12px">${weatherGrid(snap.weather_one)}</div><p class="small mute">Breadth meters and the index trend table are kept for the latest close only.</p>`);
   html+=sec('2','Against the weekly brief','What has changed since the weekly brief was written.',K?cmpTable(K):'<p class="small mute">No weekly brief for this week to measure against.</p>');
   html+=`<h3 style="margin-top:22px">The day in numbers</h3>${scoreTiles(B,'d')}`;
-  html+=sec('3','Market action','The session against the one before; WTD = week to date.',marketTable(B)+
-    `<div class="grid2"><div>${tbl(['Sector (best → worst today)','1d','WTD'],((B.sectors||{}).rows||[]).slice().sort((a,b)=>(b.chg_1d||0)-(a.chg_1d||0)).map(r=>`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td></tr>`))}</div>
-    <div>${V.themes?tbl(['Themes: biggest and smallest moves today','1d'],[...V.themes.up_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`),...V.themes.down_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)]):`<div class="panel small mute">Theme moves were not saved for this session.</div>`}</div></div>`);
-  const gl=xs=>(xs||[]).map(g=>`${E(g.name)} <span class="mute">(${E(g.ticker)})</span>`).join(', ')||'–';
-  html+=sec('4','Leadership','Leading industry groups and themes. Setups live in the Model book.',
-    (V.themes||V.groups?`${V.groups?`<div class="panel" style="margin-bottom:12px"><p style="margin:0 0 6px"><b>Leading industry groups</b> <span class="small mute">(strong over the month and this week):</span> ${gl(V.groups.leading)}</p><p style="margin:0"><b>Fresh surge</b> <span class="small mute">(strong push this week, month not yet strong):</span> ${gl(V.groups.fresh_surge)}</p></div>`:''}
-     ${V.themes?tbl(['Leading themes','Sector','1-month strength (0–100)','This week\'s thrust (0–100)','Today'],V.themes.leading.map(t=>`<tr><td><b>${E(t.name)}</b></td><td class="small mute">${E(t.sector||'')}</td><td class="num" style="${gfill(t.rs_1m)}">${N(t.rs_1m,0)}</td><td class="num" style="${gfill(t.thrust)}">${N(t.thrust,0)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)):''}`
-     :`<div class="warn">Themes and groups were not saved for this session (rebuilt from price history).</div>`));
   const ah=((B.calendar||{}).ahead||[]).slice(0,10);
-  html+=sec('5','Next sessions','US releases rated high or medium impact.',tbl(['When (ET)','Event','Est.','Prev.'],ah.map(e=>`<tr><td class="small">${E(e.date)}</td><td>${E(e.event)}</td><td class="num">${e.estimate??'–'}</td><td class="num">${e.previous??'–'}</td></tr>`)));
+  html+=sec('3','Next sessions','US releases rated high or medium impact.',tbl(['When (ET)','Event','Est.','Prev.'],ah.map(e=>`<tr><td class="small">${E(e.date)}</td><td>${E(e.event)}</td><td class="num">${e.estimate??'–'}</td><td class="num">${e.previous??'–'}</td></tr>`)));
   return html}
 
 /* Sectors: SPDR sector funds with member breadth, from the latest build */
@@ -678,11 +686,11 @@ function money(){
 
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
-const VIEWS={weekly,daily,money,sectors,themes,industry,playbook,'model-book':modelBook,journal};
+const VIEWS={weekly,daily,action,money,sectors,themes,industry,playbook,'model-book':modelBook,journal};
 const drawn={};
 function route(){let h=(location.hash||'#weekly').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'weekly';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  const ck=$('cockpit');if(ck&&ck.innerHTML)ck.hidden=!['weekly','daily'].includes(v);if(v==='weekly')cockpit();else if(v==='daily'&&ckDay)cockpit(ckDay); // cockpit on the Market read tabs only
+  const ck=$('cockpit');if(ck&&ck.innerHTML)ck.hidden=!['weekly','daily','action'].includes(v);if(v==='weekly')cockpit();else if((v==='daily'||v==='action')&&ckDay&&drawn[v])cockpit(ckDay); // cockpit on the Market read tabs only
   document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
   if(!drawn[v]&&D){try{VIEWS[v]();drawn[v]=1}catch(e){$('v-'+v).innerHTML=`<div class="warn">This tab failed to draw: ${E(e.message)}</div>`}}}
 addEventListener('hashchange',route);
