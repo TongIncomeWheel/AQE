@@ -180,6 +180,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <div class="lab">Playbook &amp; model book</div>
     <a href="#playbook"><span class="ic">&#9776;</span>Playbook</a>
     <a href="#model-book"><span class="ic">&#9634;</span>Model book</a>
+    <a href="#scan"><span class="ic">&#9678;</span>Daily Scan</a>
     <!-- Journal hidden by PM request (2026-11-30) until he asks for it back: restore these two lines and 'journal' in VIEWS.
     <div class="lab">Journal</div>
     <a href="#journal"><span class="ic">&#9636;</span>Journal</a>
@@ -202,6 +203,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-ev-finder"></section>
 <section class="view" id="v-playbook"></section>
 <section class="view" id="v-model-book"></section>
+<section class="view" id="v-scan"></section>
 <section class="view" id="v-journal"></section>
 <p class="small mute foot">Built from AQE's own nightly outputs (aqev2/build.py). Readings and levels only: AQE makes no trade decision and sets no size. The position calculator is arithmetic on the numbers you type.</p>
 </main>
@@ -212,6 +214,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <script src="cs_view.js" onerror="this.remove()"></script>
 <script src="insights.js" onerror="this.remove()"></script>
 <script src="ev_finder.js" onerror="this.remove()"></script>
+<script src="scan.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -809,10 +812,35 @@ function evFinder(){
   el.innerHTML=html;
   el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{store.set('ev-tab',b.dataset.ev);evFinder()});
   const q=el.querySelector('.evq');if(q)q.oninput=()=>{const v=q.value.trim().toLowerCase();el.querySelectorAll('tr[data-q]').forEach(r=>{if(r.closest('table')===q.parentElement.nextElementSibling.querySelector('table'))r.hidden=v&&!r.dataset.q.includes(v)})}}
+
+/* Playbook & model book: Daily Scan. The AQEv2 scan (aqev2/scan.py; rules frozen in scan_spec.py from the
+   AQE Backtest and Scoring Review, PM-approved 30 Nov 2026). Each stock: its set-up, its rank, and what that
+   set-up has done in the past. Top picks (window.AQE_SCAN.picks) apply the Market read, Where the money is and
+   the Playbook on top. Readings and recommendations, never a size. */
+const SCN=()=>window.AQE_SCAN||null;
+const n1=x=>x==null?'–':Number(x).toFixed(1);
+function scanTable(rows){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th class="num">Rank</th><th>Set-up</th><th>Ticker</th><th>Industry</th><th class="num">Close</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th class="num">Typical worst dip</th><th class="num">ATR % of price</th><th class="num">RSI</th><th class="num">12-month gain</th><th class="num">From 52-week high</th><th class="num">Pullback (ATRs)</th><th class="num">Bullish divergences</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num mute">${r.rank}</td><td class="small" style="min-width:13em">${E(r.setup)}</td><td style="white-space:nowrap"><b title="${E(r.name||'')}">${E(r.ticker)}</b>${r.notes?` <span class="small" style="color:var(--o)">⚠ ${E(r.notes)}</span>`:''}</td><td class="small" style="min-width:11em">${E(r.industry||'')}</td><td class="num">${N(r.close,2)}</td><td class="num">${r.rise15}%</td><td class="num">${r.drop10}%</td><td class="num">+${n1(r.best)}%</td><td class="num">${n1(r.worst)}%</td><td class="num">${n1(r.atr_pct)}</td><td class="num">${n1(r.rsi)}</td><td class="num">${pc(r.gain_12m_pct)}</td><td class="num">${pc(r.from_52wk_high_pct)}</td><td class="num">${n1(r.pullback_atr)}</td><td class="num">${r.bull_div_count==null?'<span style="color:var(--o)">not read</span>':r.bull_div_count}</td></tr>`).join('')}</tbody></table></div>`}
+function dailyScan(){
+  const el=$('v-scan'),S=SCN();
+  let html=`<h2>Daily Scan</h2><p class="lede">Which set-up each stock is in, and what that set-up has done in the past: the chance of a 15% rise and of a 10% drop within 20 trading days of buying at the next open.</p>`;
+  if(!S){el.innerHTML=html+`<div class="warn" style="margin-top:16px">The scan file did not load (dist/scan.js). Run the scan (aqev2/scan.py).</div>`;return}
+  const c=S.counts||{},rem=Object.entries(S.removed||{});
+  html+=`<p class="small mute" style="margin:8px 0 0">${E(dShort(S.session))} close · ${c.eligible} stocks eligible, ${c.movers} move enough (ATR at least 4% of price), <b>${c.on_scan} on the scan</b> (${c.main} Main, ${c.watch} Watch)${rem.length?`, ${c.removed} removed as weak (${rem.map(([k,v])=>`${E(k.toLowerCase())}: ${v}`).join('; ')})`:''}. Universe: ${E(S.universe||'')}.</p>`;
+  if(S.status!=='OK')html+=`<div class="warn" style="margin-top:10px">${E(S.reason||'Scan partial')}</div>`;
+  const P=S.picks;
+  html+=`<div class="panel" style="margin-top:16px"><h3>Top picks for today</h3>${P&&P.status==='OK'?(P.html_note?`<p class="small mute">${E(P.html_note)}</p>`:''):`<p class="small mute" style="margin:6px 0 0">${E((P&&P.reason)||'Top picks apply the Market read, Where the money is and the Playbook to this scan. Being built; the full scan is below.')}</p>`}</div>`;
+  const main=(S.rows||[]).filter(r=>r.list==='Main'),watch=(S.rows||[]).filter(r=>r.list==='Watch');
+  html+=`<h3 style="margin:18px 0 6px">Main list (${main.length})</h3>${main.length?scanTable(main):'<p class="small mute">No Main names today.</p>'}`;
+  html+=`<h3 style="margin:18px 0 6px">Watch list (${watch.length})</h3>${watch.length?scanTable(watch):'<p class="small mute">No Watch names today.</p>'}`;
+  const b=S.baseline||{};
+  html+=`<details class="panel" style="margin-top:16px"><summary><b>The ladder: what each set-up has done</b> <span class="small mute">(frozen odds; any stock that moves enough: ${b.rise15}% chance of +15%, ${b.drop10}% chance of −10%)</span></summary><div class="scroll"><table style="margin-top:8px"><thead><tr><th class="num">Rank</th><th>List</th><th>Set-up</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th class="num">Typical worst dip</th><th class="num">Names a day</th><th class="num">Past cases</th></tr></thead><tbody>${(S.ladder||[]).map(r=>`<tr><td class="num">${r.rank}</td><td>${E(r.list)}</td><td>${E(r.setup)}</td><td class="num">${r.rise15}%</td><td class="num">${r.drop10}%</td><td class="num">+${n1(r.best)}%</td><td class="num">${n1(r.worst)}%</td><td class="num">${n1(r.per_day)}</td><td class="num">${Number(r.cases).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+    <p class="small" style="margin:10px 0 0"><b>When to buy:</b> ${E(S.entry_note||'')}</p>
+    <p class="small mute" style="margin:8px 0 0"><b>Read before relying on the numbers:</b></p><ul class="small mute" style="margin:2px 0 0;padding-left:18px">${(S.limits||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></details>`;
+  el.innerHTML=html}
 function cap(w){w=String(w||'').toLowerCase();return w.charAt(0).toUpperCase()+w.slice(1)}
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
-const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,playbook,'model-book':modelBook,'ev-finder':evFinder};  /* journal hidden (PM 2026-11-30) */
+const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,playbook,'model-book':modelBook,'ev-finder':evFinder,scan:dailyScan};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));

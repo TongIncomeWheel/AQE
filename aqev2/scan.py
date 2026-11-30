@@ -240,6 +240,8 @@ def run(day: str | None = None) -> dict:
            "baseline": S.BASELINE, "odds_meaning": S.ODDS_MEANING, "limits": S.LIMITS, "entry_note": S.ENTRY_NOTE,
            "spec": S.SPEC_SOURCE, "seconds": round(time.time() - t0, 1)}
     OUT.write_text(json.dumps(doc, indent=1), encoding="utf-8")
+    body = json.dumps(doc, separators=(",", ":"))
+    (HERE / "dist" / "scan.js").write_text("window.AQE_SCAN=" + body.replace("</", "<\\/") + ";\n", encoding="utf-8")
     ARCH.mkdir(parents=True, exist_ok=True)
     (ARCH / f"{doc['session']}.json").write_text(json.dumps(doc, indent=1), encoding="utf-8")
     return doc
