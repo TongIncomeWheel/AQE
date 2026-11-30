@@ -229,7 +229,7 @@ function weather(){
   const g=w.gex||{};
   const wo=D.weather_one||{};
   el.innerHTML=`<h2>${E(wo.headline||w.headline||'')}</h2>
-  <p class="lede">One reading from every check the desk measures: trend, breadth, participation, credit, rates, volatility and your own trades. Trend regime: ${E((w.regime||'').toLowerCase())}.</p>
+  <p class="lede">${E(wo.summary||'')}</p>
   <div class="grid2">
     <div class="panel">${weatherBlock(wo,false)}</div>
     <div>

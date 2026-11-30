@@ -15,6 +15,25 @@ NOUN = {"Trend": "trend", "Breadth": "breadth", "Participation & leadership": "p
         "Credit": "credit", "Rates": "rates", "Volatility": "volatility", "Your own tape": "your own trades"}
 
 
+# Plain English for each area: (when it is good, when it is bad). PM 2026-11-30: "what does this even mean?"
+PLAIN = {
+    "Trend": ("the index trend is up", "the index trend is still down (no daily or weekly buy signal on QQQ)"),
+    "Breadth": ("most stocks are rising with the index", "few stocks are joining in"),
+    "Participation & leadership": ("the average stock and chips are keeping up with the index", "the index is being carried by a few names"),
+    "Credit": ("lenders are calm", "lenders are nervous (junk-bond spreads widening)"),
+    "Rates": ("bond yields are steady", "bond yields are jumping"),
+    "Volatility": ("volatility is calming", "volatility is rising"),
+    "Your own tape": ("your recent trades are working", "your last five closed trades lost money overall"),
+}
+MEANS = {"RISK ON": "Most signals are good: conditions favour taking new trades.",
+         "NEUTRAL": "The signals are split: be choosy, only the best setups.",
+         "RISK OFF": "Most signals are bad: conditions favour waiting."}
+
+
+def _join(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
 def _group(src_group: str, label: str = "") -> str:
     if not src_group:  # older snapshots saved checks without their group
         lab = (label or "").lower()
@@ -63,14 +82,23 @@ def build(weather_checks, confirmation) -> dict:
     strong = [NOUN.get(g["name"], g["name"]) for g in groups if g["known"] and g["passed"] / g["known"] > 0.5]
     weak = [NOUN.get(g["name"], g["name"]) for g in groups if g["known"] and g["passed"] / g["known"] < 0.5]
     missing = [g for g in ("Trend", "Breadth") if not any(x["name"] == g for x in groups)]
-    head = f"Weather: {word.title() if word else 'not read'}. {passed} of {len(known)} checks hold."
-    if strong:
-        head += " Holding up: " + ", ".join(strong) + "."
-    if weak:
-        head += " Not holding: " + ", ".join(weak) + "."
+    good = [PLAIN[g["name"]][0] for g in groups if g["name"] in PLAIN and g["known"] and g["passed"] / g["known"] > 0.5]
+    bad = [PLAIN[g["name"]][1] for g in groups if g["name"] in PLAIN and g["known"] and g["passed"] / g["known"] < 0.5]
+    tr = next((g for g in groups if g["name"] == "Trend"), None)
+    if tr:
+        off = [x for x in ("daily", "weekly") if any(c["pass"] is False and c["label"].lower().startswith(x) for c in tr["checks"])]
+        old = PLAIN["Trend"][1]
+        new = "the index trend is still down" + (f" (no {' or '.join(off)} buy signal on QQQ)" if off else "")
+        bad = [new if b == old else b for b in bad]
+    head = (f"Weather: {word.title()}. {MEANS[word]}" if word else "Weather: not read.")
+    summary = f"{passed} of {len(known)} signals are good."
+    if good:
+        summary += " Good: " + _join(good) + "."
+    if bad:
+        summary += " Bad: " + _join(bad) + "."
     return {"status": "PARTIAL" if missing else "OK", "word": word, "passed": passed, "known": len(known),
             "share": round(share * 100, 1) if share is not None else None, "groups": groups,
-            "strong": strong, "weak": weak, "headline": head,
+            "strong": strong, "weak": weak, "headline": head, "summary": summary, "good": good, "bad": bad,
             "missing": [f"{g} checks not saved for this session" for g in missing],
             "rule": "Risk on when 65% or more of the checks hold, risk off at 35% or fewer, neutral between. "
                     "A reading, never a size."}

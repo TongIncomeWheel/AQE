@@ -314,12 +314,12 @@ def _exec(o, nB, base_session):
         pts.append(t)
     W, wb, cm = o.get("weather") or {}, o.get("weather_brief") or {}, o.get("weather_common") or {}
     if W.get("word"):
-        t = f"Weather: {W['word'].title()}, {W['passed']} of {W['known']} checks hold."
+        t = (W.get("headline") or f"Weather: {W['word'].title()}.") + f" {W['passed']} of {W['known']} signals are good."
         if wb.get("word"):
             if wb.get("known") == W.get("known"):
-                t += f" At the brief: {wb['word'].title()}, {wb['passed']} of {wb['known']}."
+                t += f" At the brief: {wb['word'].title()}, {wb['passed']} of {wb['known']} good."
             elif cm.get("of"):
-                t += f" At the brief: {wb['word'].title()} on the {cm['of']} checks it saved; {cm['brief']} of those held then, {cm['now']} now."
+                t += f" At the brief it was {wb['word'].title()}: of the {cm['of']} signals saved then, {cm['brief']} were good; {cm['now']} are good now."
         pts.append(t)
     yes, no = _evidence(nB, W)
     word = "rally" if (s.get("since_brief_pct") or 0) >= 0 else "fall"
