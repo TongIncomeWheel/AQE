@@ -113,6 +113,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <p class="small mute" style="border-top:1px solid var(--rule);padding:14px 0 30px">Built from AQE's own nightly outputs (valen_ui/build.py). Readings and levels only: AQE makes no trade decision and sets no size. The position calculator is arithmetic on the numbers you type.</p>
 </main>
 
+<script src="data.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -343,9 +344,11 @@ function route(){const h=(location.hash||'#weather').slice(1);const v=VIEWS[h]?h
   document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
   if(!drawn[v]&&D){try{VIEWS[v]();drawn[v]=1}catch(e){$('v-'+v).innerHTML=`<div class="warn">This tab failed to draw: ${E(e.message)}</div>`}}}
 addEventListener('hashchange',route);
-fetch('data.json').then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()}).then(d=>{D=d;const m=d.meta;
+// data.js (window.VALEN_DATA) works when the page is opened straight from a folder (file://),
+// where browsers block fetch(); data.json is the fallback when served over http.
+(window.VALEN_DATA?Promise.resolve(window.VALEN_DATA):fetch('data.json').then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()})).then(d=>{D=d;const m=d.meta;
   $('meta').innerHTML=`Session ${E(m.session)} · prices to ${E(m.panel_as_of)}<br>built ${E(m.built_at)}${m.errors.length?'<br><span style="color:var(--red)">'+E(m.errors.join('; '))+'</span>':''}`;route()})
-.catch(e=>{$('meta').textContent='';document.querySelector('main').insertAdjacentHTML('afterbegin',`<div class="warn"><b>No data loaded.</b> ${E(e.message)}. Run valen_ui/build.py to write data.json next to this page.</div>`)});
+.catch(e=>{$('meta').textContent='';document.querySelector('main').insertAdjacentHTML('afterbegin',`<div class="warn"><b>No data loaded.</b> ${E(e.message)}. Run valen_ui/build.py (or double-click build_valen_ui.bat) to write data.js and data.json next to this page.</div>`)});
 }
 </script>
 </body>

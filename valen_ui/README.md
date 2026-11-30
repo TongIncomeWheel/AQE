@@ -14,7 +14,17 @@ AEGIS/AQE as-is.
 | Journal | Closed-trade stats, cumulative and monthly P&L, closed trades, open options, a new-entry form (browser storage + Copy as JSON) | `aegis/data/persistent/...ARCHIVE_master.json` + `aegis/data/journal/*.json` |
 
 **Rebuild:** double-click `valen_ui/build_valen_ui.bat` (or `python valen_ui/build.py`).
-It writes `valen_ui/dist/data.json`; `valen_ui/dist/index.html` reads only that file.
+It writes `valen_ui/dist/data.json` and the same data as `valen_ui/dist/data.js`;
+`valen_ui/dist/index.html` reads only those.
+
+**Open it locally:** double-click `valen_ui/dist/index.html`. It works straight from the folder
+(no server, no internet, no Valen subscription): `data.js` loads as a script, because browsers block
+`fetch()` on `file://` pages. Served over http (or as the Claude artifact) it can also read
+`data.json`. Without internet the page falls back from the Google web fonts to system fonts.
+
+**Independence from valensontrades.com:** nothing here calls Valen's site. Market data comes from
+AQE's nightly run (FMP upstream, key in `.env`, never in the page). The captured screens in
+`valen_ui/reference/` are a design reference only.
 
 **Rules kept:** a missing source makes its tab say *Not read this run* with the reason, never an
 empty table. Readings and levels only, no decisions and no sizing; the calculator is arithmetic on

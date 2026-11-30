@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 OUT = os.path.join(ROOT, "valen_ui", "dist", "data.json")
+OUT_JS = os.path.join(ROOT, "valen_ui", "dist", "data.js")
 SGT = ZoneInfo("Asia/Singapore")
 
 VALEN = "aegis/output/aqe_valen_dashboard.json"
@@ -355,9 +356,14 @@ def main():
         "playbook": playbook, "model_book": model, "journal": journal,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    body = json.dumps(data, separators=(",", ":"), default=str)
     with open(OUT, "w", encoding="utf-8") as f:
-        json.dump(data, f, separators=(",", ":"), default=str)
-    print(f"wrote {OUT} ({os.path.getsize(OUT) // 1024} KB)")
+        f.write(body)
+    # The same data as a script, so index.html also works opened straight from the folder
+    # (file://), where browsers block fetch(). "</" is escaped so no string can close the tag.
+    with open(OUT_JS, "w", encoding="utf-8") as f:
+        f.write("window.VALEN_DATA=" + body.replace("</", "<\\/") + ";\n")
+    print(f"wrote {OUT} ({os.path.getsize(OUT) // 1024} KB) and {os.path.basename(OUT_JS)}")
     for k in ("weather", "themes", "industry", "playbook", "model_book", "journal"):
         print(f"  {k:11s} {data[k].get('status')} {data[k].get('reason') or ''}")
 
