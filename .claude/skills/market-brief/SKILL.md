@@ -1,15 +1,15 @@
 ---
 name: market-brief
-description: Write the VALEN desk's house view (daily + weekly Market Brief) from the latest build. Use when the PM says "write the market brief", "write the house view", "refresh the brief", "daily brief", "weekly brief", or after a Build data & refresh when the house view is older than the data.
+description: Write the AQEv2's house view (daily + weekly Market Brief) from the latest build. Use when the PM says "write the market brief", "write the house view", "refresh the brief", "daily brief", "weekly brief", or after a Build data & refresh when the house view is older than the data.
 ---
 
 # Market brief: the house view
 
-The VALEN desk's **Weekly brief** and **Daily brief** modules (and the Market read **Summary**) have two layers:
-- **Mechanical view**: computed by `valen_ui/build.py` → `valen_ui/brief.py` into `valen_ui/dist/data.json["brief"]`
+The AQEv2's **Weekly brief** and **Daily brief** modules (and the Market read **Summary**) have two layers:
+- **Mechanical view**: computed by `aqev2/build.py` → `aqev2/brief.py` into `aqev2/dist/data.json["brief"]`
   (plus the CS Weekly facts in `data.json["cs_view"]`). Numbers only, readings only.
 - **House view**: written by Claude in this session (the PM's subscription; no API key, no script calls a model)
-  into `valen_ui/dist/house_view.json`, then published to the page with `python valen_ui/house_view.py`.
+  into `aqev2/dist/house_view.json`, then published to the page with `python aqev2/house_view.py`.
 
 **Layout (PM 2026-11-30).** Weekly brief = Outlook + headline + `exec` (the 30-second read: 4-6 plain bullets,
 the last one saying what changes the outlook), levels (S&P 20/50/100/200-day, SPY option walls, Crown), `unpriced`
@@ -27,14 +27,14 @@ Weekly's facts are both inputs to a single call. Never write "ours vs CS". Where
 label, a line), the call settles it in one of its points and says why. The page opens on the Final assessment
 (the call, what would make us wrong, not yet priced) and puts the evidence below it.
 
-**The cockpit data** (shown in the Market read Summary module, `data.json["cockpit"]`, from `valen_ui/cockpit.py`) compares the latest session
+**The cockpit data** (shown in the Market read Summary module, `data.json["cockpit"]`, from `aqev2/cockpit.py`) compares the latest session
 with its week's weekly brief and lists the sharp turns by fixed thresholds. The day's house entry feeds it:
 its `headline`, plus optional `exec` (3-5 bullets: the 30-second read, replacing the mechanical one) and optional
 `surprises` (strings: turns the thresholds cannot see, e.g. a release that moved one sector).
 
 ## Steps
 1. **Fresh data first.** If `data.json`'s `brief.as_of` is older than the last US close, ask the PM to press
-   **Build data & refresh** on the desk (or run `python valen_ui/build.py` after the price refresh). Never write a
+   **Build data & refresh** on the desk (or run `python aqev2/build.py` after the price refresh). Never write a
    house view on stale data without saying so.
 2. **Read the build**, all of it that matters: `brief.scorecard`, `brief.confirmation` (the 8 cross-asset checks),
    `brief.lines`, `brief.breadth` (+ `days`), `brief.pairs`, `brief.sentiment` (VIX vs realised, put/call,
@@ -46,9 +46,9 @@ its `headline`, plus optional `exec` (3-5 bullets: the 30-second read, replacing
      session (`week.current.weekly.brief`), reviewing that week and setting the week's lines. Write it once per
      week, after the Friday close (or on the weekend).
    - **Daily read** for each session S of the week: from that session's snapshot in `week.current.days`
-     (`brief` + `valen`: weather checks, leading themes/groups, live setups). It is the CS-style daily and the
-     Valen daily in one: what the session did, how the week's lines held, what the Valen side changed.
-4. **Edit `valen_ui/dist/house_view.json`** (keep earlier entries; add or replace only the one you write):
+     (`brief` + `desk_daily`: weather checks, leading themes/groups, live setups). It is the CS-style daily and the
+     trend-and-themes daily in one: what the session did, how the week's lines held, what the trend-and-themes side changed.
+4. **Edit `aqev2/dist/house_view.json`** (keep earlier entries; add or replace only the one you write):
    ```json
    {"written_by": "Claude (Claude Code session, PM's subscription)",
     "weeks": {"<Monday M>": {"for_session": "<previous week's last session>", "written_at": "YYYY-MM-DD HH:MM SGT",
@@ -62,7 +62,7 @@ its `headline`, plus optional `exec` (3-5 bullets: the 30-second read, replacing
               "exec": ["30-second read, 3-5 bullets"], "surprises": ["optional"]}}}
    ```
    Weekly: 5-7 points; daily: 3-5 points, and say how the day sits against the weekly lines and outlook. Then run
-   `python valen_ui/house_view.py` (validates and writes `house_view.js`, which the page loads).
+   `python aqev2/house_view.py` (validates and writes `house_view.js`, which the page loads).
 5. Tell the PM the outlook and the headline in two lines; offer to publish the desk artifact.
 
 ## How to write it (the house view is judgement, the mechanical view is not)

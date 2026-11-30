@@ -1,119 +1,34 @@
-# --- Secrets ----------------------------------------------------------------
+# --- Secrets (never commit) ---------------------------------------------------
 .env
 .env.*
-.streamlit/secrets.toml
-# Google Drive OAuth setup artefacts (one-time, local-only)
+FMP.env
 client_secret.json
 gdrive_token_cache.json
 
-# --- Python -----------------------------------------------------------------
+# --- Python / OS / editors -----------------------------------------------------
 __pycache__/
 *.pyc
-*.pyo
 .pytest_cache/
 .venv/
 venv/
-.mypy_cache/
-.ruff_cache/
-
-# --- OS ---------------------------------------------------------------------
+*.log
 .DS_Store
 Thumbs.db
-
-# --- Heavy caches that don't belong in git ---------------------------------
-# 150MB+ scores + 17MB panel -- locally rebuilt
-data/*.parquet
-# SQLite state, populated at runtime
-data/aqe.db
-data/*.db-wal
-data/*.db-shm
-
-# --- Real-money / private operational data ---------------------------------
-# PM's actual portfolio
-data/open_positions.json
-# daily picks (the canonical record is aqe_daily_export.json which IS committed)
-output/shortlist.json
-output/held_positions.json
-# Runtime working copy. The published copy lives in aegis/output/ and is
-# written by the daily run — this one must never be committed again.
-output/aqe_daily_export.json
-output/calibration_report_*.txt
-output/dashboard.txt
-# Crown macro read — runtime state, rebuilt every run and carried across a
-# container recycle by Daily Persist, not by git.
-output/crown_macro.json
-output/macro_scenarios.json
-output/aqe_crown_macro.json
-# VALEN Dashboard read — same runtime-state split as Crown above.
-output/valen_dashboard.json
-output/aqe_valen_dashboard.json
-# PMA live-alerts dedup state — runtime state carried across a container
-# recycle by Daily Persist, not by git. Same split as the artifacts above.
-output/aqe_pma_fired.json
-# Alert ledger — the committee's copy of every fired alert, written locally
-# then synced to Drive (the real source of truth). Same runtime-state split.
-output/aqe_alert_ledger.json
-output/aqe_alert_state.json
-output/aqe_alert_history.json
-output/aqe_pending_digest.json
-output/aqe_last_digest_sent.json
-
-# Voice packets — runtime working copies. The published copies live in
-# aegis/output/packets/ (GitHub is the store), same split as the export
-# above. Tracking both would put two copies of the same derived artifact in
-# the repo, free to drift.
-output/packets/
-output/candidate_set.json
-
-# --- Backtest artefacts not needed by the cloud (Math Lab is disabled there)
-data/optimizer_results.json
-data/subcomp_optimizer_results.json
-data/optimizer_targets.json
-data/portfolio_sim_results.json
-data/portfolio_sizing_example.txt
-data/precision_walkforward.json
-data/precision_validation.json
-data/independent_validation.json
-data/walkforward_results.json
-data/validation_results.json
-data/engine_sensitivity.json
-data/srm_intermarket_cache.json
-
-# --- Archives + handoffs ---------------------------------------------------
-handoff/
-*.zip
-
-# --- Scheduler local state (Windows Task Scheduler artefacts) --------------
-scheduler/
-
-# --- AIC (Aegis Investment Committee) secrets + local state ----------------
-src/aic/config/credentials.py
-src/aic/state/*.db
-src/aic/state/*.db-wal
-src/aic/state/*.db-shm
-src/aic/state/telegram_alerts.log.jsonl
-src/aic/prompts/_compiled/
-
-# --- Separate sibling project (not part of AQE deploy) ---------------------
-spend-agent/
-
-# --- Misc local ------------------------------------------------------------
-*.log
 .idea/
 .vscode/
-.claude/*
 
-# --- KEEP these (negate the broader rules above) ---------------------------
-# The cloud Scanner reads only these committed JSONs:
-# The daily export now lives in ONE place: aegis/output/ (GitHub is the
-# primary store as of 2026-08-12). The old root copy was a second
-# location for the same file, which is what one-spot was meant to end.
-!output/recipes.json
-!data/active_recipe.json
-!data/sector_map.json
-!data/universe.txt
-!data/earnings_calendar.json
-# Project permission rules for the Aegis sessions that clone this repo (PM 2026-11-02:
-# INBOX-CLEAN's Gmail trash is one standing approval, not one prompt per mail).
+# --- AQEv2 runtime files (rebuilt, never committed) ----------------------------
+aqev2/data/*.parquet
+aqev2/.inputs/
+# Facts from the PM's paid CS Weekly PDF: private, laptop only
+aqev2/dist/cs_view.json
+aqev2/dist/cs_view.js
+
+# --- Claude Code: only shared settings + the market-brief skill are tracked ----
+.claude/*
 !.claude/settings.json
+
+# --- Aegis PMA desk ------------------------------------------------------------
 aegis/dist/
+handoff/
+*.zip

@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AQEv2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* AQEv2 shell (layout reference: aqev2/design/*.md; all words and data are AQE's)
+   Black page, raised dark cards, one gold accent, green up / orange-red down, Geist type,
+   236px left rail + 56px top bar. Light mode via the toggle. */
+:root{color-scheme:dark;
+  --bg:#000;--bg2:#0b0c0e;--panel:#1e2124;--panel2:#16181a;--hi:#30363a;
+  --ink:#fff;--mute:rgba(255,255,255,.65);--faint:rgba(255,255,255,.45);
+  --rule:rgba(255,255,255,.11);--border:rgba(255,255,255,.13);
+  --gold:#c9982a;--goldb:#f0c050;--goldd:rgba(201,152,42,.15);
+  --g:#00c805;--gfg:#8ff59a;--red:#ff5000;--rfg:#ffb497;--y:#f0c050;--o:#ffaa05;
+  --in:#00c805;--out:#ff5000;--blue:#3b9eff;--slate:#f0c050;--purple:#a78bfa;
+  --font:Geist,"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light;
+  --bg:#fff;--bg2:#f7f8f8;--panel:#f7f8f8;--panel2:#fff;--hi:#eff1f1;
+  --ink:#0b0d0e;--mute:rgba(0,0,0,.62);--faint:rgba(0,0,0,.42);
+  --rule:rgba(0,0,0,.08);--border:rgba(0,0,0,.10);
+  --gold:#a67c1e;--goldb:#a67c1e;--goldd:rgba(166,124,30,.11);
+  --g:#008a06;--gfg:#04670a;--red:#d94300;--rfg:#a83500;--y:#9a6600;--o:#9a6600;
+  --in:#008a06;--out:#d94300;--blue:#1a72d6;--slate:#a67c1e;--purple:#6d4bd8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
+h1,h2,h3{font-family:var(--font);font-weight:700;letter-spacing:-.02em;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:18px}
+h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:6px}
+h3{font-size:17px;margin-bottom:6px}
+a{color:var(--goldb)}
+.top{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--rule)}
+.burger{display:none;border:0;background:none;color:var(--ink);font-size:20px;min-height:40px;padding:4px 8px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap}
+.logo i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--gold);color:#0a0a0a;font:800 13px var(--font);font-style:normal}
+.logo b{color:var(--goldb)}
+.meta{color:var(--mute);font-size:12px;line-height:1.35;margin-left:auto;text-align:right}
+.tbtn{border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:10px;min-height:36px;padding:6px 12px;font:600 13px var(--font)}
+.gold{background:linear-gradient(180deg,#f0c050,#b8820a);color:#0a0a0a;border:0}
+.gold:disabled{opacity:.6;cursor:progress}
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr)}
+.rail{position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto;border-right:1px solid var(--rule);padding:14px 10px;background:var(--bg)}
+.rail .lab{font:700 11px var(--font);letter-spacing:.08em;color:var(--gold);text-transform:uppercase;margin:16px 8px 6px}
+.rail .lab:first-child{margin-top:0}
+nav{display:grid;gap:2px}
+nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;text-decoration:none;color:var(--mute);font-weight:500;font-size:14px;position:relative;min-height:38px}
+nav a:hover{background:var(--panel);color:var(--ink)}
+nav a[aria-current=page]{background:var(--panel);color:var(--ink);font-weight:600}
+nav a[aria-current=page]::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:2px;background:var(--gold)}
+nav a span.ic{width:18px;text-align:center;opacity:.8}
+.railnote{margin:18px 8px 0;color:var(--faint);font-size:12px;line-height:1.45}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--goldb);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,2.5vw);width:100%}
+#buildbox{display:none;margin:16px 0 0;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+#buildbox.on{display:block}
+.steps{display:grid;gap:6px;margin:8px 0}
+.st{display:grid;grid-template-columns:22px minmax(0,15em) minmax(0,1fr);gap:8px;font-size:14px}
+.st .d{color:var(--mute)}
+.s-ok{color:var(--g)}.s-failed{color:var(--red)}.s-skipped{color:var(--o)}.s-running{color:var(--goldb)}
+#blog{max-height:180px;overflow:auto;background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px;font:12px/1.45 var(--mono);color:var(--mute);white-space:pre-wrap;margin-top:8px}
+.keyrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.banner{border:1px solid rgba(201,152,42,.3);background:var(--goldd);border-radius:12px;padding:10px 14px;margin-top:16px;font-size:14px}
+.banner b{color:var(--goldb)}
+.view{display:none;padding:22px 0 48px}
+.view.on{display:block}
+.lede{font-size:16px;max-width:75ch;margin:8px 0 0;color:var(--goldb)}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;margin-top:18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:16px;margin-top:18px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.rule{border-top:1px solid var(--rule);padding-top:14px;margin-top:22px}
+.score{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:3px 10px;border-radius:999px;white-space:nowrap;color:#0a0a0a;letter-spacing:.02em}
+.big{font:700 clamp(38px,6vw,56px)/1 var(--font)}
+.c-g{background:var(--g)}.c-y{background:var(--y)}.c-o{background:var(--o)}.c-r{background:var(--red);color:#fff}.c-n{background:var(--hi);color:var(--ink)}
+.ck{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.ok{color:var(--g);font-weight:700}.no{color:var(--red);font-weight:700}.na{color:var(--faint)}
+.meter{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.bar{height:10px;border-radius:5px;background:var(--hi);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--goldb)}
+.bar b{position:absolute;top:-3px;bottom:-3px;left:50%;width:2px;background:var(--ink)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{text-align:left;font-weight:500;font-size:11.5px;color:var(--mute);border-bottom:1px solid var(--border);padding:8px 6px;white-space:nowrap;cursor:pointer;user-select:none}
+th.num{text-align:right}
+td{border-bottom:1px solid var(--rule);padding:7px 6px;vertical-align:top}
+tr.click{cursor:pointer}
+tr.click:hover td{background:rgba(255,255,255,.04)}
+:root[data-theme=light] tr.click:hover td{background:rgba(0,0,0,.035)}
+.scroll{overflow-x:auto}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 8px}
+input,select,textarea{font:15px var(--font);color:var(--ink);background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:8px 10px;min-height:40px}
+textarea{width:100%;min-height:90px}
+button{font:600 14px var(--font);min-height:38px;padding:7px 14px;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--ink);cursor:pointer}
+button.pri{background:linear-gradient(180deg,#f0c050,#b8820a);color:#0a0a0a;border:0}
+button[aria-pressed=true]{background:var(--hi);border-color:var(--faint)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.d-strong{background:var(--g)}.d-mediocre{background:var(--o)}.d-weak{background:var(--red)}.d-focus{background:var(--blue)}.d-null{background:var(--hi)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;border:1px solid var(--border);border-radius:6px;padding:0 6px;margin-right:3px}
+.sub td{background:var(--panel2);padding:10px}
+.layer{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(0,1.2fr);gap:16px;padding:16px 18px;margin-top:10px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
+.ln{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--goldd);color:var(--goldb);font:700 18px/1 var(--font)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(19em,1fr));gap:16px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.fig{position:relative;min-height:180px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tall{min-height:360px}
+svg text{font:12px var(--font);fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.panel svg text,.card svg text{stroke:var(--panel)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-top:16px}
+.tile{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.tile .v{font:700 24px/1.15 var(--font);white-space:nowrap}
+details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.warn{border:1px solid rgba(255,80,0,.35);border-left:3px solid var(--red);border-radius:10px;padding:9px 12px;background:rgba(255,80,0,.08);margin-top:12px;font-size:14px}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;align-items:end}
+.calc label{font-size:12.5px;color:var(--mute);display:grid;gap:4px}
+.res{font:700 28px var(--font)}
+.foot{border-top:1px solid var(--rule);padding:14px 0 30px;margin-top:10px}
+@media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}.rail{display:none;position:fixed;z-index:30;top:56px;left:0;width:260px;box-shadow:0 24px 60px rgba(0,0,0,.55)}.rail.open{display:block}.burger{display:block}.grid2{grid-template-columns:minmax(0,1fr)}.layer{grid-template-columns:2.6em minmax(0,1fr)}.layer .det{grid-column:2}.meta{display:none}}
+@media(max-width:600px){table{font-size:12.5px}th,td{padding:6px 4px}.meter{grid-template-columns:minmax(0,1fr) 4em}.meter .bar{grid-column:1/3;grid-row:2}.logo span{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
+.cockpit{margin-top:16px;background:var(--panel2);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:12px;padding:12px 16px}
+.cockpit .ckhead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.cockpit .hl{font:600 16px/1.35 var(--font);margin:4px 0 0;max-width:90ch}
+.cockpit .kick{font:700 11px var(--font);letter-spacing:.08em;color:var(--gold);text-transform:uppercase}
+.ckgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:12px}
+.ckgrid h4{margin:0 0 6px;font:700 12px var(--font);letter-spacing:.04em;color:var(--mute);text-transform:uppercase}
+.ckgrid ul{margin:0;padding-left:18px}.ckgrid li{margin:3px 0;font-size:13.5px;line-height:1.45}
+.turn{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px solid var(--rule);font-size:13.5px;line-height:1.4}
+.turn .chip{font-size:10px;padding:1px 7px;justify-content:center;align-self:start;margin-top:2px}
+.ckcmp td,.ckcmp th{padding:4px 5px;font-size:12.5px}.ckcmp td.num{white-space:nowrap}
+@media(max-width:1250px){.ckgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ckgrid .ckc{grid-column:1/3}}
+@media(max-width:700px){.ckgrid{grid-template-columns:minmax(0,1fr)}.ckgrid .ckc{grid-column:auto}}
+.rbwrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(24em,1fr));gap:16px;margin:16px 0 4px}
+.rb h3{margin:0 0 2px;font-size:15px}.rb .sub{margin:0 0 10px}
+.rbrow{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 4.6em;gap:10px;align-items:center;min-height:24px;padding:1px 0;cursor:default;border-radius:6px}
+.rbrow:hover{background:rgba(255,255,255,.05)}:root[data-theme=light] .rbrow:hover{background:rgba(0,0,0,.04)}
+.rbrow .lb{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbrow .tr{position:relative;height:14px}
+.rbrow .tr i{position:absolute;top:6px;height:2px;border-radius:1px}
+.rbrow .tr em{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;box-shadow:0 0 0 2px var(--panel)}
+.rbrow .tr b{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--faint)}
+.rbrow .vl{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+#rbtip{position:fixed;z-index:50;pointer-events:none;background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:7px 10px;font-size:12.5px;line-height:1.4;max-width:22em;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none}
+.wgrid td{vertical-align:top;padding:9px 8px}.wgrid td:nth-child(2){background:color-mix(in srgb,var(--in) 6%,transparent)}.wgrid td:nth-child(3){background:color-mix(in srgb,var(--out) 6%,transparent)}
+.wgi{display:grid;grid-template-columns:18px minmax(0,1fr);gap:4px;font-size:13.5px;line-height:1.4;padding:2px 0}
+.macro3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}.macro3>.panel{min-width:0}@media (max-width:640px){.macro3{grid-template-columns:1fr}}
+.idx4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}@media (max-width:760px){.idx4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="burger" id="burger" aria-label="Sections">&#9776;</button>
+  <div class="logo"><i>A</i><span>AQE<b>v2</b></span></div>
+  <div class="meta" id="meta">Loading data…</div>
+  <button class="tbtn" id="themebtn" title="Light / dark">&#9680;</button>
+  <button class="tbtn gold" id="buildbtn" title="Pull the latest AQE outputs, refresh prices from FMP, rebuild the data">&#10227; Build data &amp; refresh</button>
+</header>
+<div class="shell">
+<aside class="rail" id="rail">
+  <div class="lab">Market read</div>
+  <nav id="nav" aria-label="Sections">
+    <a href="#summary"><span class="ic">&#9673;</span>Summary</a>
+    <a href="#weekly"><span class="ic">&#9733;</span>Weekly brief</a>
+    <a href="#daily"><span class="ic">&#9734;</span>Daily brief</a>
+    <a href="#action"><span class="ic">&#8645;</span>Daily market action</a>
+    <div class="lab">Where the money is</div>
+    <a href="#money"><span class="ic">&#9673;</span>Summary</a>
+    <a href="#sectors"><span class="ic">&#9636;</span>Sectors</a>
+    <a href="#industry"><span class="ic">&#8962;</span>Industry rank</a>
+    <a href="#themes"><span class="ic">&#9638;</span>Theme leaders</a>
+    <div class="lab">Playbook &amp; model book</div>
+    <a href="#playbook"><span class="ic">&#9776;</span>Playbook</a>
+    <a href="#model-book"><span class="ic">&#9634;</span>Model book</a>
+    <div class="lab">Journal</div>
+    <a href="#journal"><span class="ic">&#9636;</span>Journal</a>
+  </nav>
+  <p class="railnote">Built from AQE's own outputs. Readings and levels only: AQE makes no trade decision and sets no size.</p>
+</aside>
+<main class="wrap">
+<div id="buildbox" role="status" aria-live="polite"></div>
+<section id="cockpit" class="cockpit" aria-label="Cockpit" hidden></section>
+<section class="view" id="v-summary"></section>
+<section class="view" id="v-weekly"></section>
+<section class="view" id="v-daily"></section>
+<section class="view" id="v-action"></section>
+<section class="view" id="v-money"></section>
+<section class="view" id="v-sectors"></section>
+<section class="view" id="v-themes"></section>
+<section class="view" id="v-industry"></section>
+<section class="view" id="v-playbook"></section>
+<section class="view" id="v-model-book"></section>
+<section class="view" id="v-journal"></section>
+<p class="small mute foot">Built from AQE's own nightly outputs (aqev2/build.py). Readings and levels only: AQE makes no trade decision and sets no size. The position calculator is arithmetic on the numbers you type.</p>
+</main>
+</div>
+
+<script src="data.js" onerror="this.remove()"></script>
+<script src="house_view.js" onerror="this.remove()"></script>
+<script src="cs_view.js" onerror="this.remove()"></script>
+<script>
+{
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=(x,d=1)=>x==null||isNaN(x)?'–':Number(x).toFixed(d);
+const P=(x,d=1)=>x==null||isNaN(x)?'–':(x>0?'+':'')+Number(x).toFixed(d)+'%';
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('aqe.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('aqe.'+k,JSON.stringify(v))}catch(e){}}};
+const heat=(v,scale)=>{if(v==null)return'';const a=Math.min(Math.abs(v)/scale,1)*.55;const c=v>=0?'var(--in)':'var(--out)';return`background:color-mix(in srgb,${c} ${Math.round(a*100)}%,transparent)`};
+const pctl=(v)=>v==null?'':`background:color-mix(in srgb,${v>=50?'var(--in)':'var(--out)'} ${Math.round(Math.abs(v-50)/50*55)}%,transparent)`;
+const unavail=(sec,title)=>`<h2>${E(title)}</h2><div class="warn"><b>Not read this run.</b> ${E(sec&&sec.reason||'source missing')}</div>`;
+const stanceCls=w=>({'RISK ON':'c-g','NEUTRAL':'c-y','RISK OFF':'c-r'}[w]||'c-n');
+const sortState={};
+function sortable(key,rows,cols,render){
+  const st=sortState[key]||(sortState[key]={k:null,d:-1});
+  const r=[...rows];if(st.k){const c=cols.find(c=>c.k===st.k);r.sort((a,b)=>{const x=c.v(a),y=c.v(b);if(x==null)return 1;if(y==null)return -1;return(x>y?1:x<y?-1:0)*st.d})}
+  return r;
+}
+function thead(key,cols){const st=sortState[key]||{};return'<thead><tr>'+cols.map(c=>`<th class="${c.num?'num':''}" data-sort="${key}:${c.k}">${E(c.h)}${st.k===c.k?(st.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead>'}
+document.addEventListener('click',ev=>{const th=ev.target.closest('th[data-sort]');if(!th)return;const[key,k]=th.dataset.sort.split(':');const st=sortState[key]||(sortState[key]={k:null,d:-1});st.d=st.k===k?-st.d:-1;st.k=k;R[key]&&R[key]()});
+const R={};let D=null;
+
+/* ---------------- Weather ---------------- */
+function weatherDetail(wo){
+  const w=D.weather;if(!w||w.status!=='OK')return`<p class="lede" style="margin-top:0">${E(wo.summary||'')}</p><div class="panel">${weatherGrid(wo)}</div>`;
+  const known=w.checks.filter(c=>c.pass!=null),pass=known.filter(c=>c.pass);
+  const groups=[...new Set(w.checks.map(c=>c.group))];
+  const br=w.breadth.filter(b=>b.kind==='pct_0_100');
+  const other=w.breadth.filter(b=>b.kind!=='pct_0_100');
+  const g=w.gex||{};
+  return`<p style="font-weight:600;font-size:16px;margin:0">${E(wo.headline||'')}</p><p class="lede" style="margin-top:4px">${E(wo.summary||'')}</p>
+  <div class="panel" style="margin-top:12px">${weatherGrid(wo)}</div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="panel">
+      <h3>Breadth, whole market</h3>
+      ${br.map(b=>`<div class="meter"><span>${E(b.label)}</span><span class="bar"><i style="width:${b.value??0}%"></i><b title="50"></b></span><span class="num">${N(b.value)}%</span></div>`).join('')}
+      <div class="scroll" style="margin-top:14px"><table><tbody>${other.map(b=>`<tr><td>${E(b.label)}</td><td class="num">${b.display?E(b.display):typeof b.value==='boolean'?(b.value?'<span class="ok">✓</span>':'<span class="no">✗</span>'):N(b.value,2)}</td></tr>`).join('')}</tbody></table></div>
+    </div>
+  <div>
+    <div class="panel"><h3>Index trend</h3><table><thead><tr><th></th><th class="num">Last</th><th>Daily</th><th>Weekly</th><th>5-day</th></tr></thead><tbody>${w.trend.map(t=>`<tr><td><b>${E(t.symbol)}</b></td><td class="num">${N(t.last_price,2)}</td>${['daily_buy_signal','weekly_buy_signal','above_rising_5d'].map(k=>`<td class="${t[k]?'ok':'no'}">${t[k]?'✓':'✗'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <table style="margin-top:10px"><tbody>${w.extension.map(x=>`<tr><td>${E(x.label)}</td><td class="num ${x.flag?'no':''}">${N(x.value,2)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="panel" style="margin-top:16px"><h3>Then and now</h3><table><thead><tr><th></th><th class="num">Now</th><th class="num">5d ago</th><th class="num">1mo ago</th></tr></thead><tbody>${w.history.map(h=>`<tr><td>${E(h.label)}</td>${['now','5d_ago','1mo_ago'].map(k=>`<td class="num">${h.kind==='word'?E(h[k]??'–'):N(h[k],2)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  </div></div>
+  <div class="rule"><h3>What would change the reading</h3><ul>${w.watch_for.map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>
+  ${w.caveats.map(c=>`<div class="warn">${E(c)}</div>`).join('')}`;
+}
+
+/* ---------------- Theme leaders ---------------- */
+const TCOLS=[{h:'Theme',k:'name',v:b=>b.display_name},{h:'Sector',k:'sector',v:b=>b.sector},{h:'Flag',k:'bull',v:b=>b.bullish?1:0},{h:'Days',k:'son',v:b=>b.sessions_on,num:1},
+{h:'1D',k:'1d',v:b=>b.ret_pct['1d'],num:1},{h:'1W',k:'1w',v:b=>b.ret_pct['1w'],num:1},{h:'1M',k:'1m',v:b=>b.ret_pct['1m'],num:1},{h:'3M',k:'3m',v:b=>b.ret_pct['3m'],num:1},
+{h:'RS 1M',k:'rs',v:b=>b.rs_1m,num:1},{h:'Thrust',k:'th',v:b=>b.thrust,num:1},{h:'% > 50d',k:'a50',v:b=>b.share_above?.sma50,num:1},{h:'Names',k:'n',v:b=>b.n_names,num:1}];
+let tOpen=new Set(),tQ='',tSec='',tLead=false;
+function themes(){
+  const t=D.themes,el=$('v-themes');if(t.status!=='OK'){el.innerHTML=unavail(t,'Theme leaders');return}
+  if(!sortState.th)sortState.th={k:'rs',d:-1};
+  const s=t.summary,secs=[...new Set(t.baskets.map(b=>b.sector).filter(Boolean))].sort();
+  let rows=t.baskets.filter(b=>(!tQ||(b.display_name+' '+(b.members||[]).join(' ')).toLowerCase().includes(tQ))&&(!tSec||b.sector===tSec)&&(!tLead||b.leading));
+  rows=sortable('th',rows,TCOLS);
+  const lead=t.baskets.filter(b=>b.leading).sort((a,b)=>b.rs_1m-a.rs_1m);
+  el.innerHTML=`<h2>${lead.length} of ${s.baskets} themes lead: ${E(lead.slice(0,4).map(b=>b.display_name).join(', '))}</h2>
+  <p class="lede">A theme leads when its equal-weight index sits above its 9-, 21- and 50-day lines and its month ranks in the top fifth. Green is money in, orange-red is money out. Click a theme for its names.</p>
+  <div class="tiles">${[['Themes with the flag on',s.bullish_pct+'%'],['Leading',s.leading],['Up this week',s.up_1w_pct+'%'],['Up this month',s.up_1m_pct+'%'],['Above 21-day',s.above_pct.ema21+'%'],['Above 50-day',s.above_pct.sma50+'%']].map(([l,v])=>`<div class="tile"><div class="v">${E(v)}</div><div class="small mute">${E(l)}</div></div>`).join('')}</div>
+  <div class="tools"><input id="tq" type="search" placeholder="Find a theme or ticker" value="${E(tQ)}" aria-label="Find a theme or ticker">
+  <select id="tsec" aria-label="Sector"><option value="">All sectors</option>${secs.map(x=>`<option ${x===tSec?'selected':''}>${E(x)}</option>`).join('')}</select>
+  <button id="tlead" aria-pressed="${tLead}">Leading only</button><span class="small mute">${rows.length} shown · as of ${E(t.as_of)}</span></div>
+  <div class="scroll"><table>${thead('th',TCOLS)}<tbody>${rows.map(b=>{
+    const open=tOpen.has(b.name);
+    return `<tr class="click" data-theme="${E(b.name)}"><td><b>${open?'▾':'▸'} ${E(b.display_name)}</b>${b.leading?' <span class="tag" style="color:var(--in)">leading</span>':''}</td><td class="small">${E(b.sector||'')}</td><td>${b.bullish?'<span class="dot d-strong"></span>on':'<span class="dot d-weak"></span>off'}</td><td class="num">${N(b.sessions_on,0)}</td>
+    ${['1d','1w','1m','3m'].map((k,i)=>`<td class="num" style="${heat(b.ret_pct[k],[3,8,20,35][i])}">${P(b.ret_pct[k])}</td>`).join('')}
+    <td class="num" style="${pctl(b.rs_1m)}">${N(b.rs_1m,0)}</td><td class="num" style="${pctl(b.thrust)}">${N(b.thrust,0)}</td><td class="num">${N(b.share_above?.sma50,0)}%</td><td class="num">${b.n_names}</td></tr>`+(open?`<tr class="sub"><td colspan="${TCOLS.length}">${leaders(b)}</td></tr>`:'')}).join('')}</tbody></table></div>
+  <p class="small mute"><span class="dot d-focus"></span>Focus: strong and on both AQE lists (Longlist and Elder) <span class="dot d-strong"></span>Strong: above the 50- and 150-day <span class="dot d-mediocre"></span>Mediocre: between them <span class="dot d-weak"></span>Weak: below both. $M = 20-day average dollar volume; the line at $500M separates liquid leaders.</p>`;
+  $('tq').oninput=e=>{tQ=e.target.value.toLowerCase();themes();const q=$('tq');q.focus();q.setSelectionRange(q.value.length,q.value.length)};
+  $('tsec').onchange=e=>{tSec=e.target.value;themes()};
+  $('tlead').onclick=()=>{tLead=!tLead;themes()};
+  el.querySelectorAll('tr[data-theme]').forEach(r=>r.onclick=()=>{const n=r.dataset.theme;tOpen.has(n)?tOpen.delete(n):tOpen.add(n);themes()});
+}
+function leaders(b){
+  const L=b.leaders||[];if(!L.length)return'<span class="mute">No member prices on the panel.</span>';
+  const big=L.filter(r=>(r.dv_m||0)>=500),small=L.filter(r=>(r.dv_m||0)<500);
+  const tb=(rows,cap)=>rows.length?`<div class="small mute" style="margin:6px 0 2px;font-weight:600">${cap}</div><table><thead><tr><th>Name</th><th class="num">Last</th><th class="num">1D</th><th class="num">1W</th><th class="num">1M</th><th class="num">3M</th><th class="num">Off high</th><th class="num">$M</th><th>Lists</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="dot d-${E(r.dot)}"></span><b>${E(r.ticker)}</b></td><td class="num">${N(r.close,2)}</td>${['ret_1d','ret_1w','ret_1m','ret_3m'].map((k,i)=>`<td class="num" style="${heat(r[k],[4,10,25,45][i])}">${P(r[k])}</td>`).join('')}<td class="num">${P(r.off_high)}</td><td class="num">${N(r.dv_m,0)}</td><td>${r.on_longlist?'<span class="tag">L</span>':''}${r.on_elder?'<span class="tag">E</span>':''}${r.held?'<span class="tag" style="color:var(--red)">held</span>':''}</td></tr>`).join('')}</tbody></table>`:'';
+  return `<div class="scroll">${tb(big,'Over $500M a day')}${tb(small,'Under $500M a day')}</div>`;
+}
+
+/* ---------------- Industry rank ---------------- */
+const ICOLS=[{h:'#',k:'rk',v:g=>g._rk,num:1},{h:'Ticker',k:'tk',v:g=>g.ticker},{h:'Group',k:'nm',v:g=>g.name},{h:'Thrust %',k:'th',v:g=>g.thrust,num:1},{h:'1M RS %',k:'rs',v:g=>g.rs_1m,num:1},
+{h:'1D %',k:'1d',v:g=>g.ret_pct['1d'],num:1},{h:'1W %',k:'1w',v:g=>g.ret_pct['1w'],num:1},{h:'1M %',k:'1m',v:g=>g.ret_pct['1m'],num:1},{h:'3M %',k:'3m',v:g=>g.ret_pct['3m'],num:1},{h:'Off 52W %',k:'off',v:g=>g.off_high,num:1},{h:'Days 80+',k:'d80',v:g=>g.days_rs_80,num:1},{h:'State',k:'st',v:g=>g._state}];
+let iUni='Industry groups',iPreset='all';
+/* Reference-style rank table: Thrust / RS cells are green fills that deepen with the value, Off 52W is an
+   orange-red tint that deepens the further below the high, returns are green / orange-red text. */
+const gfill=v=>v==null?'':`background:rgba(0,200,5,${(0.06+0.40*Math.max(0,Math.min(100,v))/100).toFixed(3)});color:var(--ink);font-weight:600`;
+const rfill=v=>v==null||v>=0?'':`background:rgba(255,80,0,${(0.05+0.30*Math.min(Math.abs(v),40)/40).toFixed(3)})`;
+const pc=v=>v==null?'<span class="na">—</span>':`<span style="color:${v>=0?'var(--gfg)':'var(--rfg)'}">${v>0?'+':''}${N(v,1)}%</span>`;
+const IST={lead:['Leading + accelerating','var(--g)','Leading'],fresh:['Fresh week surge','var(--y)','Fresh'],cool:['Strong month, cool week','#ff7a1a','Cooling']};
+function industry(){
+  const I=D.industry,el=$('v-industry');if(I.status!=='OK'){el.innerHTML=unavail(I,'Industry rank');return}
+  const L=new Set(I.leading||[]),F=new Set(I.fresh_surge||[]),C=new Set(I.cooling||[]);
+  const unis=[...new Set(I.groups.map(g=>g.universe))];
+  let base=I.groups.filter(g=>!iUni||g.universe===iUni);
+  base.forEach(g=>{g._st=[L.has(g.ticker)&&'lead',F.has(g.ticker)&&'fresh',C.has(g.ticker)&&'cool'].filter(Boolean);g._state=g._st.length?IST[g._st[0]][0]:''});
+  base.sort((a,b)=>(b.rs_1m+b.thrust)-(a.rs_1m+a.thrust)||b.ret_pct['1m']-a.ret_pct['1m']).forEach((g,i)=>g._rk=i+1);
+  const cnt=k=>base.filter(g=>g._st.includes(k)).length;
+  let rows=iPreset==='all'?base:base.filter(g=>g._st.includes(iPreset));
+  rows=sortable('ig',rows,ICOLS);
+  const nm=t=>(I.groups.find(g=>g.ticker===t)||{}).name||t;
+  const top=(I.leading||[]).slice(0,5);
+  el.innerHTML=`<h2>${top.length?`Leading groups: ${E(top.map(nm).join(', '))}`:'No group is leading on both reads today'}</h2>
+  <p class="lede">Every group ETF ranked on two reads: <b>Thrust %</b> is this week's push, <b>1M RS %</b> is this month's strength against the market (both 0 to 100, darker green = stronger). High on both = leading; high thrust, weak month = fresh money not yet proven; strong month, low thrust = a leader resting.</p>
+  <div class="tiles">${[['Leading + accelerating',cnt('lead'),'var(--g)'],['Fresh week surge',cnt('fresh'),'var(--y)'],['Strong month, cool week',cnt('cool'),'#ff7a1a'],['Groups ranked',base.length,'var(--ink)']].map(([h,v,c])=>`<div class="tile"><div class="v" style="color:${c}">${v}</div><div class="small mute">${h}</div></div>`).join('')}</div>
+  <div class="tools">${unis.map(u=>`<button data-uni="${E(u)}" aria-pressed="${u===iUni}">${E(u)}</button>`).join('')}</div>
+  <div class="tools"><span class="small mute">Show</span>${[['all',`All (${base.length})`],['lead',`<span class="dot" style="background:var(--g)"></span>Leading + accelerating (${cnt('lead')})`],['fresh',`<span class="dot" style="background:var(--y)"></span>Fresh week surge (${cnt('fresh')})`],['cool',`<span class="dot" style="background:#ff7a1a"></span>Strong month, cool week (${cnt('cool')})`]].map(([k,h])=>`<button data-pre="${k}" aria-pressed="${k===iPreset}">${h}</button>`).join('')}<span class="small mute">${rows.length} shown · prices to ${E(I.as_of)}</span></div>
+  <div class="panel scroll" style="padding:6px 10px"><table>${thead('ig',ICOLS)}<tbody>${rows.map(g=>`<tr><td class="num mute">${g._rk}</td><td style="${L.has(g.ticker)?'background:var(--goldd)':''}"><b style="${L.has(g.ticker)?'color:var(--goldb)':''}">${E(g.ticker)}</b></td><td>${E(g.name)}</td><td class="num" style="${gfill(g.thrust)}">${N(g.thrust,0)}</td><td class="num" style="${gfill(g.rs_1m)}">${N(g.rs_1m,0)}</td>${['1d','1w','1m','3m'].map(k=>`<td class="num">${pc(g.ret_pct[k])}</td>`).join('')}<td class="num" style="${rfill(g.off_high)}">${g.off_high==null?'—':N(g.off_high,1)+'%'}</td><td class="num">${g.days_rs_80?N(g.days_rs_80,0):'<span class="na">—</span>'}</td><td class="small">${g._st.length?g._st.map(k=>`<span title="${IST[k][0]}" style="white-space:nowrap"><span class="dot" style="background:${IST[k][1]}"></span>${IST[k][2]}</span>`).join(' '):'<span class="na">—</span>'}</td></tr>`).join('')}</tbody></table></div>
+  <p class="small mute">Days 80+ = sessions in a row the 1M RS has stayed at 80 or above. Ticker on gold = leading. Click a column to sort.</p>`;
+  el.querySelectorAll('[data-uni]').forEach(b=>b.onclick=()=>{iUni=b.dataset.uni;industry()});
+  el.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{iPreset=b.dataset.pre;industry()});
+}
+
+/* ---------------- Playbook ---------------- */
+function playbook(){
+  const p=D.playbook,el=$('v-playbook');if(p.status!=='OK'){el.innerHTML=unavail(p,'Playbook');return}
+  const c=store.get('calc',{acct:62000,r:p.one_r_usd||620,entry:'',stop:''});
+  const valid=p.entries.filter(e=>e.bracket_valid);
+  el.innerHTML=`<h2>Six questions, in order, before any buy</h2>
+  <p class="lede">Each layer is a gate. Today's answers come from the nightly run; click through to the tab behind each one.</p>
+  ${p.layers.map(l=>`<div class="layer"><div class="ln">${l.n}</div><div><h3><a href="#${E(l.tab)}">${E(l.name)}</a></h3><div class="mute small">${E(l.asks)}</div></div><div class="det"><b>${E(l.answer)}</b><div class="small">${E(l.detail||'')}</div></div></div>`).join('')}
+  <div class="grid2"><div class="rule"><h3>Position size from the stop</h3>
+    <div class="calc"><label>Account $<input id="c-acct" type="number" inputmode="decimal" value="${E(c.acct)}"></label><label>1R $ (risk per trade)<input id="c-r" type="number" inputmode="decimal" value="${E(c.r)}"></label><label>Entry<input id="c-entry" type="number" inputmode="decimal" step="0.01" value="${E(c.entry)}"></label><label>Stop<input id="c-stop" type="number" inputmode="decimal" step="0.01" value="${E(c.stop)}"></label></div>
+    <div id="c-out" style="margin-top:14px"></div>
+    <p class="small mute">1R defaults to the Aegis figure in aegis_fund.md ($${E(p.one_r_usd)}). Shares = 1R ÷ (entry − stop). Arithmetic only.</p></div>
+  <div class="rule"><h3>Funnel</h3><table><tbody>${p.funnel.map(f=>`<tr><td>${E(f.stage)}</td><td class="num">${f.count==null?'<span class="mute">'+E(f.reason||'–')+'</span>':f.count}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="rule"><h3>Entries with a valid bracket <span class="mute small">${valid.length}</span></h3><div class="scroll"><table><thead><tr><th>Name</th><th>Trigger</th><th class="num">Stop</th><th>Stop type</th><th class="num">Risk %</th><th>Volume</th><th></th></tr></thead><tbody>${valid.map(e=>`<tr><td><b>${E(e.ticker)}</b></td><td>${E(e.trigger)}</td><td class="num">${N(e.stop,2)}</td><td class="small">${E(e.stop_type)}</td><td class="num">${N(e.risk_pct,2)}</td><td>${e.volume_confirmed?'<span class="ok">✓</span>':'<span class="na">–</span>'}</td><td><button data-fill="${E(e.ticker)}">Size it</button></td></tr>`).join('')}</tbody></table></div></div>
+  <details class="rule"><summary>No-buy list (${p.no_buy.length}): the last gate</summary><input id="nbq" type="search" placeholder="Find a ticker" aria-label="Find a ticker on the no-buy list"><div class="scroll"><table><tbody id="nbt"></tbody></table></div></details>`;
+  const calc=()=>{const v=k=>parseFloat($('c-'+k).value);const st={acct:v('acct'),r:v('r'),entry:$('c-entry').value,stop:$('c-stop').value};store.set('calc',st);
+    const en=v('entry'),sp=v('stop'),r=v('r'),a=v('acct');const o=$('c-out');
+    if(!(en>0&&sp>0)){o.innerHTML='<span class="mute">Type an entry and a stop.</span>';return}
+    if(sp>=en){o.innerHTML='<span class="no">The stop must sit below the entry for a long.</span>';return}
+    const rs=en-sp,sh=Math.floor(r/rs),val=sh*en;
+    o.innerHTML=`<span class="res">${sh.toLocaleString()} shares</span><div class="small">Risk ${N(rs,2)}/share (${N(rs/en*100,2)}%) · position $${Math.round(val).toLocaleString()} · ${a>0?N(val/a*100,1)+'% of account':''} · ${a>0?N(r/a*100,2)+'% of account at risk':''}</div>`};
+  ['acct','r','entry','stop'].forEach(k=>$('c-'+k).oninput=calc);calc();
+  el.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{const e=valid.find(x=>x.ticker===b.dataset.fill);const mb=(D.model_book.entries||[]).find(m=>m.ticker===e.ticker);const last=mb&&mb.bars.length?mb.bars[mb.bars.length-1][4]:null;const en=last||(e.stop/(1-e.risk_pct/100));$('c-entry').value=en.toFixed(2);$('c-stop').value=e.stop;calc();$('c-entry').scrollIntoView({block:'center'})});
+  const nb=()=>{const q=$('nbq').value.toUpperCase();$('nbt').innerHTML=p.no_buy.filter(r=>!q||r.ticker.includes(q)).map(r=>`<tr><td><b>${E(r.ticker)}</b></td><td>${r.flags.map(f=>E(f.label)).join(' · ')}</td></tr>`).join('')};$('nbq').oninput=nb;nb();
+}
+
+/* ---------------- Model book ---------------- */
+let mSet='',mStat='';
+function candles(svg,bars,lines){
+  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W||!bars.length)return;const m={l:4,r:84,t:8,b:16};
+    const lo=Math.min(...bars.map(b=>b[3]),...lines.map(l=>l.v)),hi=Math.max(...bars.map(b=>b[2]),...lines.map(l=>l.v));
+    const y=v=>m.t+(hi-v)/(hi-lo||1)*(H-m.t-m.b),bw=(W-m.l-m.r)/bars.length,x=i=>m.l+i*bw+bw/2;
+    svg.innerHTML=bars.map((b,i)=>{const up=b[4]>=b[1],c=up?'var(--g)':'var(--red)';return`<line x1="${x(i)}" x2="${x(i)}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${c}"/><rect x="${x(i)-bw*.35}" y="${y(Math.max(b[1],b[4]))}" width="${Math.max(bw*.7,1)}" height="${Math.max(Math.abs(y(b[1])-y(b[4])),1)}" fill="${c}"/>`}).join('')+
+    lines.map(l=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${l.c}" stroke-dasharray="4 3"/><text x="${W-m.r+4}" y="${y(l.v)+4}" style="fill:${l.c}">${E(l.n)} ${N(l.v,2)}</text>`).join('')+
+    `<text x="${m.l}" y="${H-3}">${E(bars[0][0])}</text><text x="${W-m.r}" y="${H-3}" text-anchor="end">${E(bars[bars.length-1][0])}</text>`};
+  const ro=new ResizeObserver(draw);ro.observe(svg);return ro;
+}
+let mRO=[];
+function modelBook(){
+  const M=D.model_book,el=$('v-model-book');if(M.status!=='OK'){el.innerHTML=unavail(M,'Model book');return}
+  const sets=[...new Set(M.entries.map(e=>e.setup))],stats=[...new Set(M.entries.map(e=>e.status))];
+  const notes=store.get('notes',{});
+  const rows=M.entries.filter(e=>(!mSet||e.setup===mSet)&&(!mStat||e.status===mStat));
+  const sc={READY:'c-g',TRIGGERED:'c-g',WATCH:'c-y',PAST_PIVOT:'c-n',WARNING:'c-r'};
+  el.innerHTML=`<h2>${M.entries.filter(e=>e.status==='READY'||e.status==='TRIGGERED').length} ready, ${M.entries.filter(e=>e.status==='WATCH').length} on watch among ${M.n_graded} names graded</h2>
+  <p class="lede">Every live example of the house setups (VCP, high tight flag, undercut and rally, episodic pivot) and the risk warnings, each with its checklist and the last ${E((M.entries[0]||{bars:[]}).bars.length)} sessions. Failed shapes are left out. Your notes stay in this browser.</p>
+  <div class="tools"><select id="mset" aria-label="Setup"><option value="">All setups</option>${sets.map(s=>`<option ${s===mSet?'selected':''}>${E(s)}</option>`).join('')}</select>
+  <select id="mstat" aria-label="Status"><option value="">All statuses</option>${stats.map(s=>`<option ${s===mStat?'selected':''}>${E(s)}</option>`).join('')}</select><span class="small mute">${rows.length} shown</span></div>
+  <div class="cards">${rows.map((e,i)=>{const id=e.ticker+'|'+e.setup;return`<article class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><h3>${E(e.ticker)}</h3><span class="chip ${sc[e.status]||'c-n'}">${E(e.status.replace('_',' ').toLowerCase())}</span></div>
+    <div class="small"><b>${E(e.setup)}</b> · ${E(e.sector||'')} ${e.stage?'· stage '+E(e.stage):''} ${e.days_to_earnings!=null?'· earnings in '+E(e.days_to_earnings)+'d':''} ${e.on_longlist?'<span class="tag">L</span>':''}${e.on_elder?'<span class="tag">E</span>':''}${e.held?'<span class="tag" style="color:var(--red)">held</span>':''}</div>
+    <div class="fig" style="margin:8px 0"><svg data-mb="${i}" role="img" aria-label="${E(e.ticker)} daily chart"></svg></div>
+    <div class="small">${e.pivot!=null?'Pivot <b>'+N(e.pivot,2)+'</b>':''} ${e.stop!=null?' · stop <b>'+N(e.stop,2)+'</b>':''} ${e.pivot&&e.stop?' · risk '+N((e.pivot-e.stop)/e.pivot*100,1)+'%':''}</div>
+    <p class="small mute" style="margin:4px 0">${E(e.note||'')}</p>
+    <details><summary>Checklist (${e.checks.filter(c=>c.result==='PASS').length}/${e.checks.length})</summary>${e.checks.map(c=>`<div class="ck small"><span class="${c.result==='PASS'?'ok':c.result==='FAIL'?'no':'na'}">${c.result==='PASS'?'✓':c.result==='FAIL'?'✗':'◌'}</span><span>${E(c.rule)}${c.value!=null?` <span class="mute">(${E(c.value)})</span>`:''}</span></div>`).join('')}</details>
+    <textarea data-note="${E(id)}" placeholder="Your note on this example" aria-label="Note on ${E(e.ticker)}">${E(notes[id]||'')}</textarea></article>`}).join('')}</div>`;
+  mRO.forEach(r=>r.disconnect());mRO=[];
+  el.querySelectorAll('svg[data-mb]').forEach(s=>{const e=rows[+s.dataset.mb];const L=[];if(e.pivot!=null)L.push({v:e.pivot,c:'var(--in)',n:'pivot'});if(e.stop!=null)L.push({v:e.stop,c:'var(--red)',n:'stop'});mRO.push(candles(s,e.bars,L))});
+  $('mset').onchange=e=>{mSet=e.target.value;modelBook()};$('mstat').onchange=e=>{mStat=e.target.value;modelBook()};
+  el.querySelectorAll('[data-note]').forEach(t=>t.oninput=()=>{const n=store.get('notes',{});n[t.dataset.note]=t.value;store.set('notes',n)});
+}
+
+/* ---------------- Journal ---------------- */
+function journal(){
+  const J=D.journal,el=$('v-journal');if(J.status!=='OK'){el.innerHTML=unavail(J,'Journal');return}
+  const T=J.closed.filter(t=>t.pnl!=null),w=T.filter(t=>t.pnl>0),l=T.filter(t=>t.pnl<=0);
+  const sum=a=>a.reduce((s,t)=>s+t.pnl,0),net=sum(T),aw=w.length?sum(w)/w.length:null,al=l.length?sum(l)/l.length:null;
+  const pf=l.length&&sum(l)!==0?sum(w)/-sum(l):null;
+  const months={};T.forEach(t=>{const m=(t.exit_date||'').slice(0,7);months[m]=(months[m]||0)+t.pnl});
+  const mine=store.get('journal',[]);
+  const $$=v=>(v<0?'−$':'$')+Math.abs(Math.round(v)).toLocaleString();
+  el.innerHTML=`<h2>${T.length} closed trades, ${N(w.length/T.length*100,0)}% winners, net ${$$(net)}</h2>
+  <p class="lede">The Aegis book from the trade journal, through ${E(J.latest_date||J.coverage_through)}. A higher win rate beats a bigger R: the two numbers that matter are the hit rate and the size of the average loss against the average win.</p>
+  <div class="tiles">${[['Win rate',N(w.length/T.length*100,0)+'%'],['Average win',aw==null?'–':$$(aw)],['Average loss',al==null?'–':$$(al)],['Win/loss size',aw&&al?N(aw/-al,2)+'×':'–'],['Profit factor',pf==null?'–':N(pf,2)],['Last 5 net',J.last5_net==null?'–':$$(J.last5_net)],['1R (Aegis)',J.one_r_usd?$$(J.one_r_usd):'–']].map(([k,v])=>`<div class="tile"><div class="v">${E(v)}</div><div class="small mute">${E(k)}</div></div>`).join('')}</div>
+  <div class="grid2"><div class="rule"><h3>Cumulative P&amp;L by trade</h3><div class="fig tall"><svg id="jeq" role="img" aria-label="Cumulative profit and loss"></svg></div></div>
+  <div class="rule"><h3>By month</h3>${Object.entries(months).map(([m,v])=>{const mx=Math.max(...Object.values(months).map(Math.abs));return`<div class="meter"><span>${E(m)}</span><span class="bar"><i style="width:${Math.abs(v)/mx*100}%;background:${v>=0?'var(--g)':'var(--red)'}"></i></span><span class="num">${$$(v)}</span></div>`}).join('')}</div></div>
+  <div class="rule"><h3>New entry</h3><p class="small mute">For trade management later: saved in this browser only, so use Copy to move entries into the repo or a chat. Nothing is sent anywhere.</p>
+  <form id="jf" class="calc"><label>Date<input id="jf-d" type="date" required></label><label>Ticker<input id="jf-t" required maxlength="8"></label><label>Setup<select id="jf-s">${['VCP','High tight flag','Undercut and rally','Episodic pivot','Other'].map(s=>`<option>${s}</option>`).join('')}</select></label><label>Entry<input id="jf-e" type="number" step="0.01"></label><label>Stop<input id="jf-st" type="number" step="0.01"></label><label>Exit<input id="jf-x" type="number" step="0.01"></label><label>Shares<input id="jf-q" type="number"></label><label style="grid-column:1/-1">Notes: why in, what you saw, what you'd do again<textarea id="jf-n"></textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit">Save entry</button><button type="button" id="jcopy">Copy all as JSON</button><span id="jmsg" class="small mute" role="status"></span></div></form>
+  ${mine.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Ticker</th><th>Setup</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Exit</th><th class="num">R</th><th>Notes</th><th></th></tr></thead><tbody>${mine.map((m,i)=>{const r=m.exit&&m.entry&&m.stop&&m.entry>m.stop?(m.exit-m.entry)/(m.entry-m.stop):null;return`<tr><td>${E(m.date)}</td><td><b>${E(m.ticker)}</b></td><td>${E(m.setup)}</td><td class="num">${N(m.entry,2)}</td><td class="num">${N(m.stop,2)}</td><td class="num">${N(m.exit,2)}</td><td class="num ${r>0?'ok':r<0?'no':''}">${r==null?'–':N(r,2)}</td><td class="small">${E(m.notes)}</td><td><button data-del="${i}" aria-label="Delete entry">Delete</button></td></tr>`}).join('')}</tbody></table></div>`:''}</div>
+  <div class="rule"><h3>Closed trades</h3><div class="scroll"><table>${thead('jt',JCOLS)}<tbody>${sortable('jt',J.closed,JCOLS).map(t=>`<tr><td>${E(t.exit_date)}</td><td><b>${E(t.ticker)}</b></td><td class="num">${N(t.qty,0)}</td><td class="num">${N(t.entry,2)}</td><td class="num">${N(t.exit,2)}</td><td class="num ${t.pnl>0?'ok':'no'}">${t.pnl==null?'–':$$(t.pnl)}</td><td class="num">${t.pnl!=null&&J.one_r_usd?N(t.pnl/J.one_r_usd,2):'–'}</td><td class="small">${E(t.broker||'')}</td></tr>`).join('')}</tbody></table></div><p class="small mute">R here = P&amp;L ÷ today's Aegis 1R, a common yardstick, not the risk taken at entry.</p></div>
+  ${(J.option_positions||[]).length?`<details class="rule"><summary>Open option positions (${J.option_positions.length})</summary><div class="scroll"><table><thead><tr><th>Underlying</th><th>Right</th><th class="num">Strike</th><th>Expiry</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Mark</th><th class="num">Unrealised</th><th>Status</th></tr></thead><tbody>${J.option_positions.map(o=>`<tr><td><b>${E(o.underlying)}</b></td><td>${E(o.right)}</td><td class="num">${N(o.strike,2)}</td><td>${E(o.expiry)}</td><td class="num">${N(o.qty,0)}</td><td class="num">${N(o.entry,2)}</td><td class="num">${N(o.mark_price,2)}</td><td class="num ${o.unrealised_usd>=0?'ok':'no'}">${o.unrealised_usd==null?'–':$$(o.unrealised_usd)}</td><td class="small">${E(o.aegis_status)}</td></tr>`).join('')}</tbody></table></div></details>`:''}`;
+  const s=$('jeq');const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!T.length)return;let c=0;const pts=T.map(t=>c+=t.pnl);const lo=Math.min(0,...pts),hi=Math.max(0,...pts),m={l:58,r:10,t:10,b:22};
+    const x=i=>m.l+i/(pts.length-1||1)*(W-m.l-m.r),y=v=>m.t+(hi-v)/(hi-lo||1)*(H-m.t-m.b);
+    const ticks=[lo,(lo+hi)/2,hi];
+    s.innerHTML=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)"/>${ticks.map(v=>`<text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${$$(v)}</text>`).join('')}
+    <path d="M${x(0)},${y(0)} ${pts.map((v,i)=>`L${x(i)},${y(v)}`).join(' ')} L${x(pts.length-1)},${y(0)}Z" fill="color-mix(in srgb,var(--red) 14%,transparent)"/>
+    <path d="${pts.map((v,i)=>(i?'L':'M')+x(i)+','+y(v)).join(' ')}" fill="none" stroke="var(--slate)" stroke-width="2"/>
+    <circle cx="${x(pts.length-1)}" cy="${y(pts[pts.length-1])}" r="4" fill="var(--slate)"/><text x="${x(pts.length-1)-6}" y="${y(pts[pts.length-1])-8}" text-anchor="end" style="fill:var(--ink)">${$$(pts[pts.length-1])}</text>
+    <text x="${m.l}" y="${H-4}">${E(T[0].exit_date)}</text><text x="${W-m.r}" y="${H-4}" text-anchor="end">${E(T[T.length-1].exit_date)}</text>`};
+  if(R._jro)R._jro.disconnect();R._jro=new ResizeObserver(draw);R._jro.observe(s);
+  $('jf-d').value=new Date().toISOString().slice(0,10);
+  $('jf').onsubmit=ev=>{ev.preventDefault();const f=k=>$('jf-'+k).value;const num=k=>f(k)===''?null:parseFloat(f(k));
+    const m=store.get('journal',[]);m.unshift({date:f('d'),ticker:f('t').toUpperCase(),setup:f('s'),entry:num('e'),stop:num('st'),exit:num('x'),shares:num('q'),notes:f('n')});store.set('journal',m);journal()};
+  $('jcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(store.get('journal',[]),null,2));$('jmsg').textContent='Copied.'}catch(e){$('jmsg').textContent='Copy was blocked by the viewer.'}};
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const m=store.get('journal',[]);m.splice(+b.dataset.del,1);store.set('journal',m);journal()});
+}
+const JCOLS=[{h:'Exit date',k:'d',v:t=>t.exit_date},{h:'Ticker',k:'t',v:t=>t.ticker},{h:'Qty',k:'q',v:t=>t.qty,num:1},{h:'Entry',k:'e',v:t=>t.entry,num:1},{h:'Exit',k:'x',v:t=>t.exit,num:1},{h:'P&L',k:'p',v:t=>t.pnl,num:1},{h:'R (÷1R)',k:'r',v:t=>t.pnl,num:1},{h:'Broker',k:'b',v:t=>t.broker}];
+
+/* ---------------- Market brief: the week (weekly brief + daily reads) ---------------- */
+const H=()=>window.AQE_HOUSE||null;
+const bp=v=>v==null?'–':(v>0?'+':'')+N(v,0)+'bp';
+const chipW=w=>w==='CONFIRMS'?'c-g':w==='MIXED'?'c-y':w?'c-r':'c-n';
+const OUTLOOK={'BULLISH':['Bullish','c-g'],'MILDLY BULLISH':['Mildly bullish','c-g'],'NEUTRAL':['Neutral','c-y'],'MILDLY BEARISH':['Mildly bearish','c-o'],'BEARISH':['Bearish','c-r']};
+const outlookOf=v=>{if(!v)return null;let k=(v.outlook||'').toUpperCase();if(!OUTLOOK[k]){const l=v.lean||'';k=/up|bull/i.test(l)?'MILDLY BULLISH':/down|bear/i.test(l)?'MILDLY BEARISH':l?'NEUTRAL':''}return OUTLOOK[k]?{word:OUTLOOK[k][0],cls:OUTLOOK[k][1],why:v.outlook_why||''}:null};
+const outlookChip=v=>{const o=outlookOf(v);return o?`<span class="chip ${o.cls}">Outlook: ${E(o.word)}</span>`:''};
+const dShort=s=>{const d=new Date(s+'T12:00:00');return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+function sec(n,title,sub,body){return`<section class="rule" style="margin-top:26px"><h3><span class="ln" style="display:inline-grid;width:26px;height:26px;font-size:12px;margin-right:8px;vertical-align:middle">${n}</span>${E(title)}</h3>${sub?`<p class="small mute" style="margin:2px 0 10px">${sub}</p>`:''}${body}</section>`}
+function tbl(head,rows){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr>${head.map(h=>`<th class="${/^(Close|Now|Change|1d|1w|1m|3m|YTD|1y|Yield|Est|Prev|Actual|WTD|Level|Distance|%|Up|Down|Share|52w|EPS|Rev|Rel)/i.test(h)?'num':''}">${E(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')||'<tr><td class="small mute">nothing to show</td></tr>'}</tbody></table></div>`}
+function confirmBlock(c,compact){
+  if(!c||c.status!=='OK')return`<div class="warn">Cross-asset confirmation not read.</div>`;
+  return`<div class="score" style="gap:10px"><span class="chip ${chipW(c.word)}">${E(c.word||'NOT READ')}</span><span class="big" style="font-size:34px">${c.passed}<span class="mute" style="font-size:.5em"> / ${c.known}</span></span><span class="small mute">market signals back the move (✓ = holding, ✗ = not)</span></div>
+  ${c.checks.map(k=>`<div class="ck"><span class="${k.pass==null?'na':k.pass?'ok':'no'}">${k.pass==null?'–':k.pass?'✓':'✗'}</span><span>${E(k.label)}${compact?'':`<br><span class="small mute">${E(k.detail)}</span>`}</span></div>`).join('')}`}
+function weatherGrid(wo){
+  if(!wo||!wo.groups)return`<div class="warn">Weather not read for this session.</div>`;
+  const item=(c,ok)=>`<div class="wgi"><span class="${ok?'ok':'no'}">${ok?'✓':'✗'}</span><span>${E(c.label)}${c.detail?` <span class="small mute">· ${E(c.detail)}</span>`:''}</span></div>`;
+  return`<div class="score" style="gap:10px"><span class="chip ${stanceCls(wo.word)}">${E(wo.word||'NOT READ')}</span><span class="big" style="font-size:34px">${wo.passed}<span class="mute" style="font-size:.5em"> / ${wo.known}</span></span><span class="small mute">signals good</span></div>
+  ${(wo.missing||[]).map(m=>`<p class="small mute" style="margin:4px 0">${E(m)}.</p>`).join('')}
+  <div class="scroll" style="margin-top:10px"><table class="wgrid"><thead><tr><th style="width:12em">Section</th><th><span class="ok">✓</span> Holding</th><th><span class="no">✗</span> Not holding</th></tr></thead><tbody>
+  ${wo.groups.map(g=>{const yes=g.checks.filter(c=>c.pass===true),no=g.checks.filter(c=>c.pass===false),na=g.checks.filter(c=>c.pass==null);
+    return`<tr><td><b>${E(g.name)}</b><br><span class="small mute">${g.passed} of ${g.known} good</span></td><td>${yes.map(c=>item(c,true)).join('')||'<span class="na small">none</span>'}</td><td>${no.map(c=>item(c,false)).join('')||'<span class="na small">none</span>'}${na.map(c=>`<div class="wgi na small">– ${E(c.label)} (not read)</div>`).join('')}</td></tr>`}).join('')}
+  </tbody></table></div><p class="small mute" style="margin-top:8px">${E(wo.rule||'')}</p>`}
+function weatherBlock(wo,compact){
+  if(!wo||!wo.groups)return`<div class="warn">Weather not read for this session.</div>`;
+  return`<div class="score" style="gap:10px"><span class="chip ${stanceCls(wo.word)}">${E(wo.word||'NOT READ')}</span><span class="big" style="font-size:34px">${wo.passed}<span class="mute" style="font-size:.5em"> / ${wo.known}</span></span><span class="small mute">checks hold (✓ holding, ✗ not)</span></div>
+  ${(wo.missing||[]).map(m=>`<p class="small mute" style="margin:4px 0">${E(m)}.</p>`).join('')}
+  ${wo.groups.map(g=>`<div class="small" style="margin-top:8px;font-weight:600;display:flex;justify-content:space-between"><span>${E(g.name)}</span><span class="mute">${g.passed} of ${g.known}</span></div>`+g.checks.map(c=>`<div class="ck"><span class="${c.pass==null?'na':c.pass?'ok':'no'}">${c.pass==null?'–':c.pass?'✓':'✗'}</span><span>${E(c.label)}${!compact&&c.detail?` <span class="small mute">· ${E(c.detail)}</span>`:''}</span></div>`).join('')).join('')}
+  <p class="small mute" style="margin-top:8px">${E(wo.rule||'')}</p>`}
+function houseBlock(v,label,asof){
+  if(!v)return`<div class="banner small"><b>No house view for ${E(label)} yet.</b> Ask Claude Code: <i>"write the market brief"</i>. It reads the build and writes the house view (your subscription, no API key).</div>`;
+  const stale=v.for_session&&asof&&v.for_session<asof;
+  return`${stale?`<div class="warn">Written for the ${E(v.for_session)} close; this read is ${E(asof)}. Ask Claude to refresh it.</div>`:''}
+  <div class="score" style="gap:10px;margin-bottom:6px">${outlookChip(v)}<span class="small mute">Claude's call · written ${E(v.written_at||'')}</span></div>
+  ${(outlookOf(v)||{}).why?`<p class="small" style="margin:2px 0 6px"><b>What that means:</b> ${E(outlookOf(v).why)}</p>`:''}
+  ${v.headline?`<p style="font-weight:600;margin:6px 0">${E(v.headline)}</p>`:''}
+  ${(v.points||[]).length?`<ul style="margin:6px 0 0 18px;padding:0">${v.points.map(p=>`<li style="margin:4px 0">${p.b?`<b>${E(p.b)}</b> `:''}${E(p.t||p)}</li>`).join('')}</ul>`:''}`}
+function marketTable(B){
+  const br=B.breadth||{},dl=(br.days||[]).slice(-1)[0]||{},rc=B.rates_credit||{},hy=rc.hy_spread||{},vx=(B.sentiment||{}).vix||{};
+  return tbl(['Measure','Now','Change','Note'],[
+    `<tr><td>Universe breadth</td><td class="num">${dl.up??'–'} up / ${dl.down??'–'} down</td><td class="num">${N(br.above_50,1)}% above 50-day</td><td class="small mute">${N(br.above_50_1w,1)}% a week earlier</td></tr>`,
+    `<tr><td>52-week highs / lows</td><td class="num">${dl.highs_52w??'–'} / ${dl.lows_52w??'–'}</td><td></td><td class="small mute">${E(br.population||'')}</td></tr>`,
+    `<tr><td>VIX</td><td class="num">${N(vx.close,2)}</td><td class="num">${N(vx.chg_1d,2)}</td><td class="small mute">20-day avg ${N(vx.ma_20,2)} · realised ${N(vx.realised_20d,1)}</td></tr>`,
+    `<tr><td>Junk-bond spread</td><td class="num">${hy.bp??'–'}bp</td><td class="num">${bp(hy.chg_1d_bp)}</td><td class="small mute">${hy.is_1y_high?'widest of the past year · ':''}as of ${E(hy.as_of||'')}</td></tr>`,
+    ...(((rc.curve||{}).rows)||[]).filter(r=>['2Y','10Y'].includes(r.tenor)).map(r=>`<tr><td>${r.tenor} Treasury</td><td class="num">${N(r.now,2)}%</td><td class="num">${bp(r.chg_1w_bp)} wk</td><td></td></tr>`),
+    ...(((B.assets||{}).rows)||[]).filter(a=>['GCUSD','BZUSD','UUP','BTCUSD','TLT'].includes(a.symbol)).map(a=>`<tr><td>${E(a.name)}</td><td class="num">${N(a.close,2)}</td><td class="num">${pc(a.chg_1d)}</td><td></td></tr>`)])}
+function scoreTiles(B,mode){return`<div class="tiles">${((B.scorecard||{}).rows||[]).filter(r=>r.close!=null).map(r=>`<div class="tile"><div class="small mute">${E(r.name)}</div><div class="v">${N(r.close,r.symbol==='^VIX'?2:r.close>1000?0:2)}</div><div class="small">${pc(mode==='d'?r.chg_1d:r.chg_1w)} <span class="mute">${mode==='d'?'day':'week'}</span>${mode==='d'&&r.symbol!=='^VIX'?` · <span class="mute">WTD</span> ${pc(r.chg_1w)}`:''}</div></div>`).join('')}</div>`}
+const UNPRICED=u=>{const st=/escal/i.test(u.status)?['Getting worse','c-r']:/develop/i.test(u.status)?['Building','c-y']:['Ongoing','c-n'];return`<div class="turn" style="grid-template-columns:7.5em minmax(0,1fr)"><span class="chip ${st[1]}">${st[0]}</span><span class="small">${E(u.text)}</span></div>`};
+const sevChip=v=>v==='sharp'?'<span class="chip c-r">SHARP</span>':v==='house'?'<span class="chip c-y">HOUSE</span>':'<span class="chip c-n">NOTABLE</span>';
+function turnsList(turns,cap){if(!turns.length)return'<p class="small mute">None: the market is doing what the weekly brief set up.</p>';const row=t=>`<div class="turn">${sevChip(t.sev)}<span>${E(t.text)}</span></div>`;
+  return turns.slice(0,cap).map(row).join('')+(turns.length>cap?`<details class="small"><summary style="min-height:30px">${turns.length-cap} more</summary>${turns.slice(cap).map(row).join('')}</details>`:'')}
+function cmpTable(K){
+  const fmt=(r,v)=>v==null?'<span class="na">–</span>':r.dec==null?E(v):N(v,r.dec)+(r.unit==='%'?'%':r.unit==='bp'?'bp':'');
+  const chg=r=>{if(r.dec==null)return r.changed?'<b style="color:var(--goldb)">changed</b>':'<span class="na">same</span>';if(r.change==null)return'<span class="na">–</span>';
+    const good={spx:1,breadth50:1,highs:1,lows:-1,spread:-1,vix:-1,vix_gap:0,two_y:0,rsp:1,smh:1}[r.key]||0;const col=good===0||r.change===0?'var(--ink)':(r.change*good>0?'var(--gfg)':'var(--rfg)');
+    return`<span style="color:${col}">${r.change>0?'+':''}${N(r.change,r.change_unit==='%'?1:Math.min(r.dec||0,1))}${r.change_unit==='%'?'%':r.change_unit?' '+r.change_unit:''}</span>`};
+  return`<div class="panel scroll" style="padding:6px 10px"><table class="ckcmp"><thead><tr><th>Measure</th><th class="num">At the brief</th><th class="num">This close</th><th class="num">Change</th></tr></thead><tbody>
+    ${(K.compare||[]).map(r=>`<tr><td>${E(r.label)}</td><td class="num">${fmt(r,r.brief)}</td><td class="num"><b>${fmt(r,r.now)}</b></td><td class="num">${chg(r)}</td></tr>`).join('')}</tbody></table>
+    ${K.base_backfilled?'<p class="small mute" style="margin:6px 0">The brief\'s close was rebuilt from price history, so only 8 of the 16 Weather checks were saved for it.</p>':''}</div>`}
+function readBlock(h,exec,note){
+  const o=outlookOf(h);
+  return`<div class="panel">${o?`<div class="score" style="gap:10px;margin-bottom:4px">${outlookChip(h)}<span class="small mute">written ${E(h.written_at||'')}</span></div>${o.why?`<p style="margin:4px 0 8px"><b>What that means:</b> ${E(o.why)}</p>`:''}`:''}
+    <ul style="margin:0;padding-left:18px">${exec.map(x=>`<li style="margin:5px 0">${E(x)}</li>`).join('')}</ul>${note?`<p class="small mute" style="margin:8px 0 0">${note}</p>`:''}</div>`}
+const _q=new URLSearchParams(location.search);
+let wkW=_q.get('wk')||'current',wkD=null,dSel=_q.get('rd'),ckDay=null;
+function weekNav(W,wk,sel,attr){
+  const other=sel==='current'?W.previous:W.current;
+  return`<div class="tools" style="margin-top:0;gap:10px">${sel==='current'?`<button ${attr}="previous">◀ ${E(other.label.split(' · ')[0])}</button>`:''}<b style="font-size:17px">${E(wk.label)}</b>${sel==='previous'?`<button ${attr}="current">${E(other.label.split(' · ')[0])} ▶</button>`:''}</div>`}
+function errList(B){const errs=(B||{}).errors||[];return errs.length?`<details class="small" style="margin-top:14px"><summary>Sources that failed for this read (${errs.length})</summary><ul>${errs.map(x=>`<li>${E(x)}</li>`).join('')}</ul></details>`:''}
+
+/* Weekly brief: one per week, written from the previous week's last close */
+function weekly(){
+  const W=D.week,el=$('v-weekly');if(!W||W.status!=='OK'){el.innerHTML=unavail(W,'Weekly brief');return}
+  const wk=W[wkW]||W.current;
+  el.innerHTML=weekNav(W,wk,wkW,'data-wkw')+renderWeekly(wk,H()||{})+errList((wk.weekly||{}).brief);
+  el.querySelectorAll('[data-wkw]').forEach(b=>b.onclick=()=>{wkW=b.dataset.wkw;weekly();scrollTo(0,0)})}
+function renderWeekly(wk,hv){
+  const snap=wk.weekly;if(!snap)return`<div class="warn">No weekly brief for ${E(wk.label)} yet. It is written from the previous week's last close, after the first build that follows it.</div>`;
+  const B=snap.brief,h=(hv.weeks||{})[wk.monday],cr=B.crown||{},rmf=cr.read_me_first||{};
+  const spx=((B.scorecard||{}).rows||[]).find(r=>r.symbol==='^GSPC')||{},g=(D.weather||{}).gex||{};
+  const exec=(h&&(h.exec||[]).length)?h.exec:(h&&h.points||[]).map(p=>(p.b?p.b+' ':'')+String(p.t||'').split('. ')[0]+'.');
+  let html=`<h2>${E((h&&h.headline)||rmf.headline||('Weekly brief for '+wk.label))}</h2><p class="lede">Review of the week to ${E(dShort(B.as_of))}, for ${E(wk.label.split(' · ')[1]||'the week ahead')}.${B.backfilled?' '+E(B.backfilled):''}</p>`;
+  html+=sec('01','The 30-second read','',exec.length?readBlock(h,exec,''):`<div class="banner small"><b>No weekly read written yet.</b> Ask Claude Code: <i>"write the market brief"</i>.</div>`);
+  html+=sec('02','Risks the market is not pricing yet','',h&&(h.unpriced||[]).length?`<div class="panel">${h.unpriced.map(UNPRICED).join('')}</div>`:'<p class="small mute">None written for this week.</p>');
+  const mas=[['20-day average',spx.ma_20],['50-day average',spx.ma_50],['100-day average',spx.ma_100],['200-day average',spx.ma_200]];
+  html+=sec('03','Levels','S&amp;P 500 moving averages, the option walls on SPY, and Crown\'s read.',`<div class="grid2" style="margin-top:0">
+    <div class="panel"><h3>S&amp;P 500 averages (close ${N(spx.close,0)})</h3><table><thead><tr><th>Average</th><th class="num">Level</th><th class="num">Close vs it</th></tr></thead><tbody>${mas.map(([n,v])=>`<tr><td>${n}</td><td class="num">${N(v,0)}</td><td class="num">${v&&spx.close?`<span class="${spx.close>=v?'ok':'no'}">${spx.close>=v?'above':'below'}</span> ${N(Math.abs(spx.close/v-1)*100,1)}%`:'–'}</td></tr>`).join('')}</tbody></table>
+      <h3 style="margin-top:16px">Option walls (SPY${g.price?`, price ${N(g.price,2)}`:''})</h3>${g.status==='OK'?`<table><tbody><tr><td>Call wall (resistance)</td><td class="num">${N(g.call_wall,0)}</td></tr><tr><td>Flip (above it moves calm, below they grow)</td><td class="num">${N(g.flip,2)}</td></tr><tr><td>Put wall (support)</td><td class="num">${N(g.put_wall,0)}</td></tr></tbody></table><p class="small mute">${E(g.dealer_read||'')} Latest build (${E(D.meta.session)}).</p>`:`<p class="small mute">${E(g.reason||'Option walls not read.')}</p>`}</div>
+    <div class="panel"><h3>Crown</h3>${rmf.headline?`<p style="font-weight:600;margin:0 0 6px">${E(rmf.headline)}</p><ul style="margin:0;padding-left:18px">${(rmf.why||[]).slice(0,4).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(cr.reason||'No Crown read saved for this close.')}</p>`}</div></div>`);
+  html+=`<h3 style="margin-top:22px">The week in numbers</h3>${scoreTiles(B,'w')}`;
+  const s=B.sentiment||{},vx=s.vix||{},pcr=(s.put_call||{}).ratios||{},pos=s.positioning||{},vol=s.volatility||{};
+  const sc=(B.scorecard||{}).rows||[];
+  html+=sec('04','Index scorecard','Closes and changes. Nasdaq 100 through QQQ.',tbl(['Index','Close','1d','1w','1m','YTD','From 3y high','200-day'],sc.filter(r=>r.close!=null).map(r=>`<tr><td><b>${E(r.name)}</b></td><td class="num">${N(r.close,2)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="num">${pc(r.ytd)}</td><td class="num">${N(r.from_high,1)}%</td><td class="num">${N(r.ma_200,0)}</td></tr>`)));
+  html+=sec('05','Sentiment','Volatility against what the index actually does, put/call, positioning.',`<div class="grid3" style="margin-top:0">
+    <div class="panel"><h3>VIX</h3><div class="big" style="font-size:34px">${N(vx.close,2)}</div><p class="small">${N(vx.chg_1w,2)} on the week · 10/20/40-day ${N(vx.ma_10,1)} / ${N(vx.ma_20,1)} / ${N(vx.ma_40,1)}<br>Realised (SPY, 20d) ${N(vx.realised_20d,1)} · VIX less realised <b>${N(vx.vix_less_realised,1)}</b>, lower than ${N(100-(vx.vix_less_realised_pctile_5y??50),0)}% of 5 years</p></div>
+    <div class="panel"><h3>Put / call (Cboe, ${E((s.put_call||{}).as_of||'')})</h3>${Object.entries(pcr).map(([k,v])=>`<div class="ck" style="grid-template-columns:minmax(0,1fr) 4em"><span class="small">${E(k)}</span><span class="num">${N(v,2)}</span></div>`).join('')||'<span class="small mute">not read</span>'}</div>
+    <div class="panel"><h3>Positioning (Crown)</h3>${pos.trend_funds?`<p class="small">Trend funds: <b>${E(pos.trend_funds.bias||'–')}</b><br>Speculators crowded long: ${E(((pos.large_speculators||{}).crowded_long||[]).join(', ')||'–')}<br>crowded short: ${E(((pos.large_speculators||{}).crowded_short||[]).join(', ')||'–')} <span class="mute">(CFTC ${E((pos.large_speculators||{}).as_of||'')})</span><br>Single-stock vs index vol gap ${N(vol.gap,1)} · implied correlation ${N(vol.implied_correlation,1)}</p>`:`<p class="small mute">${E(pos.reason||'not archived for this session')}</p>`}<p class="small mute">CNN Fear &amp; Greed: no automated feed.</p></div></div>`);
+  const br=B.breadth||{};
+  html+=sec('06','Breadth',E(br.population||''),`${tbl(['Measure (3-month gap, pts)','Now','1w ago','1m ago','vs own 5 years'],(B.pairs||[]).map(p=>`<tr><td>${E(p.label)} <span class="small mute">${E(p.pair)}</span></td><td class="num">${N(p.gap_3m,1)}</td><td class="num">${N(p.gap_3m_1w,1)}</td><td class="num">${N(p.gap_3m_1m,1)}</td><td class="num"><span class="chip ${p.band==='HIGH'?'c-g':p.band==='LOW'?'c-r':'c-n'}">${E(p.band||'–')}</span> ${p.pctile_5y!=null?`higher than ${N(p.pctile_5y,0)}%`:''}</td></tr>`))}
+    <div class="tiles">${[5,20,50,200].map(m=>`<div class="tile"><div class="v">${N(br['above_'+m],0)}%</div><div class="small mute">above ${m}-day (${N(br['above_'+m+'_1w'],0)}% a week earlier)</div></div>`).join('')}<div class="tile"><div class="v">${br.highs_52w??'–'} / ${br.lows_52w??'–'}</div><div class="small mute">52-week highs / lows</div></div><div class="tile"><div class="v">${br.week_up??'–'} / ${br.week_down??'–'}</div><div class="small mute">up / down on the week</div></div></div>
+    ${tbl(['Session','Up','Down','Share up','52w highs','52w lows'],(br.days||[]).map(d=>`<tr><td>${E(dShort(d.date))}</td><td class="num">${d.up}</td><td class="num">${d.down}</td><td class="num">${N(d.up/(d.up+d.down)*100,0)}%</td><td class="num">${d.highs_52w}</td><td class="num">${d.lows_52w}</td></tr>`))}`);
+  const T=B.technicals||{};
+  html+=sec('07','Technicals','AQE\'s own reads (Stage Weather, MACD, ADX, Stoch RSI, moving averages): not the CS TGPS system.',tbl(['','Close','1w','Stage','Weekly MACD hist (norm)','Weekly ADX (+DI / −DI)','Daily MACD hist','Daily Stoch RSI K/D','Daily: above','Daily: below'],Object.entries(T).map(([t,x])=>x.daily?`<tr><td><b>${E(t)}</b></td><td class="num">${N(x.close,2)}</td><td class="num">${pc(x.chg_1w)}</td><td class="small">${E(x.stage||'–')}${x.stage_weeks?` · ${x.stage_weeks}w`:''}</td><td class="num" style="color:${(x.weekly.macd_hist||0)>=0?'var(--gfg)':'var(--rfg)'}">${N(x.weekly.macd_hist,2)} (${N(x.weekly.macd_hist_norm,2)})</td><td class="num">${N(x.weekly.adx,1)} (${N(x.weekly.plus_di,0)}/${N(x.weekly.minus_di,0)})</td><td class="num" style="color:${(x.daily.macd_hist||0)>=0?'var(--gfg)':'var(--rfg)'}">${N(x.daily.macd_hist,2)}</td><td class="num">${N(x.daily.stoch_k,0)}/${N(x.daily.stoch_d,0)}</td><td class="small">${x.daily.above.join(', ')||'–'}</td><td class="small">${x.daily.below.join(', ')||'–'}</td></tr>`:`<tr><td>${E(t)}</td><td colspan="9" class="small mute">${E(x.reason||'not read')}</td></tr>`))+
+    ((B.key_levels||[]).length?`<h3 style="margin-top:16px">Key levels (Crown), nearest first</h3>`+tbl(['What','Now','Level','Distance','If it breaks'],B.key_levels.slice().sort((a,b)=>Math.abs(a.distance_pct||99)-Math.abs(b.distance_pct||99)).slice(0,12).map(k=>`<tr><td>${E(k.what)}</td><td class="num">${N(k.now,2)}</td><td class="num">${N(k.level,2)}</td><td class="num">${P(k.distance_pct,2)}</td><td class="small mute">${E(k.if_it_breaks||'')}</td></tr>`)):''));
+  const rc=B.rates_credit||{},hy=rc.hy_spread||{},inf=rc.inflation||{},spr=rc.spreads||{};
+  html+=sec('08','Multi-asset','Commodities, FX, crypto, Treasuries and credit. Proxies are named.',tbl(['Asset','Close','1d','1w','1m','YTD','1y'],((B.assets||{}).rows||[]).map(a=>a.close!=null?`<tr><td>${E(a.name)}</td><td class="num">${N(a.close,a.close<10?4:2)}</td><td class="num">${pc(a.chg_1d)}</td><td class="num">${pc(a.chg_1w)}</td><td class="num">${pc(a.chg_1m)}</td><td class="num">${pc(a.ytd)}</td><td class="num">${pc(a.chg_1y)}</td></tr>`:`<tr><td>${E(a.name)}</td><td colspan="6" class="small mute">${E(a.reason||'')}</td></tr>`))+
+    `<div class="grid2"><div>${tbl(['Treasury','Yield','1w','1m','1y'],(((rc.curve||{}).rows)||[]).map(r=>`<tr><td>${r.tenor}</td><td class="num">${N(r.now,2)}%</td><td class="num">${bp(r.chg_1w_bp)}</td><td class="num">${bp(r.chg_1m_bp)}</td><td class="num">${bp(r.chg_1y_bp)}</td></tr>`))}</div>
+    <div><div class="panel"><h3>Credit &amp; inflation</h3><div class="big" style="font-size:34px">${hy.bp??'–'}bp</div><p class="small">Junk-bond spread · ${bp(hy.chg_1w_bp)} on the week · ${bp(hy.chg_1m_bp)} on the month · ${bp(hy.chg_ytd_bp)} YTD${hy.is_1y_high?' · <b class="no">widest of the past year</b>':''}<br><span class="mute">${E(hy.source||'')}</span></p>
+    <p class="small">2s10s ${bp(spr['2s10s_bp'])} (${bp(spr['2s10s_1w_bp'])} wk) · 10s30s ${bp(spr['10s30s_bp'])} · 1y less 6m ${bp(spr['1y_minus_6m_bp'])}<br>Breakevens: 5y ${N(inf.be5,2)}% (${bp(inf.be5_1w_bp)}) · 10y ${N(inf.be10,2)}% (${bp(inf.be10_1w_bp)}) · 10y real ${N(inf.real10,2)}% (${bp(inf.real10_1w_bp)})</p>
+    <p class="small mute">Fed funds futures pricing: no free feed.</p></div></div></div>`);
+  const cal=B.calendar||{};
+  html+=sec('09','Week ahead','US releases (high/medium impact) and the largest reporters in AQE\'s universe.',`<div class="grid2"><div>${tbl(['When (ET)','Event','Est.','Prev.'],(cal.ahead||[]).map(e=>`<tr><td class="small">${E(e.date)}</td><td>${E(e.event)}</td><td class="num">${e.estimate??'–'}</td><td class="num">${e.previous??'–'}</td></tr>`))}</div><div>${tbl(['Date','Company','Sector','EPS est.','Rev est. $bn'],(cal.earnings||[]).map(e=>`<tr><td class="small">${E(e.date)}</td><td><b>${E(e.symbol)}</b></td><td class="small">${E(e.sector||'')}</td><td class="num">${N(e.eps_est,2)}</td><td class="num">${N(e.rev_est_bn,1)}</td></tr>`))}</div></div>
+    <h3 style="margin-top:14px">The week's releases, actual vs estimate</h3>${tbl(['When','Event','Actual','Est.','Prev.'],(cal.past||[]).filter(e=>e.actual!=='n/a').slice(-14).map(e=>`<tr><td class="small">${E(e.date)}</td><td>${E(e.event)}</td><td class="num"><b>${e.actual??'–'}</b></td><td class="num">${e.estimate??'–'}</td><td class="num">${e.previous??'–'}</td></tr>`))}`);
+  return html}
+/* Daily brief: one per session, measured against its week's weekly brief */
+function daily(){dayView('daily','Daily brief',renderDaily)}
+function action(){dayView('action','Daily market action',renderAction)}
+function dayView(id,title,render){
+  const W=D.week,el=$('v-'+id),me=id==='daily'?daily:action;if(!W||W.status!=='OK'){el.innerHTML=unavail(W,title);return}
+  if(!wkD)wkD=(W.current.days||[]).length?'current':'previous';
+  const wk=W[wkD]||W.current,days=wk.days||[];
+  if(!dSel||!days.some(d=>d.session===dSel))dSel=days.length?days[days.length-1].session:null;
+  const today=new Date().toISOString().slice(0,10),dmap={};days.forEach(d=>dmap[d.session]=d);
+  let html=weekNav(W,wk,wkD,'data-wkd')+`<div class="tools">${wk.sessions.map(x=>dmap[x]?`<button data-day="${x}" aria-pressed="${dSel===x}">${E(dShort(x))}</button>`:`<button disabled title="${x>today?'after this close':'no close saved for this session (holiday or not built)'}" style="opacity:.45">${E(dShort(x))}</button>`).join('')}</div>`;
+  const snap=dmap[dSel];
+  if(snap){const vb=snap.vs_brief||{};ckDay=Object.assign({},D.cockpit||{},vb,{status:'OK',session:snap.session,week_label:wk.label,week_monday:wk.monday,next_week:null,base_session:vb.base_session||null,turns:vb.turns||[],exec_auto:vb.exec_auto||[]});}
+  html+=snap?render(snap,wk,H()||{})+(id==='daily'?errList(snap.brief):''):`<div class="warn">No daily read yet for ${E(wk.label)}. Monday's appears after its close is built.</div>`;
+  el.innerHTML=html;
+  el.querySelectorAll('[data-wkd]').forEach(b=>b.onclick=()=>{wkD=b.dataset.wkd;dSel=null;drawn.daily=drawn.action=0;me();drawn[id]=1;scrollTo(0,0)});
+  el.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{dSel=b.dataset.day;drawn.daily=drawn.action=0;me();drawn[id]=1;scrollTo(0,0)})}
+function renderAction(snap,wk,hv){
+  const B=snap.brief,V=snap.desk_daily||{};
+  let html=`<p class="small mute" style="margin:0 0 4px">${E(dShort(snap.session))} close: what moved, and who is leading. The macro read for this day is in the Daily brief.${B.backfilled?' '+E(B.backfilled):''}</p>`;
+  html+=sec('1','Market action','The session against the one before; WTD = week to date.',marketTable(B)+
+    `<div class="grid2"><div>${tbl(['Sector (best → worst today)','1d','WTD'],((B.sectors||{}).rows||[]).slice().sort((a,b)=>(b.chg_1d||0)-(a.chg_1d||0)).map(r=>`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td></tr>`))}</div>
+    <div>${V.themes?tbl(['Themes: biggest and smallest moves today','1d'],[...V.themes.up_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`),...V.themes.down_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)]):`<div class="panel small mute">Theme moves were not saved for this session.</div>`}</div></div>`);
+  const gl=xs=>(xs||[]).map(g=>`${E(g.name)} <span class="mute">(${E(g.ticker)})</span>`).join(', ')||'–';
+  html+=sec('2','Leadership','Leading industry groups and themes. Setups live in the Model book.',
+    (V.themes||V.groups?`${V.groups?`<div class="panel" style="margin-bottom:12px"><p style="margin:0 0 6px"><b>Leading industry groups</b> <span class="small mute">(strong over the month and this week):</span> ${gl(V.groups.leading)}</p><p style="margin:0"><b>Fresh surge</b> <span class="small mute">(strong push this week, month not yet strong):</span> ${gl(V.groups.fresh_surge)}</p></div>`:''}
+     ${V.themes?tbl(['Leading themes','Sector','1-month strength (0–100)','This week\'s thrust (0–100)','Today'],V.themes.leading.map(t=>`<tr><td><b>${E(t.name)}</b></td><td class="small mute">${E(t.sector||'')}</td><td class="num" style="${gfill(t.rs_1m)}">${N(t.rs_1m,0)}</td><td class="num" style="${gfill(t.thrust)}">${N(t.thrust,0)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)):''}`
+     :`<div class="warn">Themes and groups were not saved for this session (rebuilt from price history).</div>`));
+  return html}
+function renderDaily(snap,wk,hv){
+  const B=snap.brief,V=snap.desk_daily||{},h=(hv.days||{})[snap.session],K=snap.vs_brief;
+  const spx=((B.scorecard||{}).rows||[]).find(r=>r.symbol==='^GSPC')||{};
+  const exec=(h&&(h.exec||[]).length)?h.exec:((K&&K.exec_auto)||[]);
+  const live=snap.session===((D.brief||{}).as_of);
+  let html=`<p class="small mute" style="margin:0 0 4px">${E(dShort(snap.session))} close${K?`, measured against the ${E(wk.label.split(' · ')[0])} weekly brief (${E(dShort(K.base_session))} close)`:''}.${B.backfilled?' '+E(B.backfilled):''}</p>`;
+  html+=sec('1','Weather today','The 16 market signals in one reading: trend, breadth, participation, credit, rates, volatility and your own trades.',live?weatherDetail(snap.weather_one||D.weather_one||{}):`<p style="font-weight:600;margin:0">${E((snap.weather_one||{}).headline||'')}</p><p class="lede" style="margin-top:4px">${E((snap.weather_one||{}).summary||'')}</p><div class="panel" style="margin-top:12px">${weatherGrid(snap.weather_one)}</div><p class="small mute">Breadth meters and the index trend table are kept for the latest close only.</p>`);
+  html+=sec('2','Against the weekly brief','What has changed since the weekly brief was written.',K?cmpTable(K):'<p class="small mute">No weekly brief for this week to measure against.</p>');
+  html+=`<h3 style="margin-top:22px">The day in numbers</h3>${scoreTiles(B,'d')}`;
+  const ah=((B.calendar||{}).ahead||[]).slice(0,10);
+  html+=sec('3','Next sessions','US releases rated high or medium impact.',tbl(['When (ET)','Event','Est.','Prev.'],ah.map(e=>`<tr><td class="small">${E(e.date)}</td><td>${E(e.event)}</td><td class="num">${e.estimate??'–'}</td><td class="num">${e.previous??'–'}</td></tr>`)));
+  return html}
+
+/* Sectors: SPDR sector funds with member breadth, from the latest build */
+function sectors(){
+  const el=$('v-sectors'),B=D.brief;if(!B||B.status!=='OK'){el.innerHTML=unavail(B,'Sectors');return}
+  const CS=window.AQE_CS&&window.AQE_CS.status==='OK'?window.AQE_CS:null;let html='';
+  const rows=((B.sectors||{}).rows||[]),strong=rows.filter(r=>r.assessment==='STRONG').map(r=>r.name),weak=rows.filter(r=>r.assessment==='WEAK').map(r=>r.name);
+  html+=`<h2>Sectors: ${strong.length?'strongest '+E(strong.join(', ')):'none strong'}${weak.length?'; weakest '+E(weak.join(', ')):''}</h2><p class="lede">${E(dShort(B.as_of))} close. Breadth is the share of each sector's members above their averages.</p>`;
+  const csSec={};if(CS){const m={'Information Technology':'Technology','Consumer Discretionary':'Discretionary','Consumer Staples':'Staples','Communication Services':'Communication'};Object.entries(CS.sector_assessment||{}).forEach(([k,v])=>csSec[m[k]||k]=v)}
+  html+=sec('1','Sector table','SPDR sector funds; breadth = share of each sector\'s members (AQE sector map) above their averages. CS = the CS Weekly\'s label for the same sector (orange where it differs from ours).',tbl(['Sector','1d','1w','1m','3m','YTD','% >5d','% >20d','% >50d','% >200d','Assessment','CS','Stage'],((B.sectors||{}).rows||[]).map(r=>{const b=r.breadth||{};return`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="num">${pc(r.chg_3m)}</td><td class="num">${pc(r.ytd)}</td>${['above_5','above_20','above_50','above_200'].map(k=>`<td class="num" style="${gfill(b[k])}">${N(b[k],0)}</td>`).join('')}<td><span class="chip ${r.assessment==='STRONG'?'c-g':r.assessment==='WEAK'?'c-r':'c-y'}">${E(r.assessment)}</span></td><td class="small ${csSec[r.name]?(csSec[r.name]===r.assessment?'':'no'):'na'}">${E(csSec[r.name]?csSec[r.name].toLowerCase():'–')}</td><td class="small">${E(r.stage||'–')}</td></tr>`})));
+
+  el.innerHTML=html}
+
+/* ---------------- Cockpit: on every tab. Latest close vs its week's weekly brief, sharp turns, 30-second read ---------------- */
+function cockpit(Kx){
+  const el=$('cockpit'),K=Kx||D.cockpit;el.hidden=false;
+  if(!K||K.status!=='OK'){el.innerHTML=`<div class="kick">Cockpit</div><p class="small mute" style="margin:4px 0 0">${E((K&&K.reason)||'Not built yet: press Build data & refresh.')}</p>`;return}
+  const hv=H()||{},hd=(hv.days||{})[K.session],hw=(hv.weeks||{})[K.week_monday],hn=K.next_week&&(hv.weeks||{})[K.next_week.monday];
+  const open=store.get('ckOpen',true);
+  const head=(hd&&hd.headline)||(hw&&hw.headline)||(K.exec_auto||[])[0]||'';
+  const ov=(hd&&outlookOf(hd))?hd:hw;
+  const turns=[...((hd&&hd.surprises)||[]).map(t=>({sev:'house',text:t})),...(K.turns||[])];
+  const nSharp=turns.filter(t=>t.sev==='sharp').length;
+  const exec=(hd&&(hd.exec||[]).length)?hd.exec:(K.exec_auto||[]);
+  el.innerHTML=`<div class="ckhead"><div style="min-width:0;flex:1">
+      <div class="kick">Cockpit · ${E(dShort(K.session))} close vs the ${E(K.week_label.split(' · ')[0])} weekly brief (${E(dShort(K.base_session||''))} close)</div>
+      <p class="hl">${outlookOf(ov)?`<span style="margin-right:8px;vertical-align:2px">${outlookChip(ov)}</span>`:''}${E(head)}</p>
+      ${K.next_week?`<p class="small mute" style="margin:4px 0 0"><b>${E(K.next_week.label)}:</b> ${hn&&hn.headline?E(hn.headline):'weekly brief set'} <span class="mute">· ${E(K.next_week.note)}</span></p>`:''}
+    </div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="chip ${nSharp?'c-r':'c-n'}">${nSharp} sharp</span><span class="chip c-n">${turns.length-nSharp} other</span>
+      <button id="cktog" aria-expanded="${open}" style="min-height:32px;padding:4px 10px;font-size:12.5px">${open?'Collapse':'Expand'}</button></div></div>
+  ${open?`<div class="ckgrid">
+    <div><h4>30-second read</h4><ul>${exec.map(x=>`<li>${E(x)}</li>`).join('')}</ul>${hd&&hd.exec?'':'<p class="small mute" style="margin:6px 0 0">Built from the numbers. Claude\'s note replaces it after "write the market brief".</p>'}</div>
+    <div><h4>Sharp turns &amp; surprises since the brief</h4>${turnsList(turns,5)}</div>
+    ${location.hash==='#daily'?'':'<p class="small" style="grid-column:1/-1;margin:0"><a href="#daily">Open the daily brief: weather and the full comparison with the weekly brief →</a></p>'}</div>`:''}`;
+  $('cktog').onclick=()=>{store.set('ckOpen',!open);cockpit(Kx)}}
+
+
+/* ---------------- Charts at the top of Sectors / Industry rank / Theme leaders ---------------- */
+/* Ranked horizontal bars. Diverging (green up / orange-red down, zero line) for returns; one gold hue for
+   a share or score, with an optional reference mark. Labels in ink; colour carries direction only. */
+function rankBars(title,sub,rows,o){
+  o=o||{};const vals=rows.map(r=>r.v).filter(v=>v!=null);if(!vals.length)return'';
+  const div=!!o.diverging,mx=div?Math.max(...vals.map(Math.abs),0.01):(o.max||Math.max(...vals,0.01));
+  const fmt=o.fmt||(v=>N(v,1));const allPos=Math.min(...vals)>=0,allNeg=Math.max(...vals)<=0;
+  return`<div class="panel rb"><h3>${E(title)}</h3><p class="small mute sub">${sub}</p>${rows.map(r=>{
+    let bar;if(r.v==null)bar='';else if(div){const z=allPos?1.5:allNeg?98.5:50,span=allPos||allNeg?97:48,w=Math.abs(r.v)/mx*span,c=r.v>=0?'var(--in)':'var(--out)',end=r.v>=0?z+w:z-w;bar=`<b style="left:${z}%"></b><i style="left:${Math.min(z,end)}%;width:${w}%;background:${c}"></i><em style="left:${end}%;background:${c}"></em>`}
+    else{const w=Math.max(0,Math.min(100,r.v/mx*97));bar=`${o.ref!=null?`<b style="left:${o.ref/mx*97}%"></b>`:''}<i style="left:0;width:${w}%;background:var(--goldb)"></i><em style="left:${w}%;background:var(--goldb)"></em>`}
+    return`<div class="rbrow" data-tip="${E(r.tip||'')}"><span class="lb">${r.html||E(r.label)}</span><span class="tr">${bar}</span><span class="vl">${r.v==null?'–':fmt(r.v)}</span></div>`}).join('')}</div>`}
+function rbTips(root){
+  let t=$('rbtip');if(!t){t=document.createElement('div');t.id='rbtip';document.body.appendChild(t)}
+  root.querySelectorAll('.rbrow[data-tip]').forEach(r=>{
+    r.onmousemove=e=>{if(!r.dataset.tip)return;t.textContent=r.dataset.tip;t.style.display='block';const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8);t.style.left=x+'px';t.style.top=(e.clientY+14)+'px'};
+    r.onmouseleave=()=>{t.style.display='none'}})}
+const cSide=store.get('cSide',{sectors:'strong',industry:'strong',themes:'strong'});
+function putCharts(el,key,html,redraw){if(!html)return;const at=el.querySelector('.lede')||el.querySelector('h2');
+  const bar=document.createElement('div');bar.className='tools';bar.style.margin='14px 0 0';
+  bar.innerHTML=`<span class="small mute">Show</span><button data-side="strong" aria-pressed="${cSide[key]==='strong'}">Strongest</button><button data-side="weak" aria-pressed="${cSide[key]==='weak'}">Weakest</button>`;
+  const box=document.createElement('div');box.className='rbwrap';box.innerHTML=html;
+  if(at){at.after(bar);bar.after(box)}else{el.prepend(box);el.prepend(bar)}rbTips(box);
+  bar.querySelectorAll('[data-side]').forEach(btn=>btn.onclick=()=>{cSide[key]=btn.dataset.side;store.set('cSide',cSide);redraw()})}
+const pct=v=>(v>0?'+':'')+N(v,1)+'%';
+// rank = 1-month strength + thrust; strongest = top n, weakest = bottom n (weakest first)
+const rankScore=x=>(x.rs_1m||0)+(x.thrust||0);
+function pick(items,score,side,n){const s=items.filter(x=>score(x)!=null).sort((a,b)=>score(b)-score(a));return side==='weak'?s.slice(-n).reverse():s.slice(0,n)}
+
+const _sectors0=sectors;
+sectors=function(){_sectors0();const B=D.brief;if(!B||B.status!=='OK')return;const rows=((B.sectors||{}).rows||[]),w=cSide.sectors==='weak';
+  const ord=(f)=>rows.filter(r=>f(r)!=null).sort((a,b)=>w?f(a)-f(b):f(b)-f(a));
+  const wk=ord(r=>r.chg_1w).map(r=>({label:r.name,v:r.chg_1w,tip:`${r.etf} ${r.name}: ${pct(r.chg_1w)} this week, ${pct(r.chg_1m)} this month · ${(r.assessment||'').toLowerCase()}`}));
+  const br=ord(r=>(r.breadth||{}).above_50).map(r=>({label:r.name,v:(r.breadth||{}).above_50,tip:`${r.name}: ${N((r.breadth||{}).above_50,0)}% of ${(r.breadth||{}).n||'its'} members above their 50-day (a week earlier ${N((r.breadth||{}).above_50_1w,0)}%)`}));
+  putCharts($('v-sectors'),'sectors',rankBars('This week\'s move',`Sector fund return over the week, ${w?'worst to best':'best to worst'}.`,wk,{diverging:true,fmt:pct})+
+    rankBars('Stocks above their 50-day average',`Share of each sector\'s members, ${w?'lowest':'highest'} first; the line marks half.`,br,{max:100,ref:50,fmt:v=>N(v,0)+'%'}),sectors)};
+
+const _industry0=industry;
+industry=function(){_industry0();const I=D.industry;if(!I||I.status!=='OK')return;const side=cSide.industry,w=side==='weak';
+  const top=pick(I.groups,rankScore,side,12).map(x=>({html:`<b>${E(x.ticker)}</b> <span class="mute">${E(x.name)}</span>`,v:rankScore(x),tip:`${x.ticker} ${x.name}: strength ${x.rs_1m} of 100, thrust ${x.thrust} of 100 · ${pct(x.ret_pct['1w'])} week, ${pct(x.ret_pct['1m'])} month`}));
+  const mv=pick(I.groups,x=>x.ret_pct['1w'],side,12).map(x=>({html:`<b>${E(x.ticker)}</b> <span class="mute">${E(x.name)}</span>`,v:x.ret_pct['1w'],tip:`${x.ticker} ${x.name}: ${pct(x.ret_pct['1w'])} this week, ${pct(x.ret_pct['1m'])} this month`}));
+  putCharts($('v-industry'),'industry',rankBars(`${w?'Weakest':'Strongest'} 12 groups`,'Rank score = 1-month strength + this week\'s thrust (each 0–100).',top,{max:200,fmt:v=>N(v,0)})+
+    rankBars(`${w?'Worst':'Best'} 12 this week`,`Industry groups by weekly return, ${w?'worst':'best'} first.`,mv,{diverging:true,fmt:pct}),industry)};
+
+const _themes0=themes;
+themes=function(){_themes0();const T=D.themes;if(!T||T.status!=='OK')return;const side=cSide.themes,w=side==='weak';
+  const top=pick(T.baskets,rankScore,side,12).map(x=>({label:x.display_name,v:rankScore(x),tip:`${x.display_name}: strength ${x.rs_1m} of 100, thrust ${x.thrust} of 100 · ${N((x.share_above||{}).sma50,0)}% of ${x.n_names} names above the 50-day · ${pct(x.ret_pct['1w'])} week`}));
+  const mv=pick(T.baskets,x=>x.ret_pct['1w'],side,12).map(x=>({label:x.display_name,v:x.ret_pct['1w'],tip:`${x.display_name}: ${pct(x.ret_pct['1w'])} this week, ${pct(x.ret_pct['1m'])} this month`}));
+  putCharts($('v-themes'),'themes',rankBars(`${w?'Weakest':'Strongest'} 12 themes`,'Rank score = 1-month strength + this week\'s thrust (each 0–100).',top,{max:200,fmt:v=>N(v,0)})+
+    rankBars(`${w?'Worst':'Best'} 12 this week`,`Themes by weekly return, ${w?'worst':'best'} first.`,mv,{diverging:true,fmt:pct}),themes)};
+
+
+/* Where the money is: summary. Claude's write-up (house_view "money") over the strongest and weakest
+   sectors (by share of stocks above the 50-day), industry groups and themes (by rank score). */
+function money(){
+  const el=$('v-money'),B=D.brief,I=D.industry,T=D.themes,hv=(H()||{}).money||{};
+  const sess=(B&&B.as_of)||D.meta.session,note=hv[sess]||null,stale=!note&&Object.keys(hv).length?hv[Object.keys(hv).sort().pop()]:null;
+  const sc=x=>(x.rs_1m||0)+(x.thrust||0),wk=x=>(x.ret_pct||{})['1w'],mo=x=>(x.ret_pct||{})['1m'];
+  const rank=(a,f)=>a.slice().sort((x,y)=>f(y)-f(x)||(mo(y)||0)-(mo(x)||0));
+  const sec=B&&B.status==='OK'?rank((B.sectors||{}).rows||[],r=>(r.breadth||{}).above_50??-1):[];
+  const ind=I&&I.status==='OK'?rank(I.groups,sc):[],th=T&&T.status==='OK'?rank(T.baskets,sc):[];
+  const nm=x=>x.display_name||x.name,lst=a=>a.map(nm).join(', ');
+  const auto=[sec.length&&`<b>Sectors.</b> Broadest strength in ${E(lst(sec.slice(0,3)))}; weakest breadth in ${E(lst(sec.slice(-3).reverse()))}.`,
+    ind.length&&`<b>Industry groups.</b> Strongest: ${E(lst(ind.slice(0,5)))}. Weakest: ${E(lst(ind.slice(-5).reverse()))}.`,
+    th.length&&`<b>Themes.</b> Strongest: ${E(lst(th.slice(0,5)))}. Weakest: ${E(lst(th.slice(-5).reverse()))}.`].filter(Boolean);
+  const row=(x,rk,kind)=>{const w=kind==='sec'?x.chg_1w:wk(x),m=kind==='sec'?x.chg_1m:mo(x);
+    const right=kind==='sec'?`${N((x.breadth||{}).above_50,0)}% above 50-day`:`score ${sc(x)}`;
+    return`<tr><td class="num mute" style="width:1.8em">${rk}</td><td>${kind==='ind'?`<b>${E(x.ticker)}</b> `:''}${E(kind==='ind'?x.name:nm(x))}</td><td class="num">${pc(w)}</td><td class="num">${pc(m)}</td><td class="num small mute">${right}</td></tr>`};
+  const pair=(title,href,a,n,kind,how)=>{if(!a.length)return'';const top=a.slice(0,n),bot=a.slice(-n).reverse();
+    const t=(lab,rows,start)=>`<div><h3 style="font-size:15px;margin:0 0 6px">${lab}</h3><div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th></th><th>Name</th><th class="num">Week</th><th class="num">Month</th><th class="num"></th></tr></thead><tbody>${rows.map((x,i)=>row(x,start(i),kind)).join('')}</tbody></table></div></div>`;
+    return`<section class="rule" style="margin-top:26px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h3>${E(title)}</h3><a class="small" href="${href}">Open ${E(title.toLowerCase())} →</a></div><p class="small mute" style="margin:2px 0 10px">${how}</p>
+      <div class="grid2" style="margin-top:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">${t(`${n} strongest`,top,i=>i+1)}${t(`${n} weakest`,bot,i=>a.length-i)}</div></section>`};
+  const v=note||stale;
+  let html=`<h2>${E((v&&v.headline)||'Where the money is: strongest and weakest')}</h2><p class="lede">${E(dShort(sess))} close. Sectors, industry groups and themes in one place: who is strongest, who is weakest.</p>`;
+  html+=`<div class="panel" style="margin-top:16px"><h3>The write-up</h3>${stale?`<div class="warn">Written for the ${E(stale.for_session)} close; ask Claude to refresh it ("write the market brief").</div>`:''}
+    ${v?`<ul style="margin:6px 0 0;padding-left:18px">${v.points.map(p=>`<li style="margin:6px 0">${p.b?`<b>${E(p.b)}</b> `:''}${E(p.t||'')}</li>`).join('')}</ul><p class="small mute" style="margin:8px 0 0">Claude's write-up · ${E(v.written_at||'')}</p>`
+      :`<ul style="margin:6px 0 0;padding-left:18px">${auto.map(x=>`<li style="margin:6px 0">${x}</li>`).join('')}</ul><p class="small mute" style="margin:8px 0 0">Built from the lists below. Claude's write-up replaces it after "write the market brief".</p>`}</div>`;
+  html+=pair('Sectors','#sectors',sec,5,'sec','Ranked by the share of each sector\'s stocks above their 50-day average.');
+  html+=pair('Industry groups','#industry',ind,10,'ind','Ranked by score = 1-month strength + this week\'s thrust (each 0–100).');
+  html+=pair('Themes','#themes',th,10,'th','Ranked by score = 1-month strength + this week\'s thrust (each 0–100).');
+  el.innerHTML=html}
+
+
+/* Market read: summary. The call, the 30-second read, sharp turns since the weekly brief, and one line each
+   from the weather, the index, where the money is and the next releases. Latest close vs its week's brief. */
+function summary(){
+  const el=$('v-summary'),K=D.cockpit;
+  if(!K||K.status!=='OK'){el.innerHTML=unavail(K||{reason:'Not built yet: press Build data & refresh.'},'Summary');return}
+  const hv=H()||{},hd=(hv.days||{})[K.session],hw=(hv.weeks||{})[K.week_monday],hn=K.next_week&&(hv.weeks||{})[K.next_week.monday];
+  const mn=(hv.money||{})[K.session]||null;
+  const head=(hd&&hd.headline)||(hw&&hw.headline)||(K.exec_auto||[])[0]||'';
+  const ov=(hd&&outlookOf(hd))?hd:hw;
+  const turns=[...((hd&&hd.surprises)||[]).map(t=>({sev:'house',text:t})),...(K.turns||[])];
+  const nSharp=turns.filter(t=>t.sev==='sharp').length;
+  const exec=(hd&&(hd.exec||[]).length)?hd.exec:(K.exec_auto||[]);
+  const wo=K.weather||D.weather_one||{},sp=K.spx||{},lu=K.line_up,ld=K.line_down;
+  const tile=(lab,href,body)=>`<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="font-size:15px;margin:0">${lab}</h3><a class="small" href="${href}">Open →</a></div>${body}</div>`;
+  let html=`<p class="small mute" style="margin:0 0 6px">${E(dShort(K.session))} close, measured against the ${E(K.week_label.split(' · ')[0])} weekly brief (${E(dShort(K.base_session||''))} close).</p>
+  <h2 style="margin-top:0">${outlookOf(ov)?`<span style="margin-right:10px;vertical-align:4px">${outlookChip(ov)}</span>`:''}${E(head)}</h2>
+  ${ov&&ov.outlook_why?`<p class="lede">${E(ov.outlook_why)}</p>`:''}
+  ${K.next_week?`<p class="small mute" style="margin:4px 0 0"><b>${E(K.next_week.label)}:</b> ${hn&&hn.headline?E(hn.headline):'weekly brief set'} · ${E(K.next_week.note)}</p>`:''}`;
+  html+=`<div class="grid2" style="margin-top:16px">
+    <div class="panel"><h3>30-second read</h3><ul style="margin:6px 0 0;padding-left:18px">${exec.map(x=>`<li style="margin:6px 0">${E(x)}</li>`).join('')}</ul>${hd&&hd.exec?`<p class="small mute" style="margin:8px 0 0">Claude's note · ${E(hd.written_at||'')}</p>`:'<p class="small mute" style="margin:8px 0 0">Built from the numbers. Claude\'s note replaces it after "write the market brief".</p>'}</div>
+    <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>Sharp turns since the weekly brief</h3><span><span class="chip ${nSharp?'c-r':'c-n'}">${nSharp} sharp</span> <span class="chip c-n">${turns.length-nSharp} other</span></span></div>${turnsList(turns,8)}</div></div>`;
+  const rows=((D.brief||{}).scorecard||{}).rows||[],row=sym=>rows.find(r=>r.symbol===sym);
+  const icard=(lab,sym,note)=>{const r=row(sym);if(!r||r.close==null)return`<div class="panel"><h3 style="font-size:15px;margin:0">${lab}</h3><p class="small mute" style="margin:8px 0 0">${E(note||(r&&r.reason)||'Not read in this build.')}</p></div>`;
+    const ma=[['20-day',r.ma_20],['50-day',r.ma_50],['200-day',r.ma_200]];
+    return`<div class="panel"><h3 style="font-size:15px;margin:0">${lab}</h3><div class="big" style="font-size:26px;margin:6px 0 2px">${N(r.close,r.close<1000?2:0)}</div><p class="small" style="margin:0">${pc(r.chg_1d)} on the day · ${pc(r.chg_1w)} on the week</p>
+      <p class="small mute" style="margin:6px 0 0">${ma.map(([n,v])=>v?`${n} ${N(v,r.close<1000?2:0)} <span class="${r.close>=v?'ok':'no'}">${r.close>=v?'above':'below'}</span>`:'').filter(Boolean).join(' · ')}</p></div>`};
+  html+=`<section class="rule" style="margin-top:22px"><h3>Key indexes</h3><div class="idx4" style="margin-top:8px">
+    ${icard('S&amp;P 500','^GSPC')}${icard('QQQ (Nasdaq 100 fund)','QQQ')}${icard('IWM (Russell 2000 fund)','IWM')}${icard('US100 cash (Nasdaq 100)','^NDX','Not on the FMP Starter plan, so not shown. QQQ tracks it.')}
+  </div>${sp.since_brief_pct!=null?`<p class="small mute" style="margin:8px 0 0">S&amp;P 500 ${pc(sp.since_brief_pct)} since the weekly brief. ${lu?`Next line above: ${E(lu.what)} at ${N(lu.level,0)}, ${N(lu.distance_pct,1)}% away.`:''}${ld?` Next line below: ${E(ld.what)} at ${N(ld.level,0)}, ${N(ld.distance_pct,1)}% away.`:''}</p>`:''}</section>`;
+  const g=(D.weather||{}).gex||{},cr=((D.brief||{}).crown)||{},rmf=cr.read_me_first||{},vw=D.weather||{};
+  const vwhy=(()=>{try{return Array.isArray(vw.because)?vw.because:JSON.parse(vw.because||'[]')}catch(e){return vw.because?[String(vw.because)]:[]}})();
+  const wall=(lab,v,dec)=>`<tr><td>${lab}</td><td class="num"><b>${N(v,dec)}</b></td><td class="num small mute">${g.price&&v?`${v>=g.price?'+':'−'}${N(Math.abs(v/g.price-1)*100,1)}%`:''}</td></tr>`;
+  html+=`<section class="rule" style="margin-top:22px"><h3>Where the macro read is</h3><p class="small mute" style="margin:2px 0 10px">The technical read with the option walls on SPY, and Crown's macro read, from the latest build (${E(D.meta.session)}).</p>
+  <div class="macro3">
+    <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="font-size:15px;margin:0">Technical market read</h3><a class="small" href="#daily">Weather →</a></div>
+      ${vw.status==='OK'?`<p style="font-weight:600;margin:6px 0">${E(String(vw.headline||'').replace(/^Stance:\s*/,'Reading: '))}</p><ul style="margin:0;padding-left:18px">${vwhy.slice(1,4).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(vw.reason||'No technical read saved for this close.')}</p>`}
+      <h3 style="font-size:14px;margin:14px 0 0">Put / call walls (SPY${g.price?` ${N(g.price,2)}`:''})</h3>
+      ${g.status==='OK'?`<table style="margin-top:6px"><tbody>${wall('Call wall (resistance)',g.call_wall,0)}${wall('Flip',g.flip,2)}${wall('Put wall (support)',g.put_wall,0)}</tbody></table><p class="small" style="margin:8px 0 0">${g.price&&g.flip?(g.price<g.flip?`Price is below the flip: dealers add to moves both ways, so swings run bigger than the news.`:`Price is above the flip: dealers damp moves, so swings run smaller.`):''}</p>`:`<p class="small mute">${E(g.reason||'Option walls not read.')}</p>`}</div>
+    <div class="panel"><h3 style="font-size:15px;margin:0">Crown macro read</h3>${rmf.headline?`<p style="font-weight:600;margin:6px 0">${E(rmf.headline)}</p><ul style="margin:0;padding-left:18px">${(rmf.why||[]).slice(0,4).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(cr.reason||'No Crown read saved for this close.')}</p>`}</div>
+  </div></section>`;
+  html+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px">
+    ${tile('Weather','#daily',`<div class="score" style="gap:10px;margin:6px 0"><span class="chip ${stanceCls(wo.word)}">${E(wo.word||'NOT READ')}</span><span class="big" style="font-size:28px">${wo.passed??'–'}<span class="mute" style="font-size:.5em"> / ${wo.known??'–'}</span></span><span class="small mute">signals good</span></div><p class="small" style="margin:0">${E(wo.headline||'')}</p>${K.weather_brief?`<p class="small mute" style="margin:6px 0 0">At the weekly brief: ${E(cap(K.weather_brief.word||''))}.</p>`:''}`)}
+    ${tile('Where the money is','#money',`<p style="margin:6px 0 0">${mn?E(mn.headline):'Claude\'s write-up appears after "write the market brief".'}</p><p class="small mute" style="margin:6px 0 0">What moved today and who is leading: <a href="#action">Daily market action →</a></p>`)}
+    ${tile('Next releases','#daily',(K.next_events||[]).length?`<ul style="margin:6px 0 0;padding-left:18px">${K.next_events.map(e=>`<li class="small" style="margin:4px 0"><b>${E(e.date)}</b> ${E(e.event)}</li>`).join('')}</ul>`:'<p class="small mute">No high or medium impact US releases ahead.</p>')}
+  </div>`;
+  el.innerHTML=html}
+function cap(w){w=String(w||'').toLowerCase();return w.charAt(0).toUpperCase()+w.slice(1)}
+/* ---------------- routing ---------------- */
+Object.assign(R,{th:themes,ig:industry,jt:journal});
+const VIEWS={summary,weekly,daily,action,money,sectors,themes,industry,playbook,'model-book':modelBook,journal};
+const drawn={};
+function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  
+  document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
+  if(!drawn[v]&&D){try{VIEWS[v]();drawn[v]=1}catch(e){$('v-'+v).innerHTML=`<div class="warn">This tab failed to draw: ${E(e.message)}</div>`}}}
+addEventListener('hashchange',route);
+// data.js (window.AQE_DATA) works when the page is opened straight from a folder (file://),
+// where browsers block fetch(); data.json is the fallback when served over http.
+(window.AQE_DATA?Promise.resolve(window.AQE_DATA):fetch('data.json').then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()})).then(d=>{D=d;const m=d.meta;
+  $('meta').innerHTML=`Session ${E(m.session)} · prices to ${E(m.panel_as_of)}<br>built ${E(m.built_at)}${m.errors.length?'<br><span style="color:var(--red)">'+E(m.errors.join('; '))+'</span>':''}`;route()})
+.catch(e=>{$('meta').textContent='';document.querySelector('main').insertAdjacentHTML('afterbegin',`<div class="warn"><b>No data loaded.</b> ${E(e.message)}. Run aqev2/build.py (or double-click build_aqev2.bat) to write data.js and data.json next to this page.</div>`)});
+}
+</script>
+<script>
+/* Shell: theme toggle, mobile rail, and the Build data & refresh button.
+   The button talks to aqev2/server.py (started by run_aqev2.bat / "run_aqev2.bat").
+   Opened as a plain file, there is no server: the button says how to start it. */
+(function(){
+  const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const root=document.documentElement, saved=localStorage.getItem('aqe-theme');
+  if(saved)root.dataset.theme=saved;
+  $('themebtn').onclick=()=>{const t=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=t;localStorage.setItem('aqe-theme',t)};
+  $('burger').onclick=()=>$('rail').classList.toggle('open');
+  $('nav').addEventListener('click',()=>$('rail').classList.remove('open'));
+
+  const box=$('buildbox'), btn=$('buildbtn');
+  const served=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+  let last=null, timer=null, wasRunning=false;
+  const icon={ok:'✓',failed:'✗',skipped:'!',running:'…'};
+
+  function keyBox(){
+    return `<div class="keyrow"><b>FMP key not set.</b> <span class="mute small">Either put <code>FMP_API_KEY=…</code> in <code>AQE\\.env</code>, or paste it here (saved only in that file on this PC):</span>
+      <input id="fmpkey" type="password" autocomplete="off" placeholder="FMP API key" style="min-width:18em">
+      <button id="savekey">Save key</button><span id="keymsg" class="small mute"></span></div>`;
+  }
+  function render(s){
+    last=s;
+    const shown=s.data_as_of||s.panel_as_of;
+    const age=shown?Math.round((Date.now()-Date.parse(shown))/864e5):null;
+    const stale=age===null||age>4;
+    const behind=s.panel_as_of&&s.data_as_of&&s.panel_as_of<s.data_as_of;
+    if(!s.running&&!(s.steps||[]).length&&s.key_set&&!stale){box.classList.remove('on');btn.disabled=false;return}
+    const steps=(s.steps||[]).map(x=>`<div class="st"><span class="s-${x.status}">${icon[x.status]||'·'}</span><b>${esc(x.name)}</b><span class="d">${esc(x.detail)}</span></div>`).join('');
+    const head=s.running?`<b>Building…</b> <span class="mute small">started ${esc(s.started)} · the price refresh can take several minutes</span>`
+      :s.finished?`<b>Last build</b> <span class="mute small">finished ${esc(s.finished)}</span>`
+      :`<b>Build data &amp; refresh</b> <span class="mute small">pulls AQE's latest outputs from GitHub, refreshes prices from FMP, rebuilds every tab. Prices shown: ${esc(shown||'none')}</span>`;
+    const warnStale=(stale&&!s.running?`<div class="warn">The prices on this page end <b>${esc(shown||'nowhere')}</b>${age!==null?` (${age} days ago)`:''}. Press Build data &amp; refresh${s.key_set?'':' after adding the FMP key'} to bring them up to date.</div>`:'')+
+      (behind&&!s.key_set?`<div class="banner small">This page shows prices to <b>${esc(s.data_as_of)}</b>. The price file on this PC ends ${esc(s.panel_as_of)}, so until the FMP key is set a build keeps the current data rather than go back in time.</div>`:'');
+    box.innerHTML=head+warnStale+(steps?(s.running||(s.steps||[]).some(x=>x.status!=='ok')?`<div class="steps">${steps}</div>`:`<details><summary class="small">✓ All steps done · details</summary><div class="steps">${steps}</div></details>`):'')+(s.key_set?'':keyBox())+
+      ((s.log||[]).length?`<details ${s.running?'open':''}><summary class="small">Build log</summary><div id="blog">${esc(s.log.join('\n'))}</div></details>`:'');
+    const lg=$('blog'); if(lg)lg.scrollTop=lg.scrollHeight;
+    box.classList.add('on');
+    btn.disabled=!!s.running; btn.textContent=s.running?'⟳ Building…':'⟳ Build data & refresh';
+    const sk=$('savekey'); if(sk)sk.onclick=saveKey;
+  }
+  async function status(){
+    try{const s=await (await fetch('/api/status',{cache:'no-store'})).json();
+      render(s);
+      if(wasRunning&&!s.running){reloadData()}
+      wasRunning=s.running;
+      clearTimeout(timer); timer=setTimeout(status,s.running?1500:15000);
+    }catch(e){box.classList.add('on');box.innerHTML=`<div class="warn">The desk server stopped. Double-click <b>run_aqev2.bat</b> again.</div>`;btn.disabled=true}
+  }
+  async function saveKey(){
+    const k=$('fmpkey').value.trim(); if(!k)return;
+    const r=await fetch('/api/key',{method:'POST',headers:{'Content-Type':'application/json','X-AQE':'1'},body:JSON.stringify({key:k})});
+    const j=await r.json(); $('keymsg').textContent=j.ok?'Saved. Press Build data & refresh.':(j.error||'not saved'); if(j.ok)status();
+  }
+  async function reloadData(){
+    // New data.json: reload the page so every tab redraws from it (hash = current tab is kept).
+    sessionStorage.setItem('aqe-built','1'); location.reload();
+  }
+  btn.onclick=async()=>{
+    if(!served){box.classList.add('on');box.innerHTML=location.protocol==='file:'?`<div class="warn"><b>The build button needs the desk server.</b> Close this tab and double-click <b>run_aqev2.bat</b> in the the reference app Dashboard folder. It opens this page with the button working. (Opened as a plain file the page still shows the last built data.)</div>`:`<div class="banner small"><b>This is a published snapshot</b> (data to ${E((D&&D.meta&&D.meta.panel_as_of)||'?')}). To refresh it: press Build data &amp; refresh on the desk (run_aqev2.bat on the PC), then ask Claude Code to <i>publish the desk</i>.</div>`;return}
+    btn.disabled=true;
+    const r=await fetch('/api/build',{method:'POST',headers:{'X-AQE':'1'}});
+    const j=await r.json(); if(!j.ok){box.classList.add('on');box.insertAdjacentHTML('afterbegin',`<div class="warn">${esc(j.error)}</div>`)}
+    wasRunning=true; status();
+  };
+  if(served){status(); if(sessionStorage.getItem('aqe-built')){sessionStorage.removeItem('aqe-built')}}
+})();
+</script>
+</body>
+</html>
