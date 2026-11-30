@@ -148,6 +148,8 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .rbrow .tr b{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--faint)}
 .rbrow .vl{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
 #rbtip{position:fixed;z-index:50;pointer-events:none;background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:7px 10px;font-size:12.5px;line-height:1.4;max-width:22em;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none}
+.wgrid td{vertical-align:top;padding:9px 8px}.wgrid td:nth-child(2){background:color-mix(in srgb,var(--in) 6%,transparent)}.wgrid td:nth-child(3){background:color-mix(in srgb,var(--out) 6%,transparent)}
+.wgi{display:grid;grid-template-columns:18px minmax(0,1fr);gap:4px;font-size:13.5px;line-height:1.4;padding:2px 0}
 </style>
 </head>
 <body>
@@ -219,26 +221,25 @@ const R={};let D=null;
 
 /* ---------------- Weather ---------------- */
 function weatherDetail(wo){
-  const w=D.weather;if(!w||w.status!=='OK')return`<p class="lede" style="margin-top:0">${E(wo.summary||'')}</p><div class="panel">${weatherBlock(wo,false)}</div>`;
+  const w=D.weather;if(!w||w.status!=='OK')return`<p class="lede" style="margin-top:0">${E(wo.summary||'')}</p><div class="panel">${weatherGrid(wo)}</div>`;
   const known=w.checks.filter(c=>c.pass!=null),pass=known.filter(c=>c.pass);
   const groups=[...new Set(w.checks.map(c=>c.group))];
   const br=w.breadth.filter(b=>b.kind==='pct_0_100');
   const other=w.breadth.filter(b=>b.kind!=='pct_0_100');
   const g=w.gex||{};
   return`<p style="font-weight:600;font-size:16px;margin:0">${E(wo.headline||'')}</p><p class="lede" style="margin-top:4px">${E(wo.summary||'')}</p>
-  <div class="grid2" style="margin-top:12px">
-    <div class="panel">${weatherBlock(wo,false)}</div>
-    <div>
+  <div class="panel" style="margin-top:12px">${weatherGrid(wo)}</div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="panel">
       <h3>Breadth, whole market</h3>
       ${br.map(b=>`<div class="meter"><span>${E(b.label)}</span><span class="bar"><i style="width:${b.value??0}%"></i><b title="50"></b></span><span class="num">${N(b.value)}%</span></div>`).join('')}
       <div class="scroll" style="margin-top:14px"><table><tbody>${other.map(b=>`<tr><td>${E(b.label)}</td><td class="num">${b.display?E(b.display):typeof b.value==='boolean'?(b.value?'<span class="ok">✓</span>':'<span class="no">✗</span>'):N(b.value,2)}</td></tr>`).join('')}</tbody></table></div>
     </div>
-  </div>
-  <div class="grid3">
-    <div class="rule"><h3>Index trend</h3><table><thead><tr><th></th><th class="num">Last</th><th>Daily</th><th>Weekly</th><th>5-day</th></tr></thead><tbody>${w.trend.map(t=>`<tr><td><b>${E(t.symbol)}</b></td><td class="num">${N(t.last_price,2)}</td>${['daily_buy_signal','weekly_buy_signal','above_rising_5d'].map(k=>`<td class="${t[k]?'ok':'no'}">${t[k]?'✓':'✗'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+  <div>
+    <div class="panel"><h3>Index trend</h3><table><thead><tr><th></th><th class="num">Last</th><th>Daily</th><th>Weekly</th><th>5-day</th></tr></thead><tbody>${w.trend.map(t=>`<tr><td><b>${E(t.symbol)}</b></td><td class="num">${N(t.last_price,2)}</td>${['daily_buy_signal','weekly_buy_signal','above_rising_5d'].map(k=>`<td class="${t[k]?'ok':'no'}">${t[k]?'✓':'✗'}</td>`).join('')}</tr>`).join('')}</tbody></table>
       <table style="margin-top:10px"><tbody>${w.extension.map(x=>`<tr><td>${E(x.label)}</td><td class="num ${x.flag?'no':''}">${N(x.value,2)}</td></tr>`).join('')}</tbody></table></div>
-    <div class="rule"><h3>Then and now</h3><table><thead><tr><th></th><th class="num">Now</th><th class="num">5d ago</th><th class="num">1mo ago</th></tr></thead><tbody>${w.history.map(h=>`<tr><td>${E(h.label)}</td>${['now','5d_ago','1mo_ago'].map(k=>`<td class="num">${h.kind==='word'?E(h[k]??'–'):N(h[k],2)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-  </div>
+    <div class="panel" style="margin-top:16px"><h3>Then and now</h3><table><thead><tr><th></th><th class="num">Now</th><th class="num">5d ago</th><th class="num">1mo ago</th></tr></thead><tbody>${w.history.map(h=>`<tr><td>${E(h.label)}</td>${['now','5d_ago','1mo_ago'].map(k=>`<td class="num">${h.kind==='word'?E(h[k]??'–'):N(h[k],2)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  </div></div>
   <div class="rule"><h3>What would change the reading</h3><ul>${w.watch_for.map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>
   ${w.caveats.map(c=>`<div class="warn">${E(c)}</div>`).join('')}`;
 }
@@ -423,6 +424,15 @@ function confirmBlock(c,compact){
   if(!c||c.status!=='OK')return`<div class="warn">Cross-asset confirmation not read.</div>`;
   return`<div class="score" style="gap:10px"><span class="chip ${chipW(c.word)}">${E(c.word||'NOT READ')}</span><span class="big" style="font-size:34px">${c.passed}<span class="mute" style="font-size:.5em"> / ${c.known}</span></span><span class="small mute">market signals back the move (✓ = holding, ✗ = not)</span></div>
   ${c.checks.map(k=>`<div class="ck"><span class="${k.pass==null?'na':k.pass?'ok':'no'}">${k.pass==null?'–':k.pass?'✓':'✗'}</span><span>${E(k.label)}${compact?'':`<br><span class="small mute">${E(k.detail)}</span>`}</span></div>`).join('')}`}
+function weatherGrid(wo){
+  if(!wo||!wo.groups)return`<div class="warn">Weather not read for this session.</div>`;
+  const item=(c,ok)=>`<div class="wgi"><span class="${ok?'ok':'no'}">${ok?'✓':'✗'}</span><span>${E(c.label)}${c.detail?` <span class="small mute">· ${E(c.detail)}</span>`:''}</span></div>`;
+  return`<div class="score" style="gap:10px"><span class="chip ${stanceCls(wo.word)}">${E(wo.word||'NOT READ')}</span><span class="big" style="font-size:34px">${wo.passed}<span class="mute" style="font-size:.5em"> / ${wo.known}</span></span><span class="small mute">signals good</span></div>
+  ${(wo.missing||[]).map(m=>`<p class="small mute" style="margin:4px 0">${E(m)}.</p>`).join('')}
+  <div class="scroll" style="margin-top:10px"><table class="wgrid"><thead><tr><th style="width:12em">Section</th><th><span class="ok">✓</span> Holding</th><th><span class="no">✗</span> Not holding</th></tr></thead><tbody>
+  ${wo.groups.map(g=>{const yes=g.checks.filter(c=>c.pass===true),no=g.checks.filter(c=>c.pass===false),na=g.checks.filter(c=>c.pass==null);
+    return`<tr><td><b>${E(g.name)}</b><br><span class="small mute">${g.passed} of ${g.known} good</span></td><td>${yes.map(c=>item(c,true)).join('')||'<span class="na small">none</span>'}</td><td>${no.map(c=>item(c,false)).join('')||'<span class="na small">none</span>'}${na.map(c=>`<div class="wgi na small">– ${E(c.label)} (not read)</div>`).join('')}</td></tr>`}).join('')}
+  </tbody></table></div><p class="small mute" style="margin-top:8px">${E(wo.rule||'')}</p>`}
 function weatherBlock(wo,compact){
   if(!wo||!wo.groups)return`<div class="warn">Weather not read for this session.</div>`;
   return`<div class="score" style="gap:10px"><span class="chip ${stanceCls(wo.word)}">${E(wo.word||'NOT READ')}</span><span class="big" style="font-size:34px">${wo.passed}<span class="mute" style="font-size:.5em"> / ${wo.known}</span></span><span class="small mute">checks hold (✓ holding, ✗ not)</span></div>
@@ -534,17 +544,17 @@ function renderDaily(snap,wk,hv){
   const exec=(h&&(h.exec||[]).length)?h.exec:((K&&K.exec_auto)||[]);
   const live=snap.session===((D.brief||{}).as_of);
   let html=`<p class="small mute" style="margin:0 0 4px">${E(dShort(snap.session))} close${K?`, measured against the ${E(wk.label.split(' · ')[0])} weekly brief (${E(dShort(K.base_session))} close)`:''}. The cockpit above is this day's 30-second read and sharp turns.${B.backfilled?' '+E(B.backfilled):''}</p>`;
-  html+=sec('1','Weather today','The 16 market signals in one reading: trend, breadth, participation, credit, rates, volatility and your own trades.',live?weatherDetail(snap.weather_one||D.weather_one||{}):`<p style="font-weight:600;margin:0">${E((snap.weather_one||{}).headline||'')}</p><p class="lede" style="margin-top:4px">${E((snap.weather_one||{}).summary||'')}</p><div class="panel" style="margin-top:12px">${weatherBlock(snap.weather_one,false)}</div><p class="small mute">Breadth meters and the index trend table are kept for the latest close only.</p>`);
+  html+=sec('1','Weather today','The 16 market signals in one reading: trend, breadth, participation, credit, rates, volatility and your own trades.',live?weatherDetail(snap.weather_one||D.weather_one||{}):`<p style="font-weight:600;margin:0">${E((snap.weather_one||{}).headline||'')}</p><p class="lede" style="margin-top:4px">${E((snap.weather_one||{}).summary||'')}</p><div class="panel" style="margin-top:12px">${weatherGrid(snap.weather_one)}</div><p class="small mute">Breadth meters and the index trend table are kept for the latest close only.</p>`);
   html+=sec('2','Against the weekly brief','What has changed since the weekly brief was written.',K?cmpTable(K):'<p class="small mute">No weekly brief for this week to measure against.</p>');
   html+=`<h3 style="margin-top:22px">The day in numbers</h3>${scoreTiles(B,'d')}`;
   html+=sec('3','Market action','The session against the one before; WTD = week to date.',marketTable(B)+
     `<div class="grid2"><div>${tbl(['Sector (best → worst today)','1d','WTD'],((B.sectors||{}).rows||[]).slice().sort((a,b)=>(b.chg_1d||0)-(a.chg_1d||0)).map(r=>`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td></tr>`))}</div>
     <div>${V.themes?tbl(['Themes: biggest and smallest moves today','1d'],[...V.themes.up_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`),...V.themes.down_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)]):`<div class="panel small mute">Theme moves were not saved for this session.</div>`}</div></div>`);
-  html+=sec('4','Leadership','Leading themes and groups, live setups.',
-    (V.themes||V.groups||V.setups?`<div class="grid2"><div>${V.themes?tbl(['Leading themes','RS 1M','Thrust','1d'],V.themes.leading.map(t=>`<tr><td>${E(t.name)} <span class="small mute">${E(t.sector||'')}</span></td><td class="num" style="${gfill(t.rs_1m)}">${N(t.rs_1m,0)}</td><td class="num" style="${gfill(t.thrust)}">${N(t.thrust,0)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)):''}
+  html+=sec('4','Leadership','Leading themes and industry groups. Setups live in the Model book.',
+    (V.themes||V.groups?`<div class="grid2"><div>${V.themes?tbl(['Leading themes','RS 1M','Thrust','1d'],V.themes.leading.map(t=>`<tr><td>${E(t.name)} <span class="small mute">${E(t.sector||'')}</span></td><td class="num" style="${gfill(t.rs_1m)}">${N(t.rs_1m,0)}</td><td class="num" style="${gfill(t.thrust)}">${N(t.thrust,0)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)):''}
      </div><div>${V.groups?`<p class="small" style="margin-top:0"><b>Leading groups:</b> ${E(V.groups.leading.map(g=>g.ticker).join(', ')||'–')} · <b>fresh surge:</b> ${E(V.groups.fresh_surge.map(g=>g.ticker).join(', ')||'–')}</p>`:''}</div></div>
-     ${(V.setups||[]).length?tbl(['Live setups','Setup','Status','Pivot','Stop','Sector'],V.setups.map(s=>`<tr><td><b>${E(s.ticker)}</b></td><td class="small">${E(s.setup)}</td><td><span class="chip ${s.status==='TRIGGERED'?'c-g':s.status==='READY'?'c-g':'c-y'}">${E(s.status.toLowerCase())}</span></td><td class="num">${N(s.pivot,2)}</td><td class="num">${N(s.stop,2)}</td><td class="small">${E(s.sector||'')}</td></tr>`)):''}`
-     :`<div class="warn">Themes, groups and setups were not saved for this session (rebuilt from price history).</div>`));
+     `
+     :`<div class="warn">Themes and groups were not saved for this session (rebuilt from price history).</div>`));
   const ah=((B.calendar||{}).ahead||[]).slice(0,10);
   html+=sec('5','Next sessions','US releases rated high or medium impact.',tbl(['When (ET)','Event','Est.','Prev.'],ah.map(e=>`<tr><td class="small">${E(e.date)}</td><td>${E(e.event)}</td><td class="num">${e.estimate??'–'}</td><td class="num">${e.previous??'–'}</td></tr>`)));
   return html}
