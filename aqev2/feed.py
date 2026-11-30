@@ -190,6 +190,9 @@ def main() -> int:
         old["date"] = pd.to_datetime(old["date"])
     print(f"2 · prices for {len(tickers)} names ({'top-up' if old is not None else 'first pull, ~3 years'})")
     panel, failed = pull_prices(tickers, old)
+    # Never store a part-day bar: a pull during New York hours stops at the last completed session (sessions.py).
+    from sessions import last_closed_session
+    panel = panel[pd.to_datetime(panel["date"]) <= pd.Timestamp(last_closed_session())]
     newest = panel["date"].max()
     sessions = sorted(panel.loc[panel["ticker"] == "SPY", "date"].unique())
     cutoff = pd.Timestamp(sessions[-STALE_SESSIONS]) if len(sessions) >= STALE_SESSIONS else newest

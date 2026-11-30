@@ -206,6 +206,9 @@ def main():
     import pandas as pd
     panel_path = os.path.join(ROOT, PANEL)
     panel = pd.read_parquet(panel_path) if os.path.exists(panel_path) else None
+    if panel is not None:  # never a part-day bar, even from a price file pulled during New York hours
+        from sessions import cap
+        panel = cap(panel)
     journal = build_journal()
     held = {str(p.get("ticker") or p.get("symbol") or "").upper() for p in (journal.get("open_positions") or []) if isinstance(p, dict)}
     import market_v2 as MV  # aqev2/market_v2.py: trend, breadth and stages from the AQEv2 price file
