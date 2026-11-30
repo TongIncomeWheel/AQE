@@ -199,6 +199,22 @@ def build(W: dict) -> dict:
         out.update({"base_session": None, "compare": [], "turns": [],
                     "reason": "no weekly brief for this week, so nothing to compare against"})
         return out
+    out.update(read(snap, base))
+    return out
+
+
+def attach(W: dict) -> None:
+    """Give every daily read in the bundle its comparison with its week's weekly brief (Daily brief tab)."""
+    if not isinstance(W, dict) or W.get("status") != "OK":
+        return
+    for wk in (W.get("current") or {}, W.get("previous") or {}):
+        for d in wk.get("days") or []:
+            d["vs_brief"] = read(d, wk.get("weekly")) if wk.get("weekly") else None
+
+
+def read(snap: dict, base: dict) -> dict:
+    """One session against a weekly brief: comparison table, sharp turns, the 30-second read."""
+    nB, nW = snap["brief"], snap.get("weather_one")
     bB, bW = base["brief"], base.get("weather_one")
     turns, b, n = _turns(bB, bW, nB, nW, snap["session"])
     spx = _spx(nB)
@@ -208,7 +224,7 @@ def build(W: dict) -> dict:
     up = lv((L.get("above") or [None])[0])
     dn = lv((L.get("below") or [None])[0])
     ahead = [e for e in _g(nB, "calendar", "ahead") or [] if e.get("impact") == "High"][:3]
-    out.update({
+    out = {
         "base_session": base["session"], "base_backfilled": bool(bB.get("backfilled")),
         "compare": _compare(b, n), "turns": turns,
         "spx": {"close": spx.get("close"), "chg_1d": spx.get("chg_1d"), "since_brief_pct":
@@ -217,7 +233,7 @@ def build(W: dict) -> dict:
         "weather": nW, "weather_brief": {k: (bW or {}).get(k) for k in ("word", "passed", "known", "status")},
         "weather_common": dict(zip(("brief", "now", "of"), _common(bW, nW))),
         "next_events": [{"date": e.get("date"), "event": e.get("event")} for e in ahead],
-    })
+    }
     out["exec_auto"] = _exec(out, nB, base["session"])
     return out
 

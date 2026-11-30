@@ -247,7 +247,7 @@ def _scorecard(errors):
             rows.append({"symbol": sym, "name": name, "close": _num(s.iloc[-1]), "chg_1d": _chg(s, 1), "chg_1w": _wk(s),
                          "chg_1m": _chg(s, 21), "ytd": _ytd(s), "high_3y": _num(rec),
                          "high_3y_date": str(s.idxmax().date()), "from_high": _num((s.iloc[-1] / rec - 1) * 100),
-                         "ma_200": _num(s.tail(200).mean()), "ma_50": _num(s.tail(50).mean()), "ma_20": _num(s.tail(20).mean()),
+                         "ma_200": _num(s.tail(200).mean()), "ma_50": _num(s.tail(50).mean()), "ma_100": _num(s.tail(100).mean()), "ma_20": _num(s.tail(20).mean()),
                          "week_closes": [[str(d.date()), _num(v)] for d, v in s.tail(6).items()],
                          "proxy": sym == "QQQ"})
         except Exception as exc:  # noqa: BLE001

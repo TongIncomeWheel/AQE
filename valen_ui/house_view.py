@@ -33,7 +33,7 @@ def main():
                 sys.exit(f"{group}: key {key!r} is not a date")
             if group == "weeks" and d.weekday() != 0:
                 sys.exit(f"weeks: {key} is not a Monday (key each week by its Monday)")
-            for f in ("for_session", "written_at", "headline", "points", "outlook", "outlook_why"):
+            for f in ("for_session", "written_at", "headline", "outlook", "outlook_why", "exec"):
                 if not v.get(f):
                     sys.exit(f"{group}[{key}] is missing '{f}'")
             if v["outlook"] not in OUTLOOKS:

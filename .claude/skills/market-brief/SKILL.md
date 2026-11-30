@@ -5,11 +5,16 @@ description: Write the VALEN desk's house view (daily + weekly Market Brief) fro
 
 # Market brief: the house view
 
-The VALEN desk's **Market brief** tab has two layers:
+The VALEN desk's **Weekly brief** and **Daily brief** modules (and the cockpit on every tab) have two layers:
 - **Mechanical view**: computed by `valen_ui/build.py` → `valen_ui/brief.py` into `valen_ui/dist/data.json["brief"]`
   (plus the CS Weekly facts in `data.json["cs_view"]`). Numbers only, readings only.
 - **House view**: written by Claude in this session (the PM's subscription; no API key, no script calls a model)
   into `valen_ui/dist/house_view.json`, then published to the page with `python valen_ui/house_view.py`.
+
+**Layout (PM 2026-11-30).** Weekly brief = Outlook + headline + `exec` (the 30-second read: 4-6 plain bullets,
+the last one saying what changes the outlook), levels (S&P 20/50/100/200-day, SPY option walls, Crown), `unpriced`
+risks, then the numbers. Daily brief = the day's `exec` + the table against the weekly brief + sharp turns. `exec`
+is REQUIRED (house_view.py refuses an entry without it); `points` and `wrong_if` are optional background.
 
 **One report, not two views (PM 2026-11-30).** The brief is ONE integrated report: AQE's measurements and the CS
 Weekly's facts are both inputs to a single call. Never write "ours vs CS". Where they disagree (direction, a sector

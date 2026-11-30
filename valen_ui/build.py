@@ -382,6 +382,7 @@ def main():
     try:
         from valen_ui import cockpit as CK
         data["cockpit"] = CK.build(data["week"])
+        CK.attach(data["week"])
     except Exception as exc:  # noqa: BLE001
         data["cockpit"] = _unavail(f"cockpit failed: {type(exc).__name__}: {exc}")
     # CS Weekly facts go to their own file (cs_view.json / cs_view.js), which git ignores: they come from a
