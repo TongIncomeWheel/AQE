@@ -143,7 +143,8 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .rbrow:hover{background:rgba(255,255,255,.05)}:root[data-theme=light] .rbrow:hover{background:rgba(0,0,0,.04)}
 .rbrow .lb{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rbrow .tr{position:relative;height:14px}
-.rbrow .tr i{position:absolute;top:0;bottom:0;border-radius:4px}
+.rbrow .tr i{position:absolute;top:6px;height:2px;border-radius:1px}
+.rbrow .tr em{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;box-shadow:0 0 0 2px var(--panel)}
 .rbrow .tr b{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--faint)}
 .rbrow .vl{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
 #rbtip{position:fixed;z-index:50;pointer-events:none;background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:7px 10px;font-size:12.5px;line-height:1.4;max-width:22em;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none}
@@ -591,10 +592,10 @@ function cockpit(){
 function rankBars(title,sub,rows,o){
   o=o||{};const vals=rows.map(r=>r.v).filter(v=>v!=null);if(!vals.length)return'';
   const div=!!o.diverging,mx=div?Math.max(...vals.map(Math.abs),0.01):(o.max||Math.max(...vals,0.01));
-  const fmt=o.fmt||(v=>N(v,1));
+  const fmt=o.fmt||(v=>N(v,1));const allPos=Math.min(...vals)>=0,allNeg=Math.max(...vals)<=0;
   return`<div class="panel rb"><h3>${E(title)}</h3><p class="small mute sub">${sub}</p>${rows.map(r=>{
-    let bar;if(r.v==null)bar='';else if(div){const w=Math.abs(r.v)/mx*50;bar=`<b style="left:50%"></b><i style="${r.v>=0?`left:50%;width:${w}%;background:var(--in)`:`left:${50-w}%;width:${w}%;background:var(--out)`}"></i>`}
-    else{bar=`<i style="left:0;width:${Math.max(0,Math.min(100,r.v/mx*100))}%;background:var(--goldb)"></i>${o.ref!=null?`<b style="left:${o.ref/mx*100}%"></b>`:''}`}
+    let bar;if(r.v==null)bar='';else if(div){const z=allPos?1.5:allNeg?98.5:50,span=allPos||allNeg?97:48,w=Math.abs(r.v)/mx*span,c=r.v>=0?'var(--in)':'var(--out)',end=r.v>=0?z+w:z-w;bar=`<b style="left:${z}%"></b><i style="left:${Math.min(z,end)}%;width:${w}%;background:${c}"></i><em style="left:${end}%;background:${c}"></em>`}
+    else{const w=Math.max(0,Math.min(100,r.v/mx*97));bar=`${o.ref!=null?`<b style="left:${o.ref/mx*97}%"></b>`:''}<i style="left:0;width:${w}%;background:var(--goldb)"></i><em style="left:${w}%;background:var(--goldb)"></em>`}
     return`<div class="rbrow" data-tip="${E(r.tip||'')}"><span class="lb">${r.html||E(r.label)}</span><span class="tr">${bar}</span><span class="vl">${r.v==null?'–':fmt(r.v)}</span></div>`}).join('')}</div>`}
 function rbTips(root){
   let t=$('rbtip');if(!t){t=document.createElement('div');t.id='rbtip';document.body.appendChild(t)}
