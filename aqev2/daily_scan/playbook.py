@@ -115,12 +115,16 @@ def _open_signals(bars: pd.DataFrame, session: str) -> list:
                 state, why = "Failed", f"no close above the signal-day high ({hi:.2f}) in 5 sessions"
             else:
                 state, why = "Waiting", f"needs a close above {hi:.2f} within {CHECK_DAYS - n} more session{'s' if CHECK_DAYS - n != 1 else ''}"
+            skipped = gap >= GAP_SKIP
+            if skipped:  # the rules say skip it: show what happened after, as information, never as a trade
+                why = f"not taken: opened {gap * 100:.1f}% above the signal close. Had it been bought: {state.lower()}, {why}"
+                state = "Skipped"
             out.append({"ticker": r["ticker"], "signal": f.stem, "setup": r.get("setup"), "rank": r.get("rank"),
                         "signal_close": _r(cl), "signal_high": _r(hi), "next_open": _r(nxt_open), "gap_pct": _r(gap * 100, 1),
                         "gap_read": "skip (opened 2%+ higher)" if gap >= GAP_SKIP else "better entry (opened 1%+ lower)" if gap <= -GAP_GOOD else "normal open",
                         "last_close": _r(last), "from_open_pct": _r((last / nxt_open - 1) * 100, 1), "sessions": n,
                         "state": state, "why": why})
-    order = {"Waiting": 0, "Confirmed": 1, "Failed": 2, "Stopped": 3}
+    order = {"Waiting": 0, "Confirmed": 1, "Failed": 2, "Stopped": 3, "Skipped": 4}
     return sorted(out, key=lambda x: (order[x["state"]], x["rank"] or 99))
 
 
@@ -167,9 +171,11 @@ def build(rows: list, bars: pd.DataFrame, session: str) -> dict:
                f"weak: {', '.join(st_w) or 'none'}. {n_s} name{'s' if n_s != 1 else ''} on the scan sit in a strong sector and a "
                f"leading theme; {n_w} in a weak sector with weak themes.")
     if opened:
-        c = {k: sum(1 for o in opened if o["state"] == k) for k in ("Waiting", "Confirmed", "Failed", "Stopped")}
-        summary += (f" From the last 5 scans: {c['Waiting']} still waiting for their check, {c['Confirmed']} confirmed, "
-                    f"{c['Failed']} failed the 5-day check, {c['Stopped']} hit the 1R stop.")
+        c = {k: sum(1 for o in opened if o["state"] == k) for k in ("Waiting", "Confirmed", "Failed", "Stopped", "Skipped")}
+        taken = len(opened) - c["Skipped"]
+        summary += (f" From the last 5 scans, {len(opened)} signals: the rules skipped {c['Skipped']} that opened 2%+ higher. "
+                    f"Of the {taken} taken at the open, {c['Confirmed']} confirmed, {c['Waiting']} are still waiting for their check, "
+                    f"{c['Failed']} failed the 5-day check and {c['Stopped']} hit the 1R stop.")
     return {"status": "OK", "session": session, "summary": summary, "rules": RULES, "one_r_usd": one_r,
             "plans": plans, "open_signals": opened,
             "sectors": [dict(etf=k, **v) for k, v in sect.items()],
