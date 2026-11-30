@@ -375,6 +375,15 @@ def _sentiment(panel, errors):
             rows = list(csv.DictReader(io.StringIO(body)))
             return pd.Series({pd.Timestamp(datetime.strptime(r["DATE"], "%m/%d/%Y")): float(r["CLOSE"]) for r in rows}).sort_index()
         vix = _trim(_cached(("cboe", "vix"), fetch_vix))
+        # Cboe's history file publishes a day late; top it up with FMP's VIX closes (cut at the last completed
+        # session like every series), so the Weather signal never reads yesterday's VIX under today's date.
+        try:
+            fv = _hist_from_fmp("^VIX", 1)
+            newer = fv[fv.index > vix.index.max()]
+            if len(newer):
+                vix = pd.concat([vix, newer]).sort_index()
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"vix top-up from FMP: {exc}")
         spy = _closes(panel, ["SPY"])["SPY"].dropna()
         rv = (np.log(spy).diff().rolling(20).std() * math.sqrt(252) * 100)
         gap = (vix.reindex(rv.index).ffill() - rv).dropna()
@@ -560,7 +569,7 @@ def _confirmation(br, pairs, sent, rc):
     add("Rates", "2-year yield not jumping (under +10bp on the week)", None if not y2 else y2["chg_1w_bp"] < 10,
         f"2-year {y2['now']}%, {y2['chg_1w_bp']:+}bp on the week" if y2 else "curve not read")
     if vix.get("close") is not None:
-        add("Volatility", "VIX under its 20-day average", vix["close"] < vix["ma_20"], f"VIX {vix['close']} vs 20-day {vix['ma_20']}")
+        add("Volatility", "VIX under its 20-day average", vix["close"] < vix["ma_20"], f"VIX {vix['close']} vs 20-day {vix['ma_20']} (as of {vix.get('as_of')})")
     p = pr.get("RSP - SPY")
     add("Participation", "Average stock keeping up with the index (3 months)", None if not p else p["gap_3m"] >= 0,
         f"RSP less SPY {p['gap_3m']:+} pts, higher than {p['pctile_5y']}% of 5 years" if p else "not read")
