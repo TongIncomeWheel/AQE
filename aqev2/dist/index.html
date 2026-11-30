@@ -176,6 +176,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#sectors"><span class="ic">&#9636;</span>Sectors</a>
     <a href="#industry"><span class="ic">&#8962;</span>Industry rank</a>
     <a href="#themes"><span class="ic">&#9638;</span>Theme leaders</a>
+    <a href="#ev-finder"><span class="ic">&#8721;</span>EV Finder</a>
     <div class="lab">Playbook &amp; model book</div>
     <a href="#playbook"><span class="ic">&#9776;</span>Playbook</a>
     <a href="#model-book"><span class="ic">&#9634;</span>Model book</a>
@@ -196,6 +197,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-sectors"></section>
 <section class="view" id="v-themes"></section>
 <section class="view" id="v-industry"></section>
+<section class="view" id="v-ev-finder"></section>
 <section class="view" id="v-playbook"></section>
 <section class="view" id="v-model-book"></section>
 <section class="view" id="v-journal"></section>
@@ -207,6 +209,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <script src="house_view.js" onerror="this.remove()"></script>
 <script src="cs_view.js" onerror="this.remove()"></script>
 <script src="insights.js" onerror="this.remove()"></script>
+<script src="ev_finder.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -768,10 +771,45 @@ function insights(){
       ${x.summary_impact&&x.summary_impact!=='none'?`<p class="small" style="margin:6px 0 0"><b>Summary:</b> ${E(x.summary_impact)}</p>`:''}</article>`}).join('')}</div>`;
   el.innerHTML=html}
 function isoMinus(d,n){const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-n);return t.toISOString().slice(0,10)}
+
+/* Where the money is: EV Finder. The peer's growth method (probability-weighted 3-year return from
+   bear / base / bull valuations), run by AQEv2 on FMP data (aqev2/ev_finder.py) and shown in his format,
+   with his own published list beside it. Analysis, not advice: readings only, no size. */
+const EVD=()=>window.AQE_EV||null;
+const evPct=x=>x==null?'–':(x*100).toFixed(1)+'%';
+function evLabel(l){l=String(l||'');const hb=/HIGH BEAR/.test(l),b=l.replace(/\s*\+\s*HIGH BEAR RISK/,'').trim();
+  const col=b==='CLEARS'?'var(--g)':b==='MARGINAL'?'var(--goldb)':'var(--mute)';
+  return`<span style="font-weight:700;color:${col}">${E(cap(b.replace('BELOW HURDLE','Below hurdle')))}</span>${hb?` <span style="font-weight:700;color:var(--red)">+ high bear risk</span>`:''}`}
+function evTable(items,top){const rows=items.map(x=>`<tr data-q="${E((x.ticker+' '+(x.sector||'')+' '+(x.label||'')).toLowerCase())}"><td class="num">${x.slot??''}</td><td class="num mute">${x.raw_rank??''}</td><td><b>${E(x.ticker)}</b>${x.name?` <span class="small mute">${E(x.name)}</span>`:''}</td><td>${E(x.sector||'')}</td><td class="num">${evPct(x.pw_3y_return)}</td><td class="num">${evPct(x.bear_3y_total)}</td><td class="num">${evPct(x.next_fy_rev_growth)}</td><td class="small">${E(x.valuation_method||'')}</td><td class="small">${evLabel(x.label)}</td></tr>`).join('');
+  return`<div class="panel scroll" style="padding:6px 10px${top?'':';max-height:640px;overflow-y:auto'}"><table><thead><tr><th class="num">Slot</th><th class="num">Raw rank</th><th>Ticker</th><th>Sector</th><th class="num">Prob-weighted 3y return</th><th class="num">Bear 3y total</th><th class="num">Next-FY revenue growth</th><th>Valuation method</th><th>Label</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+function evBlock(run,who){if(!run||run.status!=='OK')return`<div class="warn" style="margin-top:12px">${E(who)}: ${E((run&&run.reason)||'not available')}</div>`;
+  const it=run.items||[],top=it.filter(x=>x.slot).sort((a,b)=>a.slot-b.slot),n={};it.forEach(x=>{const k=String(x.label||'').replace(/\s*\+.*/,'');n[k]=(n[k]||0)+1});
+  const f=run.funnel;let h=`<p class="small mute" style="margin:8px 0 0">${it.length} names ranked${run.price_date?` · prices ${E(dShort(run.price_date))} close`:''}${run.run_at?` · run ${E(run.run_at)}`:''}${run.run_date?` · run ${E(dShort(run.run_date))}`:''}. Clears ${n.CLEARS||0} · Marginal ${n.MARGINAL||0} · Below hurdle ${n['BELOW HURDLE']||0}.</p>`;
+  if(f)h+=`<p class="small mute" style="margin:4px 0 0">Funnel: ${E(f.universe)} in the universe → ${E(f.passed_filters)} pass the quality filters → ${E(f.after_routing)} after dropping non-growth sectors → ${E(f.growth_pass)} show real growth → ${E(f.ranked)} ranked.</p>`;
+  if((run.checks_not_run||[]).length)h+=`<div class="warn" style="margin-top:8px">Checks not run in this build: ${run.checks_not_run.map(E).join('; ')}</div>`;
+  h+=`<h3 style="margin:16px 0 6px">Top 10 (at most two per sector)</h3>${evTable(top,true)}`;
+  h+=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin:18px 0 6px"><h3 style="margin:0">Full ranked list (${it.length})</h3><input class="evq" placeholder="Filter: ticker, sector or label" style="min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink);font-size:15px"></div>${evTable(it,false)}`;
+  if((run.reference||[]).length)h+=`<p class="small" style="margin:10px 0 0"><b>Reference rates (not ranked):</b> ${run.reference.map(r=>`${E(r.name)} ${evPct(r.rate)}${r.how?` <span class="mute">(${E(r.how)})</span>`:''}`).join(' · ')}</p>`;
+  return h}
+function evFinder(){
+  const el=$('v-ev-finder'),V=EVD();
+  let html=`<h2>EV Finder</h2><p class="lede">Growth stocks ranked by expected value: a bear, base and bull valuation for each name, weighted into one 3-year annual return, then labelled against a 12.5% hurdle. Analysis, not advice.</p>`;
+  if(!V){el.innerHTML=html+`<div class="warn" style="margin-top:16px">The EV Finder file did not load (dist/ev_finder.js).</div>`;return}
+  const tab=store.get('ev-tab','ours'),C=V.calibration;
+  html+=`<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="tbtn${tab==='ours'?' gold':''}" data-ev="ours">AQEv2 run</button><button class="tbtn${tab==='peer'?' gold':''}" data-ev="peer">Peer's published list</button></div>`;
+  if(C&&C.status==='OK'&&C.metrics){const m=C.metrics;html+=`<p class="small" style="margin:10px 0 0"><b>How close our replica is:</b> on the peer's ${E(C.run_date||'')} run, rank agreement ${m.spearman_raw_rank!=null?Number(m.spearman_raw_rank).toFixed(2):'–'} (1.00 = identical order), median miss on the 3-year return ${m.median_abs_err_pw!=null?(m.median_abs_err_pw*100).toFixed(1)+' pts':'–'}, labels agree on ${m.label_agreement_pct!=null?Number(m.label_agreement_pct).toFixed(0)+'%':'–'} of names, top-10 overlap ${E(m.top10_overlap??'–')} of 10.</p>`}
+  else html+=`<p class="small mute" style="margin:10px 0 0">${E((C&&C.reason)||"Calibration against the peer's list: not run yet")}.</p>`;
+  html+=tab==='peer'?`<p class="small" style="margin:12px 0 0"><b>${E((V.peer&&V.peer.source)||'Peer')}</b></p>`+evBlock(V.peer,"Peer's published list"):evBlock(V.ours,'AQEv2 run');
+  const run=tab==='peer'?V.peer:V.ours;
+  if(tab==='ours'&&run&&(run.assumptions||[]).length)html+=`<details class="panel" style="margin-top:16px"><summary><b>Our assumptions where the method is not spelled out</b></summary><ul style="margin:8px 0 0;padding-left:18px">${run.assumptions.map(a=>`<li style="margin:4px 0"><b>${E(a.name)}:</b> ${E(String(a.value))}${a.why?` <span class="mute">· ${E(a.why)}</span>`:''}</li>`).join('')}</ul></details>`;
+  if(tab==='peer'&&run&&(run.methodology||[]).length)html+=`<details class="panel" style="margin-top:16px"><summary><b>The peer's method, in his words</b></summary>${run.methodology.map(t=>`<p class="small" style="white-space:pre-line;margin:8px 0">${E(t)}</p>`).join('')}</details>`;
+  el.innerHTML=html;
+  el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{store.set('ev-tab',b.dataset.ev);evFinder()});
+  const q=el.querySelector('.evq');if(q)q.oninput=()=>{const v=q.value.trim().toLowerCase();el.querySelectorAll('tr[data-q]').forEach(r=>{if(r.closest('table')===q.parentElement.nextElementSibling.querySelector('table'))r.hidden=v&&!r.dataset.q.includes(v)})}}
 function cap(w){w=String(w||'').toLowerCase();return w.charAt(0).toUpperCase()+w.slice(1)}
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
-const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,playbook,'model-book':modelBook,journal};
+const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,playbook,'model-book':modelBook,journal,'ev-finder':evFinder};
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));

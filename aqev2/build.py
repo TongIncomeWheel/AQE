@@ -412,6 +412,8 @@ def main():
         print(f"  {k:11s} {data[k].get('status')} {data[k].get('reason') or ''}")
     import insights  # aqev2/insights.py: Adhoc insights -> dist/insights.js
     print(f"  insights    {insights.build()['status']}")
+    import ev_view  # aqev2/ev_view.py: EV Finder -> dist/ev_finder.js
+    print('  ev_finder   ' + ' · '.join(f"{k} {v.get('status')}" for k, v in ev_view.build().items()))
     import bundle  # aqev2/bundle.py: the one-file desk for the Claude app
     print(f"wrote {bundle.bundle()} (the whole desk in one file)")
 

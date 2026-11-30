@@ -16,7 +16,7 @@ from pathlib import Path
 
 DIST = Path(__file__).resolve().parent / "dist"
 OUT = DIST / "AQEv2.html"
-SCRIPTS = ("data.js", "house_view.js", "cs_view.js", "insights.js")
+SCRIPTS = ("data.js", "house_view.js", "cs_view.js", "insights.js", "ev_finder.js")
 
 
 def bundle() -> Path:
