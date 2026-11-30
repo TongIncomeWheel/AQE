@@ -1,6 +1,6 @@
 # AQEv2 Daily Scan — acceptance vs the review session's sample (18 Nov 2026 close)
 
-Run: `python aqev2/scan.py 2026-11-18` on the AQEv2 feed (1,957 NYSE/Nasdaq stocks over $2B), against
+Run: `python aqev2/daily_scan/scan.py 2026-11-18` on the AQEv2 feed (1,957 NYSE/Nasdaq stocks over $2B), against
 `AQEv2_sample_scan_2026-11-18.csv` (review session, 1,618-ticker research universe).
 
 | Check | Result |

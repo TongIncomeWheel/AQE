@@ -16,6 +16,7 @@ in the page; they never change how the page loads.
 | Where the money is | Summary, Sectors, Industry rank, Theme leaders | Claude's write-up plus top/bottom tables and charts |
 | | EV Finder | A peer's weekly growth list (bear / base / bull valuation, 3-year expected return, labels, Top 10 capped at 2 per sector), recalculated by AQEv2 on FMP + SEC data and shown in his format, with his own published list and the calibration beside it |
 | Playbook & model book | Playbook, Model book | v1 of each, due a rebuild |
+| | Daily Scan | The AQEv2 scan (set-up, rank, backtested odds) with Top picks on top. Module `daily_scan/` (see its README) |
 | Journal | Journal | **Hidden** (PM 2026-11-30) until the PM asks for it back. Code kept: closed Aegis trades, win rate, P&L |
 
 ## How the data is built

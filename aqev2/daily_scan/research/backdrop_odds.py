@@ -1,9 +1,9 @@
 """How the market backdrop changes each AQEv2 set-up's odds (desk research for Top picks).
 
-    python aqev2/research/backdrop_odds.py      (repo root; ~10 minutes)
+    python aqev2/daily_scan/research/backdrop_odds.py      (repo root; ~10 minutes)
 
 Uses the AQEv2 feed (aqev2/data/panel_daily.parquet) and the scan's own indicator and set-up code
-(aqev2/scan.py). Same measure as the scan's ladder: from the next day's open, did the stock trade 15% higher /
+(aqev2/daily_scan/scan.py). Same measure as the scan's ladder: from the next day's open, did the stock trade 15% higher /
 10% lower at some point in the next 20 sessions. Plus the average 20-session result against SPY.
 
 Market backdrop, read from breadth across the AQEv2 universe on the scan day (review evidence, 21-30 Nov 2026):
@@ -15,7 +15,7 @@ Market backdrop, read from breadth across the AQEv2 universe on the scan day (re
 
 Set-up groups are the scan's families without the AQE-field removals or the divergence grade, which need
 per-day AQE fields; the page applies each group's backdrop SHIFT to the frozen ladder odds of a rank.
-Writes aqev2/scan_pack/backdrop_odds.json. Limits: about 3 years of signals (the feed starts late 2022 and
+Writes aqev2/daily_scan/pack/backdrop_odds.json. Limits: about 3 years of signals (the feed starts late 2022 and
 the set-ups need a year of history); today's stock list, so every row is flattered a little.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 import scan  # noqa: E402
 from picks import breadth_states  # noqa: E402
 
-OUT = HERE / "scan_pack" / "backdrop_odds.json"
+OUT = HERE / "pack" / "backdrop_odds.json"
 GROUPS = {  # group -> ladder ranks it covers
     "Flush": [1, 2, 6], "Retrace Ready": [3, 4, 7], "Momentum high Money flow": [5], "Momentum high Ready": [8],
     "Coil": [9], "Retrace Building": [10], "Momentum high Watch and Building": [11, 12]}

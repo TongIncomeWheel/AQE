@@ -1,13 +1,14 @@
 """AQEv2 Daily Scan -- which set-up is each stock in, and what has that set-up done historically?
 
-    python aqev2/scan.py [YYYY-MM-DD]      (repo root; default = the latest session in the price file)
+    python aqev2/daily_scan/scan.py [YYYY-MM-DD]      (repo root; default = the latest session in the price file)
 
-Rules: AQEv2_build_spec.md, frozen in aqev2/scan_spec.py. The indicator and set-up code below is the review
+Rules: AQEv2_build_spec.md, frozen in aqev2/daily_scan/scan_spec.py (source pack: daily_scan/pack/). The indicator and set-up code below is the review
 session's reference implementation (AQEv2_reference_scan.py) carried over line for line; the one difference is
 that the three AQE fields, the divergence count and the 30-week slope are computed here from the ported v1
-formulas (aqev2/engine/aqe_fields.py) instead of being read from a research extract.
+formulas (aqev2/daily_scan/aqe_fields.py) instead of being read from a research extract.
 
-Writes aqev2/dist/scan.json (the page) and aqev2/archive/scan/<date>.json (the record).
+Writes aqev2/dist/scan.json (the page) and aqev2/daily_scan/archive/<date>.json (the record).
+Top picks (daily_scan/picks.py) are built on top and written into the same file.
 LOUD: a stock whose AQE fields or readings cannot be computed carries the reason on its row and in `status`;
 a missing reading never passes as "no divergence" or "not weak".
 """
@@ -23,16 +24,17 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent          # aqev2/daily_scan
+AQ = HERE.parent                                 # aqev2
 sys.path.insert(0, str(HERE))
 import scan_spec as S  # noqa: E402
 import picks as PK  # noqa: E402
-from engine import aqe_fields as F  # noqa: E402
+import aqe_fields as F  # noqa: E402
 
-PANEL = HERE / "data" / "panel_daily.parquet"
-UNIVERSE = HERE / "data" / "universe.json"
-OUT = HERE / "dist" / "scan.json"
-ARCH = HERE / "archive" / "scan"
+PANEL = AQ / "data" / "panel_daily.parquet"
+UNIVERSE = AQ / "data" / "universe.json"
+OUT = AQ / "dist" / "scan.json"
+ARCH = HERE / "archive"
 SGT = ZoneInfo("Asia/Singapore")
 
 
@@ -247,7 +249,7 @@ def run(day: str | None = None) -> dict:
     doc["seconds"] = round(time.time() - t0, 1)
     OUT.write_text(json.dumps(doc, indent=1), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"))
-    (HERE / "dist" / "scan.js").write_text("window.AQE_SCAN=" + body.replace("</", "<\\/") + ";\n", encoding="utf-8")
+    (AQ / "dist" / "scan.js").write_text("window.AQE_SCAN=" + body.replace("</", "<\\/") + ";\n", encoding="utf-8")
     ARCH.mkdir(parents=True, exist_ok=True)
     (ARCH / f"{doc['session']}.json").write_text(json.dumps(doc, indent=1), encoding="utf-8")
     return doc

@@ -2,9 +2,9 @@
 
 Called by scan.py; writes doc["picks"]. Readings only: no decision, no size (PM rule).
 
-How a pick is chosen (all of it evidence the PM has seen, or desk research saved in scan_pack/):
+How a pick is chosen (all of it evidence the PM has seen, or desk research saved in daily_scan/pack/):
 1. Market read -> backdrop. Breadth across the AQEv2 universe on the scan day sets one of three backdrops
-   (washout / mixed / constructive; rules in scan_pack/backdrop_odds.json). Each set-up group's odds move with
+   (washout / mixed / constructive; rules in daily_scan/pack/backdrop_odds.json). Each set-up group's odds move with
    the backdrop. A move is applied to the frozen ladder odds ONLY when it went the same way in every year
    tested; otherwise the ladder odds stand.
 2. Playbook -> the bar. A name is a pick when, after step 1, its chance of a 15% rise is higher than its chance
@@ -24,10 +24,10 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-BACKDROP = HERE / "scan_pack" / "backdrop_odds.json"
-DATA = HERE / "dist" / "data.json"
-EV = HERE / "dist" / "ev_finder.js"
-ARCH = HERE / "archive" / "scan"
+BACKDROP = HERE / "pack" / "backdrop_odds.json"
+DATA = HERE.parent / "dist" / "data.json"
+EV = HERE.parent / "dist" / "ev_finder.js"
+ARCH = HERE / "archive"
 WORD = {"washout": "Washout", "mixed": "Mixed", "constructive": "Constructive"}
 
 
@@ -55,7 +55,7 @@ def _ev_list() -> dict:
         t = EV.read_text(encoding="utf-8")
         d = json.loads(t[t.index("=") + 1:].rstrip().rstrip(";"))
         out = {}
-        for src, key in (("peer", "peer list"), ("ours", "AQEv2 run")):
+        for src, key in (("ours", "AQEv2 run"), ("peer", "peer list")):
             for it in (d.get(src) or {}).get("items") or []:
                 out.setdefault(it.get("ticker"), f"{key}: {it.get('label', '').lower()}")
         return out
@@ -100,7 +100,7 @@ def _shift(groups: dict, rank: int, state: str):
 
 def build(rows: list, ind: pd.DataFrame, spy: pd.Series, session: str) -> dict:
     if not BACKDROP.exists():
-        return {"status": "UNAVAILABLE", "reason": "Backdrop research file missing (aqev2/scan_pack/backdrop_odds.json): run aqev2/research/backdrop_odds.py"}
+        return {"status": "UNAVAILABLE", "reason": "Backdrop research file missing (aqev2/daily_scan/pack/backdrop_odds.json): run aqev2/daily_scan/research/backdrop_odds.py"}
     B = json.loads(BACKDROP.read_text(encoding="utf-8"))
     groups = B["groups"]
     br = breadth_states(ind[["ticker", "date", "close"]], spy)
