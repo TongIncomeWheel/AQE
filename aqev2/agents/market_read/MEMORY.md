@@ -44,14 +44,12 @@ with the junk spread narrowing). Risks: AI funding stress (Oracle default insura
 after +0.6%), cheap protection, a dollar squeeze. Week ahead adds Jensen Huang's Senate testimony Thu 3 Dec.
 
 ## Open items
-1. **Trend and breadth checks still come from v1's frozen file** `aegis/output/aqe_valen_dashboard.json` (28 Nov). Rebuild them natively on the feed (all three indexes; whole-market breadth) — merge plan step 2.
-2. Port the stage engine; add a Stage map tile on Summary (SPY/QQQ/IWM stage, weeks in stage, share of stocks in each stage now vs 4 weeks ago, 11 sectors strip) and the SPY/QQQ/IWM stage as Weather checks.
-3. Bug: S&P 500 200-day reads 7,354 (scorecard, Levels card) but 7,349 elsewhere (the PM's test zone uses 7,349). Make one calculation and say which.
-6. **Bug (30 Nov): a build run while the US session is open writes INTRADAY index quotes into the previous close's saved snapshot** (`dist/archive/<last close>.json` and the weekly brief: S&P showed 7,351 instead of Friday's 7,297). Restored by the conductor. Fix in brief.py/build.py: use the completed daily bar for `as_of`, never a live quote; refuse to overwrite a closed session's snapshot with different closes.
-7. Mechanical text still carries jargon the writing rule bans (Levels card: "dealers are short gamma"; Crown panel; stage_read headline). Reword in plain English.
-4. Crown macro, stage weather and scenario inputs in the brief still read frozen v1 files in `aegis/output/`.
-5. "Your own tape" check reads the journal; the Journal tab is hidden (PM) but the check still counts.
+1. Stage map tile on Summary: share of all stocks in each stage now vs 4 weeks ago, and an 11-sector stage strip (engine: `market_v2.stage()`).
+2. Plain-English pass on the mechanical text the writing rule bans (scorecard notes, technicals table headers like "MACD hist (norm)").
+3. "Your own tape" check reads the Aegis journal; the Journal tab is hidden (PM) but the check still counts.
+4. Options data for put/call walls: no v2 source; left out until one exists (never v1).
 
 ## Log
 - 2026-11-30 — Section set up from the VALEN desk; renamed AQEv2; Adhoc insights tab added; index cards reworded; CS archive fallback; FRED fix.
 - 2026-11-30 — PM writing rule adopted; 30 Nov weekly rewritten with Crown folded in; page renders sections/tables; intraday-snapshot bug found and restored.
+- 2026-11-30 — Conductor (PM: everything v2): v1 inputs cut. Weather trend + breadth checks now from `aqev2/market_v2.py` (QQQ daily trend up = close above 20- and 50-day with the 20-day rising; weekly trend up = weekly close above a rising 30-week average; breadth from 4% movers, net new highs, share above the 40-day). Stage engine ported (weekly close vs 30-week average, 0.5%/4-week slope, 2-week confirmation): SPY/QQQ/IWM topping on 27 Nov. Removed: Crown macro engine panels, scenarios, option walls, Crown key levels and positioning. Bug (a) FIXED: brief.py cuts every downloaded series at the price file's last completed session, so a build during US hours never overwrites a closed session. Bug (b) settled: one 200-day, 7,354 (v1's 7,349 is gone); notes updated. Weather now 10 of 16 (Neutral).

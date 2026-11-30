@@ -109,6 +109,51 @@ def setups(p):
                          "C0": c0, "F1": f1, "F2": f2}).fillna(False).astype(bool)
 
 
+def reason(r, rank: int) -> str:
+    """One plain sentence: why this stock is on the scan at this rank (PM 30 Nov: a reason for every stock)."""
+    def n(x, nd=0):
+        return "–" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"{x:.{nd}f}"
+    gain = r["ret252"] * 100 if pd.notna(r["ret252"]) else None
+    off_hi = (1 - r["close"] / r["hi252"]) * 100 if pd.notna(r["hi252"]) and r["hi252"] else None
+    div = int(r["bull_div_count"]) if pd.notna(r.get("bull_div_count")) else None
+    acc_hi = pd.notna(r.get("accum_score_v2_rank")) and r["accum_score_v2_rank"] >= S.TOP_FIFTH
+    dry = pd.notna(r["vol20"]) and pd.notna(r["vol100"]) and r["vol20"] < S.RETRACE_VOL_DRY * r["vol100"]
+    day = r["ret1"] * 100 if pd.notna(r["ret1"]) else None
+    parts = []
+    if rank in (1, 2, 6):  # Flush
+        parts.append(f"Sold hard: its average daily range is {n(r['atr_pct'], 1)}% of price and RSI is {n(r['rsi'])}, deeply oversold")
+        if rank == 2:
+            parts.append(f"the fall is forceful (trend strength {n(r['adx'])}) and it dropped {n(abs(day or 0), 1)}% today")
+        if div is not None and div >= S.DIVERGENCE_MIN:
+            parts.append(f"price made a lower low but {div} of 5 momentum gauges did not (bullish divergence)")
+        parts.append("it was not already lagging the S&P 500")
+    elif rank in (3, 4, 7, 10):  # Retrace
+        parts.append(f"A leader pulling back: up {n(gain)}% in 12 months with its 50-, 100- and 200-day averages stacked up, "
+                     f"now {n(r['pullback_atr'], 1)} daily ranges below its 20-day high and under its 20-day average")
+        if dry:
+            parts.append("selling volume has dried up")
+        if rank == 4 or (pd.notna(r["rsi"]) and r["rsi"] < S.RETRACE_OVERSOLD_RSI):
+            parts.append(f"RSI {n(r['rsi'])}, oversold")
+        if rank == 3:
+            if div is not None and div >= S.DIVERGENCE_MIN:
+                parts.append(f"bullish divergence on {div} of 5 momentum gauges")
+            if acc_hi:
+                parts.append("buying pressure is accelerating (accumulation in the top fifth)")
+    elif rank == 5:  # Momentum high, money flow
+        parts.append(f"At the highs with heavy buying: {n(off_hi, 1)}% off its 52-week high, up {n(gain)}% in 12 months, "
+                     f"average daily range {n(r['atr_pct'], 1)}% of price, and both money-flow gauges are strong (CMF {n(r['cmf'], 2)}, MFI {n(r['mfi'])})")
+    elif rank in (8, 11, 12):  # Momentum high
+        parts.append(f"Near its high: {n(off_hi, 1)}% off its 52-week high, up {n(gain)}% in 12 months, above its 50- and 200-day averages")
+        if rank in (8, 11):
+            parts.append(f"in a leading industry (top {n((1 - r['industry_rank']) * 100)}% by 6-month return)")
+        if rank == 8:
+            parts.append(f"and it shook out {n(abs(day or 0), 1)}% today")
+    elif rank == 9:  # Coil
+        parts.append(f"Coiling: normally a big mover, now quiet, with its daily range and volume both below their 100-day norms, "
+                     f"above its 50-day average and {n(off_hi, 1)}% off its 52-week high")
+    return "; ".join(parts) + "."
+
+
 def assign(row):
     """Reference assign(); a missing reading is NOT treated as a pass (spec section 7)."""
     def lo(x):
@@ -227,7 +272,7 @@ def run(day: str | None = None) -> dict:
             "bull_div_count": r["bull_div_count"], "slope_30wk": r["slope_30wk"],
             "day_change_pct": r["ret1"] * 100, "industry_rank": r["industry_rank"],
             "rs_rank": r["rs_spy_score_v2_rank"], "accum_rank": r["accum_score_v2_rank"],
-            "notes": "; ".join(notes) or None}.items()})
+            "reason": reason(r, int(r["rank"])), "notes": "; ".join(notes) or None}.items()})
     removed = cand.loc[cand["removed"] != "", "removed"].value_counts().to_dict()
     missing = int(d.loc[d["mover"], "fip_quality_v2"].isna().sum()) if "fip_quality_v2" in d else len(movers)
     doc = {"status": "OK" if missing <= 0.2 * max(1, len(movers)) else "PARTIAL",

@@ -1,7 +1,7 @@
 """AQEv2 -- ONE Weather reading (PM 2026-11-30: "one dashboard integrated for weather").
 
 Joins every market check the desk measures into a single reading with one count and one word:
-  Trend (QQQ daily / weekly / 5-day) and whole-market breadth from the v1 weather file,
+  Trend (QQQ daily / weekly / 5-day) and whole-market breadth from the AQEv2 price file (market_v2.py),
   participation, leadership, credit, rates and volatility from the brief's cross-asset checks,
   and the PM's own last five trades.
 Word: RISK ON when 65% or more of the known checks hold, RISK OFF at 35% or fewer, NEUTRAL between.
@@ -17,7 +17,7 @@ NOUN = {"Trend": "trend", "Breadth": "breadth", "Participation & leadership": "p
 
 # Plain English for each area: (when it is good, when it is bad). PM 2026-11-30: "what does this even mean?"
 PLAIN = {
-    "Trend": ("the index trend is up", "the index trend is still down (no daily or weekly buy signal on QQQ)"),
+    "Trend": ("the index trend is up", "the index trend is still down"),
     "Breadth": ("most stocks are rising with the index", "few stocks are joining in"),
     "Participation & leadership": ("the average stock and chips are keeping up with the index", "the index is being carried by a few names"),
     "Credit": ("lenders are calm", "lenders are nervous (junk-bond spreads widening)"),
@@ -37,7 +37,7 @@ def _join(xs):
 def _group(src_group: str, label: str = "") -> str:
     if not src_group:  # older snapshots saved checks without their group
         lab = (label or "").lower()
-        src_group = ("Trend" if ("buy signal" in lab or "5-day line" in lab) else
+        src_group = ("Trend" if ("trend" in lab or "buy signal" in lab or "5-day line" in lab) else
                      "Your own tape" if "trades" in lab else "Breadth")
     g = (src_group or "").lower()
     if g.startswith("trend"):
@@ -86,9 +86,9 @@ def build(weather_checks, confirmation) -> dict:
     bad = [PLAIN[g["name"]][1] for g in groups if g["name"] in PLAIN and g["known"] and g["passed"] / g["known"] < 0.5]
     tr = next((g for g in groups if g["name"] == "Trend"), None)
     if tr:
-        off = [x for x in ("daily", "weekly") if any(c["pass"] is False and c["label"].lower().startswith(x) for c in tr["checks"])]
+        off = [x for x in ("daily", "weekly") if any(c["pass"] is False and f"{x} trend" in c["label"].lower() for c in tr["checks"])]
         old = PLAIN["Trend"][1]
-        new = "the index trend is still down" + (f" (no {' or '.join(off)} buy signal on QQQ)" if off else "")
+        new = "the index trend is still down" + (f" (QQQ's {' and '.join(off)} trend{'s are' if len(off) > 1 else ' is'} not up)" if off else "")
         bad = [new if b == old else b for b in bad]
     head = (f"Weather: {word.title()}. {MEANS[word]}" if word else "Weather: not read.")
     summary = f"{passed} of {len(known)} signals are good."

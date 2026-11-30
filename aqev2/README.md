@@ -8,24 +8,24 @@ in the page; they never change how the page loads.
 
 | Group | Module | What it shows |
 |---|---|---|
-| Market read | Summary | The call (Outlook + headline + why), 30-second read, sharp turns since the weekly brief, key indexes, the technical and macro read, tiles |
+| Market read | Summary | The call (Outlook + headline + why), 30-second read, sharp turns since the weekly brief, key indexes, market trend (stage + index trend), tiles |
 | | Weekly brief | 30-second read, risks not priced, levels, the week in numbers, scorecard, sentiment, breadth, technicals, multi-asset, week ahead |
 | | Daily brief | ONE Weather reading for the day (16 checks), against the weekly brief, the day in numbers, next sessions |
 | | Daily market action | What moved: market action, sectors best to worst, theme movers, leadership |
 | | Adhoc insights | Guru updates a peer forwards, summarised by Claude, each marked agrees / adds / challenges against our read, plus food for consideration |
 | Where the money is | Summary, Sectors, Industry rank, Theme leaders | Claude's write-up plus top/bottom tables and charts |
-| | EV Finder | A peer's weekly growth list (bear / base / bull valuation, 3-year expected return, labels, Top 10 capped at 2 per sector), recalculated by AQEv2 on FMP + SEC data and shown in his format, with his own published list and the calibration beside it |
-| Playbook & model book | Playbook, Model book | v1 of each, due a rebuild |
-| | Daily Scan | The AQEv2 scan (set-up, rank, backtested odds) with Top picks on top. Module `daily_scan/` (see its README) |
+| Daily Scan | Daily Scan | The AQEv2 scan: set-up, rank, backtested odds and a plain reason for every stock, with Top picks (the playbook overlay) on top. Module `daily_scan/` (see its README) |
+| EV Finder | EV Finder | A peer's weekly growth list (bear / base / bull valuation, 3-year expected return, labels, Top 10 capped at 2 per sector), recalculated by AQEv2 on FMP + SEC data and shown in his format, with his own published list and the calibration beside it |
 | Journal | Journal | **Hidden** (PM 2026-11-30) until the PM asks for it back. Code kept: closed Aegis trades, win rate, P&L |
 
 ## How the data is built
 
 ```
-aegis/output/*.json (frozen AQE v1 outputs, last run 2026-11-28)   aqev2/data/panel_daily.parquet (prices)
-aegis/data/journal/*.json + persistent ARCHIVE (trade journal)     aqev2/data/theme_baskets.json (96 themes, 116 groups)
+aqev2/data/panel_daily.parquet + universe.json (feed.py, FMP)   aqev2/data/theme_baskets.json (96 themes, 155 groups)
+aegis/data/journal/*.json + persistent ARCHIVE (Aegis trade journal: the only non-AQEv2 input)
                      \                                               /
                       aqev2/build.py  ->  aqev2/dist/data.json + data.js
+                        market_v2.py    trend checks, whole-market breadth, stages (weekly close vs 30-week average)
                         brief.py        Market Brief: scorecard, breadth, multi-asset, calendar, levels
                         week.py         one snapshot per session -> dist/archive/<date>.json
                         weather_one.py  the ONE Weather reading (16 checks, one count, one word)
@@ -40,16 +40,15 @@ aegis/data/journal/*.json + persistent ARCHIVE (trade journal)     aqev2/data/th
 Every section carries `status` (`OK` / `UNAVAILABLE` / `PARTIAL`) and a `reason`. **A missing source
 is loud, never an empty table.**
 
-**Data gap to close next:** AQE v1 is switched off (archived in branch `archive/aqe-v1`). The desk
-reads v1's last outputs in `aegis/output/` (28 Nov 2026) and the price file, and both are now
-frozen. The v2 data feed (prices from FMP, weather, export) is the first thing to build.
+**Everything is v2 (PM, 30 Nov 2026).** Nothing on the desk reads AQE v1 (archived in branch `archive/aqe-v1`).
+Where no v2 source exists yet (options data for put/call walls), the item is left out, never filled from v1.
 
 ## Running it
 
 - **Laptop:** double-click `aqev2/run_aqev2.bat`. It starts a small server on http://127.0.0.1:8765/
-  with a **Build data & refresh** button: (1) pulls the latest files from GitHub `main` into
-  `aqev2/.inputs/`, (2) prices (v2 feed not built yet, so this step says *skipped*), (3) runs
-  `build.py`, (4) reloads the page.
+  with a **Build data & refresh** button: (1) pulls the Aegis trade journal from GitHub `main` into
+  `aqev2/.inputs/`, (2) pulls fresh prices from FMP (`feed.py`), (3) runs
+  `build.py` (data, trend, breadth, stages, the Daily Scan), (4) reloads the page.
 - **Without the server:** double-click `dist/index.html`; it shows the last built data.
 - `aqev2/build_aqev2.bat` rebuilds `data.json` from the files in the checkout.
 
