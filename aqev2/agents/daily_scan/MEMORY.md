@@ -39,3 +39,4 @@ conductor 30 Nov. Renamed from "Playbook & model book" 30 Nov: the v1 Playbook a
 - 2026-11-30 — PM: scan segregated as its own module `aqev2/daily_scan/` and pushed to main with EV Finder; build.py now runs it.
 - 2026-11-30 — Conductor: v1 Playbook and Model book tabs removed (PM: everything v2); section renamed Daily Scan (`aqev2-daily-scan`); reason line added for every stock.
 - 2026-11-30 — Conductor: Playbook entry overlay built on the scan (playbook.py + panel + strength chip on every scan row).
+- 2026-11-30 — Conductor (PM: 'clean it up; the lookback matters, esp for watch tickers'): playbook signals table shows only LIVE signals (Waiting) by default, settled ones (confirmed/failed/stopped/skipped) collapsed; new `_history()` gives every scan row its list+rank over the last 5 scans plus today and what changed (new / moved up / promoted to Main / same rank N scans / down), shown next to the ticker on Main and Watch.

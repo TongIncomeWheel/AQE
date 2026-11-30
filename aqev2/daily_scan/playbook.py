@@ -128,6 +128,49 @@ def _open_signals(bars: pd.DataFrame, session: str) -> list:
     return sorted(out, key=lambda x: (order[x["state"]], x["rank"] or 99))
 
 
+def _history(rows: list, session: str) -> dict:
+    """Each name on today's scan: its list and rank on each of the last 5 archived scans, and what changed.
+    PM 30 Nov: the lookback matters most for Watch names (how long a name has been building, and whether it is
+    moving up the ladder towards the Main list)."""
+    files = sorted(f for f in ARCH.glob("*.json") if f.stem < session)[-CHECK_DAYS:]
+    past = []
+    for f in files:
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+            past.append((f.stem, {r["ticker"]: (r.get("rank"), r.get("list")) for r in d.get("rows") or []}))
+        except Exception:  # noqa: BLE001
+            continue
+    out = {}
+    for r in rows:
+        t, rk, ls = r["ticker"], r["rank"], r["list"]
+        path = [{"date": d, "rank": (m.get(t) or (None, None))[0], "list": (m.get(t) or (None, None))[1]} for d, m in past]
+        path.append({"date": session, "rank": rk, "list": ls})
+        seen = [p for p in path[:-1] if p["rank"] is not None]
+        days = 1
+        for p in reversed(path[:-1]):
+            if p["rank"] is None:
+                break
+            days += 1
+        if not seen:
+            change, word = "new", "New today"
+        else:
+            prev = seen[-1]
+            if prev["list"] == "Watch" and ls == "Main":
+                change, word = "promoted", f"Moved up to the Main list (was Watch rank {prev['rank']})"
+            elif prev["list"] == "Main" and ls == "Watch":
+                change, word = "demoted", f"Dropped to the Watch list (was Main rank {prev['rank']})"
+            elif rk < prev["rank"]:
+                change, word = "up", f"Moved up from rank {prev['rank']}"
+            elif rk > prev["rank"]:
+                change, word = "down", f"Moved down from rank {prev['rank']}"
+            else:
+                change, word = "same", f"Same rank, {days} scan{'s' if days != 1 else ''} running"
+            if path[-2]["rank"] is None:
+                word += " (back after a gap)"
+        out[t] = {"path": path, "change": change, "change_read": word, "scans_running": days}
+    return out
+
+
 def build(rows: list, bars: pd.DataFrame, session: str) -> dict:
     sect, themes, one_r = _context()
     if not sect:
@@ -162,6 +205,10 @@ def build(rows: list, bars: pd.DataFrame, session: str) -> dict:
                          "Weak" if s.get("word") == "Weak" and tw in ("Weak", "No theme") else "Mixed"),
         })
     opened = _open_signals(bars, session)
+    hist = _history(rows, session)
+    for p in plans:
+        p.update(hist.get(p["ticker"]) or {})
+    moved_up = [p["ticker"] for p in plans if p.get("change") in ("up", "promoted")]
     n_s = sum(1 for p in plans if p["strength"] == "Strong")
     n_w = sum(1 for p in plans if p["strength"] == "Weak")
     st_s = [v["name"] for v in sect.values() if v["word"] == "Strong"]
@@ -177,7 +224,7 @@ def build(rows: list, bars: pd.DataFrame, session: str) -> dict:
                     f"Of the {taken} taken at the open, {c['Confirmed']} confirmed, {c['Waiting']} are still waiting for their check, "
                     f"{c['Failed']} failed the 5-day check and {c['Stopped']} hit the 1R stop.")
     return {"status": "OK", "session": session, "summary": summary, "rules": RULES, "one_r_usd": one_r,
-            "plans": plans, "open_signals": opened,
+            "plans": plans, "open_signals": opened, "moved_up": moved_up,
             "sectors": [dict(etf=k, **v) for k, v in sect.items()],
             "strength_rule": ("Sector: strong = at least half its stocks above the 50-day AND the sector fund in a rising trend "
                               "(weekly close above a rising 30-week average); weak = under 30% above the 50-day, or a falling "
