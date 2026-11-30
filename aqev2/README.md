@@ -54,9 +54,12 @@ Where no v2 source exists yet (options data for put/call walls), the item is lef
 
 ## EV Finder (weekly, Saturdays)
 
-- **Laptop:** double-click `aqev2/run_ev_finder.bat` (runs `ev_finder.py`, `ev_view.py`, `bundle.py`).
-  35 minutes at FMP's full speed; 1-2 hours when the PM's other jobs share the 300-a-minute allowance (the
-  engine slows itself down on "too many requests"). Reruns within 7 days reuse `data/ev_cache/` and take minutes.
+- **Runs in the cloud** (PM 30 Nov: nothing runs from the laptop): `python aqev2/ev_finder.py`, then
+  `ev_view.py` and `bundle.py`, then republish the desk. A fresh pull is about 9,800 FMP calls: 35-40 minutes at
+  FMP's full speed, up to 2 hours when other jobs share the 300-a-minute allowance (the engine slows itself down
+  on "too many requests"). Reruns within 7 days reuse `data/ev_cache/` (about 740 calls, a few minutes).
+- SEC: declared User-Agent with a generic contact, at most 5 requests a second; a 403/429 waits 10 minutes, then
+  retries once. FRED refuses cloud machines, so the T-bill falls back to FMP's 3-month yield, labelled.
 - `ev_finder.py`: universe -> SEC going-concern / 8-K Item 4.02 / leverage filters -> sector routing -> growth
   tests -> bear/base/bull valuation -> data checks -> labels -> rank score -> Top 10 (2 per sector) -> reference
   rates (SPY, QQQ, 3-month T-bill from FRED, FMP fallback). Writes `dist/ev_finder.json` + `archive/ev_finder/<date>_aqev2.json`.
