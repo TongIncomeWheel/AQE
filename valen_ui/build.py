@@ -29,6 +29,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 OUT = os.path.join(ROOT, "valen_ui", "dist", "data.json")
 OUT_JS = os.path.join(ROOT, "valen_ui", "dist", "data.js")
+# The desk server (valen_ui/server.py) pulls the latest AQE outputs from GitHub into a side
+# folder and points here; without it, read the copies in this checkout.
+INPUT_ROOT = os.environ.get("VALEN_INPUT_ROOT") or ROOT
 SGT = ZoneInfo("Asia/Singapore")
 
 VALEN = "aegis/output/aqe_valen_dashboard.json"
@@ -41,7 +44,7 @@ CHART_BARS = 120
 
 
 def _load(rel):
-    p = os.path.join(ROOT, rel)
+    p = os.path.join(INPUT_ROOT, rel)
     if not os.path.exists(p):
         return None, f"{rel} not found"
     try:
@@ -249,7 +252,7 @@ def build_journal():
         trades[t["id"]] = {"id": t["id"], "ticker": t.get("ticker"), "type": t.get("type"),
                            "exit_date": t.get("exitDate"), "pnl": _num(t.get("pnlUsd")),
                            "r": _num(t.get("rRealised")), "broker": t.get("broker"), "note": t.get("note")}
-    files = sorted(glob.glob(os.path.join(ROOT, JOURNALS)))
+    files = sorted(glob.glob(os.path.join(INPUT_ROOT, JOURNALS)))
     latest = None
     for f in files:
         try:
@@ -275,7 +278,7 @@ def build_journal():
            "one_r_usd": _one_r()}
     if latest:
         f, d = latest
-        out["latest_file"] = os.path.relpath(f, ROOT)
+        out["latest_file"] = os.path.relpath(f, INPUT_ROOT)
         out["latest_date"] = d.get("date")
         out["dyncap"] = (d.get("dyncap") or {}).get("value")
         out["open_positions"] = d.get("open_positions") or []
