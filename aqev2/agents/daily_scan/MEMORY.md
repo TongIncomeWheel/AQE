@@ -32,7 +32,7 @@ conductor 30 Nov. Renamed from "Playbook & model book" 30 Nov: the v1 Playbook a
 2. Playbook overlay BUILT (conductor, 30 Nov, `daily_scan/playbook.py`). Found on review: "Signals from the last 5 scans" scores
    names the rules say to SKIP (opened 2%+ higher) as if bought. 27 Nov: 62 of 84 signals were skips, incl. 29 of the 30 "hit the
    1R stop" (mostly the 20 Nov gap-up-and-reverse day). Taken entries only: 22 signals, 13 confirmed, 1 failed, 1 stopped, 7 waiting.
-   Proposed fix (awaiting PM/conductor word): a "Skipped" state and a summary that counts taken entries only. Then a v2 Model book if he wants it.
+   FIXED by the conductor on main 93d2735 ("Skipped" state; summary counts taken entries only; verified). Next: a v2 Model book if he wants it.
 3. Testing-scenarios module (scope to be set with the PM).
 4. Held book module (positions, stop distance, R multiple, stage, exit line) — when the PM asks.
 
@@ -51,3 +51,4 @@ conductor 30 Nov. Renamed from "Playbook & model book" 30 Nov: the v1 Playbook a
 - 2026-11-30 — Conductor: v1 Playbook and Model book tabs removed (PM: everything v2); section renamed Daily Scan (`aqev2-daily-scan`); reason line added for every stock.
 - 2026-11-30 — Conductor: Playbook entry overlay built on the scan (playbook.py + panel + strength chip on every scan row).
 - 2026-11-30 — PR #148 (memory audit + frozen-source warning on the v1 tabs) closed as superseded: the tabs are gone. Carried over the still-true findings (fields_missing meaning, the stale-file lesson); open items renumbered. Branch `claude/aqev2-playbook` brought level with main first.
+- 2026-11-30 — Flagged that the last-5-scans table scored skipped gap-ups as entries; conductor fixed it (93d2735), output verified: 84 signals, 62 skipped, 22 taken (13 confirmed, 7 waiting, 1 failed, 1 stopped).
