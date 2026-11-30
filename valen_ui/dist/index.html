@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VALEN Market Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a trading desk's morning sheet, dense and exact
+   IDEA the financial paper's markets page: red masthead tab, ruled tables, one finding per section
+   PICTURE per tab: the market score card, theme heat table, thrust-vs-RS map, setup charts, equity curve
+   COLOUR white / ink #121212, red #e3120b for alarms, slate #2e6f8e lead marks; money in blue, out pink
+   TYPE Source Serif 4 headlines + Inter text and figures
+   LAYOUT masthead + tab row; each tab: finding across the top, picture, then the full table */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#5a6168,#9aa8b1);--rule:light-dark(#d9dee2,#24343d);--panel:light-dark(#e3ecf0,#17252d);--red:#e3120b;--slate:light-dark(#2e6f8e,#6fb3d4);--in:light-dark(#1f6fd1,#5aa2ff);--out:light-dark(#d4246b,#ff6fa6);--g:light-dark(#1d8a4a,#46c37b);--y:light-dark(#b88a00,#e2bb3a);--o:light-dark(#d4661a,#f08a43)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,3.6vw,40px)}
+h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:6px}
+h3{font-size:19px;margin-bottom:6px}
+a{color:var(--slate)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.mast{border-bottom:2px solid var(--ink);padding:18px 0 0}
+.mtop{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.tab-red{background:var(--red);color:#fff;font:700 15px Inter;padding:6px 10px;display:inline-block;margin-bottom:8px}
+.meta{color:var(--mute);font-size:13px;text-align:right}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:14px}
+nav a{flex:none;padding:11px 14px;text-decoration:none;color:var(--mute);font-weight:600;border-bottom:3px solid transparent;min-height:44px}
+nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--red)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+.view{display:none;padding:22px 0 48px}
+.view.on{display:block}
+.lede{font-size:17px;max-width:70ch;margin:8px 0 0}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;margin-top:20px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:20px;margin-top:20px}
+.panel{background:var(--panel);padding:16px}
+.rule{border-top:1px solid var(--rule);padding-top:14px;margin-top:22px}
+.score{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.chip{display:inline-block;font-weight:700;padding:4px 10px;color:#fff;white-space:nowrap}
+.big{font:700 clamp(38px,6vw,60px)/1 "Source Serif 4",Georgia,serif}
+.c-g{background:var(--g)}.c-y{background:var(--y)}.c-o{background:var(--o)}.c-r{background:var(--red)}.c-n{background:var(--mute)}
+.ck{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:5px 0;border-bottom:1px solid var(--rule)}
+.ok{color:var(--g);font-weight:700}.no{color:var(--red);font-weight:700}.na{color:var(--mute)}
+.meter{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.bar{height:12px;background:color-mix(in srgb,var(--mute) 18%,transparent);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--slate)}
+.bar b{position:absolute;top:-3px;bottom:-3px;left:50%;width:2px;background:var(--ink)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid var(--ink);padding:7px 6px;white-space:nowrap;cursor:pointer;user-select:none}
+th.num{text-align:right}
+td{border-bottom:1px solid var(--rule);padding:7px 6px;vertical-align:top}
+tr.click{cursor:pointer}
+tr.click:hover td{background:color-mix(in srgb,var(--slate) 8%,transparent)}
+.scroll{overflow-x:auto}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0 8px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);padding:9px 10px;min-height:44px}
+textarea{width:100%;min-height:90px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:9px 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.d-strong{background:var(--g)}.d-mediocre{background:var(--o)}.d-weak{background:var(--red)}.d-focus{background:var(--in)}.d-null{background:var(--rule)}
+.tag{display:inline-block;font-size:12px;font-weight:600;border:1px solid var(--rule);padding:0 5px;margin-right:3px}
+.sub td{background:var(--panel);padding:10px}
+.layer{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(0,1.2fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.ln{font:700 34px/1 "Source Serif 4",serif;color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(19em,1fr));gap:20px;margin-top:12px}
+.card{border-top:2px solid var(--ink);padding-top:10px}
+.fig{position:relative;min-height:180px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tall{min-height:360px}
+svg text{font:12px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:0;border-top:2px solid var(--ink);margin-top:16px}
+.tile{padding:12px 12px 12px 0;border-bottom:1px solid var(--rule)}
+.tile .v{font:700 26px/1.1 "Source Serif 4",serif;white-space:nowrap}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.warn{border-left:3px solid var(--red);padding:8px 12px;background:color-mix(in srgb,var(--red) 7%,transparent);margin-top:12px;font-size:14px}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;align-items:end}
+.calc label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.res{font:700 30px "Source Serif 4",serif}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.layer{grid-template-columns:2.4em minmax(0,1fr)}.layer .det{grid-column:2}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.meter{grid-template-columns:minmax(0,1fr) 4em}.meter .bar{grid-column:1/3;grid-row:2}.meta{text-align:left}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap">
+  <div class="mtop">
+    <div><span class="tab-red">VALEN</span><h1>Market desk</h1></div>
+    <div class="meta" id="meta">Loading data…</div>
+  </div>
+  <nav id="nav" aria-label="Sections">
+    <a href="#weather">Weather</a><a href="#themes">Theme leaders</a><a href="#industry">Industry rank</a>
+    <a href="#playbook">Playbook</a><a href="#model-book">Model book</a><a href="#journal">Journal</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section class="view" id="v-weather"></section>
+<section class="view" id="v-themes"></section>
+<section class="view" id="v-industry"></section>
+<section class="view" id="v-playbook"></section>
+<section class="view" id="v-model-book"></section>
+<section class="view" id="v-journal"></section>
+<p class="small mute" style="border-top:1px solid var(--rule);padding:14px 0 30px">Built from AQE's own nightly outputs (valen_ui/build.py). Readings and levels only: AQE makes no trade decision and sets no size. The position calculator is arithmetic on the numbers you type.</p>
+</main>
+
+<script>
+{
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=(x,d=1)=>x==null||isNaN(x)?'–':Number(x).toFixed(d);
+const P=(x,d=1)=>x==null||isNaN(x)?'–':(x>0?'+':'')+Number(x).toFixed(d)+'%';
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('valen.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('valen.'+k,JSON.stringify(v))}catch(e){}}};
+const heat=(v,scale)=>{if(v==null)return'';const a=Math.min(Math.abs(v)/scale,1)*.55;const c=v>=0?'var(--in)':'var(--out)';return`background:color-mix(in srgb,${c} ${Math.round(a*100)}%,transparent)`};
+const pctl=(v)=>v==null?'':`background:color-mix(in srgb,${v>=50?'var(--in)':'var(--out)'} ${Math.round(Math.abs(v-50)/50*55)}%,transparent)`;
+const unavail=(sec,title)=>`<h2>${E(title)}</h2><div class="warn"><b>Not read this run.</b> ${E(sec&&sec.reason||'source missing')}</div>`;
+const stanceCls=w=>({'RISK ON':'c-g','NEUTRAL':'c-y','RISK OFF':'c-r'}[w]||'c-n');
+const sortState={};
+function sortable(key,rows,cols,render){
+  const st=sortState[key]||(sortState[key]={k:null,d:-1});
+  const r=[...rows];if(st.k){const c=cols.find(c=>c.k===st.k);r.sort((a,b)=>{const x=c.v(a),y=c.v(b);if(x==null)return 1;if(y==null)return -1;return(x>y?1:x<y?-1:0)*st.d})}
+  return r;
+}
+function thead(key,cols){const st=sortState[key]||{};return'<thead><tr>'+cols.map(c=>`<th class="${c.num?'num':''}" data-sort="${key}:${c.k}">${E(c.h)}${st.k===c.k?(st.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead>'}
+document.addEventListener('click',ev=>{const th=ev.target.closest('th[data-sort]');if(!th)return;const[key,k]=th.dataset.sort.split(':');const st=sortState[key]||(sortState[key]={k:null,d:-1});st.d=st.k===k?-st.d:-1;st.k=k;R[key]&&R[key]()});
+const R={};let D=null;
+
+/* ---------------- Weather ---------------- */
+function weather(){
+  const w=D.weather,el=$('v-weather');if(w.status!=='OK'){el.innerHTML=unavail(w,'Weather');return}
+  const known=w.checks.filter(c=>c.pass!=null),pass=known.filter(c=>c.pass);
+  const groups=[...new Set(w.checks.map(c=>c.group))];
+  const br=w.breadth.filter(b=>b.kind==='pct_0_100');
+  const other=w.breadth.filter(b=>b.kind!=='pct_0_100');
+  const g=w.gex||{};
+  el.innerHTML=`<h2>${E(w.headline||'')}</h2>
+  <p class="lede">${E((w.because||[]).slice(1).join(' '))}</p>
+  <div class="grid2">
+    <div class="panel">
+      <div class="score"><span class="chip ${stanceCls(w.stance)}">${E(w.stance||w.stance_status)}</span><span class="big">${pass.length}<span class="mute" style="font-size:.5em"> / ${known.length}</span></span><span class="mute small">market checks pass<br>regime ${E(w.regime)}</span></div>
+      <details open style="margin-top:8px"><summary>Show what's behind it</summary>
+      ${groups.map(gr=>`<div class="small mute" style="margin-top:8px;font-weight:600">${E(gr)}</div>`+w.checks.filter(c=>c.group===gr).map(c=>`<div class="ck"><span class="${c.pass==null?'na':c.pass?'ok':'no'}">${c.pass==null?'–':c.pass?'✓':'✗'}</span><span>${E(c.label)}</span></div>`).join('')).join('')}
+      </details>
+      <p class="small" style="margin-top:12px"><b>Handbook doctrine for this reading:</b> ${E(w.so_what||'')}</p>
+    </div>
+    <div>
+      <h3>Breadth, whole market</h3>
+      ${br.map(b=>`<div class="meter"><span>${E(b.label)}</span><span class="bar"><i style="width:${b.value??0}%"></i><b title="50"></b></span><span class="num">${N(b.value)}%</span></div>`).join('')}
+      <div class="scroll" style="margin-top:14px"><table><tbody>${other.map(b=>`<tr><td>${E(b.label)}</td><td class="num">${b.display?E(b.display):typeof b.value==='boolean'?(b.value?'<span class="ok">✓</span>':'<span class="no">✗</span>'):N(b.value,2)}</td></tr>`).join('')}</tbody></table></div>
+    </div>
+  </div>
+  <div class="grid3">
+    <div class="rule"><h3>Index trend</h3><table><thead><tr><th></th><th class="num">Last</th><th>Daily</th><th>Weekly</th><th>5-day</th></tr></thead><tbody>${w.trend.map(t=>`<tr><td><b>${E(t.symbol)}</b></td><td class="num">${N(t.last_price,2)}</td>${['daily_buy_signal','weekly_buy_signal','above_rising_5d'].map(k=>`<td class="${t[k]?'ok':'no'}">${t[k]?'✓':'✗'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <table style="margin-top:10px"><tbody>${w.extension.map(x=>`<tr><td>${E(x.label)}</td><td class="num ${x.flag?'no':''}">${N(x.value,2)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="rule"><h3>Then and now</h3><table><thead><tr><th></th><th class="num">Now</th><th class="num">5d ago</th><th class="num">1mo ago</th></tr></thead><tbody>${w.history.map(h=>`<tr><td>${E(h.label)}</td>${['now','5d_ago','1mo_ago'].map(k=>`<td class="num">${h.kind==='word'?E(h[k]??'–'):N(h[k],2)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="rule"><h3>Dealer gamma, SPY</h3>${g.status==='OK'?`<table><tbody><tr><td>Price</td><td class="num">${N(g.price,2)}</td></tr><tr><td>Flip</td><td class="num">${N(g.flip,2)}</td></tr><tr><td>Call wall</td><td class="num">${N(g.call_wall,0)}</td></tr><tr><td>Put wall</td><td class="num">${N(g.put_wall,0)}</td></tr><tr><td>Distance to flip</td><td class="num">${P(g.flip_distance_pct)}</td></tr></tbody></table><p class="small mute">${g.price<g.flip?'Below the flip: dealers tend to amplify moves.':'Above the flip: dealers tend to damp moves.'}</p>`:`<p class="mute">${E(g.reason||'Not read')}</p>`}</div>
+  </div>
+  <div class="grid2"><div class="rule"><h3>What would change the reading</h3><ul>${w.watch_for.map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>
+  <div class="rule"><h3>Where the money is</h3><ul>${w.neighbourhood.map(x=>`<li>${E(x)}</li>`).join('')}</ul></div></div>
+  ${w.caveats.map(c=>`<div class="warn">${E(c)}</div>`).join('')}`;
+}
+
+/* ---------------- Theme leaders ---------------- */
+const TCOLS=[{h:'Theme',k:'name',v:b=>b.display_name},{h:'Sector',k:'sector',v:b=>b.sector},{h:'Flag',k:'bull',v:b=>b.bullish?1:0},{h:'Days',k:'son',v:b=>b.sessions_on,num:1},
+{h:'1D',k:'1d',v:b=>b.ret_pct['1d'],num:1},{h:'1W',k:'1w',v:b=>b.ret_pct['1w'],num:1},{h:'1M',k:'1m',v:b=>b.ret_pct['1m'],num:1},{h:'3M',k:'3m',v:b=>b.ret_pct['3m'],num:1},
+{h:'RS 1M',k:'rs',v:b=>b.rs_1m,num:1},{h:'Thrust',k:'th',v:b=>b.thrust,num:1},{h:'% > 50d',k:'a50',v:b=>b.share_above?.sma50,num:1},{h:'Names',k:'n',v:b=>b.n_names,num:1}];
+let tOpen=new Set(),tQ='',tSec='',tLead=false;
+function themes(){
+  const t=D.themes,el=$('v-themes');if(t.status!=='OK'){el.innerHTML=unavail(t,'Theme leaders');return}
+  if(!sortState.th)sortState.th={k:'rs',d:-1};
+  const s=t.summary,secs=[...new Set(t.baskets.map(b=>b.sector).filter(Boolean))].sort();
+  let rows=t.baskets.filter(b=>(!tQ||(b.display_name+' '+(b.members||[]).join(' ')).toLowerCase().includes(tQ))&&(!tSec||b.sector===tSec)&&(!tLead||b.leading));
+  rows=sortable('th',rows,TCOLS);
+  const lead=t.baskets.filter(b=>b.leading).sort((a,b)=>b.rs_1m-a.rs_1m);
+  el.innerHTML=`<h2>${lead.length} of ${s.baskets} themes lead: ${E(lead.slice(0,4).map(b=>b.display_name).join(', '))}</h2>
+  <p class="lede">A theme leads when its equal-weight index sits above its 9-, 21- and 50-day lines and its month ranks in the top fifth. Blue is money in, pink is money out. Click a theme for its names.</p>
+  <div class="tiles">${[['Themes with the flag on',s.bullish_pct+'%'],['Leading',s.leading],['Up this week',s.up_1w_pct+'%'],['Up this month',s.up_1m_pct+'%'],['Above 21-day',s.above_pct.ema21+'%'],['Above 50-day',s.above_pct.sma50+'%']].map(([l,v])=>`<div class="tile"><div class="v">${E(v)}</div><div class="small mute">${E(l)}</div></div>`).join('')}</div>
+  <div class="tools"><input id="tq" type="search" placeholder="Find a theme or ticker" value="${E(tQ)}" aria-label="Find a theme or ticker">
+  <select id="tsec" aria-label="Sector"><option value="">All sectors</option>${secs.map(x=>`<option ${x===tSec?'selected':''}>${E(x)}</option>`).join('')}</select>
+  <button id="tlead" aria-pressed="${tLead}">Leading only</button><span class="small mute">${rows.length} shown · as of ${E(t.as_of)}</span></div>
+  <div class="scroll"><table>${thead('th',TCOLS)}<tbody>${rows.map(b=>{
+    const open=tOpen.has(b.name);
+    return `<tr class="click" data-theme="${E(b.name)}"><td><b>${open?'▾':'▸'} ${E(b.display_name)}</b>${b.leading?' <span class="tag" style="color:var(--in)">leading</span>':''}</td><td class="small">${E(b.sector||'')}</td><td>${b.bullish?'<span class="dot d-strong"></span>on':'<span class="dot d-weak"></span>off'}</td><td class="num">${N(b.sessions_on,0)}</td>
+    ${['1d','1w','1m','3m'].map((k,i)=>`<td class="num" style="${heat(b.ret_pct[k],[3,8,20,35][i])}">${P(b.ret_pct[k])}</td>`).join('')}
+    <td class="num" style="${pctl(b.rs_1m)}">${N(b.rs_1m,0)}</td><td class="num" style="${pctl(b.thrust)}">${N(b.thrust,0)}</td><td class="num">${N(b.share_above?.sma50,0)}%</td><td class="num">${b.n_names}</td></tr>`+(open?`<tr class="sub"><td colspan="${TCOLS.length}">${leaders(b)}</td></tr>`:'')}).join('')}</tbody></table></div>
+  <p class="small mute"><span class="dot d-focus"></span>Focus: strong and on both AQE lists (Longlist and Elder) <span class="dot d-strong"></span>Strong: above the 50- and 150-day <span class="dot d-mediocre"></span>Mediocre: between them <span class="dot d-weak"></span>Weak: below both. $M = 20-day average dollar volume; the line at $500M separates liquid leaders.</p>`;
+  $('tq').oninput=e=>{tQ=e.target.value.toLowerCase();themes();const q=$('tq');q.focus();q.setSelectionRange(q.value.length,q.value.length)};
+  $('tsec').onchange=e=>{tSec=e.target.value;themes()};
+  $('tlead').onclick=()=>{tLead=!tLead;themes()};
+  el.querySelectorAll('tr[data-theme]').forEach(r=>r.onclick=()=>{const n=r.dataset.theme;tOpen.has(n)?tOpen.delete(n):tOpen.add(n);themes()});
+}
+function leaders(b){
+  const L=b.leaders||[];if(!L.length)return'<span class="mute">No member prices on the panel.</span>';
+  const big=L.filter(r=>(r.dv_m||0)>=500),small=L.filter(r=>(r.dv_m||0)<500);
+  const tb=(rows,cap)=>rows.length?`<div class="small mute" style="margin:6px 0 2px;font-weight:600">${cap}</div><table><thead><tr><th>Name</th><th class="num">Last</th><th class="num">1D</th><th class="num">1W</th><th class="num">1M</th><th class="num">3M</th><th class="num">Off high</th><th class="num">$M</th><th>Lists</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="dot d-${E(r.dot)}"></span><b>${E(r.ticker)}</b></td><td class="num">${N(r.close,2)}</td>${['ret_1d','ret_1w','ret_1m','ret_3m'].map((k,i)=>`<td class="num" style="${heat(r[k],[4,10,25,45][i])}">${P(r[k])}</td>`).join('')}<td class="num">${P(r.off_high)}</td><td class="num">${N(r.dv_m,0)}</td><td>${r.on_longlist?'<span class="tag">L</span>':''}${r.on_elder?'<span class="tag">E</span>':''}${r.held?'<span class="tag" style="color:var(--red)">held</span>':''}</td></tr>`).join('')}</tbody></table>`:'';
+  return `<div class="scroll">${tb(big,'Over $500M a day')}${tb(small,'Under $500M a day')}</div>`;
+}
+
+/* ---------------- Industry rank ---------------- */
+const ICOLS=[{h:'#',k:'rk',v:g=>g._rk,num:1},{h:'ETF',k:'tk',v:g=>g.ticker},{h:'Group',k:'nm',v:g=>g.name},{h:'Thrust',k:'th',v:g=>g.thrust,num:1},{h:'RS 1M',k:'rs',v:g=>g.rs_1m,num:1},{h:'Off 52W',k:'off',v:g=>g.off_high,num:1},
+{h:'1D',k:'1d',v:g=>g.ret_pct['1d'],num:1},{h:'1W',k:'1w',v:g=>g.ret_pct['1w'],num:1},{h:'1M',k:'1m',v:g=>g.ret_pct['1m'],num:1},{h:'3M',k:'3m',v:g=>g.ret_pct['3m'],num:1},{h:'Days RS≥80',k:'d80',v:g=>g.days_rs_80,num:1},{h:'Flag',k:'bull',v:g=>g.bullish?1:0}];
+let iUni='Industry groups';
+function industry(){
+  const I=D.industry,el=$('v-industry');if(I.status!=='OK'){el.innerHTML=unavail(I,'Industry rank');return}
+  const unis=[...new Set(I.groups.map(g=>g.universe))];
+  let rows=I.groups.filter(g=>!iUni||g.universe===iUni);
+  rows.sort((a,b)=>(b.rs_1m+b.thrust)-(a.rs_1m+a.thrust)||b.ret_pct['1m']-a.ret_pct['1m']).forEach((g,i)=>g._rk=i+1);
+  rows=sortable('ig',rows,ICOLS);
+  const nm=t=>(I.groups.find(g=>g.ticker===t)||{}).name||t;
+  el.innerHTML=`<h2>Leading groups: ${E((I.leading||[]).slice(0,5).map(nm).join(', '))}</h2>
+  <p class="lede">Each group ETF is ranked against the others on this week's push (thrust) and this month's proof (RS 1M). High on both is leadership; high thrust with a weak month is new money not yet proven; a strong month with low thrust is a leader resting.</p>
+  <div class="grid2"><div><div class="fig tall"><svg id="isc" role="img" aria-label="Thrust against one-month relative strength for each group"></svg></div></div>
+  <div><div class="grid3" style="margin-top:0">${[['Leading',I.leading],['Fresh surge',I.fresh_surge],['Cooling',I.cooling]].map(([h,l])=>`<div><h3>${h} <span class="mute small">${(l||[]).length}</span></h3><div class="small">${(l||[]).slice(0,12).map(t=>`<div>${E(t)} <span class="mute">${E(nm(t))}</span></div>`).join('')}</div></div>`).join('')}</div></div></div>
+  <div class="tools">${unis.map(u=>`<button data-uni="${E(u)}" aria-pressed="${u===iUni}">${E(u)}</button>`).join('')}<span class="small mute">${rows.length} groups · as of ${E(I.as_of)}</span></div>
+  <div class="scroll"><table>${thead('ig',ICOLS)}<tbody>${rows.map(g=>`<tr><td class="num">${g._rk}</td><td><b>${E(g.ticker)}</b>${(I.leading||[]).includes(g.ticker)?' <span style="color:var(--in)">▲</span>':''}</td><td>${E(g.name)}</td><td class="num" style="${pctl(g.thrust)}">${N(g.thrust,0)}</td><td class="num" style="${pctl(g.rs_1m)}">${N(g.rs_1m,0)}</td><td class="num">${P(g.off_high)}</td>${['1d','1w','1m','3m'].map((k,i)=>`<td class="num" style="${heat(g.ret_pct[k],[2,5,10,20][i])}">${P(g.ret_pct[k])}</td>`).join('')}<td class="num">${N(g.days_rs_80,0)}</td><td>${g.bullish?'<span class="dot d-strong"></span>':'<span class="dot d-weak"></span>'}</td></tr>`).join('')}</tbody></table></div>`;
+  el.querySelectorAll('[data-uni]').forEach(b=>b.onclick=()=>{iUni=b.dataset.uni;industry()});
+  const s=$('isc');const pts=I.groups.filter(g=>g.universe===iUni);
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:34,r:14,t:14,b:44},x=v=>m.l+(v/100)*(W-m.l-m.r),y=v=>H-m.b-(v/100)*(H-m.t-m.b);
+    const top=pts.filter(p=>p.rs_1m>=80&&p.thrust>=80).sort((a,b)=>b.rs_1m+b.thrust-a.rs_1m-a.thrust).slice(0,W<520?4:8);
+    s.innerHTML=`<rect x="${x(50)}" y="${y(100)}" width="${x(100)-x(50)}" height="${y(50)-y(100)}" fill="color-mix(in srgb,var(--in) 9%,transparent)"/>
+    <rect x="${x(0)}" y="${y(50)}" width="${x(50)-x(0)}" height="${y(0)-y(50)}" fill="color-mix(in srgb,var(--out) 9%,transparent)"/>
+    <line x1="${x(50)}" x2="${x(50)}" y1="${y(0)}" y2="${y(100)}" stroke="var(--rule)"/><line x1="${x(0)}" x2="${x(100)}" y1="${y(50)}" y2="${y(50)}" stroke="var(--rule)"/>
+    ${[0,50,100].map(v=>`<text x="${x(v)}" y="${H-m.b+16}" text-anchor="middle">${v}</text><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')}
+    <text x="${x(50)}" y="${H-6}" text-anchor="middle">One-month RS rank →</text><text x="${x(25)}" y="${m.t+10}" text-anchor="middle">Thrust rank ↑</text>
+    <text x="${x(98)}" y="${y(50)-6}" text-anchor="end" style="fill:var(--in)">leadership</text><text x="${x(2)}" y="${y(50)+16}" style="fill:var(--out)">lagging</text>
+    ${pts.map(p=>`<circle cx="${x(p.rs_1m)}" cy="${y(p.thrust)}" r="5" fill="${p.rs_1m>=50&&p.thrust>=50?'var(--in)':p.rs_1m<50&&p.thrust<50?'var(--out)':'var(--mute)'}" fill-opacity=".75"><title>${E(p.ticker)} ${E(p.name)}: RS ${p.rs_1m}, thrust ${p.thrust}</title></circle>`).join('')}
+    ${top.map((p,i)=>`<text x="${x(p.rs_1m)-8}" y="${y(p.thrust)+4+((i%2)?12:-8)}" text-anchor="end" style="fill:var(--ink)">${E(p.ticker)}</text>`).join('')}`};
+  if(R._iro)R._iro.disconnect();R._iro=new ResizeObserver(draw);R._iro.observe(s);
+}
+
+/* ---------------- Playbook ---------------- */
+function playbook(){
+  const p=D.playbook,el=$('v-playbook');if(p.status!=='OK'){el.innerHTML=unavail(p,'Playbook');return}
+  const c=store.get('calc',{acct:62000,r:p.one_r_usd||620,entry:'',stop:''});
+  const valid=p.entries.filter(e=>e.bracket_valid);
+  el.innerHTML=`<h2>Six questions, in order, before any buy</h2>
+  <p class="lede">Each layer is a gate. Today's answers come from the nightly run; click through to the tab behind each one.</p>
+  ${p.layers.map(l=>`<div class="layer"><div class="ln">${l.n}</div><div><h3><a href="#${E(l.tab)}">${E(l.name)}</a></h3><div class="mute small">${E(l.asks)}</div></div><div class="det"><b>${E(l.answer)}</b><div class="small">${E(l.detail||'')}</div></div></div>`).join('')}
+  <div class="grid2"><div class="rule"><h3>Position size from the stop</h3>
+    <div class="calc"><label>Account $<input id="c-acct" type="number" inputmode="decimal" value="${E(c.acct)}"></label><label>1R $ (risk per trade)<input id="c-r" type="number" inputmode="decimal" value="${E(c.r)}"></label><label>Entry<input id="c-entry" type="number" inputmode="decimal" step="0.01" value="${E(c.entry)}"></label><label>Stop<input id="c-stop" type="number" inputmode="decimal" step="0.01" value="${E(c.stop)}"></label></div>
+    <div id="c-out" style="margin-top:14px"></div>
+    <p class="small mute">1R defaults to the Aegis figure in aegis_fund.md ($${E(p.one_r_usd)}). Shares = 1R ÷ (entry − stop). Arithmetic only.</p></div>
+  <div class="rule"><h3>Funnel</h3><table><tbody>${p.funnel.map(f=>`<tr><td>${E(f.stage)}</td><td class="num">${f.count==null?'<span class="mute">'+E(f.reason||'–')+'</span>':f.count}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="rule"><h3>Entries with a valid bracket <span class="mute small">${valid.length}</span></h3><div class="scroll"><table><thead><tr><th>Name</th><th>Trigger</th><th class="num">Stop</th><th>Stop type</th><th class="num">Risk %</th><th>Volume</th><th></th></tr></thead><tbody>${valid.map(e=>`<tr><td><b>${E(e.ticker)}</b></td><td>${E(e.trigger)}</td><td class="num">${N(e.stop,2)}</td><td class="small">${E(e.stop_type)}</td><td class="num">${N(e.risk_pct,2)}</td><td>${e.volume_confirmed?'<span class="ok">✓</span>':'<span class="na">–</span>'}</td><td><button data-fill="${E(e.ticker)}">Size it</button></td></tr>`).join('')}</tbody></table></div></div>
+  <details class="rule"><summary>No-buy list (${p.no_buy.length}): the last gate</summary><input id="nbq" type="search" placeholder="Find a ticker" aria-label="Find a ticker on the no-buy list"><div class="scroll"><table><tbody id="nbt"></tbody></table></div></details>`;
+  const calc=()=>{const v=k=>parseFloat($('c-'+k).value);const st={acct:v('acct'),r:v('r'),entry:$('c-entry').value,stop:$('c-stop').value};store.set('calc',st);
+    const en=v('entry'),sp=v('stop'),r=v('r'),a=v('acct');const o=$('c-out');
+    if(!(en>0&&sp>0)){o.innerHTML='<span class="mute">Type an entry and a stop.</span>';return}
+    if(sp>=en){o.innerHTML='<span class="no">The stop must sit below the entry for a long.</span>';return}
+    const rs=en-sp,sh=Math.floor(r/rs),val=sh*en;
+    o.innerHTML=`<span class="res">${sh.toLocaleString()} shares</span><div class="small">Risk ${N(rs,2)}/share (${N(rs/en*100,2)}%) · position $${Math.round(val).toLocaleString()} · ${a>0?N(val/a*100,1)+'% of account':''} · ${a>0?N(r/a*100,2)+'% of account at risk':''}</div>`};
+  ['acct','r','entry','stop'].forEach(k=>$('c-'+k).oninput=calc);calc();
+  el.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{const e=valid.find(x=>x.ticker===b.dataset.fill);const mb=(D.model_book.entries||[]).find(m=>m.ticker===e.ticker);const last=mb&&mb.bars.length?mb.bars[mb.bars.length-1][4]:null;const en=last||(e.stop/(1-e.risk_pct/100));$('c-entry').value=en.toFixed(2);$('c-stop').value=e.stop;calc();$('c-entry').scrollIntoView({block:'center'})});
+  const nb=()=>{const q=$('nbq').value.toUpperCase();$('nbt').innerHTML=p.no_buy.filter(r=>!q||r.ticker.includes(q)).map(r=>`<tr><td><b>${E(r.ticker)}</b></td><td>${r.flags.map(f=>E(f.label)).join(' · ')}</td></tr>`).join('')};$('nbq').oninput=nb;nb();
+}
+
+/* ---------------- Model book ---------------- */
+let mSet='',mStat='';
+function candles(svg,bars,lines){
+  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W||!bars.length)return;const m={l:4,r:84,t:8,b:16};
+    const lo=Math.min(...bars.map(b=>b[3]),...lines.map(l=>l.v)),hi=Math.max(...bars.map(b=>b[2]),...lines.map(l=>l.v));
+    const y=v=>m.t+(hi-v)/(hi-lo||1)*(H-m.t-m.b),bw=(W-m.l-m.r)/bars.length,x=i=>m.l+i*bw+bw/2;
+    svg.innerHTML=bars.map((b,i)=>{const up=b[4]>=b[1],c=up?'var(--g)':'var(--red)';return`<line x1="${x(i)}" x2="${x(i)}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${c}"/><rect x="${x(i)-bw*.35}" y="${y(Math.max(b[1],b[4]))}" width="${Math.max(bw*.7,1)}" height="${Math.max(Math.abs(y(b[1])-y(b[4])),1)}" fill="${c}"/>`}).join('')+
+    lines.map(l=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${l.c}" stroke-dasharray="4 3"/><text x="${W-m.r+4}" y="${y(l.v)+4}" style="fill:${l.c}">${E(l.n)} ${N(l.v,2)}</text>`).join('')+
+    `<text x="${m.l}" y="${H-3}">${E(bars[0][0])}</text><text x="${W-m.r}" y="${H-3}" text-anchor="end">${E(bars[bars.length-1][0])}</text>`};
+  const ro=new ResizeObserver(draw);ro.observe(svg);return ro;
+}
+let mRO=[];
+function modelBook(){
+  const M=D.model_book,el=$('v-model-book');if(M.status!=='OK'){el.innerHTML=unavail(M,'Model book');return}
+  const sets=[...new Set(M.entries.map(e=>e.setup))],stats=[...new Set(M.entries.map(e=>e.status))];
+  const notes=store.get('notes',{});
+  const rows=M.entries.filter(e=>(!mSet||e.setup===mSet)&&(!mStat||e.status===mStat));
+  const sc={READY:'c-g',TRIGGERED:'c-g',WATCH:'c-y',PAST_PIVOT:'c-n',WARNING:'c-r'};
+  el.innerHTML=`<h2>${M.entries.filter(e=>e.status==='READY'||e.status==='TRIGGERED').length} ready, ${M.entries.filter(e=>e.status==='WATCH').length} on watch among ${M.n_graded} names graded</h2>
+  <p class="lede">Every live example of the house setups (VCP, high tight flag, undercut and rally, episodic pivot) and the risk warnings, each with its checklist and the last ${E((M.entries[0]||{bars:[]}).bars.length)} sessions. Failed shapes are left out. Your notes stay in this browser.</p>
+  <div class="tools"><select id="mset" aria-label="Setup"><option value="">All setups</option>${sets.map(s=>`<option ${s===mSet?'selected':''}>${E(s)}</option>`).join('')}</select>
+  <select id="mstat" aria-label="Status"><option value="">All statuses</option>${stats.map(s=>`<option ${s===mStat?'selected':''}>${E(s)}</option>`).join('')}</select><span class="small mute">${rows.length} shown</span></div>
+  <div class="cards">${rows.map((e,i)=>{const id=e.ticker+'|'+e.setup;return`<article class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><h3>${E(e.ticker)}</h3><span class="chip ${sc[e.status]||'c-n'}">${E(e.status.replace('_',' ').toLowerCase())}</span></div>
+    <div class="small"><b>${E(e.setup)}</b> · ${E(e.sector||'')} ${e.stage?'· stage '+E(e.stage):''} ${e.days_to_earnings!=null?'· earnings in '+E(e.days_to_earnings)+'d':''} ${e.on_longlist?'<span class="tag">L</span>':''}${e.on_elder?'<span class="tag">E</span>':''}${e.held?'<span class="tag" style="color:var(--red)">held</span>':''}</div>
+    <div class="fig" style="margin:8px 0"><svg data-mb="${i}" role="img" aria-label="${E(e.ticker)} daily chart"></svg></div>
+    <div class="small">${e.pivot!=null?'Pivot <b>'+N(e.pivot,2)+'</b>':''} ${e.stop!=null?' · stop <b>'+N(e.stop,2)+'</b>':''} ${e.pivot&&e.stop?' · risk '+N((e.pivot-e.stop)/e.pivot*100,1)+'%':''}</div>
+    <p class="small mute" style="margin:4px 0">${E(e.note||'')}</p>
+    <details><summary>Checklist (${e.checks.filter(c=>c.result==='PASS').length}/${e.checks.length})</summary>${e.checks.map(c=>`<div class="ck small"><span class="${c.result==='PASS'?'ok':c.result==='FAIL'?'no':'na'}">${c.result==='PASS'?'✓':c.result==='FAIL'?'✗':'◌'}</span><span>${E(c.rule)}${c.value!=null?` <span class="mute">(${E(c.value)})</span>`:''}</span></div>`).join('')}</details>
+    <textarea data-note="${E(id)}" placeholder="Your note on this example" aria-label="Note on ${E(e.ticker)}">${E(notes[id]||'')}</textarea></article>`}).join('')}</div>`;
+  mRO.forEach(r=>r.disconnect());mRO=[];
+  el.querySelectorAll('svg[data-mb]').forEach(s=>{const e=rows[+s.dataset.mb];const L=[];if(e.pivot!=null)L.push({v:e.pivot,c:'var(--in)',n:'pivot'});if(e.stop!=null)L.push({v:e.stop,c:'var(--red)',n:'stop'});mRO.push(candles(s,e.bars,L))});
+  $('mset').onchange=e=>{mSet=e.target.value;modelBook()};$('mstat').onchange=e=>{mStat=e.target.value;modelBook()};
+  el.querySelectorAll('[data-note]').forEach(t=>t.oninput=()=>{const n=store.get('notes',{});n[t.dataset.note]=t.value;store.set('notes',n)});
+}
+
+/* ---------------- Journal ---------------- */
+function journal(){
+  const J=D.journal,el=$('v-journal');if(J.status!=='OK'){el.innerHTML=unavail(J,'Journal');return}
+  const T=J.closed.filter(t=>t.pnl!=null),w=T.filter(t=>t.pnl>0),l=T.filter(t=>t.pnl<=0);
+  const sum=a=>a.reduce((s,t)=>s+t.pnl,0),net=sum(T),aw=w.length?sum(w)/w.length:null,al=l.length?sum(l)/l.length:null;
+  const pf=l.length&&sum(l)!==0?sum(w)/-sum(l):null;
+  const months={};T.forEach(t=>{const m=(t.exit_date||'').slice(0,7);months[m]=(months[m]||0)+t.pnl});
+  const mine=store.get('journal',[]);
+  const $$=v=>(v<0?'−$':'$')+Math.abs(Math.round(v)).toLocaleString();
+  el.innerHTML=`<h2>${T.length} closed trades, ${N(w.length/T.length*100,0)}% winners, net ${$$(net)}</h2>
+  <p class="lede">The Aegis book from the trade journal, through ${E(J.latest_date||J.coverage_through)}. A higher win rate beats a bigger R: the two numbers that matter are the hit rate and the size of the average loss against the average win.</p>
+  <div class="tiles">${[['Win rate',N(w.length/T.length*100,0)+'%'],['Average win',aw==null?'–':$$(aw)],['Average loss',al==null?'–':$$(al)],['Win/loss size',aw&&al?N(aw/-al,2)+'×':'–'],['Profit factor',pf==null?'–':N(pf,2)],['Last 5 net',J.last5_net==null?'–':$$(J.last5_net)],['1R (Aegis)',J.one_r_usd?$$(J.one_r_usd):'–']].map(([k,v])=>`<div class="tile"><div class="v">${E(v)}</div><div class="small mute">${E(k)}</div></div>`).join('')}</div>
+  <div class="grid2"><div class="rule"><h3>Cumulative P&amp;L by trade</h3><div class="fig tall"><svg id="jeq" role="img" aria-label="Cumulative profit and loss"></svg></div></div>
+  <div class="rule"><h3>By month</h3>${Object.entries(months).map(([m,v])=>{const mx=Math.max(...Object.values(months).map(Math.abs));return`<div class="meter"><span>${E(m)}</span><span class="bar"><i style="width:${Math.abs(v)/mx*100}%;background:${v>=0?'var(--g)':'var(--red)'}"></i></span><span class="num">${$$(v)}</span></div>`}).join('')}</div></div>
+  <div class="rule"><h3>New entry</h3><p class="small mute">For trade management later: saved in this browser only, so use Copy to move entries into the repo or a chat. Nothing is sent anywhere.</p>
+  <form id="jf" class="calc"><label>Date<input id="jf-d" type="date" required></label><label>Ticker<input id="jf-t" required maxlength="8"></label><label>Setup<select id="jf-s">${['VCP','High tight flag','Undercut and rally','Episodic pivot','Other'].map(s=>`<option>${s}</option>`).join('')}</select></label><label>Entry<input id="jf-e" type="number" step="0.01"></label><label>Stop<input id="jf-st" type="number" step="0.01"></label><label>Exit<input id="jf-x" type="number" step="0.01"></label><label>Shares<input id="jf-q" type="number"></label><label style="grid-column:1/-1">Notes: why in, what you saw, what you'd do again<textarea id="jf-n"></textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit">Save entry</button><button type="button" id="jcopy">Copy all as JSON</button><span id="jmsg" class="small mute" role="status"></span></div></form>
+  ${mine.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Ticker</th><th>Setup</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Exit</th><th class="num">R</th><th>Notes</th><th></th></tr></thead><tbody>${mine.map((m,i)=>{const r=m.exit&&m.entry&&m.stop&&m.entry>m.stop?(m.exit-m.entry)/(m.entry-m.stop):null;return`<tr><td>${E(m.date)}</td><td><b>${E(m.ticker)}</b></td><td>${E(m.setup)}</td><td class="num">${N(m.entry,2)}</td><td class="num">${N(m.stop,2)}</td><td class="num">${N(m.exit,2)}</td><td class="num ${r>0?'ok':r<0?'no':''}">${r==null?'–':N(r,2)}</td><td class="small">${E(m.notes)}</td><td><button data-del="${i}" aria-label="Delete entry">Delete</button></td></tr>`}).join('')}</tbody></table></div>`:''}</div>
+  <div class="rule"><h3>Closed trades</h3><div class="scroll"><table>${thead('jt',JCOLS)}<tbody>${sortable('jt',J.closed,JCOLS).map(t=>`<tr><td>${E(t.exit_date)}</td><td><b>${E(t.ticker)}</b></td><td class="num">${N(t.qty,0)}</td><td class="num">${N(t.entry,2)}</td><td class="num">${N(t.exit,2)}</td><td class="num ${t.pnl>0?'ok':'no'}">${t.pnl==null?'–':$$(t.pnl)}</td><td class="num">${t.pnl!=null&&J.one_r_usd?N(t.pnl/J.one_r_usd,2):'–'}</td><td class="small">${E(t.broker||'')}</td></tr>`).join('')}</tbody></table></div><p class="small mute">R here = P&amp;L ÷ today's Aegis 1R, a common yardstick, not the risk taken at entry.</p></div>
+  ${(J.option_positions||[]).length?`<details class="rule"><summary>Open option positions (${J.option_positions.length})</summary><div class="scroll"><table><thead><tr><th>Underlying</th><th>Right</th><th class="num">Strike</th><th>Expiry</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Mark</th><th class="num">Unrealised</th><th>Status</th></tr></thead><tbody>${J.option_positions.map(o=>`<tr><td><b>${E(o.underlying)}</b></td><td>${E(o.right)}</td><td class="num">${N(o.strike,2)}</td><td>${E(o.expiry)}</td><td class="num">${N(o.qty,0)}</td><td class="num">${N(o.entry,2)}</td><td class="num">${N(o.mark_price,2)}</td><td class="num ${o.unrealised_usd>=0?'ok':'no'}">${o.unrealised_usd==null?'–':$$(o.unrealised_usd)}</td><td class="small">${E(o.aegis_status)}</td></tr>`).join('')}</tbody></table></div></details>`:''}`;
+  const s=$('jeq');const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!T.length)return;let c=0;const pts=T.map(t=>c+=t.pnl);const lo=Math.min(0,...pts),hi=Math.max(0,...pts),m={l:58,r:10,t:10,b:22};
+    const x=i=>m.l+i/(pts.length-1||1)*(W-m.l-m.r),y=v=>m.t+(hi-v)/(hi-lo||1)*(H-m.t-m.b);
+    const ticks=[lo,(lo+hi)/2,hi];
+    s.innerHTML=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)"/>${ticks.map(v=>`<text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${$$(v)}</text>`).join('')}
+    <path d="M${x(0)},${y(0)} ${pts.map((v,i)=>`L${x(i)},${y(v)}`).join(' ')} L${x(pts.length-1)},${y(0)}Z" fill="color-mix(in srgb,var(--red) 14%,transparent)"/>
+    <path d="${pts.map((v,i)=>(i?'L':'M')+x(i)+','+y(v)).join(' ')}" fill="none" stroke="var(--slate)" stroke-width="2"/>
+    <circle cx="${x(pts.length-1)}" cy="${y(pts[pts.length-1])}" r="4" fill="var(--slate)"/><text x="${x(pts.length-1)-6}" y="${y(pts[pts.length-1])-8}" text-anchor="end" style="fill:var(--ink)">${$$(pts[pts.length-1])}</text>
+    <text x="${m.l}" y="${H-4}">${E(T[0].exit_date)}</text><text x="${W-m.r}" y="${H-4}" text-anchor="end">${E(T[T.length-1].exit_date)}</text>`};
+  if(R._jro)R._jro.disconnect();R._jro=new ResizeObserver(draw);R._jro.observe(s);
+  $('jf-d').value=new Date().toISOString().slice(0,10);
+  $('jf').onsubmit=ev=>{ev.preventDefault();const f=k=>$('jf-'+k).value;const num=k=>f(k)===''?null:parseFloat(f(k));
+    const m=store.get('journal',[]);m.unshift({date:f('d'),ticker:f('t').toUpperCase(),setup:f('s'),entry:num('e'),stop:num('st'),exit:num('x'),shares:num('q'),notes:f('n')});store.set('journal',m);journal()};
+  $('jcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(store.get('journal',[]),null,2));$('jmsg').textContent='Copied.'}catch(e){$('jmsg').textContent='Copy was blocked by the viewer.'}};
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const m=store.get('journal',[]);m.splice(+b.dataset.del,1);store.set('journal',m);journal()});
+}
+const JCOLS=[{h:'Exit date',k:'d',v:t=>t.exit_date},{h:'Ticker',k:'t',v:t=>t.ticker},{h:'Qty',k:'q',v:t=>t.qty,num:1},{h:'Entry',k:'e',v:t=>t.entry,num:1},{h:'Exit',k:'x',v:t=>t.exit,num:1},{h:'P&L',k:'p',v:t=>t.pnl,num:1},{h:'R (÷1R)',k:'r',v:t=>t.pnl,num:1},{h:'Broker',k:'b',v:t=>t.broker}];
+
+/* ---------------- routing ---------------- */
+Object.assign(R,{th:themes,ig:industry,jt:journal});
+const VIEWS={weather,themes,industry,playbook,'model-book':modelBook,journal};
+const drawn={};
+function route(){const h=(location.hash||'#weather').slice(1);const v=VIEWS[h]?h:'weather';
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
+  if(!drawn[v]&&D){try{VIEWS[v]();drawn[v]=1}catch(e){$('v-'+v).innerHTML=`<div class="warn">This tab failed to draw: ${E(e.message)}</div>`}}}
+addEventListener('hashchange',route);
+fetch('data.json').then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()}).then(d=>{D=d;const m=d.meta;
+  $('meta').innerHTML=`Session ${E(m.session)} · prices to ${E(m.panel_as_of)}<br>built ${E(m.built_at)}${m.errors.length?'<br><span style="color:var(--red)">'+E(m.errors.join('; '))+'</span>':''}`;route()})
+.catch(e=>{$('meta').textContent='';document.querySelector('main').insertAdjacentHTML('afterbegin',`<div class="warn"><b>No data loaded.</b> ${E(e.message)}. Run valen_ui/build.py to write data.json next to this page.</div>`)});
+}
+</script>
+</body>
+</html>
