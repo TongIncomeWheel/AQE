@@ -42,6 +42,11 @@ GIT_FILES = [
     "aegis/output/aqe_valen_dashboard.json",
     "aegis/output/aqe_daily_export.json",
     "aegis/data/persistent/aegis_trade_journal_ARCHIVE_master.json",
+    # Market Brief inputs
+    "aegis/output/aqe_crown_macro.json",
+    "aegis/output/aqe_stage_weather.json",
+    "aegis/output/macro_scenarios.json",
+    "aegis/output/aqe_sector_map.json",
 ]
 GIT_DIRS = ["aegis/data/journal"]
 

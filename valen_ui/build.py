@@ -358,6 +358,26 @@ def main():
         "weather": weather, "themes": themes, "industry": industry,
         "playbook": playbook, "model_book": model, "journal": journal,
     }
+    # Market Brief (mechanical view, daily + weekly) and the CS Weekly facts. Wrapped so an addition can
+    # never take the rest of the page down; a failure shows on the Brief tab with its reason.
+    try:
+        from valen_ui import brief as BR
+        data["brief"] = BR.build(panel, INPUT_ROOT)
+    except Exception as exc:  # noqa: BLE001
+        data["brief"] = _unavail(f"brief failed: {type(exc).__name__}: {exc}")
+    # CS Weekly facts go to their own file (cs_view.json / cs_view.js), which git ignores: they come from a
+    # paid newsletter and the AQE repo is public. The page loads cs_view.js when it is there.
+    try:
+        from valen_ui import brief as BR
+        cs = BR.cs_view()
+    except Exception as exc:  # noqa: BLE001
+        cs = _unavail(f"CS view failed: {type(exc).__name__}: {exc}")
+    cs_body = json.dumps(cs, separators=(",", ":"), default=str)
+    with open(os.path.join(os.path.dirname(OUT), "cs_view.json"), "w", encoding="utf-8") as f:
+        f.write(cs_body)
+    with open(os.path.join(os.path.dirname(OUT), "cs_view.js"), "w", encoding="utf-8") as f:
+        f.write("window.VALEN_CS=" + cs_body.replace("</", "<\\/") + ";\n")
+    print(f"  cs_view     {cs.get('status')} {cs.get('reason') or cs.get('week') or ''}")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     body = json.dumps(data, separators=(",", ":"), default=str)
     with open(OUT, "w", encoding="utf-8") as f:
@@ -367,7 +387,7 @@ def main():
     with open(OUT_JS, "w", encoding="utf-8") as f:
         f.write("window.VALEN_DATA=" + body.replace("</", "<\\/") + ";\n")
     print(f"wrote {OUT} ({os.path.getsize(OUT) // 1024} KB) and {os.path.basename(OUT_JS)}")
-    for k in ("weather", "themes", "industry", "playbook", "model_book", "journal"):
+    for k in ("weather", "themes", "industry", "playbook", "model_book", "journal", "brief"):
         print(f"  {k:11s} {data[k].get('status')} {data[k].get('reason') or ''}")
 
 
