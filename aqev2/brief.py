@@ -338,7 +338,13 @@ def _sectors(panel, smap, stage):
                      "breadth": b, "assessment": label,
                      "stage": st.get("stage_name") or st.get("stage"), "stage_weeks": st.get("weeks_in_stage")})
     rows.sort(key=lambda r: -(r["chg_1w"] or -999))
+    # The stage column still comes from AQE v1's last export (v1 retired 30 Nov 2026; its files stop at 28 Nov).
+    # Carry its date so the page can say the column is frozen, never let it pass as today's read.
+    st_date = (stage or {}).get("date") or (stage or {}).get("as_of_session")
     return {"status": "OK", "rows": rows,
+            "stage_source": {"as_of": st_date, "frozen": True,
+                             "reason": "AQE v1 retired on 30 Nov 2026; this is its last stage file, it no longer updates"
+                             if stage else "AQE v1 stage file missing; no stage reading for the sectors"},
             "rule": "STRONG = at least half of members above their 50-day; SHORT-TERM BOUNCE = 80%+ above the 5-day but under "
                     "40% above the 50-day; WEAK = under 30% above the 50-day; otherwise MIXED. Members from AQE's sector map."}
 
