@@ -15,7 +15,7 @@ in the page; they never change how the page loads.
 | | Adhoc insights | Guru updates a peer forwards, summarised by Claude, each marked agrees / adds / challenges against our read, plus food for consideration |
 | Where the money is | Summary, Sectors, Industry rank, Theme leaders | Claude's write-up plus top/bottom tables and charts |
 | Playbook & model book | Playbook, Model book | v1 of each, due a rebuild |
-| Journal | Journal | Closed Aegis trades: win rate, average win/loss, profit factor, cumulative and monthly P&L |
+| Journal | Journal | **Hidden** (PM 2026-11-30) until the PM asks for it back. Code kept: closed Aegis trades, win rate, P&L |
 
 ## How the data is built
 

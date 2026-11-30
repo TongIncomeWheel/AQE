@@ -180,8 +180,10 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <div class="lab">Playbook &amp; model book</div>
     <a href="#playbook"><span class="ic">&#9776;</span>Playbook</a>
     <a href="#model-book"><span class="ic">&#9634;</span>Model book</a>
+    <!-- Journal hidden by PM request (2026-11-30) until he asks for it back: restore these two lines and 'journal' in VIEWS.
     <div class="lab">Journal</div>
     <a href="#journal"><span class="ic">&#9636;</span>Journal</a>
+    -->
   </nav>
   <p class="railnote">Built from AQE's own outputs. Readings and levels only: AQE makes no trade decision and sets no size.</p>
 </aside>
@@ -809,7 +811,7 @@ function evFinder(){
 function cap(w){w=String(w||'').toLowerCase();return w.charAt(0).toUpperCase()+w.slice(1)}
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
-const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,playbook,'model-book':modelBook,journal,'ev-finder':evFinder};
+const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,playbook,'model-book':modelBook,'ev-finder':evFinder};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
