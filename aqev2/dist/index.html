@@ -176,17 +176,16 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#sectors"><span class="ic">&#9636;</span>Sectors</a>
     <a href="#industry"><span class="ic">&#8962;</span>Industry rank</a>
     <a href="#themes"><span class="ic">&#9638;</span>Theme leaders</a>
-    <a href="#ev-finder"><span class="ic">&#8721;</span>EV Finder</a>
-    <div class="lab">Playbook &amp; model book</div>
-    <a href="#playbook"><span class="ic">&#9776;</span>Playbook</a>
-    <a href="#model-book"><span class="ic">&#9634;</span>Model book</a>
+    <div class="lab">Daily Scan</div>
     <a href="#scan"><span class="ic">&#9678;</span>Daily Scan</a>
+    <div class="lab">EV Finder</div>
+    <a href="#ev-finder"><span class="ic">&#8721;</span>EV Finder</a>
     <!-- Journal hidden by PM request (2026-11-30) until he asks for it back: restore these two lines and 'journal' in VIEWS.
     <div class="lab">Journal</div>
     <a href="#journal"><span class="ic">&#9636;</span>Journal</a>
     -->
   </nav>
-  <p class="railnote">Built from AQE's own outputs. Readings and levels only: AQE makes no trade decision and sets no size.</p>
+  <p class="railnote">Built from the AQEv2 feed. Readings and levels only: AQEv2 makes no trade decision and sets no size.</p>
 </aside>
 <main class="wrap">
 <div id="buildbox" role="status" aria-live="polite"></div>
@@ -201,11 +200,9 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-themes"></section>
 <section class="view" id="v-industry"></section>
 <section class="view" id="v-ev-finder"></section>
-<section class="view" id="v-playbook"></section>
-<section class="view" id="v-model-book"></section>
 <section class="view" id="v-scan"></section>
 <section class="view" id="v-journal"></section>
-<p class="small mute foot">Built from AQE's own nightly outputs (aqev2/build.py). Readings and levels only: AQE makes no trade decision and sets no size. The position calculator is arithmetic on the numbers you type.</p>
+<p class="small mute foot">Built from the AQEv2 feed (aqev2/build.py). Readings and levels only: AQEv2 makes no trade decision and sets no size.</p>
 </main>
 </div>
 
@@ -225,10 +222,6 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('aqe.'+k))??d}c
 const heat=(v,scale)=>{if(v==null)return'';const a=Math.min(Math.abs(v)/scale,1)*.55;const c=v>=0?'var(--in)':'var(--out)';return`background:color-mix(in srgb,${c} ${Math.round(a*100)}%,transparent)`};
 const pctl=(v)=>v==null?'':`background:color-mix(in srgb,${v>=50?'var(--in)':'var(--out)'} ${Math.round(Math.abs(v-50)/50*55)}%,transparent)`;
 const unavail=(sec,title)=>`<h2>${E(title)}</h2><div class="warn"><b>Not read this run.</b> ${E(sec&&sec.reason||'source missing')}</div>`;
-/* v1-frozen inputs (PM 30 Nov): AQE v1 is retired and its files stopped on 28 Nov. Any column still fed by them says so,
-   with its date, until the v2 stage engine and the Daily Scan replace them. */
-const v1Date=a=>{a=a||(D.meta||{}).export_date;if(!a)return'an unknown date';const d=new Date(String(a).slice(0,10)+'T12:00:00');return isNaN(d)?String(a):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
-const v1Frozen=(what,a)=>`<div class="warn"><b>Frozen at ${E(v1Date(a))} (v1 retired).</b> ${what}</div>`;
 const stanceCls=w=>({'RISK ON':'c-g','NEUTRAL':'c-y','RISK OFF':'c-r'}[w]||'c-n');
 const sortState={};
 function sortable(key,rows,cols,render){
@@ -247,7 +240,6 @@ function weatherDetail(wo){
   const groups=[...new Set(w.checks.map(c=>c.group))];
   const br=w.breadth.filter(b=>b.kind==='pct_0_100');
   const other=w.breadth.filter(b=>b.kind!=='pct_0_100');
-  const g=w.gex||{};
   return`<p style="font-weight:600;font-size:16px;margin:0">${E(wo.headline||'')}</p><p class="lede" style="margin-top:4px">${E(wo.summary||'')}</p>
   <div class="panel" style="margin-top:12px">${weatherGrid(wo)}</div>
   <div class="grid2" style="margin-top:16px">
@@ -257,7 +249,8 @@ function weatherDetail(wo){
       <div class="scroll" style="margin-top:14px"><table><tbody>${other.map(b=>`<tr><td>${E(b.label)}</td><td class="num">${b.display?E(b.display):typeof b.value==='boolean'?(b.value?'<span class="ok">✓</span>':'<span class="no">✗</span>'):N(b.value,2)}</td></tr>`).join('')}</tbody></table></div>
     </div>
   <div>
-    <div class="panel"><h3>Index trend</h3><table><thead><tr><th></th><th class="num">Last</th><th>Daily</th><th>Weekly</th><th>5-day</th></tr></thead><tbody>${w.trend.map(t=>`<tr><td><b>${E(t.symbol)}</b></td><td class="num">${N(t.last_price,2)}</td>${['daily_buy_signal','weekly_buy_signal','above_rising_5d'].map(k=>`<td class="${t[k]?'ok':'no'}">${t[k]?'✓':'✗'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <div class="panel"><h3>Index trend</h3><table><thead><tr><th></th><th class="num">Last</th><th>Daily trend up</th><th>Weekly trend up</th><th>Above a rising 5-day</th><th>Stage</th></tr></thead><tbody>${w.trend.map(t=>`<tr><td><b>${E(t.symbol)}</b></td><td class="num">${N(t.last_price,2)}</td>${['daily_trend_up','weekly_trend_up','above_rising_5d'].map(k=>t[k]==null?'<td class="mute">–</td>':`<td class="${t[k]?'ok':'no'}">${t[k]?'✓':'✗'}</td>`).join('')}<td class="small">${E((t.stage||{}).stage_name||'–')}${(t.stage||{}).weeks_in_stage?`, ${t.stage.weeks_in_stage} wk`:''}</td></tr>`).join('')}</tbody></table>
+      <p class="small mute" style="margin:6px 0 0">Daily trend up: close above its 20-day and 50-day averages with the 20-day rising. Weekly trend up: weekly close above a rising 30-week average. Stage: weekly close against the 30-week average.</p>
       <table style="margin-top:10px"><tbody>${w.extension.map(x=>`<tr><td>${E(x.label)}</td><td class="num ${x.flag?'no':''}">${N(x.value,2)}</td></tr>`).join('')}</tbody></table></div>
     <div class="panel" style="margin-top:16px"><h3>Then and now</h3><table><thead><tr><th></th><th class="num">Now</th><th class="num">5d ago</th><th class="num">1mo ago</th></tr></thead><tbody>${w.history.map(h=>`<tr><td>${E(h.label)}</td>${['now','5d_ago','1mo_ago'].map(k=>`<td class="num">${h.kind==='word'?E(h[k]??'–'):N(h[k],2)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   </div></div>
@@ -279,7 +272,6 @@ function themes(){
   const lead=t.baskets.filter(b=>b.leading).sort((a,b)=>b.rs_1m-a.rs_1m);
   el.innerHTML=`<h2>${lead.length} of ${s.baskets} themes lead: ${E(lead.slice(0,4).map(b=>b.display_name).join(', '))}</h2>
   <p class="lede">A theme leads when its equal-weight index sits above its 9-, 21- and 50-day lines and its month ranks in the top fifth. Green is money in, orange-red is money out. Click a theme for its names.</p>
-  ${v1Frozen('Inside each theme, the <b>Focus</b> dot and the <b>L</b> (Longlist), <b>E</b> (Elder) and <b>held</b> tags still come from AQE v1\'s last daily list, dated '+E(v1Date())+'. They no longer update. Prices, returns and the strong / mediocre / weak dots are today\'s. The Focus dot and the list tags move to the v2 Daily Scan when it feeds this tab.')}
   <div class="tiles">${[['Themes with the flag on',s.bullish_pct+'%'],['Leading',s.leading],['Up this week',s.up_1w_pct+'%'],['Up this month',s.up_1m_pct+'%'],['Above 21-day',s.above_pct.ema21+'%'],['Above 50-day',s.above_pct.sma50+'%']].map(([l,v])=>`<div class="tile"><div class="v">${E(v)}</div><div class="small mute">${E(l)}</div></div>`).join('')}</div>
   <div class="tools"><input id="tq" type="search" placeholder="Find a theme or ticker" value="${E(tQ)}" aria-label="Find a theme or ticker">
   <select id="tsec" aria-label="Sector"><option value="">All sectors</option>${secs.map(x=>`<option ${x===tSec?'selected':''}>${E(x)}</option>`).join('')}</select>
@@ -289,7 +281,7 @@ function themes(){
     return `<tr class="click" data-theme="${E(b.name)}"><td><b>${open?'▾':'▸'} ${E(b.display_name)}</b>${b.leading?' <span class="tag" style="color:var(--in)">leading</span>':''}</td><td class="small">${E(b.sector||'')}</td><td>${b.bullish?'<span class="dot d-strong"></span>on':'<span class="dot d-weak"></span>off'}</td><td class="num">${N(b.sessions_on,0)}</td>
     ${['1d','1w','1m','3m'].map((k,i)=>`<td class="num" style="${heat(b.ret_pct[k],[3,8,20,35][i])}">${P(b.ret_pct[k])}</td>`).join('')}
     <td class="num" style="${pctl(b.rs_1m)}">${N(b.rs_1m,0)}</td><td class="num" style="${pctl(b.thrust)}">${N(b.thrust,0)}</td><td class="num">${N(b.share_above?.sma50,0)}%</td><td class="num">${b.n_names}</td></tr>`+(open?`<tr class="sub"><td colspan="${TCOLS.length}">${leaders(b)}</td></tr>`:'')}).join('')}</tbody></table></div>
-  <p class="small mute"><span class="dot d-focus"></span>Focus: strong and on both AQE v1 lists (Longlist and Elder), <b>frozen at ${E(v1Date())}</b> <span class="dot d-strong"></span>Strong: above the 50- and 150-day <span class="dot d-mediocre"></span>Mediocre: between them <span class="dot d-weak"></span>Weak: below both. $M = 20-day average dollar volume; the line at $500M separates liquid leaders.</p>`;
+  <p class="small mute"><span class="dot d-strong"></span>Strong: above the 50- and 150-day <span class="dot d-mediocre"></span>Mediocre: between them <span class="dot d-weak"></span>Weak: below both. $M = 20-day average dollar volume; the line at $500M separates liquid leaders.</p>`;
   $('tq').oninput=e=>{tQ=e.target.value.toLowerCase();themes();const q=$('tq');q.focus();q.setSelectionRange(q.value.length,q.value.length)};
   $('tsec').onchange=e=>{tSec=e.target.value;themes()};
   $('tlead').onclick=()=>{tLead=!tLead;themes()};
@@ -298,7 +290,7 @@ function themes(){
 function leaders(b){
   const L=b.leaders||[];if(!L.length)return'<span class="mute">No member prices on the panel.</span>';
   const big=L.filter(r=>(r.dv_m||0)>=500),small=L.filter(r=>(r.dv_m||0)<500);
-  const tb=(rows,cap)=>rows.length?`<div class="small mute" style="margin:6px 0 2px;font-weight:600">${cap}</div><table><thead><tr><th>Name</th><th class="num">Last</th><th class="num">1D</th><th class="num">1W</th><th class="num">1M</th><th class="num">3M</th><th class="num">Off high</th><th class="num">$M</th><th title="AQE v1 lists, frozen">Lists (v1, ${E(v1Date())})</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="dot d-${E(r.dot)}"></span><b>${E(r.ticker)}</b></td><td class="num">${N(r.close,2)}</td>${['ret_1d','ret_1w','ret_1m','ret_3m'].map((k,i)=>`<td class="num" style="${heat(r[k],[4,10,25,45][i])}">${P(r[k])}</td>`).join('')}<td class="num">${P(r.off_high)}</td><td class="num">${N(r.dv_m,0)}</td><td>${r.on_longlist?'<span class="tag">L</span>':''}${r.on_elder?'<span class="tag">E</span>':''}${r.held?'<span class="tag" style="color:var(--red)">held</span>':''}</td></tr>`).join('')}</tbody></table>`:'';
+  const tb=(rows,cap)=>rows.length?`<div class="small mute" style="margin:6px 0 2px;font-weight:600">${cap}</div><table><thead><tr><th>Name</th><th class="num">Last</th><th class="num">1D</th><th class="num">1W</th><th class="num">1M</th><th class="num">3M</th><th class="num">Off high</th><th class="num">$M</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="dot d-${E(r.dot)}"></span><b>${E(r.ticker)}</b></td><td class="num">${N(r.close,2)}</td>${['ret_1d','ret_1w','ret_1m','ret_3m'].map((k,i)=>`<td class="num" style="${heat(r[k],[4,10,25,45][i])}">${P(r[k])}</td>`).join('')}<td class="num">${P(r.off_high)}</td><td class="num">${N(r.dv_m,0)}</td><td>${r.held?'<span class="tag" style="color:var(--red)">held</span>':''}</td></tr>`).join('')}</tbody></table>`:'';
   return `<div class="scroll">${tb(big,'Over $500M a day')}${tb(small,'Under $500M a day')}</div>`;
 }
 
@@ -333,67 +325,6 @@ function industry(){
   <p class="small mute">Days 80+ = sessions in a row the 1M RS has stayed at 80 or above. Ticker on gold = leading. Click a column to sort.</p>`;
   el.querySelectorAll('[data-uni]').forEach(b=>b.onclick=()=>{iUni=b.dataset.uni;industry()});
   el.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{iPreset=b.dataset.pre;industry()});
-}
-
-/* ---------------- Playbook ---------------- */
-function playbook(){
-  const p=D.playbook,el=$('v-playbook');if(p.status!=='OK'){el.innerHTML=unavail(p,'Playbook');return}
-  const c=store.get('calc',{acct:62000,r:p.one_r_usd||620,entry:'',stop:''});
-  const valid=p.entries.filter(e=>e.bracket_valid);
-  el.innerHTML=`<h2>Six questions, in order, before any buy</h2>
-  <p class="lede">Each layer is a gate. Today's answers come from the nightly run; click through to the tab behind each one.</p>
-  ${p.layers.map(l=>`<div class="layer"><div class="ln">${l.n}</div><div><h3><a href="#${E(l.tab)}">${E(l.name)}</a></h3><div class="mute small">${E(l.asks)}</div></div><div class="det"><b>${E(l.answer)}</b><div class="small">${E(l.detail||'')}</div></div></div>`).join('')}
-  <div class="grid2"><div class="rule"><h3>Position size from the stop</h3>
-    <div class="calc"><label>Account $<input id="c-acct" type="number" inputmode="decimal" value="${E(c.acct)}"></label><label>1R $ (risk per trade)<input id="c-r" type="number" inputmode="decimal" value="${E(c.r)}"></label><label>Entry<input id="c-entry" type="number" inputmode="decimal" step="0.01" value="${E(c.entry)}"></label><label>Stop<input id="c-stop" type="number" inputmode="decimal" step="0.01" value="${E(c.stop)}"></label></div>
-    <div id="c-out" style="margin-top:14px"></div>
-    <p class="small mute">1R defaults to the Aegis figure in aegis_fund.md ($${E(p.one_r_usd)}). Shares = 1R ÷ (entry − stop). Arithmetic only.</p></div>
-  <div class="rule"><h3>Funnel</h3><table><tbody>${p.funnel.map(f=>`<tr><td>${E(f.stage)}</td><td class="num">${f.count==null?'<span class="mute">'+E(f.reason||'–')+'</span>':f.count}</td></tr>`).join('')}</tbody></table></div></div>
-  <div class="rule"><h3>Entries with a valid bracket <span class="mute small">${valid.length}</span></h3><div class="scroll"><table><thead><tr><th>Name</th><th>Trigger</th><th class="num">Stop</th><th>Stop type</th><th class="num">Risk %</th><th>Volume</th><th></th></tr></thead><tbody>${valid.map(e=>`<tr><td><b>${E(e.ticker)}</b></td><td>${E(e.trigger)}</td><td class="num">${N(e.stop,2)}</td><td class="small">${E(e.stop_type)}</td><td class="num">${N(e.risk_pct,2)}</td><td>${e.volume_confirmed?'<span class="ok">✓</span>':'<span class="na">–</span>'}</td><td><button data-fill="${E(e.ticker)}">Size it</button></td></tr>`).join('')}</tbody></table></div></div>
-  <details class="rule"><summary>No-buy list (${p.no_buy.length}): the last gate</summary><input id="nbq" type="search" placeholder="Find a ticker" aria-label="Find a ticker on the no-buy list"><div class="scroll"><table><tbody id="nbt"></tbody></table></div></details>`;
-  const calc=()=>{const v=k=>parseFloat($('c-'+k).value);const st={acct:v('acct'),r:v('r'),entry:$('c-entry').value,stop:$('c-stop').value};store.set('calc',st);
-    const en=v('entry'),sp=v('stop'),r=v('r'),a=v('acct');const o=$('c-out');
-    if(!(en>0&&sp>0)){o.innerHTML='<span class="mute">Type an entry and a stop.</span>';return}
-    if(sp>=en){o.innerHTML='<span class="no">The stop must sit below the entry for a long.</span>';return}
-    const rs=en-sp,sh=Math.floor(r/rs),val=sh*en;
-    o.innerHTML=`<span class="res">${sh.toLocaleString()} shares</span><div class="small">Risk ${N(rs,2)}/share (${N(rs/en*100,2)}%) · position $${Math.round(val).toLocaleString()} · ${a>0?N(val/a*100,1)+'% of account':''} · ${a>0?N(r/a*100,2)+'% of account at risk':''}</div>`};
-  ['acct','r','entry','stop'].forEach(k=>$('c-'+k).oninput=calc);calc();
-  el.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{const e=valid.find(x=>x.ticker===b.dataset.fill);const mb=(D.model_book.entries||[]).find(m=>m.ticker===e.ticker);const last=mb&&mb.bars.length?mb.bars[mb.bars.length-1][4]:null;const en=last||(e.stop/(1-e.risk_pct/100));$('c-entry').value=en.toFixed(2);$('c-stop').value=e.stop;calc();$('c-entry').scrollIntoView({block:'center'})});
-  const nb=()=>{const q=$('nbq').value.toUpperCase();$('nbt').innerHTML=p.no_buy.filter(r=>!q||r.ticker.includes(q)).map(r=>`<tr><td><b>${E(r.ticker)}</b></td><td>${r.flags.map(f=>E(f.label)).join(' · ')}</td></tr>`).join('')};$('nbq').oninput=nb;nb();
-}
-
-/* ---------------- Model book ---------------- */
-let mSet='',mStat='';
-function candles(svg,bars,lines){
-  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W||!bars.length)return;const m={l:4,r:84,t:8,b:16};
-    const lo=Math.min(...bars.map(b=>b[3]),...lines.map(l=>l.v)),hi=Math.max(...bars.map(b=>b[2]),...lines.map(l=>l.v));
-    const y=v=>m.t+(hi-v)/(hi-lo||1)*(H-m.t-m.b),bw=(W-m.l-m.r)/bars.length,x=i=>m.l+i*bw+bw/2;
-    svg.innerHTML=bars.map((b,i)=>{const up=b[4]>=b[1],c=up?'var(--g)':'var(--red)';return`<line x1="${x(i)}" x2="${x(i)}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${c}"/><rect x="${x(i)-bw*.35}" y="${y(Math.max(b[1],b[4]))}" width="${Math.max(bw*.7,1)}" height="${Math.max(Math.abs(y(b[1])-y(b[4])),1)}" fill="${c}"/>`}).join('')+
-    lines.map(l=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${l.c}" stroke-dasharray="4 3"/><text x="${W-m.r+4}" y="${y(l.v)+4}" style="fill:${l.c}">${E(l.n)} ${N(l.v,2)}</text>`).join('')+
-    `<text x="${m.l}" y="${H-3}">${E(bars[0][0])}</text><text x="${W-m.r}" y="${H-3}" text-anchor="end">${E(bars[bars.length-1][0])}</text>`};
-  const ro=new ResizeObserver(draw);ro.observe(svg);return ro;
-}
-let mRO=[];
-function modelBook(){
-  const M=D.model_book,el=$('v-model-book');if(M.status!=='OK'){el.innerHTML=unavail(M,'Model book');return}
-  const sets=[...new Set(M.entries.map(e=>e.setup))],stats=[...new Set(M.entries.map(e=>e.status))];
-  const notes=store.get('notes',{});
-  const rows=M.entries.filter(e=>(!mSet||e.setup===mSet)&&(!mStat||e.status===mStat));
-  const sc={READY:'c-g',TRIGGERED:'c-g',WATCH:'c-y',PAST_PIVOT:'c-n',WARNING:'c-r'};
-  el.innerHTML=`<h2>${M.entries.filter(e=>e.status==='READY'||e.status==='TRIGGERED').length} ready, ${M.entries.filter(e=>e.status==='WATCH').length} on watch among ${M.n_graded} names graded</h2>
-  <p class="lede">Every live example of the house setups (VCP, high tight flag, undercut and rally, episodic pivot) and the risk warnings, each with its checklist and the last ${E((M.entries[0]||{bars:[]}).bars.length)} sessions. Failed shapes are left out. Your notes stay in this browser.</p>
-  <div class="tools"><select id="mset" aria-label="Setup"><option value="">All setups</option>${sets.map(s=>`<option ${s===mSet?'selected':''}>${E(s)}</option>`).join('')}</select>
-  <select id="mstat" aria-label="Status"><option value="">All statuses</option>${stats.map(s=>`<option ${s===mStat?'selected':''}>${E(s)}</option>`).join('')}</select><span class="small mute">${rows.length} shown</span></div>
-  <div class="cards">${rows.map((e,i)=>{const id=e.ticker+'|'+e.setup;return`<article class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><h3>${E(e.ticker)}</h3><span class="chip ${sc[e.status]||'c-n'}">${E(e.status.replace('_',' ').toLowerCase())}</span></div>
-    <div class="small"><b>${E(e.setup)}</b> · ${E(e.sector||'')} ${e.stage?'· stage '+E(e.stage):''} ${e.days_to_earnings!=null?'· earnings in '+E(e.days_to_earnings)+'d':''} ${e.on_longlist?'<span class="tag">L</span>':''}${e.on_elder?'<span class="tag">E</span>':''}${e.held?'<span class="tag" style="color:var(--red)">held</span>':''}</div>
-    <div class="fig" style="margin:8px 0"><svg data-mb="${i}" role="img" aria-label="${E(e.ticker)} daily chart"></svg></div>
-    <div class="small">${e.pivot!=null?'Pivot <b>'+N(e.pivot,2)+'</b>':''} ${e.stop!=null?' · stop <b>'+N(e.stop,2)+'</b>':''} ${e.pivot&&e.stop?' · risk '+N((e.pivot-e.stop)/e.pivot*100,1)+'%':''}</div>
-    <p class="small mute" style="margin:4px 0">${E(e.note||'')}</p>
-    <details><summary>Checklist (${e.checks.filter(c=>c.result==='PASS').length}/${e.checks.length})</summary>${e.checks.map(c=>`<div class="ck small"><span class="${c.result==='PASS'?'ok':c.result==='FAIL'?'no':'na'}">${c.result==='PASS'?'✓':c.result==='FAIL'?'✗':'◌'}</span><span>${E(c.rule)}${c.value!=null?` <span class="mute">(${E(c.value)})</span>`:''}</span></div>`).join('')}</details>
-    <textarea data-note="${E(id)}" placeholder="Your note on this example" aria-label="Note on ${E(e.ticker)}">${E(notes[id]||'')}</textarea></article>`}).join('')}</div>`;
-  mRO.forEach(r=>r.disconnect());mRO=[];
-  el.querySelectorAll('svg[data-mb]').forEach(s=>{const e=rows[+s.dataset.mb];const L=[];if(e.pivot!=null)L.push({v:e.pivot,c:'var(--in)',n:'pivot'});if(e.stop!=null)L.push({v:e.stop,c:'var(--red)',n:'stop'});mRO.push(candles(s,e.bars,L))});
-  $('mset').onchange=e=>{mSet=e.target.value;modelBook()};$('mstat').onchange=e=>{mStat=e.target.value;modelBook()};
-  el.querySelectorAll('[data-note]').forEach(t=>t.oninput=()=>{const n=store.get('notes',{});n[t.dataset.note]=t.value;store.set('notes',n)});
 }
 
 /* ---------------- Journal ---------------- */
@@ -513,35 +444,34 @@ function weekly(){
   el.querySelectorAll('[data-wkw]').forEach(b=>b.onclick=()=>{wkW=b.dataset.wkw;weekly();scrollTo(0,0)})}
 function renderWeekly(wk,hv){
   const snap=wk.weekly;if(!snap)return`<div class="warn">No weekly brief for ${E(wk.label)} yet. It is written from the previous week's last close, after the first build that follows it.</div>`;
-  const B=snap.brief,h=(hv.weeks||{})[wk.monday],cr=B.crown||{},rmf=cr.read_me_first||{};
-  const spx=((B.scorecard||{}).rows||[]).find(r=>r.symbol==='^GSPC')||{},g=(D.weather||{}).gex||{};
+  const B=snap.brief,h=(hv.weeks||{})[wk.monday];
+  const spx=((B.scorecard||{}).rows||[]).find(r=>r.symbol==='^GSPC')||{};
   const exec=(h&&(h.exec||[]).length)?h.exec:(h&&h.points||[]).map(p=>(p.b?p.b+' ':'')+String(p.t||'').split('. ')[0]+'.');
   let sn=0;const nx=()=>String(++sn).padStart(2,'0');
-  let html=`<h2>${E((h&&h.headline)||rmf.headline||('Weekly brief for '+wk.label))}</h2><p class="lede">Review of the week to ${E(dShort(B.as_of))}, for ${E(wk.label.split(' · ')[1]||'the week ahead')}.${B.backfilled?' '+E(B.backfilled):''}</p>`;
+  let html=`<h2>${E((h&&h.headline)||('Weekly brief for '+wk.label))}</h2><p class="lede">Review of the week to ${E(dShort(B.as_of))}, for ${E(wk.label.split(' · ')[1]||'the week ahead')}.${B.backfilled?' '+E(B.backfilled):''}</p>`;
   html+=sec(nx(),(h&&h.sections)?'Bottom line':'The 30-second read','',exec.length?readBlock(h,exec,''):`<div class="banner small"><b>No weekly read written yet.</b> Ask Claude Code: <i>"write the market brief"</i>.</div>`);
   ((h&&h.sections)||[]).forEach(x=>{html+=sec(nx(),x.h,x.sub?E(x.sub):'',noteSec(x))});
   html+=sec(nx(),'Risks the market is not pricing yet','',h&&(h.unpriced||[]).length?`<div class="panel">${h.unpriced.map(UNPRICED).join('')}</div>`:'<p class="small mute">None written for this week.</p>');
   if(h&&h.sections&&(h.wrong_if||[]).length)html+=sec(nx(),'What would change the call','',`<div class="panel"><ul style="margin:0;padding-left:18px">${h.wrong_if.map(x=>`<li style="margin:5px 0">${MD(x)}</li>`).join('')}</ul></div>`);
   const mas=[['20-day average',spx.ma_20],['50-day average',spx.ma_50],['100-day average',spx.ma_100],['200-day average',spx.ma_200]];
-  html+=sec(nx(),'Levels','S&amp;P 500 moving averages, the option walls on SPY, and Crown\'s read.',`<div class="grid2" style="margin-top:0">
-    <div class="panel"><h3>S&amp;P 500 averages (close ${N(spx.close,0)})</h3><table><thead><tr><th>Average</th><th class="num">Level</th><th class="num">Close vs it</th></tr></thead><tbody>${mas.map(([n,v])=>`<tr><td>${n}</td><td class="num">${N(v,0)}</td><td class="num">${v&&spx.close?`<span class="${spx.close>=v?'ok':'no'}">${spx.close>=v?'above':'below'}</span> ${N(Math.abs(spx.close/v-1)*100,1)}%`:'–'}</td></tr>`).join('')}</tbody></table>
-      <h3 style="margin-top:16px">Option walls (SPY${g.price?`, price ${N(g.price,2)}`:''})</h3>${g.status==='OK'?`<table><tbody><tr><td>Call wall (resistance)</td><td class="num">${N(g.call_wall,0)}</td></tr><tr><td>Flip (above it moves calm, below they grow)</td><td class="num">${N(g.flip,2)}</td></tr><tr><td>Put wall (support)</td><td class="num">${N(g.put_wall,0)}</td></tr></tbody></table><p class="small mute">${E(g.dealer_read||'')} Latest build (${E(D.meta.session)}).</p>`:`<p class="small mute">${E(g.reason||'Option walls not read.')}</p>`}</div>
-    <div class="panel"><h3>Crown</h3>${rmf.headline?`<p style="font-weight:600;margin:0 0 6px">${E(rmf.headline)}</p><ul style="margin:0;padding-left:18px">${(rmf.why||[]).slice(0,4).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(cr.reason||'No Crown read saved for this close.')}</p>`}</div></div>`);
+  const sr=B.stage_read||{};
+  html+=sec(nx(),'Levels','S&amp;P 500 moving averages and the stage of the market.',`<div class="grid2" style="margin-top:0">
+    <div class="panel"><h3>S&amp;P 500 averages (close ${N(spx.close,0)})</h3><table><thead><tr><th>Average</th><th class="num">Level</th><th class="num">Close vs it</th></tr></thead><tbody>${mas.map(([n,v])=>`<tr><td>${n}</td><td class="num">${N(v,0)}</td><td class="num">${v&&spx.close?`<span class="${spx.close>=v?'ok':'no'}">${spx.close>=v?'above':'below'}</span> ${N(Math.abs(spx.close/v-1)*100,1)}%`:'–'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="panel"><h3>Stage of the market</h3>${sr.status==='OK'?`<p style="font-weight:600;margin:0 0 6px">${E(sr.headline)}</p><ul style="margin:0;padding-left:18px">${(sr.because||[]).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(sr.reason||'Stage not read for this close.')}</p>`}</div></div>`);
   html+=`<h3 style="margin-top:22px">The week in numbers</h3>${scoreTiles(B,'w')}`;
-  const s=B.sentiment||{},vx=s.vix||{},pcr=(s.put_call||{}).ratios||{},pos=s.positioning||{},vol=s.volatility||{};
+  const s=B.sentiment||{},vx=s.vix||{},pcr=(s.put_call||{}).ratios||{};
   const sc=(B.scorecard||{}).rows||[];
   html+=sec(nx(),'Index scorecard','Closes and changes. Nasdaq 100 through QQQ.',tbl(['Index','Close','1d','1w','1m','YTD','From 3y high','200-day'],sc.filter(r=>r.close!=null).map(r=>`<tr><td><b>${E(r.name)}</b></td><td class="num">${N(r.close,2)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="num">${pc(r.ytd)}</td><td class="num">${N(r.from_high,1)}%</td><td class="num">${N(r.ma_200,0)}</td></tr>`)));
-  html+=sec(nx(),'Sentiment','Volatility against what the index actually does, put/call, positioning.',`<div class="grid3" style="margin-top:0">
+  html+=sec(nx(),'Sentiment','Volatility against what the index actually does, and put/call.',`<div class="grid2" style="margin-top:0">
     <div class="panel"><h3>VIX</h3><div class="big" style="font-size:34px">${N(vx.close,2)}</div><p class="small">${N(vx.chg_1w,2)} on the week · 10/20/40-day ${N(vx.ma_10,1)} / ${N(vx.ma_20,1)} / ${N(vx.ma_40,1)}<br>Realised (SPY, 20d) ${N(vx.realised_20d,1)} · VIX less realised <b>${N(vx.vix_less_realised,1)}</b>, lower than ${N(100-(vx.vix_less_realised_pctile_5y??50),0)}% of 5 years</p></div>
     <div class="panel"><h3>Put / call (Cboe, ${E((s.put_call||{}).as_of||'')})</h3>${Object.entries(pcr).map(([k,v])=>`<div class="ck" style="grid-template-columns:minmax(0,1fr) 4em"><span class="small">${E(k)}</span><span class="num">${N(v,2)}</span></div>`).join('')||'<span class="small mute">not read</span>'}</div>
-    <div class="panel"><h3>Positioning (Crown)</h3>${pos.trend_funds?`<p class="small">Trend funds: <b>${E(pos.trend_funds.bias||'–')}</b><br>Speculators crowded long: ${E(((pos.large_speculators||{}).crowded_long||[]).join(', ')||'–')}<br>crowded short: ${E(((pos.large_speculators||{}).crowded_short||[]).join(', ')||'–')} <span class="mute">(CFTC ${E((pos.large_speculators||{}).as_of||'')})</span><br>Single-stock vs index vol gap ${N(vol.gap,1)} · implied correlation ${N(vol.implied_correlation,1)}</p>`:`<p class="small mute">${E(pos.reason||'not archived for this session')}</p>`}<p class="small mute">CNN Fear &amp; Greed: no automated feed.</p></div></div>`);
+</div>`);
   const br=B.breadth||{};
   html+=sec(nx(),'Breadth',E(br.population||''),`${tbl(['Measure (3-month gap, pts)','Now','1w ago','1m ago','vs own 5 years'],(B.pairs||[]).map(p=>`<tr><td>${E(p.label)} <span class="small mute">${E(p.pair)}</span></td><td class="num">${N(p.gap_3m,1)}</td><td class="num">${N(p.gap_3m_1w,1)}</td><td class="num">${N(p.gap_3m_1m,1)}</td><td class="num"><span class="chip ${p.band==='HIGH'?'c-g':p.band==='LOW'?'c-r':'c-n'}">${E(p.band||'–')}</span> ${p.pctile_5y!=null?`higher than ${N(p.pctile_5y,0)}%`:''}</td></tr>`))}
     <div class="tiles">${[5,20,50,200].map(m=>`<div class="tile"><div class="v">${N(br['above_'+m],0)}%</div><div class="small mute">above ${m}-day (${N(br['above_'+m+'_1w'],0)}% a week earlier)</div></div>`).join('')}<div class="tile"><div class="v">${br.highs_52w??'–'} / ${br.lows_52w??'–'}</div><div class="small mute">52-week highs / lows</div></div><div class="tile"><div class="v">${br.week_up??'–'} / ${br.week_down??'–'}</div><div class="small mute">up / down on the week</div></div></div>
     ${tbl(['Session','Up','Down','Share up','52w highs','52w lows'],(br.days||[]).map(d=>`<tr><td>${E(dShort(d.date))}</td><td class="num">${d.up}</td><td class="num">${d.down}</td><td class="num">${N(d.up/(d.up+d.down)*100,0)}%</td><td class="num">${d.highs_52w}</td><td class="num">${d.lows_52w}</td></tr>`))}`);
   const T=B.technicals||{};
-  html+=sec(nx(),'Technicals','AQE\'s own reads (Stage Weather, MACD, ADX, Stoch RSI, moving averages): not the CS TGPS system.',tbl(['','Close','1w','Stage','Weekly MACD hist (norm)','Weekly ADX (+DI / −DI)','Daily MACD hist','Daily Stoch RSI K/D','Daily: above','Daily: below'],Object.entries(T).map(([t,x])=>x.daily?`<tr><td><b>${E(t)}</b></td><td class="num">${N(x.close,2)}</td><td class="num">${pc(x.chg_1w)}</td><td class="small">${E(x.stage||'–')}${x.stage_weeks?` · ${x.stage_weeks}w`:''}</td><td class="num" style="color:${(x.weekly.macd_hist||0)>=0?'var(--gfg)':'var(--rfg)'}">${N(x.weekly.macd_hist,2)} (${N(x.weekly.macd_hist_norm,2)})</td><td class="num">${N(x.weekly.adx,1)} (${N(x.weekly.plus_di,0)}/${N(x.weekly.minus_di,0)})</td><td class="num" style="color:${(x.daily.macd_hist||0)>=0?'var(--gfg)':'var(--rfg)'}">${N(x.daily.macd_hist,2)}</td><td class="num">${N(x.daily.stoch_k,0)}/${N(x.daily.stoch_d,0)}</td><td class="small">${x.daily.above.join(', ')||'–'}</td><td class="small">${x.daily.below.join(', ')||'–'}</td></tr>`:`<tr><td>${E(t)}</td><td colspan="9" class="small mute">${E(x.reason||'not read')}</td></tr>`))+
-    ((B.key_levels||[]).length?`<h3 style="margin-top:16px">Key levels (Crown), nearest first</h3>`+tbl(['What','Now','Level','Distance','If it breaks'],B.key_levels.slice().sort((a,b)=>Math.abs(a.distance_pct||99)-Math.abs(b.distance_pct||99)).slice(0,12).map(k=>`<tr><td>${E(k.what)}</td><td class="num">${N(k.now,2)}</td><td class="num">${N(k.level,2)}</td><td class="num">${P(k.distance_pct,2)}</td><td class="small mute">${E(k.if_it_breaks||'')}</td></tr>`)):''));
+  html+=sec(nx(),'Technicals','Our own reads from the AQEv2 price file: stage (weekly close against the 30-week average), MACD, ADX, Stoch RSI, moving averages.',tbl(['','Close','1w','Stage','Weekly MACD hist (norm)','Weekly ADX (+DI / −DI)','Daily MACD hist','Daily Stoch RSI K/D','Daily: above','Daily: below'],Object.entries(T).map(([t,x])=>x.daily?`<tr><td><b>${E(t)}</b></td><td class="num">${N(x.close,2)}</td><td class="num">${pc(x.chg_1w)}</td><td class="small">${E(x.stage||'–')}${x.stage_weeks?` · ${x.stage_weeks}w`:''}</td><td class="num" style="color:${(x.weekly.macd_hist||0)>=0?'var(--gfg)':'var(--rfg)'}">${N(x.weekly.macd_hist,2)} (${N(x.weekly.macd_hist_norm,2)})</td><td class="num">${N(x.weekly.adx,1)} (${N(x.weekly.plus_di,0)}/${N(x.weekly.minus_di,0)})</td><td class="num" style="color:${(x.daily.macd_hist||0)>=0?'var(--gfg)':'var(--rfg)'}">${N(x.daily.macd_hist,2)}</td><td class="num">${N(x.daily.stoch_k,0)}/${N(x.daily.stoch_d,0)}</td><td class="small">${x.daily.above.join(', ')||'–'}</td><td class="small">${x.daily.below.join(', ')||'–'}</td></tr>`:`<tr><td>${E(t)}</td><td colspan="9" class="small mute">${E(x.reason||'not read')}</td></tr>`)));
   const rc=B.rates_credit||{},hy=rc.hy_spread||{},inf=rc.inflation||{},spr=rc.spreads||{};
   html+=sec(nx(),'Multi-asset','Commodities, FX, crypto, Treasuries and credit. Proxies are named.',tbl(['Asset','Close','1d','1w','1m','YTD','1y'],((B.assets||{}).rows||[]).map(a=>a.close!=null?`<tr><td>${E(a.name)}</td><td class="num">${N(a.close,a.close<10?4:2)}</td><td class="num">${pc(a.chg_1d)}</td><td class="num">${pc(a.chg_1w)}</td><td class="num">${pc(a.chg_1m)}</td><td class="num">${pc(a.ytd)}</td><td class="num">${pc(a.chg_1y)}</td></tr>`:`<tr><td>${E(a.name)}</td><td colspan="6" class="small mute">${E(a.reason||'')}</td></tr>`))+
     `<div class="grid2"><div>${tbl(['Treasury','Yield','1w','1m','1y'],(((rc.curve||{}).rows)||[]).map(r=>`<tr><td>${r.tenor}</td><td class="num">${N(r.now,2)}%</td><td class="num">${bp(r.chg_1w_bp)}</td><td class="num">${bp(r.chg_1m_bp)}</td><td class="num">${bp(r.chg_1y_bp)}</td></tr>`))}</div>
@@ -575,7 +505,7 @@ function renderAction(snap,wk,hv){
     `<div class="grid2"><div>${tbl(['Sector (best → worst today)','1d','WTD'],((B.sectors||{}).rows||[]).slice().sort((a,b)=>(b.chg_1d||0)-(a.chg_1d||0)).map(r=>`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td></tr>`))}</div>
     <div>${V.themes?tbl(['Themes: biggest and smallest moves today','1d'],[...V.themes.up_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`),...V.themes.down_most.map(t=>`<tr><td>${E(t.name)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)]):`<div class="panel small mute">Theme moves were not saved for this session.</div>`}</div></div>`);
   const gl=xs=>(xs||[]).map(g=>`${E(g.name)} <span class="mute">(${E(g.ticker)})</span>`).join(', ')||'–';
-  html+=sec('2','Leadership','Leading industry groups and themes. Setups live in the Model book.',
+  html+=sec('2','Leadership','Leading industry groups and themes. Set-ups are on the Daily Scan.',
     (V.themes||V.groups?`${V.groups?`<div class="panel" style="margin-bottom:12px"><p style="margin:0 0 6px"><b>Leading industry groups</b> <span class="small mute">(strong over the month and this week):</span> ${gl(V.groups.leading)}</p><p style="margin:0"><b>Fresh surge</b> <span class="small mute">(strong push this week, month not yet strong):</span> ${gl(V.groups.fresh_surge)}</p></div>`:''}
      ${V.themes?tbl(['Leading themes','Sector','1-month strength (0–100)','This week\'s thrust (0–100)','Today'],V.themes.leading.map(t=>`<tr><td><b>${E(t.name)}</b></td><td class="small mute">${E(t.sector||'')}</td><td class="num" style="${gfill(t.rs_1m)}">${N(t.rs_1m,0)}</td><td class="num" style="${gfill(t.thrust)}">${N(t.thrust,0)}</td><td class="num">${pc(t.ret_1d)}</td></tr>`)):''}`
      :`<div class="warn">Themes and groups were not saved for this session (rebuilt from price history).</div>`));
@@ -600,9 +530,7 @@ function sectors(){
   const rows=((B.sectors||{}).rows||[]),strong=rows.filter(r=>r.assessment==='STRONG').map(r=>r.name),weak=rows.filter(r=>r.assessment==='WEAK').map(r=>r.name);
   html+=`<h2>Sectors: ${strong.length?'strongest '+E(strong.join(', ')):'none strong'}${weak.length?'; weakest '+E(weak.join(', ')):''}</h2><p class="lede">${E(dShort(B.as_of))} close. Breadth is the share of each sector's members above their averages.</p>`;
   const csSec={};if(CS){const m={'Information Technology':'Technology','Consumer Discretionary':'Discretionary','Consumer Staples':'Staples','Communication Services':'Communication'};Object.entries(CS.sector_assessment||{}).forEach(([k,v])=>csSec[m[k]||k]=v)}
-  const SS=(B.sectors||{}).stage_source||{};
-  html+=v1Frozen(`The <b>Stage</b> column still comes from AQE v1's last stage file${SS.as_of?' (dated '+E(v1Date(SS.as_of))+')':''}. It no longer updates, so read it as history, not today. It moves to the v2 stage engine when that is built.`,SS.as_of);
-  html+=sec('1','Sector table','SPDR sector funds; breadth = share of each sector\'s members (AQE sector map) above their averages. CS = the CS Weekly\'s label for the same sector (orange where it differs from ours).',tbl(['Sector','1d','1w','1m','3m','YTD','% >5d','% >20d','% >50d','% >200d','Assessment','CS',`Stage (frozen ${E(v1Date(((B.sectors||{}).stage_source||{}).as_of))})`],((B.sectors||{}).rows||[]).map(r=>{const b=r.breadth||{};return`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="num">${pc(r.chg_3m)}</td><td class="num">${pc(r.ytd)}</td>${['above_5','above_20','above_50','above_200'].map(k=>`<td class="num" style="${gfill(b[k])}">${N(b[k],0)}</td>`).join('')}<td><span class="chip ${r.assessment==='STRONG'?'c-g':r.assessment==='WEAK'?'c-r':'c-y'}">${E(r.assessment)}</span></td><td class="small ${csSec[r.name]?(csSec[r.name]===r.assessment?'':'no'):'na'}">${E(csSec[r.name]?csSec[r.name].toLowerCase():'–')}</td><td class="small mute" title="AQE v1 stage, frozen">${E(r.stage||'–')}${r.stage&&r.stage_weeks!=null?' · '+E(r.stage_weeks)+' wk':''}</td></tr>`})));
+  html+=sec('1','Sector table','SPDR sector funds; breadth = share of each sector\'s members (AQE sector map) above their averages. CS = the CS Weekly\'s label for the same sector (orange where it differs from ours).',tbl(['Sector','1d','1w','1m','3m','YTD','% >5d','% >20d','% >50d','% >200d','Assessment','CS','Stage'],((B.sectors||{}).rows||[]).map(r=>{const b=r.breadth||{};return`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="num">${pc(r.chg_3m)}</td><td class="num">${pc(r.ytd)}</td>${['above_5','above_20','above_50','above_200'].map(k=>`<td class="num" style="${gfill(b[k])}">${N(b[k],0)}</td>`).join('')}<td><span class="chip ${r.assessment==='STRONG'?'c-g':r.assessment==='WEAK'?'c-r':'c-y'}">${E(r.assessment)}</span></td><td class="small ${csSec[r.name]?(csSec[r.name]===r.assessment?'':'no'):'na'}">${E(csSec[r.name]?csSec[r.name].toLowerCase():'–')}</td><td class="small">${E(r.stage||'–')}</td></tr>`})));
 
   el.innerHTML=html}
 
@@ -742,16 +670,12 @@ function summary(){
   html+=`<section class="rule" style="margin-top:22px"><h3>Key indexes</h3><div class="idx4" style="margin-top:8px">
     ${icard('S&amp;P 500','^GSPC')}${icard('QQQ (Nasdaq 100 fund)','QQQ')}${icard('IWM (Russell 2000 fund)','IWM')}${icard('US100 cash (Nasdaq 100)','^NDX','Not on the FMP Starter plan, so not shown. QQQ tracks it.')}
   </div>${sp.since_brief_pct!=null?`<p class="small mute" style="margin:8px 0 0">S&amp;P 500 ${pc(sp.since_brief_pct)} since the weekly brief. ${lu?`Next line above: ${E(lu.what)} at ${N(lu.level,0)}, ${N(lu.distance_pct,1)}% away.`:''}${ld?` Next line below: ${E(ld.what)} at ${N(ld.level,0)}, ${N(ld.distance_pct,1)}% away.`:''}</p>`:''}</section>`;
-  const g=(D.weather||{}).gex||{},cr=((D.brief||{}).crown)||{},rmf=cr.read_me_first||{},vw=D.weather||{};
-  const vwhy=(()=>{try{return Array.isArray(vw.because)?vw.because:JSON.parse(vw.because||'[]')}catch(e){return vw.because?[String(vw.because)]:[]}})();
-  const wall=(lab,v,dec)=>`<tr><td>${lab}</td><td class="num"><b>${N(v,dec)}</b></td><td class="num small mute">${g.price&&v?`${v>=g.price?'+':'−'}${N(Math.abs(v/g.price-1)*100,1)}%`:''}</td></tr>`;
-  html+=`<section class="rule" style="margin-top:22px"><h3>Where the macro read is</h3><p class="small mute" style="margin:2px 0 10px">The technical read with the option walls on SPY, and Crown's macro read, from the latest build (${E(D.meta.session)}).</p>
-  <div class="macro3">
-    <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="font-size:15px;margin:0">Technical market read</h3><a class="small" href="#daily">Weather →</a></div>
-      ${vw.status==='OK'?`<p style="font-weight:600;margin:6px 0">${E(String(vw.headline||'').replace(/^Stance:\s*/,'Reading: '))}</p><ul style="margin:0;padding-left:18px">${vwhy.slice(1,4).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(vw.reason||'No technical read saved for this close.')}</p>`}
-      <h3 style="font-size:14px;margin:14px 0 0">Put / call walls (SPY${g.price?` ${N(g.price,2)}`:''})</h3>
-      ${g.status==='OK'?`<table style="margin-top:6px"><tbody>${wall('Call wall (resistance)',g.call_wall,0)}${wall('Flip',g.flip,2)}${wall('Put wall (support)',g.put_wall,0)}</tbody></table><p class="small" style="margin:8px 0 0">${g.price&&g.flip?(g.price<g.flip?`Price is below the flip: dealers add to moves both ways, so swings run bigger than the news.`:`Price is above the flip: dealers damp moves, so swings run smaller.`):''}</p>`:`<p class="small mute">${E(g.reason||'Option walls not read.')}</p>`}</div>
-    <div class="panel"><h3 style="font-size:15px;margin:0">Crown macro read</h3>${rmf.headline?`<p style="font-weight:600;margin:6px 0">${E(rmf.headline)}</p><ul style="margin:0;padding-left:18px">${(rmf.why||[]).slice(0,4).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(cr.reason||'No Crown read saved for this close.')}</p>`}</div>
+  const vw=D.weather||{},sr=((D.brief||{}).stage_read)||{};
+  html+=`<section class="rule" style="margin-top:22px"><h3>Market trend</h3><p class="small mute" style="margin:2px 0 10px">From the AQEv2 price file, ${E(dShort(D.meta.session))} close.</p>
+  <div class="grid2">
+    <div class="panel"><h3 style="font-size:15px;margin:0">Stage of the market</h3>${sr.status==='OK'?`<p style="font-weight:600;margin:6px 0">${E(sr.headline)}</p><ul style="margin:0;padding-left:18px">${(sr.because||[]).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(sr.reason||'Stage not read.')}</p>`}</div>
+    <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="font-size:15px;margin:0">Index trend</h3><a class="small" href="#daily">Weather →</a></div>
+      ${vw.status==='OK'?`<table style="margin-top:6px"><thead><tr><th></th><th>Daily trend up</th><th>Weekly trend up</th><th>Stage</th></tr></thead><tbody>${(vw.trend||[]).map(t=>`<tr><td><b>${E(t.symbol)}</b></td>${['daily_trend_up','weekly_trend_up'].map(k=>t[k]==null?'<td class="mute">–</td>':`<td class="${t[k]?'ok':'no'}">${t[k]?'✓':'✗'}</td>`).join('')}<td class="small">${E((t.stage||{}).stage_name||'–')}</td></tr>`).join('')}</tbody></table>`:`<p class="small mute">${E(vw.reason||'Trend not read.')}</p>`}</div>
   </div></section>`;
   html+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px">
     ${tile('Weather','#daily',`<div class="score" style="gap:10px;margin:6px 0"><span class="chip ${stanceCls(wo.word)}">${E(wo.word||'NOT READ')}</span><span class="big" style="font-size:28px">${wo.passed??'–'}<span class="mute" style="font-size:.5em"> / ${wo.known??'–'}</span></span><span class="small mute">signals good</span></div><p class="small" style="margin:0">${E(wo.headline||'')}</p>${K.weather_brief?`<p class="small mute" style="margin:6px 0 0">At the weekly brief: ${E(cap(K.weather_brief.word||''))}.</p>`:''}`)}
@@ -834,12 +758,12 @@ function evFinder(){
    the Playbook on top. Readings and recommendations, never a size. */
 const SCN=()=>window.AQE_SCAN||null;
 const n1=x=>x==null?'–':Number(x).toFixed(1);
-function scanTable(rows){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th class="num">Rank</th><th>Set-up</th><th>Ticker</th><th>Industry</th><th class="num">Close</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th class="num">Typical worst dip</th><th class="num">ATR % of price</th><th class="num">RSI</th><th class="num">12-month gain</th><th class="num">From 52-week high</th><th class="num">Pullback (ATRs)</th><th class="num">Bullish divergences</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num mute">${r.rank}</td><td class="small" style="min-width:13em">${E(r.setup)}</td><td style="white-space:nowrap"><b title="${E(r.name||'')}">${E(r.ticker)}</b>${r.notes?` <span class="small" style="color:var(--o)">⚠ ${E(r.notes)}</span>`:''}</td><td class="small" style="min-width:11em">${E(r.industry||'')}</td><td class="num">${N(r.close,2)}</td><td class="num">${r.rise15}%</td><td class="num">${r.drop10}%</td><td class="num">+${n1(r.best)}%</td><td class="num">${n1(r.worst)}%</td><td class="num">${n1(r.atr_pct)}</td><td class="num">${n1(r.rsi)}</td><td class="num">${pc(r.gain_12m_pct)}</td><td class="num">${pc(r.from_52wk_high_pct)}</td><td class="num">${n1(r.pullback_atr)}</td><td class="num">${r.bull_div_count==null?'<span style="color:var(--o)">not read</span>':r.bull_div_count}</td></tr>`).join('')}</tbody></table></div>`}
+function scanTable(rows){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th class="num">Rank</th><th>Set-up</th><th>Ticker</th><th>Industry</th><th class="num">Close</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th class="num">Typical worst dip</th><th class="num">ATR % of price</th><th class="num">RSI</th><th class="num">12-month gain</th><th class="num">From 52-week high</th><th class="num">Pullback (ATRs)</th><th class="num">Bullish divergences</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num mute">${r.rank}</td><td class="small" style="min-width:16em">${E(r.setup)}${r.reason?`<div class="mute" style="margin-top:3px">${E(r.reason)}</div>`:''}</td><td style="white-space:nowrap"><b title="${E(r.name||'')}">${E(r.ticker)}</b>${r.notes?` <span class="small" style="color:var(--o)">⚠ ${E(r.notes)}</span>`:''}</td><td class="small" style="min-width:11em">${E(r.industry||'')}</td><td class="num">${N(r.close,2)}</td><td class="num">${r.rise15}%</td><td class="num">${r.drop10}%</td><td class="num">+${n1(r.best)}%</td><td class="num">${n1(r.worst)}%</td><td class="num">${n1(r.atr_pct)}</td><td class="num">${n1(r.rsi)}</td><td class="num">${pc(r.gain_12m_pct)}</td><td class="num">${pc(r.from_52wk_high_pct)}</td><td class="num">${n1(r.pullback_atr)}</td><td class="num">${r.bull_div_count==null?'<span style="color:var(--o)">not read</span>':r.bull_div_count}</td></tr>`).join('')}</tbody></table></div>`}
 function pickRows(L,why){return`<div class="scroll"><table style="margin-top:8px"><thead><tr><th>Ticker</th><th>Set-up</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th>Market effect</th><th>Theme</th><th>EV Finder</th><th>Last session</th></tr></thead><tbody>${L.map(x=>{
   const eff=x.backdrop_applied?`<span title="${E(x.backdrop_read||'')}">${x.rise15-x.ladder_rise15>=0?'+':''}${x.rise15-x.ladder_rise15} / ${x.drop10-x.ladder_drop10>=0?'+':''}${x.drop10-x.ladder_drop10} pts</span>`:`<span class="mute" title="${E(x.backdrop_read||'')}">none dependable</span>`;
   const th=(x.themes||[]).length?x.themes.map(t=>`<span style="white-space:nowrap">${t.bullish?'<span style="color:var(--g)">●</span>':'<span class="mute">○</span>'} ${E(t.name)}</span>`).join('<br>'):'<span class="mute">–</span>';
   const last=x.on_scan_before==null?'<span style="color:var(--goldb)">New today</span>':(x.on_scan_before===x.rank?'Same rank':`Rank ${x.on_scan_before} then`);
-  return`<tr><td style="white-space:nowrap"><b title="${E(x.name||'')}">${E(x.ticker)}</b></td><td class="small" style="min-width:13em">${E(x.setup)}${why?`<div class="mute">${E(x.backdrop_applied?x.backdrop_read:'')}</div>`:''}</td><td class="num"><b>${x.rise15}%</b></td><td class="num"><b>${x.drop10}%</b></td><td class="num">+${n1(x.best)}%</td><td class="small">${eff}</td><td class="small">${th}</td><td class="small">${x.ev_finder?E(x.ev_finder):'<span class="mute">–</span>'}</td><td class="small">${last}</td></tr>`}).join('')}</tbody></table></div>`}
+  return`<tr><td style="white-space:nowrap"><b title="${E(x.name||'')}">${E(x.ticker)}</b></td><td class="small" style="min-width:16em">${E(x.setup)}${x.reason?`<div style="margin-top:3px">${E(x.reason)}</div>`:''}${why&&x.backdrop_applied?`<div class="mute" style="margin-top:3px">${E(x.backdrop_read)}</div>`:''}</td><td class="num"><b>${x.rise15}%</b></td><td class="num"><b>${x.drop10}%</b></td><td class="num">+${n1(x.best)}%</td><td class="small">${eff}</td><td class="small">${th}</td><td class="small">${x.ev_finder?E(x.ev_finder):'<span class="mute">–</span>'}</td><td class="small">${last}</td></tr>`}).join('')}</tbody></table></div>`}
 function picksPanel(P){
   let h=`<div class="panel" style="margin-top:16px"><h3>Top picks for today</h3>`;
   if(!P||P.status!=='OK')return h+`<div class="warn" style="margin-top:8px">${E((P&&P.reason)||'Top picks were not built with this scan.')}</div></div>`;
@@ -873,7 +797,7 @@ function dailyScan(){
 function cap(w){w=String(w||'').toLowerCase();return w.charAt(0).toUpperCase()+w.slice(1)}
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
-const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,playbook,'model-book':modelBook,'ev-finder':evFinder,scan:dailyScan};  /* journal hidden (PM 2026-11-30) */
+const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));

@@ -15,7 +15,7 @@ This repo also holds the **Aegis PMA desk** (`aegis/`). AQEv2 and Aegis are one 
 
 | Path | What |
 |---|---|
-| `aqev2/` | The desk: `dist/index.html` (the page), `build.py` + `brief.py week.py weather_one.py cockpit.py house_view.py` (builders), `engine/` (theme + group ranking), `server.py` (laptop button), `data/theme_baskets.json`, `dist/archive/` (one snapshot per session), `dist/house_view.json` (Claude's notes). Details: `aqev2/README.md` |
+| `aqev2/` | The desk: `dist/index.html` (the page), `build.py` + `market_v2.py brief.py week.py weather_one.py cockpit.py house_view.py` (builders), `engine/` (theme + group ranking), `server.py` (laptop button), `data/theme_baskets.json`, `dist/archive/` (one snapshot per session), `dist/house_view.json` (Claude's notes). Details: `aqev2/README.md` |
 | `aqev2/daily_scan/` | The Daily Scan module: scan, frozen odds ladder, Top picks, review pack, archive. Runs inside the Build button; `aqev2/run_daily_scan.bat` reruns it. Details: `aqev2/daily_scan/README.md` |
 | `.claude/skills/market-brief/` | Writes the daily/weekly house view + money write-up into `dist/house_view.json` |
 | `.claude/skills/adhoc-insight/` | Turns a guru update the PM drops in chat into an Adhoc insights entry (`dist/insights.json`) |
@@ -26,8 +26,9 @@ Each desk section has its own agent and durable memory. Read `aqev2/agents/SHARE
 | Section | Agent (`.claude/agents/`) | Memory |
 |---|---|---|
 | Market read | `aqev2-market-read` | `aqev2/agents/market_read/MEMORY.md` |
-| Where the money is | `aqev2-money` (EV Finder engine: own session, branch `claude/ev-finder`) | `aqev2/agents/money/MEMORY.md` |
-| Playbook & model book (incl. Daily Scan) | `aqev2-playbook` | `aqev2/agents/playbook/MEMORY.md` |
+| Where the money is | `aqev2-where-the-money-is` | `aqev2/agents/where_the_money_is/MEMORY.md` |
+| Daily Scan (scan, reason lines, Top picks = the playbook overlay) | `aqev2-daily-scan` | `aqev2/agents/daily_scan/MEMORY.md` |
+| EV Finder (independent) | `aqev2-ev-finder` (own session, branch `claude/ev-finder`) | `aqev2/agents/ev_finder/MEMORY.md` |
 Update the section memory at the end of every piece of work.
 
 ## PM rules (never violate)
@@ -37,7 +38,10 @@ Update the section memory at the end of every piece of work.
   are good"), never codes, labels or jargon. Final assessment first, then the evidence.
 - **One integrated report.** Outside sources are inputs to one call, never rival views. ONE Weather reading.
 - **Intelligence, not data dumps.** A mechanical view built from the numbers, with Claude's house view on top.
-- **Setups belong in the Model book**, not in the briefs.
+- **Everything on the desk is v2 (PM, 30 Nov).** Nothing reads v1 files (`aegis/output/`); v1 code is reference only.
+  Trend, breadth and stages come from `aqev2/market_v2.py` on the AQEv2 price file. The desk reads one Aegis
+  input: the PM's trade journal.
+- **Setups belong on the Daily Scan**, not in the briefs.
 - **AQE makes no decisions and sets no size.** Readings and levels only. Any calculator is arithmetic
   on the PM's own 1R ($620, `aegis/plugin/aegis-core/config/aegis_fund.md` → `one_r_usd`).
 - **A missing source is LOUD**: `status` + `reason`, never an empty table that reads as "nothing today".
@@ -57,10 +61,11 @@ Update the section memory at the end of every piece of work.
 
 ## Next builds (agreed direction; plan with the PM before building)
 
-1. **v2 data feed**: prices from FMP into `aqev2/data/panel_daily.parquet`, plus the weather and
-   list inputs the desk reads today from v1's frozen `aegis/output/` files.
+1. **v2 data feed**: done (30 Nov). Prices from FMP into `aqev2/data/panel_daily.parquet`; weather, breadth and
+   stages computed from it (`aqev2/market_v2.py`). Still to add: options data for put/call walls, if wanted.
 2. **Committee verdicts** on the desk (ADVANCE / HOLD / PASS with conditions).
 3. **Held book** (positions, stop and distance, first target, stage, exit line) beside the **Journal**.
-4. **Playbook rebuild**, then **Model book rebuild** (`aqev2/design/playbook/spec.md`, `model_book/spec.md`).
+4. **Playbook rules as an overlay on the AQEv2 scan** (the v1 Playbook and Model book tabs were removed 30 Nov),
+   then a v2 **Model book** if the PM wants it (`aqev2/design/model_book/spec.md`).
 5. **Testing scenarios** module (scope to be set with the PM).
 6. Nightly build + republish of the pinned desk artifact (slug `d2abf11c-46a0-4cd4-9bb0-299abeef5cb2`).
