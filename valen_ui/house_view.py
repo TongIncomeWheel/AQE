@@ -38,6 +38,11 @@ def main():
                     sys.exit(f"{group}[{key}] is missing '{f}'")
             if v["outlook"] not in OUTLOOKS:
                 sys.exit(f"{group}[{key}]: outlook must be one of {', '.join(OUTLOOKS)}")
+    for key, v in (j.get("money") or {}).items():  # Where the money is: summary write-up, keyed by session
+        date.fromisoformat(key)
+        for f in ("for_session", "written_at", "headline", "points"):
+            if not v.get(f):
+                sys.exit(f"money[{key}] is missing '{f}'")
     body = json.dumps(j, ensure_ascii=False).replace("</", "<\\/")
     (DIST / "house_view.js").write_text("window.VALEN_HOUSE=" + body + ";\n", encoding="utf-8")
     print(f"house view published: weeks {sorted(j['weeks'])}, days {sorted(j['days'])}")

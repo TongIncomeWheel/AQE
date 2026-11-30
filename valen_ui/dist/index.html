@@ -166,6 +166,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#daily"><span class="ic">&#9734;</span>Daily brief</a>
     <a href="#weather"><span class="ic">&#9678;</span>Weather</a>
     <div class="lab">Where the money is</div>
+    <a href="#money"><span class="ic">&#9673;</span>Summary</a>
     <a href="#sectors"><span class="ic">&#9636;</span>Sectors</a>
     <a href="#industry"><span class="ic">&#8962;</span>Industry rank</a>
     <a href="#themes"><span class="ic">&#9638;</span>Theme leaders</a>
@@ -182,6 +183,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section id="cockpit" class="cockpit" aria-label="Cockpit" hidden></section>
 <section class="view" id="v-weekly"></section>
 <section class="view" id="v-daily"></section>
+<section class="view" id="v-money"></section>
 <section class="view" id="v-sectors"></section>
 <section class="view" id="v-weather"></section>
 <section class="view" id="v-themes"></section>
@@ -636,9 +638,40 @@ themes=function(){_themes0();const T=D.themes;if(!T||T.status!=='OK')return;cons
   putCharts($('v-themes'),'themes',rankBars(`${w?'Weakest':'Strongest'} 12 themes`,'Rank score = 1-month strength + this week\'s thrust (each 0–100).',top,{max:200,fmt:v=>N(v,0)})+
     rankBars(`${w?'Worst':'Best'} 12 this week`,`Themes by weekly return, ${w?'worst':'best'} first.`,mv,{diverging:true,fmt:pct}),themes)};
 
+
+/* Where the money is: summary. Claude's write-up (house_view "money") over the strongest and weakest
+   sectors (by share of stocks above the 50-day), industry groups and themes (by rank score). */
+function money(){
+  const el=$('v-money'),B=D.brief,I=D.industry,T=D.themes,hv=(H()||{}).money||{};
+  const sess=(B&&B.as_of)||D.meta.session,note=hv[sess]||null,stale=!note&&Object.keys(hv).length?hv[Object.keys(hv).sort().pop()]:null;
+  const sc=x=>(x.rs_1m||0)+(x.thrust||0),wk=x=>(x.ret_pct||{})['1w'],mo=x=>(x.ret_pct||{})['1m'];
+  const rank=(a,f)=>a.slice().sort((x,y)=>f(y)-f(x)||(mo(y)||0)-(mo(x)||0));
+  const sec=B&&B.status==='OK'?rank((B.sectors||{}).rows||[],r=>(r.breadth||{}).above_50??-1):[];
+  const ind=I&&I.status==='OK'?rank(I.groups,sc):[],th=T&&T.status==='OK'?rank(T.baskets,sc):[];
+  const nm=x=>x.display_name||x.name,lst=a=>a.map(nm).join(', ');
+  const auto=[sec.length&&`<b>Sectors.</b> Broadest strength in ${E(lst(sec.slice(0,3)))}; weakest breadth in ${E(lst(sec.slice(-3).reverse()))}.`,
+    ind.length&&`<b>Industry groups.</b> Strongest: ${E(lst(ind.slice(0,5)))}. Weakest: ${E(lst(ind.slice(-5).reverse()))}.`,
+    th.length&&`<b>Themes.</b> Strongest: ${E(lst(th.slice(0,5)))}. Weakest: ${E(lst(th.slice(-5).reverse()))}.`].filter(Boolean);
+  const row=(x,rk,kind)=>{const w=kind==='sec'?x.chg_1w:wk(x),m=kind==='sec'?x.chg_1m:mo(x);
+    const right=kind==='sec'?`${N((x.breadth||{}).above_50,0)}% above 50-day`:`score ${sc(x)}`;
+    return`<tr><td class="num mute" style="width:1.8em">${rk}</td><td>${kind==='ind'?`<b>${E(x.ticker)}</b> `:''}${E(kind==='ind'?x.name:nm(x))}</td><td class="num">${pc(w)}</td><td class="num">${pc(m)}</td><td class="num small mute">${right}</td></tr>`};
+  const pair=(title,href,a,n,kind,how)=>{if(!a.length)return'';const top=a.slice(0,n),bot=a.slice(-n).reverse();
+    const t=(lab,rows,start)=>`<div><h3 style="font-size:15px;margin:0 0 6px">${lab}</h3><div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th></th><th>Name</th><th class="num">Week</th><th class="num">Month</th><th class="num"></th></tr></thead><tbody>${rows.map((x,i)=>row(x,start(i),kind)).join('')}</tbody></table></div></div>`;
+    return`<section class="rule" style="margin-top:26px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h3>${E(title)}</h3><a class="small" href="${href}">Open ${E(title.toLowerCase())} →</a></div><p class="small mute" style="margin:2px 0 10px">${how}</p>
+      <div class="grid2" style="margin-top:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">${t(`${n} strongest`,top,i=>i+1)}${t(`${n} weakest`,bot,i=>a.length-i)}</div></section>`};
+  const v=note||stale;
+  let html=`<h2>${E((v&&v.headline)||'Where the money is: strongest and weakest')}</h2><p class="lede">${E(dShort(sess))} close. Sectors, industry groups and themes in one place: who is strongest, who is weakest.</p>`;
+  html+=`<div class="panel" style="margin-top:16px"><h3>The write-up</h3>${stale?`<div class="warn">Written for the ${E(stale.for_session)} close; ask Claude to refresh it ("write the market brief").</div>`:''}
+    ${v?`<ul style="margin:6px 0 0;padding-left:18px">${v.points.map(p=>`<li style="margin:6px 0">${p.b?`<b>${E(p.b)}</b> `:''}${E(p.t||'')}</li>`).join('')}</ul><p class="small mute" style="margin:8px 0 0">Claude's write-up · ${E(v.written_at||'')}</p>`
+      :`<ul style="margin:6px 0 0;padding-left:18px">${auto.map(x=>`<li style="margin:6px 0">${x}</li>`).join('')}</ul><p class="small mute" style="margin:8px 0 0">Built from the lists below. Claude's write-up replaces it after "write the market brief".</p>`}</div>`;
+  html+=pair('Sectors','#sectors',sec,5,'sec','Ranked by the share of each sector\'s stocks above their 50-day average.');
+  html+=pair('Industry groups','#industry',ind,10,'ind','Ranked by score = 1-month strength + this week\'s thrust (each 0–100).');
+  html+=pair('Themes','#themes',th,10,'th','Ranked by score = 1-month strength + this week\'s thrust (each 0–100).');
+  el.innerHTML=html}
+
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
-const VIEWS={weekly,daily,weather,sectors,themes,industry,playbook,'model-book':modelBook,journal};
+const VIEWS={weekly,daily,weather,money,sectors,themes,industry,playbook,'model-book':modelBook,journal};
 const drawn={};
 function route(){let h=(location.hash||'#weekly').slice(1);if(h==='brief')h='weekly';const v=VIEWS[h]?h:'weekly';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));

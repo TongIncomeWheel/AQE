@@ -16,6 +16,12 @@ the last one saying what changes the outlook), levels (S&P 20/50/100/200-day, SP
 risks, then the numbers. Daily brief = the day's `exec` + the table against the weekly brief + sharp turns. `exec`
 is REQUIRED (house_view.py refuses an entry without it); `points` and `wrong_if` are optional background.
 
+**Where the money is: Summary** (PM 2026-11-30). With each daily note, also write `money["<session>"]` in
+house_view.json: `{"for_session","written_at","headline","points":[{"b","t"}]}`, 5-6 points on where money is going
+in and coming out, from the strongest/weakest sectors (share of stocks above the 50-day), industry groups and themes
+(rank score = rs_1m + thrust; `data.json` industry.groups / themes.baskets). Name the common thread (e.g. rate-
+sensitive, AI hardware, crypto) and give the numbers; end with what it means.
+
 **One report, not two views (PM 2026-11-30).** The brief is ONE integrated report: AQE's measurements and the CS
 Weekly's facts are both inputs to a single call. Never write "ours vs CS". Where they disagree (direction, a sector
 label, a line), the call settles it in one of its points and says why. The page opens on the Final assessment
