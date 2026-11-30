@@ -71,14 +71,30 @@ def step(name, status, detail=""):
         STATE["steps"].append({"name": name, "status": status, "detail": detail, "at": now()})
 
 
-def key_set():
+# Where the FMP key may live (first hit wins): the repo's .env, or an FMP.env / .env next to the
+# repo folder (the PM keeps FMP.env in "Valen Dashboard"). Read into this process's environment so
+# AQE's panel builder inherits it; the key is never logged or sent anywhere but FMP.
+KEY_FILES = [ENV, ROOT / "FMP.env", ROOT.parent / "FMP.env", ROOT.parent / ".env"]
+
+
+def _load_key():
     if os.environ.get("FMP_API_KEY"):
-        return True
-    try:
-        return any(l.strip().startswith("FMP_API_KEY=") and len(l.split("=", 1)[1].strip()) > 5
-                   for l in ENV.read_text(encoding="utf-8").splitlines())
-    except OSError:
-        return False
+        return "environment"
+    for f in KEY_FILES:
+        try:
+            for line in f.read_text(encoding="utf-8-sig").splitlines():
+                k, _, v = line.partition("=")
+                v = v.strip().strip('"').strip("'")
+                if k.strip() == "FMP_API_KEY" and len(v) > 5:
+                    os.environ["FMP_API_KEY"] = v
+                    return str(f)
+        except OSError:
+            continue
+    return None
+
+
+def key_set():
+    return _load_key() is not None
 
 
 def run(cmd, timeout, env=None):
@@ -191,7 +207,7 @@ def build_job():
         step("2 · Prices from FMP", "running")
         if not key_set():
             step("2 · Prices from FMP", "skipped",
-                 f"No FMP key. Add FMP_API_KEY=... to {ENV} (or use the key box), then build again. "
+                 f"No FMP key. Add FMP_API_KEY=... to {ROOT.parent / 'FMP.env'} (or use the key box), then build again. "
                  "Building on the prices already on this PC.")
         else:
             # One cheap call first, so a wrong key fails in seconds instead of 2,000+ refused pulls.
@@ -314,6 +330,7 @@ class Handler(SimpleHTTPRequestHandler):
                 lines = [l for l in ENV.read_text(encoding="utf-8").splitlines()
                          if not l.strip().startswith("FMP_API_KEY=")]
             ENV.write_text("\n".join(lines + [f"FMP_API_KEY={k}"]) + "\n", encoding="utf-8")
+            os.environ["FMP_API_KEY"] = k
             return self._json({"ok": True})
         return self._json({"error": "unknown"}, 404)
 
