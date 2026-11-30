@@ -93,28 +93,28 @@ DEEP_CYCLICAL_INDUSTRIES = {
 # Values below are the calibrated finals (aqev2/ev_calibrate.py, as of 20 Nov 2026 vs his 447 names).
 ASSUMPTIONS = {
     # (a) growth quality = growth score blended with a fundamentals score, 0-100
-    "gq_w_growth": 0.60,            # share of growth score in growth quality (rest = fundamentals score)
-    "gq_growth_full": 0.30,         # revenue growth (next FY / 3y CAGR) that scores 100
-    "gq_w_next": 0.45, "gq_w_cagr": 0.30, "gq_w_consist": 0.25,
-    "gq_w_piotroski": 0.40, "gq_w_altman": 0.30, "gq_w_margin": 0.30,
+    "gq_w_growth": 0.6,            # share of growth score in growth quality (rest = fundamentals score)
+    "gq_growth_full": 0.5,         # revenue growth (next FY / 3y CAGR) that scores 100
+    "gq_w_next": 0.45, "gq_w_cagr": 0.3, "gq_w_consist": 0.25,
+    "gq_w_piotroski": 0.4, "gq_w_altman": 0.3, "gq_w_margin": 0.3,
     # (b) bull case
-    "bull_growth_add": 0.0,         # bull growth = base growth + this (still under the 30% cap)
+    "bull_growth_add": 0.05,         # bull growth = base growth + this (still under the 30% cap)
     # (c) fade + faded growth -> exit P/E
-    "fade_keep": 0.285,             # each later year keeps this share of the gap above 10%
-    "pe_at_10pct": 18.0,            # exit P/E when faded growth is 10%
-    "pe_per_pp": 1.5,               # exit P/E points per percentage point of faded growth above 10%
+    "fade_keep": 0.285,             # each later year keeps this share of its gap to 10%
+    "pe_at_10pct": 14.0,            # exit P/E when faded growth is 10%
+    "pe_per_pp": 0.75,               # exit P/E points per percentage point of faded growth above 10%
     # (d) memory / storage mid-cycle
-    "memory_mid_margin": 0.20,      # mid-cycle net margin on consensus revenue
+    "memory_mid_margin": 0.35,      # mid-cycle net margin on consensus revenue
     # (e) revenue method
     "evs_at_10pct": 3.0,            # exit EV/sales at 10% faded revenue growth
-    "evs_per_pp": 0.35,             # EV/sales points per pp of faded growth above 10%
+    "evs_per_pp": 0.0,             # EV/sales points per pp of faded growth above 10%
     "evs_hi": 15.0,                 # exit EV/sales ceiling
-    "evs_noprofit_haircut": 0.70,   # exit multiple x this when no consensus year shows a profit
-    "rev_bull_multiple": 1.10,      # bull exit EV/sales vs base
+    "evs_noprofit_haircut": 0.5,   # exit multiple x this when no consensus year shows a profit
+    "rev_bull_multiple": 1.1,      # bull exit EV/sales vs base
     # (f) leverage / interest-coverage hard filter
-    "lev_max_netdebt_ebitda": 5.0, "lev_min_int_cover": 1.5, "lev_min_runway_years": 1.0,
+    "lev_max_netdebt_ebitda": 6.0, "lev_min_int_cover": 1.5, "lev_min_runway_years": 1.0,
     # rank-score scaling (his weights, our scale)
-    "value_lo": -0.10, "value_hi": 0.30, "down_lo": -0.90, "down_hi": -0.10,
+    "value_lo": 0.0, "value_hi": 0.2, "down_lo": -0.8, "down_hi": -0.3,
 }
 
 ASSUMPTION_WHY = {
@@ -130,11 +130,11 @@ ASSUMPTION_WHY = {
     "fade_keep": "(c) Fade: year 1 = base growth; each later year keeps this share of its gap to 10% (from above or below). 0.285 reproduces his capped names exactly (30% growth -> 14.1% expected, -26.1% bear).",
     "pe_at_10pct": "(c) Exit P/E from faded growth (the compound annual growth over the 3 modelled years): this at 10%, clipped to his stated 12x-30x band, then capped at today's forward P/E (base) or 1.10x it (bull), as he states.",
     "pe_per_pp": "(c) Exit P/E points added per percentage point of faded growth above 10%.",
-    "memory_mid_margin": "(d) Memory/storage (MU, WDC, STX, SNDK): exit earnings capped at this net margin on the mean consensus revenue of the current and next two fiscal years.",
-    "evs_at_10pct": "(e) Revenue method: exit EV/sales at 10% faded revenue growth; never above today's forward EV/sales in the base case.",
+    "memory_mid_margin": "(d) Memory/storage (MU, WDC, STX, SNDK): exit earnings capped at this net margin on the mean consensus revenue of the current and next two fiscal years. Base and bull exit P/E = the band P/E capped at his 15x, in place of today's forward P/E (a peak-cycle forward P/E of ~3x would otherwise set the exit multiple); the bear keeps all his caps.",
+    "evs_at_10pct": "(e) Revenue method: exit EV/sales (base) at 10% faded revenue growth, never above today's forward EV/sales. Backing out the multiple each of his 51 revenue-method results implies gives about 3-4x sales for most names whatever their growth, so the fit is a flat 3x. Revenue growth itself is consensus, uncapped (his 30% cap is stated for earnings).",
     "evs_per_pp": "(e) Revenue method: exit EV/sales points per pp of faded growth above 10%.",
     "evs_hi": "(e) Revenue method: exit EV/sales ceiling.",
-    "evs_noprofit_haircut": "(e) 'Path to profit' = any consensus year (current to +3) with positive EPS. Without one, exit EV/sales x this.",
+    "evs_noprofit_haircut": "(e) 'Path to profit' = any consensus year (current to +3) with positive EPS; it also picks his weights (35/45/20 with, 45/40/15 without). Without one, the exit EV/sales is also x this.",
     "rev_bull_multiple": "(e) Revenue-method bull exit EV/sales vs base (bull growth as (b)).",
     "lev_max_netdebt_ebitda": "(f) Leverage fail: net debt / EBITDA above this AND EBIT interest cover below lev_min_int_cover (non-financials).",
     "lev_min_int_cover": "(f) Interest-cover floor used with the leverage test above.",
@@ -387,18 +387,18 @@ def _gc_stated(text):
     return False
 
 
-def edgar_flags(as_of: str, universe_ciks: set):
+def edgar_flags(as_of: str, sym_cik: dict):
     """Going-concern language in an annual report filed in the ~13 months to as_of (checked in the document),
     and 8-K Item 4.02 (non-reliance / restatement) in the 2 years to as_of. Cached per as_of."""
     p = CACHE / "edgar" / f"flags_{as_of}.json"
     if p.exists():
         doc = json.loads(p.read_text(encoding="utf-8"))
-        if doc.get("version") == 2:
+        # reuse a cached result only if every going-concern hit was read in the filing
+        if doc.get("version") == 3 and not any(v.get("unverified") for v in doc["going_concern"].values()):
             return doc
     d = date.fromisoformat(as_of)
-    tick = {v["ticker"].upper(): str(int(v["cik_str"]))
-            for v in _edgar_get("https://www.sec.gov/files/company_tickers.json").json().values()}
-    ucik = {tick[s] for s in universe_ciks if s in tick}
+    tick = {s: str(int(c)) for s, c in sym_cik.items() if c}        # SEC CIK from FMP's statements
+    ucik = set(tick.values())
     gc_hits = {}
     for phrase in GC_PHRASES:
         for h in _efts_all(phrase, "10-K,20-F,40-F", (d - timedelta(days=395)).isoformat(), as_of):
@@ -407,17 +407,22 @@ def edgar_flags(as_of: str, universe_ciks: set):
                 c = str(int(c))
                 if c in ucik:
                     gc_hits.setdefault(c, {})[h["_id"]] = s.get("file_date")
-    gc, gc_dismissed = {}, {}
+    gc, gc_dismissed, blocked = {}, {}, {"err": None}
     for c, docs in gc_hits.items():
         for _id, fdate in sorted(docs.items(), key=lambda kv: kv[1], reverse=True):
             adsh, fname = _id.split(":", 1)
             url = f"https://www.sec.gov/Archives/edgar/data/{c}/{adsh.replace('-', '')}/{fname}"
+            if blocked["err"]:
+                gc[c] = {"file_date": fdate, "url": url, "unverified": blocked["err"]}
+                break
             try:
-                if _gc_stated(_edgar_get(url).text):
+                if _gc_stated(_edgar_get(url, tries=2).text):
                     gc[c] = {"file_date": fdate, "url": url}
                     break
             except Exception as exc:  # noqa: BLE001
-                gc[c] = {"file_date": fdate, "url": url, "unverified": str(exc)}
+                if "403" in str(exc):
+                    blocked["err"] = "SEC's document site refused this machine (403, rate threshold)"
+                gc[c] = {"file_date": fdate, "url": url, "unverified": blocked["err"] or str(exc)}
                 break
         if c not in gc:
             gc_dismissed[c] = "phrase found only as hedged or resolved wording"
@@ -429,7 +434,7 @@ def edgar_flags(as_of: str, universe_ciks: set):
                 c = str(int(c))
                 if c not in rs or s.get("file_date", "") > rs[c]:
                     rs[c] = s.get("file_date")
-    out = {"version": 2, "going_concern": gc, "going_concern_dismissed": gc_dismissed, "restatement": rs,
+    out = {"version": 3, "going_concern": gc, "going_concern_dismissed": gc_dismissed, "restatement": rs,
            "tickers": tick}
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out), encoding="utf-8")
@@ -571,7 +576,7 @@ def hard_filter(sym, sector, inc, bal, edg, A):
     if edg is None:
         partial.append("EDGAR checks not run")
     else:
-        cik = edg["tickers"].get(sym) or (str(int(inc[0]["cik"])) if inc[0].get("cik") else None)
+        cik = edg["tickers"].get(sym)
         if not cik:
             partial.append("no SEC CIK (EDGAR checks not run for this name)")
         else:
@@ -657,7 +662,9 @@ def value_earnings(v, A):
     if mem and v.get("mid_eps"):
         cap = v["mid_eps"]
         e_base, e_bull, e_bear = min(e_base, cap), min(e_bull, cap), min(e_bear, cap)
-        pe_base, pe_bull = min(pe_base, STATED["memory_pe_cap"]), min(pe_bull, STATED["memory_pe_cap"])
+        # his memory rule: exit P/E 'cannot exceed 15x'. Read as replacing the forward-P/E cap: at peak-cycle
+        # earnings the forward P/E is a few times, which would value the mid-cycle earnings at peak multiples' inverse
+        pe_base = pe_bull = min(_band_pe(_faded(pb), A), STATED["memory_pe_cap"])
     e_bear *= 1 - (STATED["bear_eps_cut_fin"] if fin else STATED["bear_eps_cut"])
     pe_bear = min(STATED["bear_pe_vs_base"] * pe_base, trough, STATED["bear_pe_vs_fwd"] * fpe)
     if fin:
@@ -684,7 +691,7 @@ def value_revenue(v, A):
 
     def mband(gf):
         m = A["evs_at_10pct"] + A["evs_per_pp"] * (gf - 0.10) * 100
-        m = _clip(m, 0.5, A["evs_hi"])
+        m = _clip(m, 0.1, A["evs_hi"])
         return m if v["profit_path"] else m * A["evs_noprofit_haircut"]
 
     pb = _path(g, A)
@@ -815,11 +822,25 @@ def gather(as_of: str):
 
     f1 = pmap(fund1, sorted(uni), "statements")
     try:
-        edg = edgar_flags(as_of, set(uni))
-        notes.append(f"SEC EDGAR: {len(edg['going_concern'])} names in our universe state going-concern doubt in an "
-                     f"annual report filed in the 13 months to {as_of} ({len(edg['going_concern_dismissed'])} more only "
-                     f"use the phrase as risk-factor or resolved wording, so they pass); {len(edg['restatement'])} SEC "
-                     f"filers made an 8-K Item 4.02 restatement filing in the 2 years to {as_of}.")
+        sym_cik = {}
+        for s_, got in f1.items():
+            if not isinstance(got, Exception) and got and got[0] and got[0][0].get("cik"):
+                sym_cik[s_] = got[0][0]["cik"]
+        edg = edgar_flags(as_of, sym_cik)
+        conf_ = [c for c, v in edg["going_concern"].items() if not v.get("unverified")]
+        unv = [c for c, v in edg["going_concern"].items() if v.get("unverified")]
+        notes.append(f"SEC EDGAR: going-concern wording searched in every annual report filed in the 13 months to "
+                     f"{as_of}; {len(conf_)} of our names confirmed in the filing, {len(edg['going_concern_dismissed'])} "
+                     f"cleared on reading (risk-factor or resolved wording), {len(unv)} could not be read. 8-K Item 4.02 "
+                     f"restatements: {len(edg['restatement'])} SEC filers in the 2 years to {as_of}.")
+        if unv:
+            inv = {v: k for k, v in edg["tickers"].items()}
+            checks_not_run.append({"check": f"Going-concern confirmation for {len(unv)} names",
+                                   "why": f"SEC's search found going-concern wording in their annual reports, but the "
+                                          f"filing itself could not be read to tell a stated doubt from standard "
+                                          f"policy or risk-factor text ({edg['going_concern'][unv[0]]['unverified']}). "
+                                          f"They are marked 'passed with partial data', never 'passed': "
+                                          f"{', '.join(sorted(inv.get(c, c) for c in unv))}."})
     except Exception as exc:  # noqa: BLE001
         edg = None
         checks_not_run.append({"check": "Going-concern language (latest 10-K) and 8-K Item 4.02 restatements",
@@ -896,31 +917,24 @@ def model(as_of, uni, f1, f2, f3, edg, A=None):
     for sym, u, inc, bal, est, sc, g, gq, gs, fs, st in recs:
         cur, nxt = g["cur"], g["nxt"]
         pens, conf = [], "normal"
-        # Non-USD consensus: FMP serves it in the reporting currency; converted at the day's rate (see notes)
+        # his data check: estimates in a currency other than US dollars are excluded, not converted.
+        # FMP serves consensus in the reporting currency, so the reporting currency decides.
         ccy = g.get("currency") or "USD"
-        fx = f3.get(ccy) if isinstance(f3, dict) else (1.0 if ccy == "USD" else None)
-        if fx is None:
-            excl.append((sym, f"estimates not in US dollars ({ccy}) and no exchange rate"))
+        if ccy != "USD":
+            excl.append((sym, f"analyst estimates not in US dollars ({ccy})"))
             continue
         if not cur or not nxt or not _f(nxt.get("revenueAvg")) or g["rev_next_g"] is None:
             excl.append((sym, "no usable current/next fiscal-year consensus"))
             continue
         rev_g = g["rev_next_g"]
         eps0, eps1 = _f(cur.get("epsAvg")), _f(nxt.get("epsAvg"))
-        if ccy != "USD":
-            # per US-listed share: consensus net income in dollars over the listing's share count (mcap / price),
-            # so ADR ratios drop out
-            sh_us = u["mcap"] / u["price"]
-            ni0, ni1 = _f(cur.get("netIncomeAvg")), _f(nxt.get("netIncomeAvg"))
-            eps0 = ni0 * fx / sh_us if ni0 is not None else None
-            eps1 = ni1 * fx / sh_us if ni1 is not None else None
         n_an = min(int(nxt.get("numAnalystsEps") or 0), int(nxt.get("numAnalystsRevenue") or 0)) or \
             int(nxt.get("numAnalystsRevenue") or 0)
         b0 = bal[0]
         cash = _f(b0.get("cashAndShortTermInvestments")) or _f(b0.get("cashAndCashEquivalents")) or 0.0
-        nd = ((_f(b0.get("totalDebt")) or 0.0) - cash) * fx
+        nd = ((_f(b0.get("totalDebt")) or 0.0) - cash)
         v = {"sym": sym, "sector": u["sector"], "price": u["price"], "mcap": u["mcap"], "eps0": eps0, "eps1": eps1,
-             "rev_g": rev_g, "rev1": _f(nxt["revenueAvg"]) * fx, "net_debt": nd, "ccy": ccy,
+             "rev_g": rev_g, "rev1": _f(nxt["revenueAvg"]), "net_debt": nd, "ccy": ccy,
              "div3": 3 * (u.get("div_yield") or 0.0)}
         shs = [_f(r.get("weightedAverageShsOutDil")) for r in inc]
         if len(shs) >= 2 and shs[0] and shs[min(3, len(shs) - 1)]:
@@ -930,7 +944,7 @@ def model(as_of, uni, f1, f2, f3, edg, A=None):
         if sym in STATED["memory_storage"]:
             rv = [_f(e.get("revenueAvg")) for e in g["fut"][:3] if _f(e.get("revenueAvg"))]
             sh = u["mcap"] / u["price"]
-            v["mid_eps"] = A["memory_mid_margin"] * fx * (sum(rv) / len(rv)) / sh if rv else None
+            v["mid_eps"] = A["memory_mid_margin"] * (sum(rv) / len(rv)) / sh if rv else None
         fpe = (u["price"] / eps1) if (eps1 and eps1 > 0) else None
         if fpe is None or fpe > STATED["rev_method_fpe_above"]:
             if rev_g >= STATED["rev_method_min_growth"]:
@@ -1035,8 +1049,10 @@ def reference(res):
             continue
         pool.append((sym, mc_now, x.get("country"), (x.get("exchangeShortName") or "").upper(), x.get("sector")))
     defs = {"SPY": ([p for p in pool if p[2] == "US"], 500, "500 largest US-domiciled stocks"),
-            "QQQ": ([p for p in pool if p[3] == "NASDAQ" and p[4] != "Financial Services"], 100,
-                    "100 largest Nasdaq-listed non-financial stocks")}
+            # US-domiciled only: FMP's trailing P/E for foreign listings can mix currencies (SK Hynix's
+            # US lines print ~2x), which would swamp the total
+            "QQQ": ([p for p in pool if p[3] == "NASDAQ" and p[4] != "Financial Services" and p[2] == "US"], 100,
+                    "100 largest US-domiciled Nasdaq-listed non-financial stocks")}
     for etf, (cands, n, what) in defs.items():
         top = sorted(cands, key=lambda p: -p[1])[:n]
         got = pmap(fund3, [p[0] for p in top], f"{etf} members")
@@ -1066,21 +1082,6 @@ def reference(res):
 
 
 # ------------------------------------------------------------------ run
-def fx_rates(ccys, as_of):
-    """{currency: US dollars per unit} on as_of (FMP forex daily), for converting non-USD consensus."""
-    out = {"USD": 1.0}
-    for c in sorted(set(ccys) - {"USD", None, ""}):
-        try:
-            rows = cached("fx", f"{c}USD_{as_of}", "historical-price-eod/light",
-                          {"symbol": f"{c}USD", "from": (date.fromisoformat(as_of) - timedelta(days=10)).isoformat(),
-                           "to": as_of}, ttl_days=30)
-            row = max((r for r in rows if r.get("date", "") <= as_of and _f(r.get("price"))), key=lambda r: r["date"])
-            out[c] = _f(row["price"])
-        except Exception:  # noqa: BLE001
-            out[c] = None
-    return out
-
-
 def run(as_of=None, A=None, offline=False):
     OFFLINE["on"] = offline
     t0 = time.time()
@@ -1103,8 +1104,7 @@ def run(as_of=None, A=None, offline=False):
     sc = pmap(fund_scores, sorted(need), "scores")
     f2 = {s: (est[s], None if isinstance(sc.get(s), Exception) else sc.get(s))
           for s in pre if not isinstance(est.get(s), Exception) and est.get(s)}
-    ccys = {(f1[s][0][0].get("reportedCurrency") if f1[s][0] else None) for s in f2}
-    f3 = fx_rates(ccys, as_of)
+    f3 = {}
     rows, funnel, detail = model(as_of, uni, f1, f2, f3, edg, A)
     return {"as_of": as_of, "rows": rows, "funnel": funnel, "detail": detail, "notes": notes, "checks_not_run": cnr,
             "uni": uni, "f1": f1, "scr": scr, "f2": f2, "f3": f3, "edg": edg, "drop": drop, "ufail": ufail,
@@ -1153,10 +1153,15 @@ def to_output(res, A=None):
     status, reason = "OK", ""
     if res["edg"] is None:
         status, reason = "PARTIAL", "SEC EDGAR checks (going concern, restatements) did not run; see checks_not_run."
+    elif any(v.get("unverified") for v in res["edg"]["going_concern"].values()):
+        n = sum(1 for v in res["edg"]["going_concern"].values() if v.get("unverified"))
+        status, reason = "PARTIAL", (f"All checks ran except one: {n} names have going-concern wording in an annual report "
+                                     f"that SEC's site would not let this machine read, so they are 'passed with partial "
+                                     f"data', not passed. Restatements, leverage and every other rule ran in full.")
     if not rows:
         status, reason = "UNAVAILABLE", "No names were ranked: the data pull failed or every name was filtered out."
     out = {
-        "status": status, "reason": reason or "Full run. Two checks in his method cannot be reproduced from FMP; see checks_not_run.",
+        "status": status, "reason": reason or "Full run. Two rules in his method fix Yahoo quirks that FMP data does not have; see checks_not_run.",
         "run_at": datetime.now(SGT).strftime("%Y-%m-%d %H:%M SGT"), "price_date": res["as_of"],
         "note": "Analysis, not advice. A replica of a peer's growth screen (bear/base/bull, 3-year expected value) on FMP data. Readings only: no sizing, no recommendation.",
         "funnel": res["funnel"],
@@ -1172,11 +1177,10 @@ def to_output(res, A=None):
             "Data source: FMP (stable API) for prices, statements, consensus, scores; his run used Yahoo Finance, so estimates and sectors can differ.",
             "Fiscal years: 'current' = the first consensus year after the last reported annual statement; 'next' = the one after (Yahoo's 0y / +1y).",
             "Forward P/E = last close / next-fiscal-year consensus EPS.",
-            "Non-US-dollar estimates (deliberate deviation): he excluded names whose Yahoo estimates were not in dollars "
-            "(21 names on 21 Nov). Yahoo shows many foreign listings in dollars and others not; FMP serves every foreign "
-            "filer's consensus in its home currency, so copying his rule would drop names he kept (TSM, SAP). Instead the "
-            "consensus is converted at that day's exchange rate (FMP forex) and valued per US-listed share (consensus "
-            "net income / (market cap / price)), so ADR ratios drop out.",
+            "Non-US-dollar estimates: excluded, as he states. FMP serves every foreign filer's consensus in its home "
+            "currency, so all of them drop out. Yahoo (his source) shows a few in dollars, so he kept 4 we cannot: TSM, "
+            "ASX, PAC and SAP (his ranks 18, 91, and two lower). Converting instead was tried and was further from his "
+            "list: it added about 27 foreign names he excluded.",
             "Dividends: 3 x the latest annual dividend yield (FMP screener: last annual dividend / price), full in base "
             "and bull, half in bear.",
             "Going concern: SEC full-text search of annual reports (10-K, 20-F, 40-F) filed in the 13 months to the "

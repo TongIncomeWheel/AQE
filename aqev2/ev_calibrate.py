@@ -34,11 +34,11 @@ GRID = {
     "bull_growth_add": [0.0, 0.025, 0.05, 0.10],
     "pe_at_10pct": [12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 25.0],
     "pe_per_pp": [0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0],
-    "memory_mid_margin": [0.10, 0.15, 0.20, 0.25, 0.30, 0.40],
-    "evs_at_10pct": [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0],
-    "evs_per_pp": [0.025, 0.05, 0.1, 0.2, 0.35, 0.5, 0.75],
+    "memory_mid_margin": [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50],
+    "evs_at_10pct": [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0],
+    "evs_per_pp": [0.0, 0.025, 0.05, 0.1, 0.2],
     "evs_hi": [8.0, 10.0, 15.0, 20.0],
-    "evs_noprofit_haircut": [0.25, 0.4, 0.5, 0.7, 0.85, 1.0],
+    "evs_noprofit_haircut": [0.5, 0.7, 0.85, 1.0],
     "rev_bull_multiple": [1.0, 1.1, 1.25],
     "gq_w_growth": [0.4, 0.5, 0.6, 0.7, 0.8],
     "gq_growth_full": [0.2, 0.25, 0.3, 0.4, 0.5],
@@ -46,8 +46,9 @@ GRID = {
     "gq_w_consist": [0.1, 0.25, 0.4],
     "gq_w_piotroski": [0.2, 0.4, 0.6],
     "gq_w_altman": [0.1, 0.3, 0.5],
-    "lev_max_netdebt_ebitda": [3.0, 4.0, 5.0, 6.0, 8.0],
-    "lev_min_int_cover": [1.0, 1.5, 2.0, 3.0],
+    "lev_max_netdebt_ebitda": [2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 12.0],
+    "lev_min_int_cover": [0.5, 1.0, 1.5, 2.0, 3.0, 5.0],
+    "lev_min_runway_years": [0.5, 1.0, 2.0],
     "value_lo": [-0.20, -0.10, 0.0, 0.05],
     "value_hi": [0.15, 0.20, 0.25, 0.30, 0.40],
     "down_lo": [-1.0, -0.90, -0.80, -0.60],
@@ -89,7 +90,10 @@ def _median(xs):
     return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
 
 
-def metrics(rows, his):
+HIS_FUNNEL = {"universe": 2234, "passed_filters": 2085, "after_routing": 1368, "growth_pass": 484, "ranked": 447}
+
+
+def metrics(rows, his, funnel=None):
     ours = {r["ticker"]: r for r in rows}
     hmap = {h["ticker"]: h for h in his}
     ov = [t for t in hmap if t in ours]
@@ -103,7 +107,12 @@ def metrics(rows, his):
     out["median_abs_err_bear_3y_total"] = _median([abs(hmap[t]["bear_3y_total"] - ours[t]["bear_3y_total"]) for t in ov])
     rg = [abs(hmap[t]["next_fy_rev_growth"] - ours[t]["next_fy_rev_growth"]) for t in ov
           if hmap[t].get("next_fy_rev_growth") is not None and ours[t].get("next_fy_rev_growth") is not None]
-    out["median_abs_err_next_fy_rev_growth"] = _median(rg)   # data check: same fiscal years, same consensus?
+    out["median_abs_err_next_fy_rev_growth"] = _median(rg)
+    for meth in ("Revenue", "Earnings"):
+        sub = [abs(hmap[t]["pw_3y_return"] - ours[t]["pw_3y_return"]) for t in ov
+               if hmap[t]["valuation_method"].startswith(meth) and ours[t]["valuation_method"].startswith(meth)]
+        out[f"median_abs_err_pw_{meth.lower()}_method"] = _median(sub)
+        out[f"n_{meth.lower()}_method_both"] = len(sub)   # data check: same fiscal years, same consensus?
     out["label_agreement"] = sum(hmap[t]["label"] == ours[t]["label"] for t in ov) / len(ov)
     out["hurdle_label_agreement"] = sum(hmap[t]["label"].split(" +")[0] == ours[t]["label"].split(" +")[0] for t in ov) / len(ov)
     out["high_bear_flag_agreement"] = sum(("HIGH BEAR" in hmap[t]["label"]) == ours[t]["high_bear_risk"] for t in ov) / len(ov)
@@ -116,6 +125,9 @@ def metrics(rows, his):
     his20 = {h["ticker"] for h in his if h["raw_rank"] <= 20}
     our20 = {r["ticker"] for r in rows if r["raw_rank"] <= 20}
     out["raw_top20_overlap"] = len(his20 & our20)
+    if funnel:
+        out["filter_pass_rate"] = funnel["passed_filters"] / funnel["universe"]
+        out["growth_pass_rate"] = funnel["growth_pass"] / funnel["after_routing"]
     return out
 
 
@@ -123,9 +135,13 @@ def loss(m):
     if "spearman_raw_rank" not in m:
         return 9.0
     cover = m["overlap"] / m["his_ranked"]
-    return ((1 - m["spearman_raw_rank"]) + 4 * m["median_abs_err_pw_3y_return"] + 1.5 * m["median_abs_err_bear_3y_total"]
+    return ((1 - m["spearman_raw_rank"]) + 4 * m["median_abs_err_pw_3y_return"]
+            + 2 * (m.get("median_abs_err_pw_revenue_method") or 0) + 1.5 * m["median_abs_err_bear_3y_total"]
             + 0.5 * (1 - m["label_agreement"]) + 0.5 * (1 - cover)
-            + 0.3 * abs(m["ours_ranked"] - m["his_ranked"]) / m["his_ranked"])
+            + 0.3 * abs(m["ours_ranked"] - m["his_ranked"]) / m["his_ranked"]
+            + 0.5 * (1 - m["raw_top20_overlap"] / 20) + 0.3 * (1 - m["top10_overlap"] / 10)
+            # stay on his funnel: share passing the hard filters (93%) and the growth tests (35%)
+            + 2.0 * abs(m.get("filter_pass_rate", 0.933) - 0.933) + 1.0 * abs(m.get("growth_pass_rate", 0.354) - 0.354))
 
 
 def why_missing(t, res):
@@ -155,7 +171,7 @@ def main() -> int:
 
     def ev_at(A):
         rows, funnel, detail = ev.model(*args, A)
-        return rows, funnel, detail, metrics(rows, his)
+        return rows, funnel, detail, metrics(rows, his, funnel)
 
     A0 = dict(ev.ASSUMPTIONS)
     rows, funnel, detail, m0 = ev_at(A0)
@@ -184,7 +200,7 @@ def main() -> int:
              for t in ours if t not in hmap}
     miss_by = {}
     for w in missing.values():
-        key = w.split(":")[0]
+        key = w.split(":")[0] if not w.startswith("not in FMP") else "not in FMP's screener"
         miss_by[key] = miss_by.get(key, 0) + 1
     cmp = sorted([{"ticker": t, "his_rank": hmap[t]["raw_rank"], "our_rank": ours[t]["raw_rank"],
                    "his_pw": round(hmap[t]["pw_3y_return"], 4), "our_pw": round(ours[t]["pw_3y_return"], 4),
@@ -200,9 +216,11 @@ def main() -> int:
         "plain_english": (f"On the {m['overlap']} names both lists rank, our raw rank agrees with his at Spearman "
                           f"{s:.2f} ({verdict}). Expected 3y return differs by a median {m['median_abs_err_pw_3y_return']:.1%} "
                           f"a year, the bear case by a median {m['median_abs_err_bear_3y_total']:.1%}. Labels agree on "
-                          f"{m['label_agreement']:.0%}. {m['top10_overlap']} of his Top 10 are in our Top 10. Exact match is "
-                          f"not expected: his estimates are Yahoo's (pulled 24 Oct - 21 Nov), ours are FMP's as of today, "
-                          f"and FMP's screener is today's list."),
+                          f"{m['label_agreement']:.0%}. {m['top10_overlap']} of his Top 10 are in our Top 10 ({m['raw_top20_overlap']} of his top 20 in our "
+                          f"top 20). We rank {m['ours_ranked']} names to his {m['his_ranked']}; {len(missing)} of his are not in "
+                          f"ours ({', '.join(f'{v} {k}' for k, v in sorted(miss_by.items(), key=lambda kv: -kv[1]))}). "
+                          f"Exact match is not expected: his estimates are Yahoo's (pulled 24 Oct - 21 Nov), ours are FMP's "
+                          f"as of today, and FMP's screener is today's list."),
         "run_date": "2026-11-21", "status": "OK",
         "metrics_start": m0,
         "metrics": {**m, "median_abs_err_pw": m.get("median_abs_err_pw_3y_return"),
