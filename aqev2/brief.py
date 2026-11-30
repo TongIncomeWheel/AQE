@@ -88,11 +88,8 @@ def _key():
 
 
 def _fmp(path, **params):
-    k = _key()
-    if not k:
-        raise RuntimeError("no FMP key")
-    params["apikey"] = k
-    body = _http(f"{FMP}/{path}", params)
+    # Key in the `apikey` header: the laptop's own key, or in a cloud session the network proxy's.
+    body = _http(f"{FMP}/{path}", params, headers={**UA, "apikey": _key() or "proxy-injected"})
     j = json.loads(body)
     if isinstance(j, dict) and ("Error Message" in j or "error" in j):
         raise RuntimeError(str(j)[:160])
@@ -263,7 +260,7 @@ def _breadth(panel, tickers):
     c = sub.pivot(index="date", columns="ticker", values="close").sort_index().tail(300)
     c = c.loc[:, c.notna().sum() > 220]
     last = c.iloc[-1]
-    out = {"population": f"AQE universe, {c.shape[1]} US stocks (mcap >= $2B, liquid, NYSE/Nasdaq)", "n": int(c.shape[1]),
+    out = {"population": f"{c.shape[1]} US stocks on NYSE/Nasdaq over $2B", "n": int(c.shape[1]),
            "as_of": str(c.index[-1].date())}
     for m in (5, 20, 50, 100, 150, 200):
         ma = c.rolling(m).mean()
@@ -612,7 +609,12 @@ def _build(panel, input_root, as_of):
     crown = load("aegis/output/aqe_crown_macro.json")
     stage = load("aegis/output/aqe_stage_weather.json")
     scen = load("aegis/output/macro_scenarios.json")
-    smap = (load("aegis/output/aqe_sector_map.json") or {}).get("tickers") or {}
+    # The stock list and sectors come from the AQEv2 feed (aqev2/feed.py -> aqev2/data/universe.json).
+    try:
+        smap = json.loads((ROOT / "aqev2" / "data" / "universe.json").read_text(encoding="utf-8")).get("tickers") or {}
+    except Exception as exc:  # noqa: BLE001
+        smap = {}
+        errors.append(f"stock list unreadable (run the feed): {type(exc).__name__}: {exc}")
     if panel is None:
         return _unavail("aqev2/data/panel_daily.parquet missing -- press Build data & refresh with the FMP key set")
     panel = panel.copy()

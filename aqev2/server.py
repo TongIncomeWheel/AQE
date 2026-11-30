@@ -6,8 +6,8 @@ http://127.0.0.1:8765/ (this PC only) and runs the build when the button is pres
   1. AQE outputs  ... pull the latest aqe_valen_dashboard.json, aqe_daily_export.json and the
                       trade journals from GitHub (origin/main) into aqev2/.inputs/ (read-only copy,
                       the working tree is never touched)
-  2. Prices       ... refresh aqev2/data/panel_daily.parquet from FMP (v2 price feed: not built yet)
-                      (needs FMP_API_KEY in AQE/.env; only bars newer than the file are pulled)
+  2. Prices       ... aqev2/feed.py: the stock list + daily prices from FMP
+                      (needs FMP_API_KEY in AQE/.env; later runs pull only the last week per name)
   3. Build        ... aqev2/build.py -> dist/data.json + dist/data.js
   4. The page reloads its data.
 
@@ -46,7 +46,6 @@ GIT_FILES = [
     "aegis/output/aqe_crown_macro.json",
     "aegis/output/aqe_stage_weather.json",
     "aegis/output/macro_scenarios.json",
-    "aegis/output/aqe_sector_map.json",
 ]
 GIT_DIRS = ["aegis/data/journal"]
 
@@ -209,10 +208,25 @@ def build_job():
         step("1 · AQE outputs from GitHub", "ok" if ok else "failed",
              d if ok else d + " · building from the copy already on this PC")
 
-        # v1's price downloader (src.data.panel_builder) was retired with AQE v1 (2026-11-30).
-        # Until the v2 price feed is built, the desk builds on the price file already on this PC, and says so.
-        step("2 · Prices from FMP", "skipped",
-             f"The AQEv2 price feed is not built yet. Building on the prices already on this PC (end {panel_as_of() or 'none'}).")
+        # AQEv2 feed: the stock list + daily prices from FMP (aqev2/feed.py). Judged by its own status file.
+        step("2 · Prices from FMP", "running")
+        if not key_set():
+            step("2 · Prices from FMP", "skipped",
+                 f"No FMP key. Add FMP_API_KEY=... to {ROOT.parent / 'FMP.env'} (or use the key box), then build again. "
+                 "Building on the prices already on this PC.")
+        else:
+            before = panel_as_of()
+            ok, last = run([PY, str(HERE / "feed.py")], timeout=45 * 60)
+            try:
+                fs = json.loads((HERE / "data" / "feed_status.json").read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001
+                fs = {}
+            if ok and fs.get("status") == "OK":
+                step("2 · Prices from FMP", "ok", f"prices now end {fs.get('newest_session')} (were {before or 'none'}) · "
+                     f"{fs.get('stocks_kept')} stocks over $2B · {len(fs.get('failed') or {})} names failed")
+            else:
+                step("2 · Prices from FMP", "failed",
+                     f"{fs.get('reason') or last} · building on the prices already on this PC")
 
         shown, local = data_as_of(), panel_as_of()
         if shown and local and local < shown:
