@@ -848,6 +848,40 @@ function scanCard(r,big){
   </div>`}
 function scanCards(rows,big){return`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${big?460:330}px,1fr));gap:12px">${rows.map(r=>scanCard(r,big)).join('')}</div>`}
 const CHART_KEY=`<p class="small mute" style="margin:6px 0 8px">Charts: last 100 sessions. <span style="color:var(--goldb)">━</span> 20-day <span style="color:var(--blue)">━</span> 50-day <span style="color:var(--purple)">━</span> 200-day average. Main list also shows the playbook levels: check (close above it within 5 sessions), stop (1R), +15%, 2R and the optional limit, all from the signal close.</p>`;
+/* Daily Scan filters (PM 1 Dec): one filter bar drives both the charts and the list. Kept in this browser. */
+const FAM=s=>/^Flush/.test(s)?'Flush':/^Retrace/.test(s)?'Retrace':/^Momentum/.test(s)?'Momentum high':/^Coil/.test(s)?'Coil':'Other';
+const CHG={new:'New today',up:'Moved up',promoted:'Moved up',same:'Same rank',down:'Moved down',demoted:'Moved down'};
+let SF=null;
+function scanFilters(){if(!SF)SF=Object.assign({list:'',fam:'',str:'',sec:'',chg:'',picks:false,q:''},store.get('scan-f',{}));return SF}
+function scanFiltered(rows){const f=scanFilters(),pm=PBmap(),pk=new Set((((SCN()||{}).picks||{}).picks||[]).map(x=>x.ticker));
+  return rows.filter(r=>{const p=pm[r.ticker]||{};
+    if(f.list&&r.list!==f.list)return false;if(f.fam&&FAM(r.setup)!==f.fam)return false;
+    if(f.str&&p.strength!==f.str)return false;if(f.sec&&(p.sector||r.sector)!==f.sec)return false;
+    if(f.chg&&CHG[p.change]!==f.chg)return false;if(f.picks&&!pk.has(r.ticker))return false;
+    if(f.q){const q=f.q.toLowerCase();if(!((r.ticker+' '+(r.name||'')+' '+(r.industry||'')).toLowerCase().includes(q)))return false}
+    return true})}
+function scanFilterBar(rows){const f=scanFilters(),pm=PBmap();
+  const secs=[...new Set(rows.map(r=>(pm[r.ticker]||{}).sector||r.sector).filter(Boolean))].sort();
+  const sel=(k,lab,opts)=>`<label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">${lab}</span><select data-sf="${k}" style="min-height:34px">${['',...opts].map(o=>`<option value="${E(o)}"${f[k]===o?' selected':''}>${o?E(o):'All'}</option>`).join('')}</select></label>`;
+  return`<div class="panel" style="margin-top:18px;padding:10px 14px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    ${sel('list','List',['Main','Watch'])}${sel('fam','Set-up',['Flush','Retrace','Momentum high','Coil'])}${sel('str','Sector and theme',['Strong','Mixed','Weak'])}${sel('sec','Sector',secs)}${sel('chg','Look-back',['New today','Moved up','Same rank','Moved down'])}
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name or industry</span><input data-sf="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
+    <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-sf="picks"${f.picks?' checked':''}> Top picks only</label>
+    <button class="tbtn" data-sf-reset style="min-height:34px">Clear filters</button></div>
+    <p class="small mute" id="scan-count" style="margin:8px 0 0"></p></div>`}
+function scanBody(){const S=SCN(),all=S.rows||[],rows=scanFiltered(all),main=rows.filter(r=>r.list==='Main'),watch=rows.filter(r=>r.list==='Watch');
+  const box=$('scan-body');if(!box)return;
+  let h=`<h3 style="margin:16px 0 4px">Charts</h3>`+CHART_KEY;
+  h+=`<h3 style="margin:10px 0 6px">Main list (${main.length})</h3>${main.length?scanCards(main,true):'<p class="small mute">No Main names match these filters.</p>'}`;
+  h+=`<h3 style="margin:18px 0 6px">Watch list (${watch.length})</h3>${watch.length?scanCards(watch,false):'<p class="small mute">No Watch names match these filters.</p>'}`;
+  h+=`<h3 style="margin:26px 0 6px">The list</h3><p class="small mute" style="margin:0 0 6px">Every column for the same names.</p>`;
+  h+=`<h4 style="margin:10px 0 6px">Main list (${main.length})</h4>${main.length?scanTable(main):'<p class="small mute">No Main names match these filters.</p>'}`;
+  h+=`<h4 style="margin:18px 0 6px">Watch list (${watch.length})</h4>${watch.length?scanTable(watch):'<p class="small mute">No Watch names match these filters.</p>'}`;
+  box.innerHTML=h;const cnt=$('scan-count');if(cnt)cnt.textContent=`Showing ${rows.length} of ${all.length} names (${main.length} Main, ${watch.length} Watch).`}
+function scanFilterWire(el){
+  el.querySelectorAll('[data-sf]').forEach(x=>{const k=x.dataset.sf,ev=x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change';
+    x.addEventListener(ev,()=>{scanFilters()[k]=x.type==='checkbox'?x.checked:x.value;store.set('scan-f',SF);scanBody()})});
+  const r=el.querySelector('[data-sf-reset]');if(r)r.onclick=()=>{SF={list:'',fam:'',str:'',sec:'',chg:'',picks:false,q:''};store.set('scan-f',SF);dailyScan()}}
 function dailyScan(){
   const el=$('v-scan'),S=SCN();
   let html=`<h2>Daily Scan</h2><p class="lede">Which set-up each stock is in, and what that set-up has done in the past: the chance of a 15% rise and of a 10% drop within 20 trading days of buying at the next open.</p>`;
@@ -855,27 +889,18 @@ function dailyScan(){
   const c=S.counts||{},rem=Object.entries(S.removed||{});
   html+=`<p class="small mute" style="margin:8px 0 0">${E(dShort(S.session))} close · ${c.eligible} stocks eligible, ${c.movers} move enough (ATR at least 4% of price), <b>${c.on_scan} on the scan</b> (${c.main} Main, ${c.watch} Watch)${rem.length?`, ${c.removed} removed as weak (${rem.map(([k,v])=>`${E(k.toLowerCase())}: ${v}`).join('; ')})`:''}. Universe: ${E(S.universe||'')}.</p>`;
   if(S.status!=='OK')html+=`<div class="warn" style="margin-top:10px">${E(S.reason||'Scan partial')}</div>`;
-  const P=S.picks;
-  html+=picksPanel(P);
-  html+=playbookPanel(S.playbook);
-  const main=(S.rows||[]).filter(r=>r.list==='Main'),watch=(S.rows||[]).filter(r=>r.list==='Watch');
-  html+=`<p class="small mute" style="margin:14px 0 0"><b>Reading the look-back:</b> M = Main list, W = Watch list, the number is the rank; · = not on the scan that day. A flush often flips between rank 2 (Flush Ready: a 3% down day with a forceful fall) and rank 6 (Flush Building) from one day to the next. That is the grade switching on the day's move, not the stock changing character.</p>`;
-  const view=store.get('scan-view','charts');
-  html+=`<div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><button class="tbtn${view==='charts'?' gold':''}" data-sv="charts">Charts</button><button class="tbtn${view==='table'?' gold':''}" data-sv="table">Table</button></div>`;
-  if(view==='charts'){
-    html+=CHART_KEY;
-    html+=`<h3 style="margin:10px 0 6px">Main list (${main.length})</h3>${main.length?scanCards(main,true):'<p class="small mute">No Main names today.</p>'}`;
-    html+=`<h3 style="margin:18px 0 6px">Watch list (${watch.length})</h3>${watch.length?scanCards(watch,false):'<p class="small mute">No Watch names today.</p>'}`;
-  }else{
-    html+=`<h3 style="margin:18px 0 6px">Main list (${main.length})</h3>${main.length?scanTable(main):'<p class="small mute">No Main names today.</p>'}`;
-    html+=`<h3 style="margin:18px 0 6px">Watch list (${watch.length})</h3>${watch.length?scanTable(watch):'<p class="small mute">No Watch names today.</p>'}`;
-  }
+  const P=S.picks,pkN=((P&&P.picks)||[]).length;
+  if(P&&P.status==='OK')html+=`<p style="margin:10px 0 0"><b>${E(P.summary)}</b> <a class="small" href="#scan-picks">Top picks and how to enter ↓</a></p>`;
+  html+=`<p class="small mute" style="margin:10px 0 0"><b>Reading the look-back:</b> M = Main list, W = Watch list, the number is the rank; · = not on the scan that day. A flush often flips between rank 2 (Flush Ready: a 3% down day with a forceful fall) and rank 6 (Flush Building) from one day to the next. That is the grade switching on the day's move, not the stock changing character.</p>`;
+  html+=scanFilterBar(S.rows||[])+`<div id="scan-body"></div>`;
+  html+=`<div id="scan-picks"></div>`+picksPanel(P)+playbookPanel(S.playbook);
   const b=S.baseline||{};
   html+=`<details class="panel" style="margin-top:16px"><summary><b>The ladder: what each set-up has done</b> <span class="small mute">(frozen odds; any stock that moves enough: ${b.rise15}% chance of +15%, ${b.drop10}% chance of −10%)</span></summary><div class="scroll"><table style="margin-top:8px"><thead><tr><th class="num">Rank</th><th>List</th><th>Set-up</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th class="num">Typical worst dip</th><th class="num">Names a day</th><th class="num">Past cases</th></tr></thead><tbody>${(S.ladder||[]).map(r=>`<tr><td class="num">${r.rank}</td><td>${E(r.list)}</td><td>${E(r.setup)}</td><td class="num">${r.rise15}%</td><td class="num">${r.drop10}%</td><td class="num">+${n1(r.best)}%</td><td class="num">${n1(r.worst)}%</td><td class="num">${n1(r.per_day)}</td><td class="num">${Number(r.cases).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
     <p class="small" style="margin:10px 0 0"><b>When to buy:</b> ${E(S.entry_note||'')}</p>
     <p class="small mute" style="margin:8px 0 0"><b>Read before relying on the numbers:</b></p><ul class="small mute" style="margin:2px 0 0;padding-left:18px">${(S.limits||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></details>`;
   el.innerHTML=html;
-  el.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{store.set('scan-view',b.dataset.sv);dailyScan()})}
+  scanBody();scanFilterWire(el);
+  const lk=el.querySelector('a[href="#scan-picks"]');if(lk)lk.onclick=e=>{e.preventDefault();$('scan-picks').scrollIntoView({behavior:'smooth'})}}
 function cap(w){w=String(w||'').toLowerCase();return w.charAt(0).toUpperCase()+w.slice(1)}
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
