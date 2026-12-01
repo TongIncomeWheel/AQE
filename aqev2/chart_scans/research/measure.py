@@ -9,7 +9,7 @@ The base rate is every stock on the stock list on the same dates. Verdict per sc
 the scan's (chance of +15% minus chance of -10%) against the base's, year by year (a year counts with 13+
 measured weeks and 15+ cases):
   held  = better than the base in every year (and at least 2 years)
-  worse = worse in every year;   none = within 2 points overall;   mixed = otherwise;   few = under 40 cases.
+  none = within 2 points overall (checked first);   worse = worse in every year;   mixed = otherwise;   few = under 40 cases.
 Run once a year (with the Daily Scan's re-measure); never re-run to chase a better number.
 """
 from __future__ import annotations
@@ -106,12 +106,12 @@ def verdict(o, oy, base, basey, full_years):
           if c["n60"] >= 15 and c["rise"] is not None and y in basey and basey[y]["rise"] is not None and y in full_years]
     if len(ys) < 2:
         return "few", round(edge, 1)
+    if abs(edge) < 2:
+        return "none", round(edge, 1)  # under 2 points either way is noise, whatever the years say
     if all(e > 0 for _, e in ys):
         return "held", round(edge, 1)
     if all(e < 0 for _, e in ys):
         return "worse", round(edge, 1)
-    if abs(edge) < 2:
-        return "none", round(edge, 1)
     return "mixed", round(edge, 1)
 
 

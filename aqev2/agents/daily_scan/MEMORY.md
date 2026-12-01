@@ -36,9 +36,9 @@ conductor 30 Nov. Renamed from "Playbook & model book" 30 Nov: the v1 Playbook a
 - Desk Weather word shown beside the backdrop; the backdrop is a breadth reading for the scan, not a second Weather.
 
 ## Chart scans: first measurement (1 Dec 2026, window Dec 2024 to Oct 2026, 98 weeks, ~178k stock-weeks)
-- Base (any stock, 60 sessions): +15% 43%, -10% 49%. Most chart ideas showed NO edge on our data: daily triangles, trendline breaks, RS new highs, trend template were worse than any stock; AVWAP test, revenue accel, squeeze, weekly divergence ~none.
+- Base (any stock, 60 sessions): +15% 43%, -10% 49%. Verdicts (full fundamentals): HELD weekly triangles (+3.3) and floor broken (+10.6); MIXED leader 50w (-3.7), stage 2 (+2.3), quarter top 10% (+3.7), value at own low (+2.6); NONE (|gap|<2, checked first) AVWAP, daily triangles, squeeze, weekly divergence, trend template, revenue accel; WORSE trendline break (-4.0), RS 30-day high (-3.5), thin-volume zone (-3.2).
 - Held every year: weekly triangles (~+3 pts, incl. broke-down: mean reversion) and FLOOR BROKEN (+12 pts 2025, +7 pts 2026): breaks bounced more than they fell. Shown with a reading note (spec.READ_NOTE) so the risk list is not read as a sell signal.
-- Rules were NOT retuned after seeing these numbers (frozen; re-measure yearly). Only the year-count definition was fixed (Dec 2024 had 3 weeks).
+- Rules were NOT retuned after seeing these numbers (frozen; re-measure yearly). Only verdict definitions were fixed: a year counts with 13+ measured weeks (Dec 2024 had 3); |overall gap| < 2 pts = no edge, checked first.
 
 ## Log
 - 2026-11-30 — Playbook/Model book carried over (v1); Daily Scan engine built (WIP); Journal hidden by the PM.

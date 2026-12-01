@@ -944,7 +944,7 @@ function csSVG(c,dr,W,H){
   const over=tags.length?tags[tags.length-1].y-(padT+ph+10):0;if(over>0)tags.forEach(T=>T.y-=over);
   tags.forEach(T=>{g+=`<text x="${W-padR+4}" y="${(T.y+3.5).toFixed(1)}" font-size="10" fill="${T.col}"${T.bold?' font-weight="700"':''}>${E(T.t)} ${N(T.p,2)}</text>`});
   if(hasPE){const pv=c.pe.filter(v=>v!=null),pl=Math.min(...pv),phh=Math.max(...pv),top=vb+volH+12,yp=v=>top+(phh-v)/((phh-pl)||1)*peH;let d='',pen=false;c.pe.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+yp(v).toFixed(1)+' ';pen=true});
-    g+=`<path d="${d}" fill="none" stroke="var(--goldb)" stroke-width="1.5"/><text x="${W-padR+4}" y="${(top+8).toFixed(1)}" font-size="10" fill="var(--goldb)">P/E ${N(phh,0)}</text><text x="${W-padR+4}" y="${(top+peH).toFixed(1)}" font-size="10" fill="var(--goldb)">P/E ${N(pl,0)}</text><text x="${W-padR+4}" y="${(yp(pv[pv.length-1])+3).toFixed(1)}" font-size="10" font-weight="700" fill="var(--ink)">now ${N(pv[pv.length-1],1)}</text>`}
+    g+=`<path d="${d}" fill="none" stroke="var(--goldb)" stroke-width="1.5"/><text x="${W-padR+4}" y="${(top+8).toFixed(1)}" font-size="10" fill="var(--goldb)">P/E ${N(phh,0)}</text><text x="${W-padR+4}" y="${(top+peH).toFixed(1)}" font-size="10" fill="var(--goldb)">P/E ${N(pl,0)}</text><text x="${W-padR+4}" y="${Math.min(top+peH-12,Math.max(top+20,yp(pv[pv.length-1])+3)).toFixed(1)}" font-size="10" font-weight="700" fill="var(--ink)">now ${N(pv[pv.length-1],1)}</text>`}
   const dl=d=>c.tf==='W'?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'}):dShort(d);
   g+=`<text x="2" y="${H-2}" font-size="10" fill="var(--faint)">${E(dl(c.d[0]))}</text><text x="${W-padR}" y="${H-2}" font-size="10" fill="var(--faint)" text-anchor="end">${E(dl(c.d[n-1]))}${c.tf==='W'?' · weekly bars':' · daily bars'}</text>`;
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="${c.tf==='W'?'Weekly':'Daily'} price chart">${g}</svg>`}
@@ -968,13 +968,13 @@ function csRows(s){const f=csF(),on=csOnScan();return(s.hits||[]).filter(h=>{if(
   if(f.q){const q=f.q.toLowerCase();if(!((h.ticker+' '+(h.name||'')+' '+(h.industry||'')+' '+(h.sector||'')).toLowerCase().includes(q)))return false}return true})}
 function csOddsLine(s,C){const o=s.odds,b=C.base;if(C.odds_status!=='OK'||!o)return`<p class="small mute" style="margin:2px 0 6px">Not measured yet.</p>`;
   if(!o.n60)return`<p class="small mute" style="margin:2px 0 6px">No past cases on our history: the scan found nothing to measure.</p>`;
-  const yrs=Object.entries(o.by_year||{}).filter(([y,c])=>c.n60>=15&&b.by_year[y]).map(([y,c])=>`${y}: ${csPts((c.rise-c.drop)-(b.by_year[y].rise-b.by_year[y].drop))} (${c.n60} cases)`).join(', ');
+  const yj=(C.measured||{}).years_judged,yrs=Object.entries(o.by_year||{}).filter(([y,c])=>c.n60>=15&&b.by_year[y]&&(!yj||yj.includes(y))).map(([y,c])=>`${y}: ${csPts((c.rise-c.drop)-(b.by_year[y].rise-b.by_year[y].drop))} (${c.n60} cases)`).join(', ');
   let t=`<b>Past record:</b> ${Number(o.n60).toLocaleString()} past cases. Chance of a 15% rise within ${C.horizon} trading days <b>${o.rise}%</b> (any stock ${b.rise}%); of a 10% drop <b>${o.drop}%</b> (any stock ${b.drop}%). Rise-minus-drop against any stock: <b>${csPts(o.edge_pts)}</b>${yrs?`; by year ${yrs}`:''}.`;
   if(s.odds_by_status){t+=' By status: '+Object.entries(s.odds_by_status).filter(([k,v])=>v&&v.n60).map(([k,v])=>`${k} ${v.rise}% / ${v.drop}% (${csPts(v.edge_pts)}, ${CSV[v.verdict][0].toLowerCase()})`).join('; ')+'.'}
   return`<p class="small" style="margin:2px 0 8px">${t}</p>`+(s.note?`<p class="small" style="margin:0 0 8px;color:var(--o)">${E(s.note)}</p>`:'')}
 function csBody(){const C=CSD(),box=$('cs-body');if(!box||!C)return;const f=csF();let h='',shown=0;CSQ=[];
   (C.scans||[]).forEach(s=>{if(f.v&&s.verdict!==f.v)return;if(f.fam&&s.family!==f.fam)return;if(f.tf&&s.tf!==f.tf)return;
-    const rows=csRows(s);shown+=rows.length;const lo=['trend_template','quarter_top10','rs_new_high'].includes(s.key);
+    const rows=csRows(s);shown+=rows.length;const anyF=f.held||f.ds||f.q||f.sec||f.theme||f.ind||f.lead||f.pat||f.stat||f.rs;if(anyF&&!rows.length)return;const lo=['trend_template','quarter_top10','rs_new_high'].includes(s.key);
     h+=`<div id="cs-${s.key}" style="margin-top:26px;scroll-margin-top:70px"><h3 style="margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">${E(s.title)} <span class="mute" style="font-weight:400">(${rows.length}${rows.length!==s.count?` of ${s.count}`:''})</span> ${csChip(s.verdict)} <span class="small mute" style="font-weight:400">${E(s.tf)} chart</span></h3>
       <p class="small" style="margin:0 0 2px;max-width:90ch">${E(s.what)}</p>${csOddsLine(s,C)}
       ${s.status!=='OK'?`<div class="warn">${E(s.reason||'Partial')}</div>`:''}

@@ -288,7 +288,7 @@ def run(force=False, fund_refresh=True, log=print):
     doc = {"status": "OK", "session": session, "run_at": datetime.now(SGT).strftime("%Y-%m-%d %H:%M SGT"),
            "week_of": session, "universe": f"{len(uni)} NYSE/Nasdaq stocks over $2B (AQEv2 feed)",
            "horizon": S.HORIZON, "rise": int(S.RISE * 100), "drop": int(S.DROP * 100),
-           "base": (od or {}).get("base"), "measured": {k: (od or {}).get(k) for k in ("measured_at", "window", "dates", "cases")} if od else None,
+           "base": (od or {}).get("base"), "measured": {k: (od or {}).get(k) for k in ("measured_at", "window", "dates", "cases", "years_judged")} if od else None,
            "odds_status": "OK" if od else "UNAVAILABLE",
            "odds_reason": None if od else "not measured yet: run aqev2/chart_scans/research/measure.py (about 15 minutes)",
            "fundamentals": fst, "held_book": {**held_st, "held": sorted(held), "near_floor": near},
