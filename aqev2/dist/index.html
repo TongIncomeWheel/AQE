@@ -831,7 +831,7 @@ function candleSVG(c,lv,W,H){
   tags.forEach(T=>T.y=y(T.p));tags.sort((a,b)=>a.y-b.y);
   for(let k=1;k<tags.length;k++)if(tags[k].y-tags[k-1].y<11)tags[k].y=tags[k-1].y+11;
   const over=tags.length?tags[tags.length-1].y-(padT+ph+10):0;if(over>0)tags.forEach(T=>T.y-=over);
-  tags.forEach(T=>{g+=`<text x="${W-padR+4}" y="${(T.y+3.5).toFixed(1)}" font-size="10" fill="${T.col}"${T.bold?' font-weight="700"':''}>${T.bold?'':E(T.t)+' '}${N(T.p,2)}</text>`});
+  tags.forEach(T=>{g+=`<text x="${W-padR+4}" y="${(T.y+3.5).toFixed(1)}" font-size="10" fill="${T.col}"${T.bold?' font-weight="700"':''}>${E(T.t)} ${N(T.p,2)}</text>`});
   // dates
   g+=`<text x="2" y="${H-2}" font-size="10" fill="var(--faint)">${E(dShort(c.d[0]))}</text><text x="${W-padR}" y="${H-2}" font-size="10" fill="var(--faint)" text-anchor="end">${E(dShort(c.d[n-1]))}</text>`;
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="Price chart, last ${n} sessions">${g}</svg>`}
