@@ -472,6 +472,7 @@ function renderWeekly(wk,hv){
   html+=sec(nx(),'Levels','S&amp;P 500 moving averages and the stage of the market.',`<div class="grid2" style="margin-top:0">
     <div class="panel"><h3>S&amp;P 500 averages (close ${N(spx.close,0)})</h3><table><thead><tr><th>Average</th><th class="num">Level</th><th class="num">Close vs it</th></tr></thead><tbody>${mas.map(([n,v])=>`<tr><td>${n}</td><td class="num">${N(v,0)}</td><td class="num">${v&&spx.close?`<span class="${spx.close>=v?'ok':'no'}">${spx.close>=v?'above':'below'}</span> ${N(Math.abs(spx.close/v-1)*100,1)}%`:'–'}</td></tr>`).join('')}</tbody></table></div>
     <div class="panel"><h3>Stage of the market</h3>${sr.status==='OK'?`<p style="font-weight:600;margin:0 0 6px">${E(sr.headline)}</p><ul style="margin:0;padding-left:18px">${(sr.because||[]).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(sr.reason||'Stage not read for this close.')}</p>`}</div></div>`);
+  html+=sec(nx(),'Stage of the market, illustrated','Where the S&amp;P 500, the Nasdaq 100 and small caps sit in the four-stage cycle, what the stocks underneath are doing, and each sector.',swBrief(true));
   html+=`<h3 style="margin-top:22px">The week in numbers</h3>${scoreTiles(B,'w')}`;
   const s=B.sentiment||{},vx=s.vix||{},pcr=(s.put_call||{}).ratios||{};
   const sc=(B.scorecard||{}).rows||[];
@@ -687,7 +688,7 @@ function summary(){
   const vw=D.weather||{},sr=((D.brief||{}).stage_read)||{};
   html+=`<section class="rule" style="margin-top:22px"><h3>Market trend</h3><p class="small mute" style="margin:2px 0 10px">From the AQEv2 price file, ${E(dShort(D.meta.session))} close.</p>
   <div class="grid2">
-    <div class="panel"><h3 style="font-size:15px;margin:0">Stage of the market</h3>${sr.status==='OK'?`<p style="font-weight:600;margin:6px 0">${E(sr.headline)}</p><ul style="margin:0;padding-left:18px">${(sr.because||[]).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(sr.reason||'Stage not read.')}</p>`}</div>
+    <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="font-size:15px;margin:0">Stage of the market</h3><a class="small" href="#stages">Stage weather →</a></div>${sr.status==='OK'?`<p style="font-weight:600;margin:6px 0">${E(sr.headline)}</p><ul style="margin:0;padding-left:18px">${(sr.because||[]).map(x=>`<li class="small" style="margin:4px 0">${E(x)}</li>`).join('')}</ul>`:`<p class="small mute">${E(sr.reason||'Stage not read.')}</p>`}<div style="margin-top:8px">${swBrief(false)}</div></div>
     <div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="font-size:15px;margin:0">Index trend</h3><a class="small" href="#daily">Weather →</a></div>
       ${vw.status==='OK'?`<table style="margin-top:6px"><thead><tr><th></th><th>Daily trend up</th><th>Weekly trend up</th><th>Stage</th></tr></thead><tbody>${(vw.trend||[]).map(t=>`<tr><td><b>${E(t.symbol)}</b></td>${['daily_trend_up','weekly_trend_up'].map(k=>t[k]==null?'<td class="mute">–</td>':`<td class="${t[k]?'ok':'no'}">${t[k]?'✓':'✗'}</td>`).join('')}<td class="small">${E((t.stage||{}).stage_name||'–')}</td></tr>`).join('')}</tbody></table>`:`<p class="small mute">${E(vw.reason||'Trend not read.')}</p>`}</div>
   </div></section>`;
@@ -1129,6 +1130,7 @@ function stageWeather(){const el=$('v-stages'),S=SWD();
   html+=`<p class="small mute" style="margin:6px 0 0">Weekly readings use completed weeks: the week to ${E(dShort(S.week_of))}${S.forming?`; the week of ${E(dShort(S.session))} is still forming and is not read`:''}. Run ${E(S.run_at)}.</p>`;
   if(S.status!=='OK')html+=`<div class="warn">${E(S.reason||'')}</div>`;
   html+=`<div class="panel scroll" style="margin-top:14px;padding:6px 10px"><h3 style="margin:6px 0">1 · The market</h3><table><thead><tr><th>Index</th><th>Stage</th><th class="num">Weeks in it</th><th>This week reads</th><th class="num">Weekly close vs 30-week average</th><th class="num">30-week average, 4-week change</th><th class="num">Strength vs S&amp;P 500</th><th class="num">Distribution days (25 sessions)</th></tr></thead><tbody>${(S.market||[]).map(m=>m.status!=='OK'?`<tr><td>${E(m.name)}</td><td colspan="7" class="no">${E(m.reason||'not read')}</td></tr>`:`<tr><td><b>${E(m.name)}</b></td><td>${swChip(m.stage)}</td><td class="num">${m.weeks}</td><td>${m.change_in_progress?`<span style="color:var(--o)">${E(SWN[m.reading])} (change in progress)</span>`:'<span class="mute">same</span>'}</td><td class="num">${pc(m.vs_ma30)}</td><td class="num">${m.ma30_4wk==null?'–':(m.ma30_4wk>0?'+':'')+N(m.ma30_4wk,2)+'%'}</td><td class="num">${m.rs==null?'<span class="mute">–</span>':`${m.rs>0?'+':''}${N(m.rs,1)} ${m.rs_rising?'▲':'▼'}`}</td><td class="num ${m.dist_warning?'no':''}" title="${E((m.dist_dates||[]).join(', '))}"><b>${m.dist_days}</b>${m.dist_warning?' (warning)':''}</td></tr>`).join('')}</tbody></table>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;margin-top:10px">${(S.market||[]).map(m=>swIdxCard(m,440,190)).join('')}</div>${SW_KEY}
     <p class="small mute" style="margin:6px 0 2px">${E(S.dd_rule)} Strength vs S&amp;P 500: the price ratio against its own 52-week average (positive = beating the index; ▲ rising over 4 weeks).</p></div>`;
   const B=S.breadth||{},bn=B.now||{},b4=B.four_weeks_ago||{},b1=B.week_ago||{},rc={'CONFIRMS':'c-n','NARROWING':'c-r','IMPROVING UNDERNEATH':'c-g','UNTESTED':'c-n'};
   html+=`<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 4px">2 · Underneath: what the stocks are doing <span class="chip ${rc[B.read]||'c-n'}" style="margin-left:6px">${E((B.read||'').toLowerCase())}</span></h3><p style="margin:0 0 8px">${E(B.why||'')}.</p>
@@ -1149,6 +1151,35 @@ function stageWeather(){const el=$('v-stages'),S=SWD();
   el.innerHTML=html;swBody();
   el.querySelectorAll('[data-swf]').forEach(x=>{const k=x.dataset.swf,ev=x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change';x.addEventListener(ev,()=>{swF()[k]=x.type==='checkbox'?x.checked:x.value;store.set('sw-f',SWF);swBody()})});
   el.querySelectorAll('[data-sw-sec]').forEach(a=>a.onclick=()=>{const q=sqF();q.etf=a.dataset.swSec;q.ind='';store.set('sq-f',SQF);drawn['sector-q']=0})}
+
+/* Stage illustrations (PM 1 Dec: "I want to see the market stage analysis inside the Market brief, under Weekly and
+   Summary; illustration will help"). Weekly close and its 30-week average, two years, the background shaded by stage. */
+function swIndexChart(m,W,H){const c=m&&m.chart;if(!c||!c.c||!c.c.length)return'<p class="small mute">No chart data.</p>';
+  const n=c.c.length,padR=86,padT=16,ph=H-padT-18,cw=(W-padR)/n;let lo=Infinity,hi=-Infinity;
+  c.c.concat(c.ma30).forEach(v=>{if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}});const sp=(hi-lo)||1;lo-=sp*.04;hi+=sp*.04;
+  const y=v=>padT+(hi-v)/(hi-lo)*ph,x=i=>i*cw+cw/2;let g='';
+  let i=0,lastX=-99;while(i<n){const s=c.stage[i];let j=i;while(j+1<n&&c.stage[j+1]===s)j++;
+    if(s){g+=`<rect x="${(i*cw).toFixed(1)}" y="${padT}" width="${((j-i+1)*cw).toFixed(1)}" height="${ph}" fill="${SWCOL[s]}" opacity=".16"><title>${E(SWN[s])}: ${E(c.d[i])} to ${E(c.d[j])}</title></rect>`;
+      const cx=(i+j+1)/2*cw;if(j-i>=5&&cx-lastX>46){lastX=cx;g+=`<text x="${cx.toFixed(1)}" y="${padT-4}" font-size="10" text-anchor="middle" fill="${SWCOL[s]}">${E(SWN[s].replace(' trend',''))}</text>`}}
+    i=j+1}
+  const line=(a,col,wd,dash)=>{let d='',pen=false;a.forEach((v,k)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+x(k).toFixed(1)+' '+y(v).toFixed(1)+' ';pen=true});return`<path d="${d}" fill="none" stroke="${col}" stroke-width="${wd}"${dash?` stroke-dasharray="${dash}"`:''}/>`};
+  g+=line(c.ma30,'var(--purple)',1.6,'5 3')+line(c.c,'var(--ink)',1.7);
+  const lc=c.c[n-1],lm=c.ma30[n-1];let ty=[[y(lc),`Close ${N(lc,0)}`,'var(--ink)'],[y(lm),`30-week ${N(lm,0)}`,'var(--purple)']].sort((a,b)=>a[0]-b[0]);if(ty[1][0]-ty[0][0]<12)ty[1][0]=ty[0][0]+12;
+  ty.forEach(([yy,t,col])=>g+=`<text x="${W-padR+4}" y="${(yy+4).toFixed(1)}" font-size="10" fill="${col}" font-weight="700">${E(t)}</text>`);
+  const md=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+  g+=`<text x="2" y="${H-3}" font-size="10" fill="var(--faint)">${E(md(c.d[0]))}</text><text x="${W-padR}" y="${H-3}" font-size="10" fill="var(--faint)" text-anchor="end">${E(md(c.d[n-1]))} · weekly closes</text>`;
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="${E(m.name)} weekly close and 30-week average, shaded by stage">${g}</svg>`}
+const SW_KEY=`<p class="small mute" style="margin:4px 0 0">━ weekly close · <span style="color:var(--purple)">╌</span> 30-week average · shading = the stage that week: ${[2,3,4,1].map(s=>`<span style="color:${SWCOL[s]}">■</span> ${SWN[s].toLowerCase()}`).join(' · ')}</p>`;
+function swIdxCard(m,W,H){return m.status!=='OK'?`<div class="panel"><b>${E(m.name)}</b><p class="small mute">${E(m.reason||'not read')}</p></div>`:`<div class="panel" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:6px;align-items:baseline;flex-wrap:wrap"><b>${E(m.name)}</b>${swChip(m.stage)}</div>
+  <p class="small" style="margin:4px 0 6px">${m.weeks} week${m.weeks!==1?'s':''} in it${m.change_in_progress?`; <span style="color:var(--o)">this week reads ${E(SWN[m.reading].toLowerCase())}</span>`:''} · close ${pc(m.vs_ma30)} vs its 30-week average · <span class="${m.dist_warning?'no':''}">${m.dist_days} distribution days</span></p>${swIndexChart(m,W,H)}</div>`}
+function swSectorStrip(S){return`<div style="display:flex;flex-wrap:wrap;gap:6px">${(S.sectors||[]).filter(s=>s.status==='OK').map(s=>`<a href="#stages" style="text-decoration:none"><span class="chip ${SWC[s.stage]}" title="${E(s.name)}: ${E(SWN[s.stage])} for ${s.weeks} weeks; strength vs S&P 500 ${s.rs}">${E(s.etf)} · ${E(SWN[s.stage].replace(' trend','').toLowerCase())} ${s.weeks}w</span></a>`).join('')}</div>`}
+function swBrief(full){const S=SWD();if(!S)return`<div class="warn">Stage weather not loaded (dist/stage_weather.js). Press Build data &amp; refresh.</div>`;
+  const M=S.market||[],B=S.breadth||{},bn=B.now||{},b4=B.four_weeks_ago||{};
+  if(!full){const spy=M.find(m=>m.symbol==='SPY');return`${spy?swIndexChart(spy,520,170):''}${SW_KEY}<p class="small" style="margin:8px 0 0">Underneath: <b>${N(bn['2'],0)}%</b> of stocks in a rising trend (${N(b4['2'],0)}% four weeks ago), <b>${N(bn['4'],0)}%</b> falling (${N(b4['4'],0)}%): ${E((B.read||'').toLowerCase())}. <a href="#stages">Stage weather →</a></p>`}
+  return`<p style="margin:0 0 10px"><b>${E(S.headline)}</b> ${E(S.tail)}</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px">${M.map(m=>swIdxCard(m,440,190)).join('')}</div>${SW_KEY}
+    <div class="grid2" style="margin-top:14px"><div class="panel"><h3 style="margin:0 0 4px">Underneath: the share of every stock in each stage</h3><p class="small" style="margin:0 0 6px">${E((B.read||'').toLowerCase())}: ${E(B.why||'')}.</p>${(B.history||[]).length?swBreadthSVG(B.history):''}</div>
+    <div class="panel"><h3 style="margin:0 0 6px">Sectors by stage</h3>${swSectorStrip(S)}<p class="small mute" style="margin:8px 0 0">Weekly stage of each sector fund and weeks in it, rising trends first.</p><p class="small" style="margin:10px 0 0">${E(S.held_line)}</p><p class="small" style="margin:6px 0 0"><a href="#stages">Full Stage weather: sectors, this week's changes, your book →</a></p></div></div>`}
 
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});

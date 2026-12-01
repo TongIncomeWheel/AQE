@@ -43,7 +43,8 @@ SECTORS = {"XLK": "Technology", "XLF": "Financials", "XLI": "Industrials", "XLV"
            "XLU": "Utilities"}
 INDEX = {"SPY": "S&P 500", "QQQ": "Nasdaq 100", "IWM": "Small caps (Russell 2000)"}
 BAND = 3.0          # breadth band, points (v1 IMPL value, chosen once, not fitted)
-DD_WINDOW, DD_TOP, DD_MIN = 25, 4, 0.002   # distribution days: canon line 4 in 25 sessions, 0.2% minimum decline
+DD_WINDOW, DD_TOP, DD_MIN = 25, 4, 0.002
+CHART_WEEKS = 104   # two years of weekly closes for the stage charts   # distribution days: canon line 4 in 25 sessions, 0.2% minimum decline
 
 
 def _load(p):
@@ -138,8 +139,14 @@ def build():
         df = p[p["ticker"] == t].set_index("date").sort_index()
         n, days = distribution_days(df)
         rs, rs_up = (None, None) if t == "SPY" or spy_w is None else mansfield(W[t], spy_w)
+        rd_, cf_, wc_ = st[t]
+        ma_ = wc_.rolling(30).mean()
+        k = min(CHART_WEEKS, len(wc_))
+        chart = {"d": [str(x.date()) for x in wc_.index[-k:]], "c": [_r(v, 2) for v in wc_.to_numpy(float)[-k:]],
+                 "ma30": [_r(v, 2) for v in ma_.to_numpy(float)[-k:]],
+                 "stage": [None if np.isnan(v) else int(v) for v in cf_[-k:]]}
         market.append({"symbol": t, "name": nm, "status": "OK", **x, "dist_days": n, "dist_dates": days,
-                       "dist_warning": n >= DD_TOP, "rs": rs, "rs_rising": rs_up})
+                       "dist_warning": n >= DD_TOP, "rs": rs, "rs_rising": rs_up, "chart": chart})
 
     # ---- 2. breadth across the stock list
     stocks = [t for t in uni if t in st]
