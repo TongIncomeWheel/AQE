@@ -45,3 +45,14 @@ uses only completed weeks for the weekly charts. ~20 seconds for the scans, plus
 
 **Inputs:** `aqev2/data/panel_daily.parquet` + `universe.json` (feed), `aqev2/data/fund_cache/`, `aqev2/dist/data.json`
 (held book from the Aegis journal; theme baskets and which are leading). A missing input is LOUD on the page.
+
+## Changes 1 Dec 2026 (PM review)
+- **Past record is now a trade, not two separate chances.** Each past pick is bought at the next open with a +15% target and a
+  -10% stop, held up to 60 trading days: of 100 picks, how many hit the target first, the stop first, or neither (both on one
+  day counts as the stop). "Net vs random" = (target-first minus stop-first) less the same for a random stock on the same
+  dates. Verdicts use this. The old touched-anytime numbers stay in odds.json (`rise`, `drop`).
+- **Your held names** card at the top: every name in the journal (stock or options), with trend stage, moves, floor distance,
+  the scans it is on, and one plain paragraph each; ordered Look first / Watch / Check / In order; one summary line.
+- Top table and scan sections grouped Weekly first, then Daily. Plain verdict wording ("Beat random in both years").
+- Revenue panel (quarterly revenue bars with growth on a year ago, green when faster than the quarter before) on the
+  revenue-acceleration and valuation cards; a legend under every chart (also on the Daily Scan cards).

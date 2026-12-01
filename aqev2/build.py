@@ -306,6 +306,11 @@ def main():
                        capture_output=True, text=True, timeout=45 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[-1] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
     print(f"  chart_scans {'OK · ' if r.returncode == 0 else 'FAILED (page keeps last week): '}{tail[:300]}")
+    # Sector drill-down (aqev2/sector_query.py): every stock in each sector fund, daily; also carries each stock's
+    # trend-template checks, which the Daily Scan filter reads. After the scans so their flags are current.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "sector_query.py")], capture_output=True, text=True, timeout=10 * 60)
+    tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
+    print(f"  sector_q    {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last one): '}{tail[:200]}")
     import bundle  # aqev2/bundle.py: the one-file desk for the Claude app
     print(f"wrote {bundle.bundle()} (the whole desk in one file)")
 

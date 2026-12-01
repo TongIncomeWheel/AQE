@@ -176,6 +176,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#sectors"><span class="ic">&#9636;</span>Sectors</a>
     <a href="#industry"><span class="ic">&#8962;</span>Industry rank</a>
     <a href="#themes"><span class="ic">&#9638;</span>Theme leaders</a>
+    <a href="#sector-q"><span class="ic">&#9783;</span>Sector drill-down</a>
     <div class="lab">Daily Scan</div>
     <a href="#scan"><span class="ic">&#9678;</span>Daily Scan</a>
     <a href="#chart-scans"><span class="ic">&#9651;</span>Chart scans (weekly)</a>
@@ -203,6 +204,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-ev-finder"></section>
 <section class="view" id="v-scan"></section>
 <section class="view" id="v-chart-scans"></section>
+<section class="view" id="v-sector-q"></section>
 <section class="view" id="v-journal"></section>
 <p class="small mute foot">Built from the AQEv2 feed (aqev2/build.py). Readings and levels only: AQEv2 makes no trade decision and sets no size.</p>
 </main>
@@ -215,6 +217,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <script src="ev_finder.js" onerror="this.remove()"></script>
 <script src="scan.js" onerror="this.remove()"></script>
 <script src="chart_scans.js" onerror="this.remove()"></script>
+<script src="sector_query.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -531,7 +534,7 @@ function sectors(){
   const el=$('v-sectors'),B=D.brief;if(!B||B.status!=='OK'){el.innerHTML=unavail(B,'Sectors');return}
   const CS=window.AQE_CS&&window.AQE_CS.status==='OK'?window.AQE_CS:null;let html='';
   const rows=((B.sectors||{}).rows||[]),strong=rows.filter(r=>r.assessment==='STRONG').map(r=>r.name),weak=rows.filter(r=>r.assessment==='WEAK').map(r=>r.name);
-  html+=`<h2>Sectors: ${strong.length?'strongest '+E(strong.join(', ')):'none strong'}${weak.length?'; weakest '+E(weak.join(', ')):''}</h2><p class="lede">${E(dShort(B.as_of))} close. Breadth is the share of each sector's members above their averages.</p>`;
+  html+=`<h2>Sectors: ${strong.length?'strongest '+E(strong.join(', ')):'none strong'}${weak.length?'; weakest '+E(weak.join(', ')):''}</h2><p class="lede">${E(dShort(B.as_of))} close. Breadth is the share of each sector's members above their averages.</p><p style="margin:8px 0 0"><a href="#sector-q">See every stock inside a sector, what drives it and where the movers are: Sector drill-down →</a></p>`;
   const csSec={};if(CS){const m={'Information Technology':'Technology','Consumer Discretionary':'Discretionary','Consumer Staples':'Staples','Communication Services':'Communication'};Object.entries(CS.sector_assessment||{}).forEach(([k,v])=>csSec[m[k]||k]=v)}
   html+=sec('1','Sector table','SPDR sector funds; breadth = share of each sector\'s members (AQE sector map) above their averages. CS = the CS Weekly\'s label for the same sector (orange where it differs from ours).',tbl(['Sector','1d','1w','1m','3m','YTD','% >5d','% >20d','% >50d','% >200d','Assessment','CS','Stage'],((B.sectors||{}).rows||[]).map(r=>{const b=r.breadth||{};return`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="num">${pc(r.chg_3m)}</td><td class="num">${pc(r.ytd)}</td>${['above_5','above_20','above_50','above_200'].map(k=>`<td class="num" style="${gfill(b[k])}">${N(b[k],0)}</td>`).join('')}<td><span class="chip ${r.assessment==='STRONG'?'c-g':r.assessment==='WEAK'?'c-r':'c-y'}">${E(r.assessment)}</span></td><td class="small ${csSec[r.name]?(csSec[r.name]===r.assessment?'':'no'):'na'}">${E(csSec[r.name]?csSec[r.name].toLowerCase():'–')}</td><td class="small">${E(r.stage||'–')}</td></tr>`})));
 
@@ -845,8 +848,10 @@ function scanCard(r,big){
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><span class="chip c-n" title="Rank on the ladder">${r.rank}</span> <b style="font-size:17px">${E(r.ticker)}</b> <span class="small mute">${E(r.name||'')}</span></div><div>${p?strChip(p.strength):''}</div></div>
     <div class="small" style="margin:4px 0 2px"><b>${E(r.setup)}</b> · <span title="Chance of a 15% rise / of a 10% drop within 20 trading days">+15%: <b>${r.rise15}%</b> · −10%: <b>${r.drop10}%</b></span> · ${E(r.industry||'')}</div>
     ${candleSVG(c,lv,big?560:380,big?250:170)}
+    <p class="small mute" style="margin:2px 0 0"><span style="color:var(--goldb)">━</span> 20-day · <span style="color:var(--blue)">━</span> 50-day · <span style="color:var(--purple)">━</span> 200-day average${lv.length?' · dashed lines: playbook levels, named on the right':''} · bars underneath: volume</p>
     ${r.reason?`<p class="small" style="margin:6px 0 0">${E(r.reason)}</p>`:''}
     ${p&&p.path?`<div class="small" style="margin-top:4px">${lookback(p)}</div>`:''}
+    ${(()=>{const m=sqTTmap(),x=m&&m[r.ticker];return x&&x.tt_checks!=null?`<div class="small" style="margin-top:4px" title="${E((x.tt_missing||[]).length?'Misses: '+x.tt_missing.join('; '):'Passes all eight')}">Trend template: <b>${x.tt_checks} of 8</b> checks pass${x.tt_pass?' <span class="chip c-g" style="font-size:11px;padding:1px 7px">passes</span>':''}</div>`:''})()}
     ${(csAlso()[r.ticker]||[]).length?`<div class="small" style="margin-top:4px"><a href="#chart-scans">Also on this week's chart scans</a>: ${E(csAlso()[r.ticker].join(', '))}</div>`:''}
     ${big&&p?`<p class="small mute" style="margin:4px 0 0">Skip if it opens above ${N(p.skip_above,2)} · stop ${N(p.stop_if_open_at_close,2)} (1R ${N(p.one_r_per_share,2)} a share) · check: a close above ${N(p.signal_high,2)} within 5 sessions</p>`:''}
   </div>`}
@@ -856,12 +861,13 @@ const CHART_KEY=`<p class="small mute" style="margin:6px 0 8px">Charts: last 100
 const FAM=s=>/^Flush/.test(s)?'Flush':/^Retrace/.test(s)?'Retrace':/^Momentum/.test(s)?'Momentum high':/^Coil/.test(s)?'Coil':'Other';
 const CHG={new:'New today',up:'Moved up',promoted:'Moved up',same:'Same rank',down:'Moved down',demoted:'Moved down'};
 let SF=null;
-function scanFilters(){if(!SF)SF=Object.assign({list:'',fam:'',str:'',sec:'',chg:'',picks:false,q:''},store.get('scan-f',{}));return SF}
+function scanFilters(){if(!SF)SF=Object.assign({list:'',fam:'',str:'',sec:'',chg:'',picks:false,q:'',tt:false},store.get('scan-f',{}));return SF}
 function scanFiltered(rows){const f=scanFilters(),pm=PBmap(),pk=new Set((((SCN()||{}).picks||{}).picks||[]).map(x=>x.ticker));
   return rows.filter(r=>{const p=pm[r.ticker]||{};
     if(f.list&&r.list!==f.list)return false;if(f.fam&&FAM(r.setup)!==f.fam)return false;
     if(f.str&&p.strength!==f.str)return false;if(f.sec&&(p.sector||r.sector)!==f.sec)return false;
     if(f.chg&&CHG[p.change]!==f.chg)return false;if(f.picks&&!pk.has(r.ticker))return false;
+    if(f.tt){const m=sqTTmap();if(!m||!(m[r.ticker]||{}).tt_pass)return false}
     if(f.q){const q=f.q.toLowerCase();if(!((r.ticker+' '+(r.name||'')+' '+(r.industry||'')).toLowerCase().includes(q)))return false}
     return true})}
 function scanFilterBar(rows){const f=scanFilters(),pm=PBmap();
@@ -871,6 +877,7 @@ function scanFilterBar(rows){const f=scanFilters(),pm=PBmap();
     ${sel('list','List',['Main','Watch'])}${sel('fam','Set-up',['Flush','Retrace','Momentum high','Coil'])}${sel('str','Sector and theme',['Strong','Mixed','Weak'])}${sel('sec','Sector',secs)}${sel('chg','Look-back',['New today','Moved up','Same rank','Moved down'])}
     <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name or industry</span><input data-sf="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
     <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-sf="picks"${f.picks?' checked':''}> Top picks only</label>
+    <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px" title="All eight trend checks pass on today's close: price above the 50, 150 and 200-day averages in that order, the 200-day rising, 30%+ off the 52-week low, within 25% of the high, 12-month strength in the top 30%"><input type="checkbox" data-sf="tt"${f.tt?' checked':''}> Passes the trend template</label>
     <button class="tbtn" data-sf-reset style="min-height:34px">Clear filters</button></div>
     <p class="small mute" id="scan-count" style="margin:8px 0 0"></p></div>`}
 function scanBody(){const S=SCN(),all=S.rows||[],rows=scanFiltered(all),main=rows.filter(r=>r.list==='Main'),watch=rows.filter(r=>r.list==='Watch');
@@ -885,7 +892,7 @@ function scanBody(){const S=SCN(),all=S.rows||[],rows=scanFiltered(all),main=row
 function scanFilterWire(el){
   el.querySelectorAll('[data-sf]').forEach(x=>{const k=x.dataset.sf,ev=x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change';
     x.addEventListener(ev,()=>{scanFilters()[k]=x.type==='checkbox'?x.checked:x.value;store.set('scan-f',SF);scanBody()})});
-  const r=el.querySelector('[data-sf-reset]');if(r)r.onclick=()=>{SF={list:'',fam:'',str:'',sec:'',chg:'',picks:false,q:''};store.set('scan-f',SF);dailyScan()}}
+  const r=el.querySelector('[data-sf-reset]');if(r)r.onclick=()=>{SF={list:'',fam:'',str:'',sec:'',chg:'',picks:false,q:'',tt:false};store.set('scan-f',SF);dailyScan()}}
 function dailyScan(){
   const el=$('v-scan'),S=SCN();
   let html=`<h2>Daily Scan</h2><p class="lede">Which set-up each stock is in, and what that set-up has done in the past: the chance of a 15% rise and of a 10% drop within 20 trading days of buying at the next open.</p>`;
@@ -910,7 +917,7 @@ function cap(w){w=String(w||'').toLowerCase();return w.charAt(0).toUpperCase()+w
    Friday's close, each measured on our own history (chart_scans/odds.json). Ideas with levels, never a size.
    They never change the Daily Scan: a name on both carries a tag on each side. */
 const CSD=()=>window.AQE_CHARTSCAN||null;
-const CSV={held:['Edge held every year','c-g'],mixed:['Mixed','c-y'],none:['No edge','c-n'],worse:['Worse than any stock','c-r'],few:['Too few cases','c-n'],untested:['Not measured yet','c-n']};
+const CSV={held:['Beat random in both years','c-g'],mixed:['Beat random one year, not the other','c-y'],none:['No different from random','c-n'],worse:['Worse than random in both years','c-r'],few:['Too few past picks','c-n'],untested:['Not measured yet','c-n']};
 const csChip=v=>{const x=CSV[v]||CSV.untested;return`<span class="chip ${x[1]}" title="${E((CSD()&&CSD().verdicts||{})[v]||'')}">${x[0]}</span>`};
 const csShort=t=>String(t||'').replace(/ \((strength|risk) list\)$/,'');
 function csAlso(){const C=CSD();if(!C)return{};if(C._also)return C._also;const m={};(C.scans||[]).forEach(s=>(s.hits||[]).forEach(h=>{(m[h.ticker]=m[h.ticker]||[]).push(csShort(s.title))}));return C._also=m}
@@ -918,8 +925,8 @@ const csOnScan=()=>new Set((((SCN()||{}).rows)||[]).map(r=>r.ticker));
 const csPts=x=>x==null?'–':(x>0?'+':'')+Number(x).toFixed(1)+' pts';
 function csSVG(c,dr,W,H){
   const n=(c&&c.d||[]).length;if(!n)return'<p class="small mute">No chart data.</p>';
-  dr=dr||{};const hasPE=dr.pe&&c.pe&&c.pe.some(v=>v!=null);
-  const padR=92,padT=6,volH=Math.round(H*.14),peH=hasPE?Math.round(H*.2):0,ph=H-volH-peH-padT-(hasPE?28:14),cw=(W-padR)/n;
+  dr=dr||{};const hasPE=dr.pe&&c.pe&&c.pe.some(v=>v!=null),hasRev=dr.rev&&c.rev&&c.rev.length;
+  const padR=92,padT=6,volH=Math.round(H*.12),peH=hasPE?60:0,revH=hasRev?78:0,ph=H-volH-peH-revH-padT-14-(hasPE?14:0)-(hasRev?16:0),cw=(W-padR)/n;
   const avg=c.tf==='W'?[[c.s50w,'var(--goldb)']]:[[c.s200,'var(--purple)'],[c.s50,'var(--blue)'],[c.s20,'var(--goldb)']];
   let lo=Infinity,hi=-Infinity;const take=v=>{if(v!=null&&isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}};
   for(let i=0;i<n;i++){take(c.l[i]);take(c.h[i])}
@@ -945,16 +952,31 @@ function csSVG(c,dr,W,H){
   tags.forEach(T=>{g+=`<text x="${W-padR+4}" y="${(T.y+3.5).toFixed(1)}" font-size="10" fill="${T.col}"${T.bold?' font-weight="700"':''}>${E(T.t)} ${N(T.p,2)}</text>`});
   if(hasPE){const pv=c.pe.filter(v=>v!=null),pl=Math.min(...pv),phh=Math.max(...pv),top=vb+volH+12,yp=v=>top+(phh-v)/((phh-pl)||1)*peH;let d='',pen=false;c.pe.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+yp(v).toFixed(1)+' ';pen=true});
     g+=`<path d="${d}" fill="none" stroke="var(--goldb)" stroke-width="1.5"/><text x="${W-padR+4}" y="${(top+8).toFixed(1)}" font-size="10" fill="var(--goldb)">P/E ${N(phh,0)}</text><text x="${W-padR+4}" y="${(top+peH).toFixed(1)}" font-size="10" fill="var(--goldb)">P/E ${N(pl,0)}</text><text x="${W-padR+4}" y="${Math.min(top+peH-12,Math.max(top+20,yp(pv[pv.length-1])+3)).toFixed(1)}" font-size="10" font-weight="700" fill="var(--ink)">now ${N(pv[pv.length-1],1)}</text>`}
-  const dl=d=>c.tf==='W'?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'}):dShort(d);
+    if(hasRev){const top=vb+volH+12+(hasPE?peH+14:0),ix=d=>{for(let i=0;i<n;i++)if(c.d[i]>=d)return i;return n-1};
+    const Q=c.rev.filter(q=>q.filed>=c.d[0]),mx=Math.max(...Q.map(q=>q.rev_b||0))||1,bw=Math.max(6,cw*7);
+    g+=`<line x1="0" x2="${W-padR}" y1="${top+revH}" y2="${top+revH}" stroke="var(--rule)"/>`;
+    Q.forEach(q=>{const xi=x(ix(q.filed)),bh=(q.rev_b/mx)*(revH-16),col=q.faster===true?'var(--g)':q.faster===false?'var(--faint)':'var(--blue)';
+      g+=`<rect x="${(xi-bw/2).toFixed(1)}" y="${(top+revH-bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}" opacity=".75"/>`;
+      if(q.yoy!=null)g+=`<text x="${xi.toFixed(1)}" y="${(top+revH-bh-3).toFixed(1)}" font-size="9" text-anchor="middle" fill="${q.faster?'var(--gfg)':'var(--mute)'}">${q.yoy>0?'+':''}${Math.round(q.yoy)}%</text>`});
+    g+=`<text x="${W-padR+4}" y="${(top+10).toFixed(1)}" font-size="10" fill="var(--g)">Revenue</text><text x="${W-padR+4}" y="${(top+22).toFixed(1)}" font-size="10" fill="var(--g)">$${N(mx,1)}B max</text>`}
+const dl=d=>c.tf==='W'?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'}):dShort(d);
   g+=`<text x="2" y="${H-2}" font-size="10" fill="var(--faint)">${E(dl(c.d[0]))}</text><text x="${W-padR}" y="${H-2}" font-size="10" fill="var(--faint)" text-anchor="end">${E(dl(c.d[n-1]))}${c.tf==='W'?' · weekly bars':' · daily bars'}</text>`;
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="${c.tf==='W'?'Weekly':'Daily'} price chart">${g}</svg>`}
 function csFlags(h,key){const al=(csAlso()[h.ticker]||[]).filter(t=>t!==csShort(((CSD().scans||[]).find(s=>s.key===key)||{}).title));
   return[h.held?'<span class="chip c-o">You hold this</span>':'',csOnScan().has(h.ticker)?'<span class="chip c-n" title="On today’s Daily Scan">On the Daily Scan</span>':'',h.status?`<span class="chip ${h.status==='broke up'?'c-g':h.status==='broke down'?'c-r':'c-n'}">${E(h.kind?h.kind+', '+h.status:h.status)}</span>`:'',al.length?`<span class="small mute">also: ${E(al.join(', '))}</span>`:''].filter(Boolean).join(' ')}
 const csThemes=h=>(h.themes||[]).length||h.industry?`<p class="small mute" style="margin:4px 0 0">${E(h.industry||'')}${(h.themes||[]).length?` · Themes: ${h.theme_lead?'<span style="color:var(--gfg)">●</span> ':''}${E(h.themes.join(', '))}`:''}</p>`:'';
+function csLegend(c,dr){if(!c)return'';dr=dr||{};const it=[],sw=(col,dash)=>`<span style="display:inline-block;width:16px;border-top:2px ${dash?'dashed':'solid'} ${col};vertical-align:middle;margin-right:4px"></span>`;
+  it.push(`<span style="color:var(--in)">▮</span><span style="color:var(--out)">▮</span> candles (green up, red down), volume bars underneath`);
+  if(c.tf==='W')it.push(sw('var(--goldb)')+'50-week average');else{it.push(sw('var(--goldb)')+'20-day');it.push(sw('var(--blue)')+'50-day');it.push(sw('var(--purple)')+'200-day average')}
+  (dr.series||[]).forEach(x=>it.push(sw(x.col)+E(x.t)+' (thick)'));(dr.lines||[]).forEach(x=>it.push(sw(x.col)+E(x.t)+' line'));
+  (dr.levels||[]).forEach(x=>it.push(sw(x.col,1)+E(x.t)+' level'));(dr.zones||[]).forEach(x=>it.push(`<span style="display:inline-block;width:16px;height:9px;background:var(--g);opacity:.3;vertical-align:middle;margin-right:4px"></span>${E(x.t)} band`));
+  if(dr.pe&&c.pe)it.push(sw('var(--goldb)')+'P/E panel: trailing P/E (price divided by the last four quarters of earnings per share)');
+  if(dr.rev&&c.rev)it.push(`<span style="color:var(--g)">▮</span> revenue panel: one bar per quarter, placed on the day it was reported; the label is growth on a year ago; green = faster than the quarter before, grey = slower`);
+  return`<p class="small mute" style="margin:4px 0 0;line-height:1.6">${it.join(' · ')}</p>`}
 function csCard(h,key){const C=CSD(),c=(C.charts||{})[h.chart];
   return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(h.ticker)}</b> <span class="small mute">${E(h.name||'')}</span></div><div class="small mute">${E(h.sector||'')}</div></div>
     <div style="margin:4px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${csFlags(h,key)}</div>
-    <div class="cs-lazy" data-ci="${CSQ.push([c,h.draw,key==='value_low'?300:240])-1}" style="min-height:${key==='value_low'?230:185}px"></div>
+    <div class="cs-lazy" data-ci="${CSQ.push([c,h.draw,240+(h.draw&&h.draw.pe?74:0)+(h.draw&&h.draw.rev?94:0)])-1}" style="min-height:${(240+(h.draw&&h.draw.pe?74:0)+(h.draw&&h.draw.rev?94:0))*0.78}px"></div>${csLegend(c,h.draw)}
     <p class="small" style="margin:6px 0 0">${E(h.reason)}</p>
     ${csThemes(h)}
     <p class="small mute" style="margin:4px 0 0">${Object.entries(h.detail||{}).map(([k,v])=>`${E(k)}: <b>${E(v)}</b>`).join(' · ')}</p></div>`}
@@ -966,18 +988,32 @@ function csDraw(root){if(CSO)CSO.disconnect();const go=el=>{const q=CSQ[+el.data
 function csF(){if(!CF)CF=Object.assign({v:'',fam:'',tf:'',held:false,ds:false,q:'',sec:'',theme:'',ind:'',lead:false,pat:'',stat:'',rs:'',tch:''},store.get('cs-f',{}));return CF}
 function csRows(s){const f=csF(),on=csOnScan();return(s.hits||[]).filter(h=>{if(f.held&&!h.held)return false;if(f.ds&&!on.has(h.ticker))return false;if(f.sec&&h.sector!==f.sec)return false;if(f.ind&&h.industry!==f.ind)return false;if(f.theme&&!(h.themes||[]).includes(f.theme))return false;if(f.lead&&!h.theme_lead)return false;if(f.pat&&h.kind!==f.pat)return false;if(f.stat&&h.status!==f.stat)return false;if(f.rs&&!((h.rs||0)>=Number(f.rs)))return false;if(f.tch&&!((h.touches||0)>=Number(f.tch)))return false;
   if(f.q){const q=f.q.toLowerCase();if(!((h.ticker+' '+(h.name||'')+' '+(h.industry||'')+' '+(h.sector||'')).toLowerCase().includes(q)))return false}return true})}
+const csOrd=sc=>[...(sc||[])].sort((a,b)=>(a.tf===b.tf?0:a.tf==='Weekly'?-1:1));
+const csNet=x=>x==null?'–':x>0?`${N(x,0)} more per 100`:x<0?`${N(-x,0)} fewer per 100`:'same';
+const csTrip=v=>v&&v.up_first!=null?`<b>${N(v.up_first,0)}</b> hit +15% first · <b>${N(v.down_first,0)}</b> hit −10% first · ${N(v.neither,0)} neither`:'–';
 function csOddsLine(s,C){const o=s.odds,b=C.base;if(C.odds_status!=='OK'||!o)return`<p class="small mute" style="margin:2px 0 6px">Not measured yet.</p>`;
-  if(!o.n60)return`<p class="small mute" style="margin:2px 0 6px">No past cases on our history: the scan found nothing to measure.</p>`;
-  const yj=(C.measured||{}).years_judged,yrs=Object.entries(o.by_year||{}).filter(([y,c])=>c.n60>=15&&b.by_year[y]&&(!yj||yj.includes(y))).map(([y,c])=>`${y}: ${csPts((c.rise-c.drop)-(b.by_year[y].rise-b.by_year[y].drop))} (${c.n60} cases)`).join(', ');
-  let t=`<b>Past record:</b> ${Number(o.n60).toLocaleString()} past cases. Chance of a 15% rise within ${C.horizon} trading days <b>${o.rise}%</b> (any stock ${b.rise}%); of a 10% drop <b>${o.drop}%</b> (any stock ${b.drop}%). Rise-minus-drop against any stock: <b>${csPts(o.edge_pts)}</b>${yrs?`; by year ${yrs}`:''}.`;
-  const cell=v=>`${v.rise}% / ${v.drop}%, <b>${csPts(v.edge_pts)}</b>, ${E(CSV[v.verdict][0].toLowerCase())} (${Number(v.n60).toLocaleString()} cases)`;
-  if(s.odds_by_status){const ent=Object.entries(s.odds_by_status).filter(([k,v])=>v&&v.n60);if(ent.length)t+=`<br><b>${E(s.sub_title||'By status')}:</b> `+ent.map(([k,v])=>`${E(k)} ${cell(v)}`).join('; ')+'.'}
+  if(!o.n60)return`<p class="small mute" style="margin:2px 0 6px">No past picks on our history: the scan found nothing to measure.</p>`;
+  const g=c=>c.up_first-c.down_first,yj=(C.measured||{}).years_judged;
+  const yrs=Object.entries(o.by_year||{}).filter(([y,c])=>c.n60>=15&&b.by_year[y]&&c.up_first!=null&&(!yj||yj.includes(y))).map(([y,c])=>`${y}: ${csNet(g(c)-g(b.by_year[y]))}`).join(', ');
+  let t=`<b>Past record (${Number(o.n60).toLocaleString()} past picks):</b> of every 100 picks, ${csTrip(o)} within ${C.horizon} trading days of buying at the next open. A random stock on the same dates: ${csTrip(b)}. Net, this scan gave <b>${csNet(o.edge_pts)}</b> winners-over-losers than a random stock${yrs?` (${yrs})`:''}.`;
+  const cell=v=>`${N(v.up_first,0)} first to +15%, ${N(v.down_first,0)} first to −10%: <b>${csNet(v.edge_pts)}</b> vs random (${Number(v.n60).toLocaleString()} picks)`;
+  if(s.odds_by_status){const ent=Object.entries(s.odds_by_status).filter(([k,v])=>v&&v.n60);if(ent.length)t+=`<br><b>${E(s.sub_title||'By status')}:</b> `+ent.map(([k,v])=>`${E(k)}: ${cell(v)}`).join('; ')+'.'}
   if(s.odds_alt){const used=(s.key==='trendline_break'?'150 sessions':s.key==='volume_gap'?'252 sessions':'');const ent=Object.entries(s.odds_alt).filter(([k,v])=>v&&v.n60);
-    if(ent.length)t+=`<br><b>Look-back tested:</b> ${used?`${used} (used) ${cell(o)}; `:''}`+ent.map(([k,v])=>`${E(k)} ${cell(v)}`).join('; ')+'. The other look-backs are measured for comparison only; the rule changes only with your approval at the yearly re-measure.'}
+    if(ent.length)t+=`<br><b>Look-back tested:</b> ${used?`${used} (used): ${cell(o)}; `:''}`+ent.map(([k,v])=>`${E(k)}: ${cell(v)}`).join('; ')+'. Other look-backs are measured for comparison only; the rule changes only with your approval at the yearly re-measure.'}
   return`<p class="small" style="margin:2px 0 8px">${t}</p>`+(s.lookback_why?`<p class="small mute" style="margin:0 0 8px;max-width:110ch"><b>How far back it looks:</b> ${E(s.lookback_why)}</p>`:'')+(s.note?`<p class="small" style="margin:0 0 8px;color:var(--o)">${E(s.note)}</p>`:'')}
+const csOrdn=n=>{const t=['th','st','nd','rd'],v=n%100;return n+(t[(v-20)%10]||t[v]||t[0])};
+function csHeld(C){const hb=C.held_book||{},L=hb.names||[];if(hb.status!=='OK')return'';
+  const att={3:['Look first','c-r'],2:['Watch','c-o'],1:['Check','c-y'],0:['In order','c-g']};
+  return`<div class="panel" style="margin-top:16px"><h3 style="margin:0 0 4px">Your held names (${L.length})</h3><p style="margin:0 0 10px">${E(hb.summary||'')}</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px">${L.map(c=>{const a=att[c.attention]||att[1];return`<div class="panel" style="padding:10px 12px;background:var(--panel2)">
+      <div style="display:flex;justify-content:space-between;gap:6px;align-items:baseline"><div><b style="font-size:16px">${E(c.ticker)}</b> <span class="small mute">${E(c.name||'')}</span></div><span class="chip ${a[1]}">${a[0]}</span></div>
+      ${c.missing||c.error?'':`<div class="small" style="margin:4px 0">Close <b>${N(c.close,2)}</b> · week ${P(c.chg_1w)} · month ${P(c.chg_1m)} · 3 months ${P(c.chg_3m)}${c.rs!=null?` · 12-month strength: ${csOrdn(c.rs)} percentile`:''}</div>`}
+      <p class="small" style="margin:4px 0 0">${E(c.comment||'')}</p></div>`}).join('')}</div>
+    <p class="small mute" style="margin:8px 0 0">Look first = broke a price floor this week; Watch = within one weekly ATR of a floor, or in a falling trend; Check = topping; In order = none of these. Held = stock positions plus the stocks under option positions, from the Aegis journal (${E(hb.as_of||'')}).</p></div>`}
 function csBody(){const C=CSD(),box=$('cs-body');if(!box||!C)return;const f=csF();let h='',shown=0;CSQ=[];
-  (C.scans||[]).forEach(s=>{if(f.v&&s.verdict!==f.v)return;if(f.fam&&s.family!==f.fam)return;if(f.tf&&s.tf!==f.tf)return;
+  let lastTf='';csOrd(C.scans).forEach(s=>{if(f.v&&s.verdict!==f.v)return;if(f.fam&&s.family!==f.fam)return;if(f.tf&&s.tf!==f.tf)return;
     const rows=csRows(s);shown+=rows.length;const anyF=f.held||f.ds||f.q||f.sec||f.theme||f.ind||f.lead||f.pat||f.stat||f.rs||f.tch;if(anyF&&!rows.length)return;const lo=['trend_template','quarter_top10','rs_new_high'].includes(s.key);
+    if(s.tf!==lastTf){lastTf=s.tf;h+=`<h2 style="margin:34px 0 0">${s.tf==='Weekly'?'Weekly chart scans':'Daily chart scans'}</h2>`}
     h+=`<div id="cs-${s.key}" style="margin-top:26px;scroll-margin-top:70px"><h3 style="margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">${E(s.title)} <span class="mute" style="font-weight:400">(${rows.length}${rows.length!==s.count?` of ${s.count}`:''})</span> ${csChip(s.verdict)} <span class="small mute" style="font-weight:400">${E(s.tf)} chart</span></h3>
       <p class="small" style="margin:0 0 2px;max-width:90ch">${E(s.what)}</p>${csOddsLine(s,C)}
       ${s.status!=='OK'?`<div class="warn">${E(s.reason||'Partial')}</div>`:''}
@@ -989,13 +1025,15 @@ function chartScans(){
   if(!C){el.innerHTML=html+`<div class="warn" style="margin-top:16px">The chart scans file did not load (dist/chart_scans.js). The Build button runs it on Friday's close; double-click aqev2\\run_weekly_scan.bat to run it now.</div>`;return}
   const b=C.base||{},M=C.measured||{};
   html+=`<p style="margin:12px 0 0;font-size:16px"><b>${E(C.headline)}</b> ${E(C.held_line||'')}</p>`;
-  html+=`<p class="small mute" style="margin:6px 0 0">Week to ${E(dShort(C.session))} · run ${E(C.run_at)} · ${E(C.universe)}. Each past record: the chance of a 15% rise and of a 10% drop within ${C.horizon} trading days of buying at the next open, against any stock on the same dates${C.odds_status==='OK'?` (any stock: ${b.rise}% and ${b.drop}%; ${Number(M.cases||0).toLocaleString()} stock-weeks, ${E(M.window||'')})`:''}.</p>`;
+  html+=`<p class="small mute" style="margin:6px 0 0">Week to ${E(dShort(C.session))} · run ${E(C.run_at)} · ${E(C.universe)}. Past records cover ${C.odds_status==='OK'?`${Number(M.cases||0).toLocaleString()} stock-weeks, ${E(M.window||'')}`:'nothing yet'}.</p>`;
   if(C.odds_status!=='OK')html+=`<div class="warn">Past records not loaded: ${E(C.odds_reason)}</div>`;
   if((C.fundamentals||{}).status!=='OK')html+=`<div class="warn">Valuation and revenue scans: ${E((C.fundamentals||{}).reason||'fundamentals not read')}</div>`;
   const hb=C.held_book||{};if(hb.status!=='OK')html+=`<div class="warn">Held book not read (${E(hb.reason||'')}): the "You hold this" flags and the floor check on held names are off this run.</div>`;
-  html+=`<div class="panel scroll" style="margin-top:14px;padding:6px 10px"><table><thead><tr><th>Scan</th><th>Chart</th><th class="num">Names this week</th><th class="num">Chance of +15% (any stock ${b.rise??'–'}%)</th><th class="num">Chance of −10% (any stock ${b.drop??'–'}%)</th><th class="num">Rise minus drop, against any stock</th><th>Past record</th></tr></thead><tbody>${(C.scans||[]).map(s=>{const o=s.odds||{};return`<tr><td><a href="#cs-${s.key}" data-cs-jump="${s.key}">${E(s.title)}</a></td><td class="small">${E(s.tf)}</td><td class="num">${s.count}</td><td class="num">${o.rise==null?'–':o.rise+'%'}</td><td class="num">${o.drop==null?'–':o.drop+'%'}</td><td class="num">${csPts(o.edge_pts)}</td><td>${csChip(s.verdict)}</td></tr>`}).join('')}</tbody></table>
-    <p class="small mute" style="margin:6px 0 2px">Rise minus drop: the scan's chance of +15% less its chance of −10%, compared with the same gap for any stock. Positive = the scan's names did better than a random stock. "Edge held every year" = better in each year measured.</p></div>`;
-  if((hb.near_floor||[]).length)html+=`<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 6px">Held names close to a price floor</h3><table><tbody>${hb.near_floor.map(x=>`<tr><td><b>${E(x.ticker)}</b></td><td class="small">${E(x.reason)}</td></tr>`).join('')}</tbody></table></div>`;
+  html+=csHeld(C);
+  const trow=s=>{const o=s.odds||{};return`<tr><td><a href="#cs-${s.key}" data-cs-jump="${s.key}">${E(s.title)}</a></td><td class="num">${s.count}</td><td class="num">${o.up_first==null?'–':N(o.up_first,0)}</td><td class="num">${o.down_first==null?'–':N(o.down_first,0)}</td><td class="num"><b>${csNet(o.edge_pts)}</b></td><td>${csChip(s.verdict)}</td><td class="num small mute">${o.n60?Number(o.n60).toLocaleString():'–'}</td></tr>`};
+  const grp=tf=>`<tr><td colspan="7" style="padding-top:12px"><b style="color:var(--goldb)">${tf==='Weekly'?'Weekly chart scans':'Daily chart scans'}</b></td></tr>`+(C.scans||[]).filter(s=>s.tf===tf).map(trow).join('');
+  html+=`<div class="panel scroll" style="margin-top:14px;padding:6px 10px"><h3 style="margin:6px 0 2px">Which scans have earned your attention</h3><p class="small" style="margin:0 0 6px;max-width:110ch">Each past pick is treated as a trade bought at the next open with a +15% target and a −10% stop, held up to ${C.horizon} trading days (about three months). For every 100 past picks: how many hit the target first, how many hit the stop first. A random stock on the same dates: <b>${N(b.up_first,0)}</b> hit the target first and <b>${N(b.down_first,0)}</b> the stop first. "Net vs random" is the scan's (target-first minus stop-first) less the random stock's: positive means more winners per 100 than picking at random.</p>
+    <table><thead><tr><th>Scan</th><th class="num">Names this week</th><th class="num">Hit +15% first (of 100)</th><th class="num">Hit −10% first (of 100)</th><th class="num">Net vs random</th><th>Record</th><th class="num">Past picks</th></tr></thead><tbody>${grp('Weekly')}${grp('Daily')}</tbody></table></div>`;
   const ALL=(C.scans||[]).flatMap(s=>s.hits||[]),AH=k=>[...new Set(ALL.map(h=>h[k]).filter(Boolean))].sort().map(x=>[x,x]);
   const f=csF(),sel=(k,lab,opts)=>`<label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">${lab}</span><select data-cf="${k}" style="min-height:34px">${[['','All'],...opts].map(([v,t])=>`<option value="${E(v)}"${f[k]===v?' selected':''}>${E(t)}</option>`).join('')}</select></label>`;
   html+=`<div class="panel" style="margin-top:18px;padding:10px 14px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
@@ -1014,9 +1052,50 @@ function chartScans(){
   const r=el.querySelector('[data-cf-reset]');if(r)r.onclick=()=>{CF={v:'',fam:'',tf:'',held:false,ds:false,q:'',sec:'',theme:'',ind:'',lead:false,pat:'',stat:'',rs:'',tch:''};store.set('cs-f',CF);chartScans()};
   el.querySelectorAll('[data-cs-jump]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=$('cs-'+a.dataset.csJump);if(t)t.scrollIntoView({behavior:'smooth'})})}
 
+/* Sector drill-down (PM 1 Dec 2026): every stock inside a sector fund, what drives the fund, where the movers are.
+   Built by aqev2/sector_query.py (window.AQE_SECTORQ). Readings only. */
+const SQD=()=>window.AQE_SECTORQ||null;
+let SQF=null;
+function sqF(){if(!SQF)SQF=Object.assign({etf:'',ind:'',q:'',a50:false,tt:false,flag:'',sort:'weight',dir:-1},store.get('sq-f',{}));return SQF}
+const sqTTmap=()=>{const Q=SQD();if(!Q)return null;if(Q._tt)return Q._tt;const m={};(Q.sectors||[]).forEach(s=>s.members.forEach(r=>m[r.ticker]=r));return Q._tt=m};
+function sqFlags(r){return[r.held?'<span class="chip c-o">Held</span>':'',r.daily_scan?`<span class="chip c-n" title="${E(r.daily_scan)}">Daily Scan</span>`:'',(r.chart_scans||[]).length?`<span class="small mute" title="${E(r.chart_scans.join(', '))}">${r.chart_scans.length} chart scan${r.chart_scans.length>1?'s':''}</span>`:'',r.tt_pass?'<span class="chip c-g" title="Passes all eight trend checks">Trend template</span>':''].filter(Boolean).join(' ')}
+const SQCOLS=[['ticker','Ticker',0],['weight','Weight in sector',1],['mcap_b','Value ($B)',1],['chg_1d','Day',1],['chg_1w','Week',1],['chg_1m','Month',1],['chg_3m','3 months',1],['ytd','Year to date',1],['vs_50d','vs 50-day',1],['vs_200d','vs 200-day',1],['from_high','From 52-week high',1],['rs','12-month strength',1],['stage','Trend',0],['tt_checks','Trend checks (of 8)',1]];
+function sqBody(){const Q=SQD(),f=sqF(),S=(Q.sectors||[]).find(s=>s.etf===f.etf)||Q.sectors[0],box=$('sq-body');if(!box||!S)return;
+  let rows=S.members.filter(r=>{if(f.ind&&r.industry!==f.ind)return false;if(f.a50&&!((r.vs_50d||-1)>0))return false;if(f.tt&&!r.tt_pass)return false;
+    if(f.flag==='held'&&!r.held)return false;if(f.flag==='ds'&&!r.daily_scan)return false;if(f.flag==='cs'&&!(r.chart_scans||[]).length)return false;if(f.flag==='lead'&&!r.theme_lead)return false;
+    if(f.q){const q=f.q.toLowerCase();if(!((r.ticker+' '+(r.name||'')+' '+(r.industry||'')+' '+(r.themes||[]).join(' ')).toLowerCase().includes(q)))return false}return true});
+  const k=f.sort;rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null)return 1;if(y==null)return -1;return(x>y?1:x<y?-1:0)*f.dir});
+  box.innerHTML=`<p class="small mute" style="margin:8px 0 6px">Showing ${rows.length} of ${S.n} stocks. Click a column heading to sort.</p><div class="panel scroll" style="padding:6px 10px"><table><thead><tr>${SQCOLS.map(([k,h,num])=>`<th class="${num?'num':''}" data-sq-sort="${k}" style="cursor:pointer">${E(h)}${f.sort===k?(f.dir>0?' ▲':' ▼'):''}</th>`).join('')}<th>Industry and themes</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td style="white-space:nowrap"><b>${E(r.ticker)}</b><div class="small mute" style="max-width:14em;white-space:normal">${E(r.name||'')}</div></td><td class="num">${r.weight==null?'–':N(r.weight,1)+'%'}</td><td class="num">${N(r.mcap_b,0)}</td>${['chg_1d','chg_1w','chg_1m','chg_3m','ytd','vs_50d','vs_200d','from_high'].map(c=>`<td class="num">${pc(r[c])}</td>`).join('')}<td class="num">${r.rs??'–'}</td><td class="small">${E(r.stage||'–')}</td><td class="num" title="${E((r.tt_missing||[]).length?'Misses: '+r.tt_missing.join('; '):'Passes all eight')}">${r.tt_checks??'–'}</td><td class="small" style="min-width:13em">${E(r.industry||'')}${(r.themes||[]).length?`<div class="mute">${r.theme_lead?'<span style="color:var(--gfg)">●</span> ':''}${E(r.themes.join(', '))}</div>`:''}</td><td class="small" style="min-width:9em">${sqFlags(r)}</td></tr>`).join('')}</tbody></table></div>`;
+  box.querySelectorAll('[data-sq-sort]').forEach(th=>th.onclick=()=>{const k=th.dataset.sqSort;f.dir=f.sort===k?-f.dir:(k==='ticker'||k==='stage'?1:-1);f.sort=k;store.set('sq-f',SQF);sqBody()})}
+function sectorQuery(){const el=$('v-sector-q'),Q=SQD();
+  let html=`<h2>Sector drill-down</h2><p class="lede">Every stock inside a sector fund: what drives the fund, where the movers are, and how each name is trending.</p>`;
+  if(!Q){el.innerHTML=html+`<div class="warn" style="margin-top:16px">The sector drill-down file did not load (dist/sector_query.js). Press Build data &amp; refresh.</div>`;return}
+  const f=sqF();if(!f.etf||!Q.sectors.find(s=>s.etf===f.etf))f.etf=Q.sectors[0].etf;const S=Q.sectors.find(s=>s.etf===f.etf);
+  const ac=a=>a==='STRONG'?'c-g':a==='WEAK'?'c-r':'c-y';
+  html+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">${Q.sectors.map(s=>`<button class="tbtn" data-sq-etf="${s.etf}" style="${s.etf===f.etf?'border-color:var(--goldb);background:var(--goldd)':''}"><b>${E(s.etf)}</b> ${E(s.name)} ${s.assessment?`<span class="chip ${ac(s.assessment)}" style="font-size:11px;padding:1px 7px">${E(s.assessment.toLowerCase())}</span>`:''}</button>`).join('')}</div>`;
+  if(Q.status!=='OK')html+=`<div class="warn">${E(Q.reason||'')}</div>`;
+  const fd=S.fund||{};
+  html+=`<p style="margin:16px 0 0;font-size:16px"><b>${E(S.name)} (${E(S.etf)})${S.assessment?`: ${E(S.assessment.toLowerCase())} on the Sectors tab`:''}.</b> The fund moved ${P(fd.chg_1d)} on the day, ${P(fd.chg_1w)} on the week, ${P(fd.chg_1m)} on the month and ${P(fd.chg_3m)} over three months.</p><p style="margin:6px 0 0;max-width:110ch">${E(S.summary)}</p>`;
+  const top=S.members.slice(0,10),mv=(L,t)=>`<div class="panel" style="padding:10px 12px"><h3 style="margin:0 0 6px">${t}</h3><table><tbody>${L.map(tk=>{const r=S.members.find(m=>m.ticker===tk);return`<tr><td><b>${E(tk)}</b> <span class="small mute">${E((r.name||'').slice(0,28))}</span></td><td class="num">${pc(r.chg_1w)}</td><td class="small mute">${E(r.industry||'')}</td></tr>`}).join('')}</tbody></table></div>`;
+  html+=`<div class="grid2" style="margin-top:14px"><div class="panel" style="padding:10px 12px"><h3 style="margin:0 0 2px">What drives the fund: the 10 largest (${N(S.top10_weight,0)}% of its value)</h3><p class="small mute" style="margin:0 0 6px">The fund is weighted by company size, so these names set its direction.</p><table><thead><tr><th>Stock</th><th class="num">Weight</th><th class="num">Week</th><th class="num">Month</th><th>Trend</th></tr></thead><tbody>${top.map(r=>`<tr><td><b>${E(r.ticker)}</b> <span class="small mute">${E((r.name||'').slice(0,26))}</span></td><td class="num">${N(r.weight,1)}%</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="small">${E(r.stage||'–')}</td></tr>`).join('')}</tbody></table></div>
+    <div style="display:grid;gap:12px">${mv(S.risers,'Biggest risers this week')}${mv(S.fallers,'Biggest fallers this week')}</div></div>`;
+  html+=`<div class="panel scroll" style="margin-top:14px;padding:6px 10px"><h3 style="margin:6px 0">Industries inside ${E(S.etf)}, strongest month first</h3><table><thead><tr><th>Industry</th><th class="num">Stocks</th><th class="num">Weight in sector</th><th class="num">Week (average)</th><th class="num">Month (average)</th><th class="num">3 months (average)</th><th class="num">Share above 50-day</th><th>Best this week</th></tr></thead><tbody>${S.industries.map(i=>`<tr><td><a href="#" data-sq-ind="${E(i.industry)}">${E(i.industry)}</a></td><td class="num">${i.n}</td><td class="num">${N(i.weight,1)}%</td><td class="num">${pc(i.chg_1w)}</td><td class="num">${pc(i.chg_1m)}</td><td class="num">${pc(i.chg_3m)}</td><td class="num" style="${gfill(i.above_50d)}">${i.above_50d}%</td><td class="small">${E(i.best||'–')}</td></tr>`).join('')}</tbody></table><p class="small mute" style="margin:6px 0 2px">Click an industry to list only its stocks below.</p></div>`;
+  const inds=S.industries.map(i=>i.industry).sort();
+  html+=`<div class="panel" style="margin-top:18px;padding:10px 14px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Industry</span><select data-sqf="ind" style="min-height:34px">${['',...inds].map(o=>`<option value="${E(o)}"${f.ind===o?' selected':''}>${o?E(o):'All'}</option>`).join('')}</select></label>
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Show only</span><select data-sqf="flag" style="min-height:34px">${[['','All'],['held','Names I hold'],['ds','On the Daily Scan'],['cs','On a chart scan'],['lead','In a leading theme']].map(([v,t])=>`<option value="${v}"${f.flag===v?' selected':''}>${t}</option>`).join('')}</select></label>
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name, industry or theme</span><input data-sqf="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
+    <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-sqf="a50"${f.a50?' checked':''}> Above its 50-day</label>
+    <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-sqf="tt"${f.tt?' checked':''}> Passes the trend template</label></div></div><div id="sq-body"></div>`;
+  html+=`<p class="small mute" style="margin:10px 0 0">${E(Q.note)} Trend = the weekly stage (rising, topping, falling, basing). Trend checks = how many of the eight trend-template checks pass today (hover the number for the ones it misses). ${E(dShort(Q.session))} close.</p>`;
+  el.innerHTML=html;sqBody();
+  el.querySelectorAll('[data-sq-etf]').forEach(b=>b.onclick=()=>{f.etf=b.dataset.sqEtf;f.ind='';store.set('sq-f',SQF);sectorQuery()});
+  el.querySelectorAll('[data-sq-ind]').forEach(a=>a.onclick=e=>{e.preventDefault();f.ind=a.dataset.sqInd;store.set('sq-f',SQF);sectorQuery();$('sq-body').scrollIntoView({behavior:'smooth'})});
+  el.querySelectorAll('[data-sqf]').forEach(x=>{const k=x.dataset.sqf,ev=x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change';x.addEventListener(ev,()=>{f[k]=x.type==='checkbox'?x.checked:x.value;store.set('sq-f',SQF);sqBody()})})}
+
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
-const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans};  /* journal hidden (PM 2026-11-30) */
+const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'sector-q':sectorQuery};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));

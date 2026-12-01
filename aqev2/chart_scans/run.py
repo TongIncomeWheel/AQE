@@ -112,6 +112,16 @@ def chart(T, t, w, tf):
            "s50w": _r(T.s50w[sl]), "s30w": _r(T.s30w[sl])}
     if T.pe is not None:
         out["pe"] = _r(T.pe[T.wend[sl]])
+    q = T.quarters_as_of(t)
+    if q is not None and len(q):
+        prev = None
+        rv = []
+        for _, r in q.tail(12).iterrows():
+            y = None if not np.isfinite(r["yoy"]) else round(float(r["yoy"]) * 100, 1)
+            rv.append({"q": str(r["date"].date()), "filed": str(r["filingDate"].date()), "rev_b": round(float(r["revenue"]) / 1e9, 2),
+                       "yoy": y, "faster": None if (y is None or prev is None) else y > prev})
+            prev = y if y is not None else prev
+        out["rev"] = rv
     return out
 
 
@@ -134,6 +144,8 @@ def resolve_draw(T, t, w, draw, ch):
         out["lines"].append({"x0": i0, "p0": L["p0"], "x1": i1, "p1": L["p1"], "t": L["t"], "col": L["col"]})
     if draw.get("pe"):
         out["pe"] = True
+    if draw.get("rev"):
+        out["rev"] = True
     return out
 
 
@@ -146,6 +158,105 @@ def odds_doc():
         return None
 
 
+STAGE = {1: "basing (Stage 1)", 2: "rising trend (Stage 2)", 3: "topping (Stage 3)", 4: "falling trend (Stage 4)"}
+
+
+def held_profile(T, t, w, meta):
+    """One held name, read the same way every week: trend, moves, distance from highs and floors."""
+    c = float(T.c[t])
+    st = None if w < 0 or np.isnan(T.stage[w]) else int(T.stage[w])
+    run_ = 0
+    while st is not None and w - run_ >= 0 and T.stage[w - run_] == st:
+        run_ += 1
+    fl = [f for f in EN.floors(T, w) if f["floor"] < T.wc[w]] if w >= 60 else []
+    nf = max(fl, key=lambda f: f["floor"]) if fl else None
+    ch = lambda n: None if t < n else round((c / float(T.c[t - n]) - 1) * 100, 1)
+    vs = lambda a: None if not np.isfinite(a[t]) else round((c / float(a[t]) - 1) * 100, 1)
+    return {"ticker": T.ticker, "name": meta.get("name"), "sector": meta.get("gics_sector_name"), "close": round(c, 2),
+            "chg_1w": ch(5), "chg_1m": ch(21), "chg_3m": ch(63), "vs_50d": vs(T.s50), "vs_200d": vs(T.s200),
+            "from_high": round((c / float(np.nanmax(T.h[:t + 1])) - 1) * 100, 1),
+            "rs": None if not np.isfinite(T.rs_pct[t]) else int(round(T.rs_pct[t])),
+            "stage": st, "stage_weeks": run_, "stage_text": STAGE.get(st, "stage not read"),
+            "floor": None if not nf else round(nf["floor"], 2), "floor_touches": None if not nf else nf["touches"],
+            "floor_gap_pct": None if not nf else round((c / nf["floor"] - 1) * 100, 1),
+            "floor_gap_watr": None if not nf else round((T.wc[w] - nf["floor"]) / T.watr[w], 1)}
+
+
+def held_cards(held, profiles, scans, uni):
+    on = {}
+    for s in scans:
+        for h in s["hits"]:
+            on.setdefault(h["ticker"], []).append((s["title"].replace(" (strength list)", "").replace(" (risk list)", ""), s["verdict"], s["key"]))
+    out = []
+    for tk in sorted(held):
+        p = profiles.get(tk)
+        if p is None:
+            out.append({"ticker": tk, "missing": True, "attention": 1,
+                        "comment": "Not on the AQEv2 stock list (under $2B, an ETF, or no recent price), so no chart reading this week."})
+            continue
+        if p.get("error"):
+            out.append({**p, "attention": 1, "comment": f"Could not be read this week ({p['error']})."})
+            continue
+        sc = on.get(tk, [])
+        keys = {k for _, _, k in sc}
+        parts, att = [], 0
+        st = p["stage"]
+        trend = f"In a {p['stage_text']} for {p['stage_weeks']} week{'s' if p['stage_weeks'] != 1 else ''}"
+        trend += (f", {abs(p['vs_200d']):.0f}% {'above' if p['vs_200d'] >= 0 else 'below'} its 200-day average"
+                  if p["vs_200d"] is not None else "")
+        trend += f", {abs(p['from_high']):.0f}% below its 3-year high." if p["from_high"] < -1 else ", at its 3-year high."
+        parts.append(trend)
+        if "floor_break" in keys:
+            att = 3
+            parts.append("Broke a long-held price floor this week. On our history most such breaks bounced rather than kept falling, "
+                         "so this is a line to watch, not an automatic exit: a weekly close back above the floor repairs it.")
+        elif p["floor_gap_watr"] is not None and p["floor_gap_watr"] <= 1.0:
+            att = max(att, 2)
+            parts.append(f"Sits {p['floor_gap_pct']:.1f}% above a floor at {p['floor']:,.2f} that held {p['floor_touches']} times: "
+                         f"a weekly close below it is the line to watch.")
+        elif p["floor"] is not None and p["floor_gap_pct"] <= 25:
+            parts.append(f"Nearest price floor: {p['floor']:,.2f}, {p['floor_gap_pct']:.0f}% below the close.")
+        else:
+            parts.append("No price floor within 25% below the close.")
+        if st == 4:
+            att = max(att, 2)
+        elif st == 3:
+            att = max(att, 1)
+        good = [n for n, v, _ in sc if v == "held" and n != "Floor broken"]
+        other = [n for n, v, k in sc if v != "held" and k != "floor_break"]
+        if good:
+            parts.append(f"On {', '.join(good)}: a scan whose picks beat a random stock in both years measured.")
+        if other:
+            parts.append(f"Also on {', '.join(other)} (no proven edge on our history; context only).")
+        if not sc:
+            parts.append("On none of this week's chart scans.")
+        out.append({**p, "attention": att, "scans": [n for n, _, _ in sc], "comment": " ".join(parts)})
+    out.sort(key=lambda x: (-x["attention"], x["ticker"]))
+    return out
+
+
+def held_summary(cards):
+    rd = [c for c in cards if not c.get("missing") and not c.get("error")]
+    if not cards:
+        return "The journal lists no held names this week."
+    by = {k: [c["ticker"] for c in rd if c.get("stage") == k] for k in (1, 2, 3, 4)}
+    s = (f"You hold {len(cards)} names (stock or options). {len(by[2])} are in a rising trend"
+         f"{' (' + ', '.join(by[2]) + ')' if by[2] else ''}, {len(by[3])} topping"
+         f"{' (' + ', '.join(by[3]) + ')' if by[3] else ''}, {len(by[4])} falling"
+         f"{' (' + ', '.join(by[4]) + ')' if by[4] else ''} and {len(by[1])} basing"
+         f"{' (' + ', '.join(by[1]) + ')' if by[1] else ''}.")
+    a3 = [c["ticker"] for c in rd if c["attention"] == 3]
+    a2 = [c["ticker"] for c in rd if c["attention"] == 2 and c.get("floor_gap_watr") is not None and c["floor_gap_watr"] <= 1.0]
+    if a3:
+        s += f" Needs a look first: {', '.join(a3)} broke a price floor this week."
+    if a2:
+        s += f" Close to a floor: {', '.join(a2)}."
+    miss = [c["ticker"] for c in cards if c.get("missing")]
+    if miss:
+        s += f" Not on our stock list, so not read: {', '.join(miss)}."
+    return s
+
+
 def headline(doc):
     sc = doc["scans"]
     n_names = len({h["ticker"] for s in sc for h in s.get("hits", [])})
@@ -154,11 +265,11 @@ def headline(doc):
     held_breaks = [h["ticker"] for h in risk.get("hits", []) if h.get("held")]
     parts = [f"{n_names} names across {sum(1 for s in sc if s.get('count'))} of {len(sc)} scans this week"]
     if held:
-        parts.append(f"{len(held)} scan{'s' if len(held) > 1 else ''} with a measured edge that held every year "
+        parts.append(f"{len(held)} scan{'s' if len(held) > 1 else ''} whose past picks beat a random stock in both years "
                      f"({', '.join(s['title'].replace(' (strength list)', '').replace(' (risk list)', '').lower() for s in held)}) {'have' if len(held) > 1 else 'has'} "
                      f"{sum(s['count'] for s in held)} names")
     else:
-        parts.append("no scan with names this week has an edge that held every year")
+        parts.append("no scan with names this week has past picks that beat a random stock in both years")
     lead = "; ".join(parts) + "."
     tail = []
     if held_breaks:
@@ -214,7 +325,7 @@ def run(force=False, fund_refresh=True, log=print):
     hits = {k: [] for k in EN.FUNCS}
     errors = {k: 0 for k in EN.FUNCS}
     err_eg = {}
-    charts, near = {}, []
+    charts, near, profiles = {}, [], {}
     skipped = []
     for tk, T in contexts(bars, spy, rs, q, fund):
         if isinstance(T, Exception):
@@ -262,6 +373,10 @@ def run(force=False, fund_refresh=True, log=print):
                     near.append({"ticker": tk, "name": meta.get("name"), **nf})
             except Exception:  # noqa: BLE001
                 pass
+            try:
+                profiles[tk] = held_profile(T, t, w, meta)
+            except Exception as e:  # noqa: BLE001
+                profiles[tk] = {"ticker": tk, "name": meta.get("name"), "error": f"{type(e).__name__}: {e}"[:100]}
     scans = []
     for key, title, tf, fam, what, measured in S.SCANS:
         rows = hits[key]
@@ -294,6 +409,8 @@ def run(force=False, fund_refresh=True, log=print):
            "fundamentals": fst, "held_book": {**held_st, "held": sorted(held), "near_floor": near},
            "verdicts": S.VERDICT, "limits": S.LIMITS, "scans": scans, "charts": charts,
            "skipped": skipped[:30]}
+    doc["held_book"]["names"] = held_cards(held, profiles, scans, uni)
+    doc["held_book"]["summary"] = held_summary(doc["held_book"]["names"])
     doc["headline"], doc["held_line"] = headline(doc)
     if any(s["status"] != "OK" for s in scans) or fst["status"] != "OK":
         doc["status"] = "PARTIAL"

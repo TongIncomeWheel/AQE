@@ -673,7 +673,7 @@ def value_low(T, t, w, need_estimate=True):
             "detail": {"P/E now": round(T.pe[t], 1), "3-year P/E range": f"{np.min(hist):.1f} to {np.max(hist):.1f}",
                        "Revenue vs a year ago": f"{yoy * 100:+.0f}%", "EPS last 12 months": round(eps, 2),
                        "EPS forecast next year": round(est, 2) if est else "–"},
-            "draw": {"tf": "W", "pe": True}}
+            "draw": {"tf": "W", "pe": True, "rev": True}}
 
 
 def revenue_accel(T, t, w):
@@ -690,7 +690,7 @@ def revenue_accel(T, t, w):
                       f"{g[2] * 100:.0f}% (quarters to {lab[0]}, {lab[1]}, {lab[2]}).",
             "detail": {"Growth, three quarters": f"{g[0] * 100:.0f}% → {g[1] * 100:.0f}% → {g[2] * 100:.0f}%",
                        "Latest quarter filed": str(q["filingDate"].iloc[-1].date())},
-            "draw": {"tf": "W"}}
+            "draw": {"tf": "W", "rev": True}}
 
 
 FUNCS = {"leader_50w": leader_50w, "avwap_test": avwap_test, "stage2_reentry": stage2_reentry,
