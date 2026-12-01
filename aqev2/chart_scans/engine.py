@@ -51,31 +51,9 @@ def pivots(x, k, kind):
 
 # ---------------------------------------------------------------- stage (same rule as aqev2/market_v2.stage, as a series)
 def stage_series(wc):
-    ma = sma(wc, 30)
-    slope = ma / np.r_[[np.nan] * 4, ma[:-4]] - 1
-    out = np.full(len(wc), np.nan)
-    prev_trend = cand = cur = None
-    n = 0
-    for i, (c, m, s) in enumerate(zip(wc, ma, slope)):
-        if np.isnan(m) or np.isnan(s):
-            continue
-        r = 2 if (c > m and s > 0.005) else 4 if (c < m and s < -0.005) else 0
-        if r == 0:
-            r = 3 if prev_trend in (2, 3) else 1 if prev_trend in (4, 1) else 3
-        if cur is None:
-            cur = r
-        elif r != cur:
-            if r == cand:
-                n += 1
-            else:
-                cand, n = r, 1
-            if n >= 2:
-                cur, cand, n = r, None, 0
-        else:
-            cand, n = None, 0
-        prev_trend = cur
-        out[i] = cur
-    return out
+    """Confirmed weekly stage per week: the one rule in aqev2/market_v2.stage_arrays (no second copy)."""
+    import market_v2 as MV  # aqev2/ is on the path for every caller (run.py, measure.py, sector_query.py)
+    return MV.stage_arrays(wc)[1]
 
 
 # ---------------------------------------------------------------- one stock's context
@@ -336,6 +314,28 @@ def stage2_reentry(T, t, w):
                       f"{f', on {vr:.1f} times the usual weekly volume' if np.isfinite(vr) else ''}.",
             "detail": {"Came from": f"Stage {int(prev)} for {pr} weeks", "30-week average": round(T.s30w[w], 2),
                        "Week's volume vs 10-week": f"{vr:.1f}x" if np.isfinite(vr) else "–"},
+            "draw": {"tf": "W", "series": [{"k": "s30w", "t": "30-week", "col": "var(--purple)"}]}}
+
+
+def stage4_breakdown(T, t, w):
+    """Mirror of stage2_reentry: the weekly chart has just turned to Stage 4 (falling trend) in the last 2 weeks."""
+    if w < 40 or np.isnan(T.stage[w]) or T.stage[w] != 4:
+        return None
+    run = 0
+    while w - run >= 0 and T.stage[w - run] == 4:
+        run += 1
+    if run > 2:
+        return None
+    prev = T.stage[w - run] if w - run >= 0 else np.nan
+    if prev not in (1, 3):
+        return None
+    pr = 0
+    while w - run - pr >= 0 and T.stage[w - run - pr] == prev:
+        pr += 1
+    what = "a topping pause (Stage 3)" if prev == 3 else "a base that failed (Stage 1)"
+    return {"reason": f"Turned to a falling trend (Stage 4) {'this week' if run == 1 else 'last week'} after {pr} weeks in {what}: "
+                      f"weekly close {p2(T.wc[w])} is {pct(T.wc[w] / T.s30w[w] - 1, 1)} from a falling 30-week average.",
+            "detail": {"Came from": f"Stage {int(prev)} for {pr} weeks", "30-week average": round(T.s30w[w], 2)},
             "draw": {"tf": "W", "series": [{"k": "s30w", "t": "30-week", "col": "var(--purple)"}]}}
 
 
@@ -693,7 +693,7 @@ def revenue_accel(T, t, w):
             "draw": {"tf": "W", "rev": True}}
 
 
-FUNCS = {"leader_50w": leader_50w, "avwap_test": avwap_test, "stage2_reentry": stage2_reentry,
+FUNCS = {"leader_50w": leader_50w, "avwap_test": avwap_test, "stage2_reentry": stage2_reentry, "stage4_breakdown": stage4_breakdown,
          "trendline_break": trendline_break, "triangle_d": triangle_d, "triangle_w": triangle_w,
          "volume_gap": volume_gap, "squeeze_50w": squeeze_50w, "weekly_div": weekly_div,
          "trend_template": trend_template, "quarter_top10": quarter_top10, "rs_new_high": rs_new_high,

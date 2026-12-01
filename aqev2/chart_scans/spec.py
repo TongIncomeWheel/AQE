@@ -71,6 +71,9 @@ SCANS = [
     ("stage2_reentry", "Back into a rising trend (Stage 2)", "Weekly", "Breakout",
      "The weekly chart has just turned back to Stage 2 (close above a rising 30-week average) after a "
      "topping pause (Stage 3) or a base (Stage 1).", True),
+    ("stage4_breakdown", "Fell into a falling trend (Stage 4) (risk list)", "Weekly", "Risk",
+     "The weekly chart has just turned to Stage 4 (close below a falling 30-week average) after a topping pause "
+     "(Stage 3) or a failed base (Stage 1). Names you hold are flagged first.", True),
     ("trendline_break", "Downtrend line broken", "Daily", "Breakout",
      "A falling line through at least two swing highs is broken this week by a close above it on at least "
      "1.3 times the normal volume.", True),
@@ -127,6 +130,9 @@ LIMITS = [
 
 # How to read a past record where the list's idea runs against "better than any stock"
 READ_NOTE = {
+    "stage4_breakdown": "This is a risk list: read the record the other way round. A negative number means names that fell into "
+                        "Stage 4 did worse than a random stock afterwards, which is what the stage model predicts; a positive one "
+                        "means the break more often reversed.",
     "floor_break": "This is a risk list, so read the record the other way round: a positive number means names that broke a "
                    "floor did BETTER than any stock over the next three months. On our history a floor break was more often a "
                    "washout than the start of a fall. Use it to check a held name, not as a sell signal on its own.",

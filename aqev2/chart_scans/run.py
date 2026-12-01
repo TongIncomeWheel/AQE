@@ -332,10 +332,24 @@ def run(force=False, fund_refresh=True, log=print):
             skipped.append(f"{tk}: {type(T).__name__}")
             continue
         t = T.n - 1
-        if pd.Timestamp(T.date[t]) != D or T.c[t] < S.MIN_PRICE:
+        if pd.Timestamp(T.date[t]) != D:
             continue
         w = T.week_index(t)
         meta = uni.get(tk) or {}
+        # held names are always read, whatever their price (the $5 floor applies to the scans only)
+        if tk in held:
+            try:
+                nf = EN.near_floor(T, t, w)
+                if nf:
+                    near.append({"ticker": tk, "name": meta.get("name"), **nf})
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                profiles[tk] = held_profile(T, t, w, meta)
+            except Exception as e:  # noqa: BLE001
+                profiles[tk] = {"ticker": tk, "name": meta.get("name"), "error": f"{type(e).__name__}: {e}"[:100]}
+        if T.c[t] < S.MIN_PRICE:
+            continue
         for k, f in EN.FUNCS.items():
             if k in ("value_low", "revenue_accel") and T.q is None:
                 continue
@@ -366,21 +380,10 @@ def run(force=False, fund_refresh=True, log=print):
                 row["chart"] = ck
                 row["draw"] = resolve_draw(T, t, w, dr, charts[ck])
             hits[k].append(row)
-        if tk in held:
-            try:
-                nf = EN.near_floor(T, t, w)
-                if nf:
-                    near.append({"ticker": tk, "name": meta.get("name"), **nf})
-            except Exception:  # noqa: BLE001
-                pass
-            try:
-                profiles[tk] = held_profile(T, t, w, meta)
-            except Exception as e:  # noqa: BLE001
-                profiles[tk] = {"ticker": tk, "name": meta.get("name"), "error": f"{type(e).__name__}: {e}"[:100]}
     scans = []
     for key, title, tf, fam, what, measured in S.SCANS:
         rows = hits[key]
-        if key == "floor_break":
+        if key in ("floor_break", "stage4_breakdown"):
             rows.sort(key=lambda r: (not r["held"], r["ticker"]))
         elif key in ("trend_template", "quarter_top10", "rs_new_high"):
             rows.sort(key=lambda r: -(r.get("rs") or 0))

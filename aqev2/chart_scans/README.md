@@ -56,3 +56,7 @@ uses only completed weeks for the weekly charts. ~20 seconds for the scans, plus
 - Top table and scan sections grouped Weekly first, then Daily. Plain verdict wording ("Beat random in both years").
 - Revenue panel (quarterly revenue bars with growth on a year ago, green when faster than the quarter before) on the
   revenue-acceleration and valuation cards; a legend under every chart (also on the Daily Scan cards).
+- 1 Dec (later): 16th scan **Fell into a falling trend (Stage 4)** (risk list; mirror of the Stage 2 re-entry). Measured:
+  +5.6 per 100 vs random, better in both years: like floor breaks, fresh Stage 4 names more often reversed than kept falling.
+  The stage rule now comes from `aqev2/market_v2.stage_arrays` (one copy for the whole desk; output proven identical).
+  Held names are read whatever their price (GRAB, under $5, was wrongly shown as "not on our list").

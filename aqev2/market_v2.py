@@ -44,30 +44,24 @@ def _weekly(df: pd.DataFrame) -> pd.Series:
     return w
 
 
-def stage(df: pd.DataFrame) -> dict:
-    w = _weekly(df)
-    if len(w) < 35:
-        return {"status": "UNAVAILABLE", "reason": f"needs 35 completed weeks, has {len(w)}"}
-    ma = w.rolling(30).mean()
-    slope = ma / ma.shift(4) - 1
-    raw = []
-    for c, m, s in zip(w, ma, slope):
-        if np.isnan(m) or np.isnan(s):
-            raw.append(None)
-        elif c > m and s > 0.005:
-            raw.append(2)
-        elif c < m and s < -0.005:
-            raw.append(4)
-        else:
-            raw.append(0)  # flat: topping or basing, decided by what came before
-    conf, prev_trend, cand, n = [], None, None, 0
-    cur = None
-    for r in raw:
-        if r is None:
-            conf.append(None)
+def stage_arrays(wc):
+    """THE stage rule for all of AQEv2 (one copy; chart scans, sector drill-down and Stage weather call this).
+    wc: completed weekly closes. Returns (reading, confirmed), numpy float arrays, NaN until 30 weeks + 4 exist.
+    reading   = what that week alone says (rising / falling, or flat = topping after a rise, basing after a fall)
+    confirmed = the stage: a new reading becomes the stage only after two weeks in a row."""
+    wc = np.asarray(wc, float)
+    ma = pd.Series(wc).rolling(30).mean().to_numpy()
+    slope = ma / np.r_[[np.nan] * 4, ma[:-4]] - 1
+    reading, conf = np.full(len(wc), np.nan), np.full(len(wc), np.nan)
+    prev_trend = cand = cur = None
+    n = 0
+    for i, (c, m, sl) in enumerate(zip(wc, ma, slope)):
+        if np.isnan(m) or np.isnan(sl):
             continue
-        if r == 0:
+        r = 2 if (c > m and sl > 0.005) else 4 if (c < m and sl < -0.005) else 0
+        if r == 0:  # flat: topping or basing, decided by what came before
             r = 3 if prev_trend in (2, 3) else 1 if prev_trend in (4, 1) else 3
+        reading[i] = r
         if cur is None:
             cur = r
         elif r != cur:
@@ -79,15 +73,24 @@ def stage(df: pd.DataFrame) -> dict:
                 cur, cand, n = r, None, 0
         else:
             cand, n = None, 0
-        if cur in (2, 4):
-            prev_trend = cur
-        elif cur in (1, 3):
-            prev_trend = cur
-        conf.append(cur)
+        prev_trend = cur
+        conf[i] = cur
+    return reading, conf
+
+
+def stage(df: pd.DataFrame) -> dict:
+    w = _weekly(df)
+    if len(w) < 35:
+        return {"status": "UNAVAILABLE", "reason": f"needs 35 completed weeks, has {len(w)}"}
+    ma = w.rolling(30).mean()
+    slope = ma / ma.shift(4) - 1
+    reading, conf = stage_arrays(w.to_numpy(float))
     s = pd.Series(conf, index=w.index).dropna()
     cur = int(s.iloc[-1])
     weeks = int((s[::-1] == cur).cumprod().sum())
+    rd = int(reading[-1])
     return {"status": "OK", "stage": cur, "stage_name": STAGE_NAME[cur], "weeks_in_stage": weeks,
+            "reading": rd, "change_in_progress": rd != cur,
             "week_close": round(float(w.iloc[-1]), 2), "ma30": round(float(ma.iloc[-1]), 2),
             "vs_ma30_pct": round(float(w.iloc[-1] / ma.iloc[-1] - 1) * 100, 2),
             "ma30_4wk_pct": round(float(slope.iloc[-1]) * 100, 2), "week_of": str(w.index[-1].date()),

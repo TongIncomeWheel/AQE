@@ -311,6 +311,11 @@ def main():
     r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "sector_query.py")], capture_output=True, text=True, timeout=10 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
     print(f"  sector_q    {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last one): '}{tail[:200]}")
+    # Stage weather (aqev2/stage_weather.py): the four-stage cycle at market, breadth, sector, change and held-book level.
+    # Last, so it can read the scans' flags, the drill-down's trend checks and the chart scans' measured records.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "stage_weather.py")], capture_output=True, text=True, timeout=10 * 60)
+    tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
+    print(f"  stages      {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last one): '}{tail[:200]}")
     import bundle  # aqev2/bundle.py: the one-file desk for the Claude app
     print(f"wrote {bundle.bundle()} (the whole desk in one file)")
 
