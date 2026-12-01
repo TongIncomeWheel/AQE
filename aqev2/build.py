@@ -316,6 +316,12 @@ def main():
     r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "stage_weather.py")], capture_output=True, text=True, timeout=10 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
     print(f"  stages      {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last one): '}{tail[:200]}")
+    # Entry Scanner + Playbook (aqev2/daily_scan/entry_scanner.py): entry patterns on today's scan names, then the
+    # six-question funnel over them. Runs after both scans (it reads them). LOUD; keeps the last file.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "daily_scan", "entry_scanner.py")],
+                       capture_output=True, text=True, timeout=30 * 60)
+    tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
+    print(f"  entry_scan  {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last Entry Scanner): '}{tail[:300]}")
     import bundle  # aqev2/bundle.py: the one-file desk for the Claude app
     print(f"wrote {bundle.bundle()} (the whole desk in one file)")
 
