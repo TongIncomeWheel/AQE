@@ -802,6 +802,52 @@ function playbookPanel(P){
   return h+`</div>`}
 const lookback=p=>{if(!p||!p.path)return'<span class="mute">–</span>';const col={new:'var(--goldb)',up:'var(--gfg)',promoted:'var(--gfg)',down:'var(--rfg)',demoted:'var(--rfg)',same:'var(--ink)'}[p.change]||'var(--ink)';
   return`<span style="font-family:var(--mono);white-space:nowrap">${p.path.map((x,i)=>x.rank==null?'<span class="mute">·</span>':`<span title="${E(dShort(x.date))}: ${E(x.list)} rank ${x.rank}"${i===p.path.length-1?' style="font-weight:700"':''}>${x.list==='Main'?'M':'W'}${x.rank}</span>`).join(' ')}</span><div style="color:${col};margin-top:2px">${E(p.change_read||'')}</div>`};
+/* Daily Scan charts (PM 1 Dec): one price chart per name, the last 100 sessions, with the averages the rules use and,
+   for Main-list names, the playbook levels drawn on it. Plain SVG, no library. */
+function candleSVG(c,lv,W,H){
+  const n=(c&&c.d||[]).length;if(!n)return'<p class="small mute">No chart data.</p>';
+  const padR=86,padT=6,volH=Math.round(H*.18),ph=H-volH-padT-14,cw=(W-padR)/n;
+  let lo=Infinity,hi=-Infinity;const take=v=>{if(v!=null&&isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}};
+  for(let i=0;i<n;i++){take(c.l[i]);take(c.h[i]);take(c.s20[i]);take(c.s50[i])}
+  (lv||[]).forEach(x=>take(x.p));
+  const s200in=c.s200.filter(v=>v!=null),s2=s200in.length?s200in[s200in.length-1]:null;
+  if(s2!=null&&s2>lo*0.8&&s2<hi*1.25){c.s200.forEach(take)}
+  const span=(hi-lo)||1;lo-=span*.03;hi+=span*.03;
+  const y=p=>padT+(hi-p)/(hi-lo)*ph,x=i=>i*cw+cw/2;
+  let g='';
+  // volume
+  const vmax=Math.max(...c.v.map(v=>v||0))||1,vb=padT+ph+14;
+  for(let i=0;i<n;i++){const vh=(c.v[i]||0)/vmax*volH;g+=`<rect x="${(x(i)-cw*.35).toFixed(1)}" y="${(vb+volH-vh).toFixed(1)}" width="${Math.max(1,cw*.7).toFixed(1)}" height="${vh.toFixed(1)}" fill="${c.c[i]>=c.o[i]?'var(--in)':'var(--out)'}" opacity=".28"/>`}
+  // averages
+  const line=(arr,col,dash)=>{let d='',pen=false;arr.forEach((v,i)=>{if(v==null||v<lo||v>hi){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)+' ';pen=true});return d?`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.3"${dash?` stroke-dasharray="${dash}"`:''} opacity=".9"/>`:''};
+  g+=line(c.s200,'var(--purple)')+line(c.s50,'var(--blue)')+line(c.s20,'var(--goldb)');
+  // candles
+  for(let i=0;i<n;i++){const o=c.o[i],cl=c.c[i],h=c.h[i],l=c.l[i];if([o,cl,h,l].some(v=>v==null))continue;const up=cl>=o,col=up?'var(--in)':'var(--out)';
+    g+=`<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${y(h).toFixed(1)}" y2="${y(l).toFixed(1)}" stroke="${col}" stroke-width="1"/>`;
+    const top=y(Math.max(o,cl)),bh=Math.max(1,Math.abs(y(o)-y(cl)));g+=`<rect x="${(x(i)-cw*.33).toFixed(1)}" y="${top.toFixed(1)}" width="${Math.max(1,cw*.66).toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}"/>`}
+  // playbook levels: lines across, labels on the right spaced so they never overlap
+  const lc=c.c[n-1],tags=[{t:'Close',p:lc,col:'var(--ink)',bold:1}];
+  (lv||[]).forEach(L=>{if(L.p==null)return;const yy=y(L.p).toFixed(1);g+=`<line x1="0" x2="${W-padR}" y1="${yy}" y2="${yy}" stroke="${L.col}" stroke-width="1" stroke-dasharray="${L.dash||'4 3'}"/>`;tags.push(L)});
+  tags.forEach(T=>T.y=y(T.p));tags.sort((a,b)=>a.y-b.y);
+  for(let k=1;k<tags.length;k++)if(tags[k].y-tags[k-1].y<11)tags[k].y=tags[k-1].y+11;
+  const over=tags.length?tags[tags.length-1].y-(padT+ph+10):0;if(over>0)tags.forEach(T=>T.y-=over);
+  tags.forEach(T=>{g+=`<text x="${W-padR+4}" y="${(T.y+3.5).toFixed(1)}" font-size="10" fill="${T.col}"${T.bold?' font-weight="700"':''}>${T.bold?'':E(T.t)+' '}${N(T.p,2)}</text>`});
+  // dates
+  g+=`<text x="2" y="${H-2}" font-size="10" fill="var(--faint)">${E(dShort(c.d[0]))}</text><text x="${W-padR}" y="${H-2}" font-size="10" fill="var(--faint)" text-anchor="end">${E(dShort(c.d[n-1]))}</text>`;
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="Price chart, last ${n} sessions">${g}</svg>`}
+function scanCard(r,big){
+  const S=SCN(),c=(S.charts||{})[r.ticker],p=PBmap()[r.ticker];
+  const lv=(big&&p)?[{t:'Check',p:p.signal_high,col:'var(--ink)',dash:'2 3'},{t:'Stop',p:p.stop_if_open_at_close,col:'var(--red)'},{t:'+15%',p:p.plus15,col:'var(--g)'},{t:'2R',p:p.two_r,col:'var(--gfg)',dash:'1 3'},{t:'Limit',p:p.limit,col:'var(--faint)',dash:'6 4'}]:[];
+  return`<div class="panel" style="padding:12px 14px">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><span class="chip c-n" title="Rank on the ladder">${r.rank}</span> <b style="font-size:17px">${E(r.ticker)}</b> <span class="small mute">${E(r.name||'')}</span></div><div>${p?strChip(p.strength):''}</div></div>
+    <div class="small" style="margin:4px 0 2px"><b>${E(r.setup)}</b> · <span title="Chance of a 15% rise / of a 10% drop within 20 trading days">+15%: <b>${r.rise15}%</b> · −10%: <b>${r.drop10}%</b></span> · ${E(r.industry||'')}</div>
+    ${candleSVG(c,lv,big?560:380,big?250:170)}
+    ${r.reason?`<p class="small" style="margin:6px 0 0">${E(r.reason)}</p>`:''}
+    ${p&&p.path?`<div class="small" style="margin-top:4px">${lookback(p)}</div>`:''}
+    ${big&&p?`<p class="small mute" style="margin:4px 0 0">Skip if it opens above ${N(p.skip_above,2)} · stop ${N(p.stop_if_open_at_close,2)} (1R ${N(p.one_r_per_share,2)} a share) · check: a close above ${N(p.signal_high,2)} within 5 sessions</p>`:''}
+  </div>`}
+function scanCards(rows,big){return`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${big?460:330}px,1fr));gap:12px">${rows.map(r=>scanCard(r,big)).join('')}</div>`}
+const CHART_KEY=`<p class="small mute" style="margin:6px 0 8px">Charts: last 100 sessions. <span style="color:var(--goldb)">━</span> 20-day <span style="color:var(--blue)">━</span> 50-day <span style="color:var(--purple)">━</span> 200-day average. Main list also shows the playbook levels: check (close above it within 5 sessions), stop (1R), +15%, 2R and the optional limit, all from the signal close.</p>`;
 function dailyScan(){
   const el=$('v-scan'),S=SCN();
   let html=`<h2>Daily Scan</h2><p class="lede">Which set-up each stock is in, and what that set-up has done in the past: the chance of a 15% rise and of a 10% drop within 20 trading days of buying at the next open.</p>`;
@@ -814,13 +860,22 @@ function dailyScan(){
   html+=playbookPanel(S.playbook);
   const main=(S.rows||[]).filter(r=>r.list==='Main'),watch=(S.rows||[]).filter(r=>r.list==='Watch');
   html+=`<p class="small mute" style="margin:14px 0 0"><b>Reading the look-back:</b> M = Main list, W = Watch list, the number is the rank; · = not on the scan that day. A flush often flips between rank 2 (Flush Ready: a 3% down day with a forceful fall) and rank 6 (Flush Building) from one day to the next. That is the grade switching on the day's move, not the stock changing character.</p>`;
-  html+=`<h3 style="margin:18px 0 6px">Main list (${main.length})</h3>${main.length?scanTable(main):'<p class="small mute">No Main names today.</p>'}`;
-  html+=`<h3 style="margin:18px 0 6px">Watch list (${watch.length})</h3>${watch.length?scanTable(watch):'<p class="small mute">No Watch names today.</p>'}`;
+  const view=store.get('scan-view','charts');
+  html+=`<div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><button class="tbtn${view==='charts'?' gold':''}" data-sv="charts">Charts</button><button class="tbtn${view==='table'?' gold':''}" data-sv="table">Table</button></div>`;
+  if(view==='charts'){
+    html+=CHART_KEY;
+    html+=`<h3 style="margin:10px 0 6px">Main list (${main.length})</h3>${main.length?scanCards(main,true):'<p class="small mute">No Main names today.</p>'}`;
+    html+=`<h3 style="margin:18px 0 6px">Watch list (${watch.length})</h3>${watch.length?scanCards(watch,false):'<p class="small mute">No Watch names today.</p>'}`;
+  }else{
+    html+=`<h3 style="margin:18px 0 6px">Main list (${main.length})</h3>${main.length?scanTable(main):'<p class="small mute">No Main names today.</p>'}`;
+    html+=`<h3 style="margin:18px 0 6px">Watch list (${watch.length})</h3>${watch.length?scanTable(watch):'<p class="small mute">No Watch names today.</p>'}`;
+  }
   const b=S.baseline||{};
   html+=`<details class="panel" style="margin-top:16px"><summary><b>The ladder: what each set-up has done</b> <span class="small mute">(frozen odds; any stock that moves enough: ${b.rise15}% chance of +15%, ${b.drop10}% chance of −10%)</span></summary><div class="scroll"><table style="margin-top:8px"><thead><tr><th class="num">Rank</th><th>List</th><th>Set-up</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th class="num">Typical worst dip</th><th class="num">Names a day</th><th class="num">Past cases</th></tr></thead><tbody>${(S.ladder||[]).map(r=>`<tr><td class="num">${r.rank}</td><td>${E(r.list)}</td><td>${E(r.setup)}</td><td class="num">${r.rise15}%</td><td class="num">${r.drop10}%</td><td class="num">+${n1(r.best)}%</td><td class="num">${n1(r.worst)}%</td><td class="num">${n1(r.per_day)}</td><td class="num">${Number(r.cases).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
     <p class="small" style="margin:10px 0 0"><b>When to buy:</b> ${E(S.entry_note||'')}</p>
     <p class="small mute" style="margin:8px 0 0"><b>Read before relying on the numbers:</b></p><ul class="small mute" style="margin:2px 0 0;padding-left:18px">${(S.limits||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></details>`;
-  el.innerHTML=html}
+  el.innerHTML=html;
+  el.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{store.set('scan-view',b.dataset.sv);dailyScan()})}
 function cap(w){w=String(w||'').toLowerCase();return w.charAt(0).toUpperCase()+w.slice(1)}
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
