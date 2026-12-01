@@ -243,7 +243,7 @@ def run(force=False, fund_refresh=True, log=print):
                    "rs": None if not np.isfinite(T.rs_pct[t]) else round(float(T.rs_pct[t])),
                    "gain_3m": None if t < 63 else round(float(T.c[t] / T.c[t - 63] - 1) * 100, 1),
                    "themes": [n for n, _ in tmap.get(tk, [])], "theme_lead": any(b for _, b in tmap.get(tk, []))}
-            for kk in ("status", "kind", "floor"):
+            for kk in ("status", "kind", "floor", "touches", "anchor_kind"):
                 if kk in h:
                     row[kk] = h[kk]
             dr = h.get("draw")
@@ -278,12 +278,12 @@ def run(force=False, fund_refresh=True, log=print):
             st = "PARTIAL"
             reason = ((reason + "; ") if reason else "") + f"{errors[key]} stocks could not be read (e.g. {err_eg[key]})"
         o = (od or {}).get("scans", {}).get(key) or {}
-        sub = {}
-        if key.startswith("triangle"):
-            for sname in ("forming", "broke up", "broke down"):
-                sub[sname] = (od or {}).get("scans", {}).get(f"{key}:{sname}")
+        allod = (od or {}).get("scans", {})
+        sub = {k2.split(":", 1)[1]: v for k2, v in sorted(allod.items()) if k2.startswith(key + ":")}
+        alt = {k2.split("@", 1)[1]: v for k2, v in allod.items() if k2.startswith(key + "@")}
         scans.append({"key": key, "title": title, "tf": tf, "family": fam, "what": what, "count": len(rows),
                       "status": st, "reason": reason, "odds": o or None, "odds_by_status": sub or None,
+                      "sub_title": S.SUB_TITLE.get(key), "odds_alt": alt or None, "lookback_why": S.LOOKBACK_WHY.get(key),
                       "verdict": o.get("verdict", "untested") if o else "untested", "note": S.READ_NOTE.get(key), "hits": rows})
     doc = {"status": "OK", "session": session, "run_at": datetime.now(SGT).strftime("%Y-%m-%d %H:%M SGT"),
            "week_of": session, "universe": f"{len(uni)} NYSE/Nasdaq stocks over $2B (AQEv2 feed)",

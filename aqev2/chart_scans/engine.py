@@ -279,6 +279,7 @@ def avwap_test(T, t, w):
             break
     if gb is not None:
         anchors.insert(0, (f"the {pd.Timestamp(T.date[gb]).strftime('%-d %b %Y')} gap up", gb))
+    kinds = {a: ("Earnings-style gap" if "gap" in n else "3-year low" if "3-year" in n else "52-week low") for n, a in anchors}
     for name, a in anchors:
         if t - a < S.AV_MIN_AGE:
             continue
@@ -306,7 +307,9 @@ def avwap_test(T, t, w):
         return {"reason": f"The average price paid since {name} (now {p2(av[-1])}, rising) was tested on "
                           f"{pd.Timestamp(T.date[tb]).strftime('%-d %b')} (low {p2(T.l[tb])} against the line at {p2(av[tb - t - 1])}), the first "
                           f"test since price pulled clear of it; the stock has held and closed at {p2(T.c[t])}, {pct(T.c[t] / av[-1] - 1, 1)} above the line.",
-                "detail": {"Anchor": name, "Anchored VWAP": round(av[-1], 2), "Close vs VWAP": pct(T.c[t] / av[-1] - 1, 1)},
+                "anchor_kind": kinds[a], "sub": [kinds[a]],
+                "detail": {"Anchor": name, "Anchored VWAP": round(av[-1], 2), "Close vs VWAP": pct(T.c[t] / av[-1] - 1, 1),
+                           "Line started": f"{t - a} sessions ago"},
                 "draw": {"tf": "D", "avwap": {"anchor": str(pd.Timestamp(T.date[a]).date()), "t": "VWAP from " + name.replace("the ", "")},
                          "levels": [{"t": "VWAP", "p": round(av[-1], 2), "col": "var(--blue)"}]}}
     return None
@@ -336,11 +339,12 @@ def stage2_reentry(T, t, w):
             "draw": {"tf": "W", "series": [{"k": "s30w", "t": "30-week", "col": "var(--purple)"}]}}
 
 
-def trendline_break(T, t, w):
-    if t < S.TL_LOOKBACK + 10 or np.isnan(T.atr[t]):
+def trendline_break(T, t, w, lookback=None):
+    lb = lookback or S.TL_LOOKBACK
+    if t < lb + 10 or np.isnan(T.atr[t]):
         return None
     end = t - S.RECENT_DAYS
-    lo = end - S.TL_LOOKBACK
+    lo = end - lb
     ii, vv = _piv_in(T.ph, T.h, lo, end, S.PIV_D)
     if len(ii) < 2:
         return None
@@ -366,7 +370,9 @@ def trendline_break(T, t, w):
     return {"reason": f"Broke a falling trendline ({tch} touches since {pd.Timestamp(T.date[i0]).strftime('%-d %b')}) on "
                       f"{pd.Timestamp(T.date[brk]).strftime('%-d %b')} with {vr:.1f} times the 50-day volume; the line is now "
                       f"{p2(line(t))} and the close {p2(T.c[t])}.",
-            "detail": {"Touches": tch, "Break day volume": f"{vr:.1f}x", "Line today": round(line(t), 2)},
+            "touches": int(tch), "sub": ["4+ touches" if tch >= 4 else f"{tch} touches"],
+            "detail": {"Touches": tch, "Break day volume": f"{vr:.1f}x", "Line today": round(line(t), 2),
+                       "Line started": f"{t - i0} sessions ago"},
             "draw": {"tf": "D", "lines": [{"d0": str(pd.Timestamp(T.date[i0]).date()), "p0": round(p_, 2),
                                            "d1": str(pd.Timestamp(T.date[t]).date()), "p1": round(line(t), 2),
                                            "t": "Trendline", "col": "var(--ink)"}]}}
@@ -440,7 +446,7 @@ def _tri_out(T, res, dates, e, tf, c):
             f"closed {p2(c[e])}, {'above the upper line' if stt == 'broke up' else 'below the lower line'} ({p2(U(e) if stt == 'broke up' else D(e))})")
     return {"reason": f"{kind} on the {'weekly' if tf == 'W' else 'daily'} chart since {pd.Timestamp(dates[st]).strftime('%b %Y')} "
                       f"({ut} touches on top, {dt} below), {stt}{when}: {tail}.",
-            "status": stt, "kind": kind,
+            "status": stt, "kind": kind, "touches": int(min(ut, dt)), "sub": [stt],
             "detail": {"Pattern": kind, "Status": stt, "Upper line": round(U(e), 2), "Lower line": round(D(e), 2)},
             "draw": {"tf": tf, "lines": [
                 {"d0": ds_(ui), "p0": round(up_, 2), "d1": ds_(e), "p1": round(U(e), 2), "t": "Upper", "col": "var(--g)"},
@@ -465,14 +471,15 @@ def triangle_w(T, t, w):
     return None
 
 
-def volume_gap(T, t, w):
-    if t < 260 or np.isnan(T.atr[t]):
+def volume_gap(T, t, w, window=None):
+    win = window or S.VG_WINDOW
+    if t < max(260, win + 8) or np.isnan(T.atr[t]):
         return None
     atr = T.atr[t]
     if not (T.c[t] > T.s20[t] and T.c[t] > T.c[t - 5]):
         return None
-    lo_, hi_ = T.l[t - 251:t + 1], T.h[t - 251:t + 1]
-    vv = T.v[t - 251:t + 1]
+    lo_, hi_ = T.l[t - win + 1:t + 1], T.h[t - win + 1:t + 1]
+    vv = T.v[t - win + 1:t + 1]
     bmin, bmax = np.nanmin(lo_), np.nanmax(hi_)
     if not bmax > bmin:
         return None

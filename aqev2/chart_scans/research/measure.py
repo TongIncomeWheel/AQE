@@ -77,11 +77,18 @@ def _one(tk):
                 h = f(T, t, w, need_estimate=False) if k == "value_low" else f(T, t, w)
             except Exception:  # noqa: BLE001
                 continue
+            ds = str(pd.Timestamp(T.date[t]).date())
             if h:
-                kk = f"{k}:{h['status']}" if "status" in h and k.startswith("triangle") else None
-                hits.append((k, yr, out[S.HORIZON_SHORT], out[S.HORIZON], str(pd.Timestamp(T.date[t]).date()), tk))
-                if kk:
-                    hits.append((kk, yr, out[S.HORIZON_SHORT], out[S.HORIZON], str(pd.Timestamp(T.date[t]).date()), tk))
+                hits.append((k, yr, out[S.HORIZON_SHORT], out[S.HORIZON], ds, tk))
+                for sub in h.get("sub") or []:
+                    hits.append((f"{k}:{sub}", yr, out[S.HORIZON_SHORT], out[S.HORIZON], ds, tk))
+            for arg, val, lab in S.VARIANTS.get(k, []):  # alternative look-backs: measured, never used live
+                try:
+                    hv = f(T, t, w, **{arg: val})
+                except Exception:  # noqa: BLE001
+                    hv = None
+                if hv:
+                    hits.append((f"{k}@{lab}", yr, out[S.HORIZON_SHORT], out[S.HORIZON], ds, tk))
     return tk, base, hits
 
 

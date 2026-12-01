@@ -43,6 +43,7 @@ TRI_MIN_TOUCHES = 6           # at least 6 touches, 3+ on one of the two lines
 TRI_LATE = 0.60               # a pattern still forming must be at least 60% of the way to where its lines meet
 # ---- 6 thin-volume zone above
 VG_BINS, VG_THIN, VG_MIN_ATR = 40, 0.40, 2.0
+VG_WINDOW = 252              # volume-by-price over the last year of sessions
 # ---- 7 weekly squeeze near the 50-week
 SQ_KC, SQ_WEEKS, SQ_NEAR_WATR = 1.5, 3, 1.5
 # ---- 8 weekly bullish divergence
@@ -130,3 +131,24 @@ READ_NOTE = {
                    "floor did BETTER than any stock over the next three months. On our history a floor break was more often a "
                    "washout than the start of a fall. Use it to check a held name, not as a sell signal on its own.",
 }
+
+# Look-backs. Each was set by convention BEFORE any measurement; research/measure.py also measures the alternatives
+# below so the PM can see whether the choice matters. The frozen rule changes only if an alternative holds up
+# in every year AND the PM approves it at the yearly re-measure.
+LOOKBACK_WHY = {
+    "trendline_break": "The line is searched for in the last 150 sessions (about 7 months), starting from the highest swing high "
+                       "in that window: long enough to hold a proper intermediate downtrend with several touches, short enough "
+                       "that the line still matters to today's buyers and sellers.",
+    "avwap_test": "No fixed look-back: the line starts at a day that mattered. Three anchors, in this order: the latest "
+                  "earnings-style gap (4%+ on 2x volume) 20 to 126 sessions ago, the 52-week low, and the 3-year low (only if "
+                  "it is at least 60 sessions before the 52-week low). The line must be 30+ sessions old, and price must "
+                  "have pulled 2+ ATRs clear of it with no touch in the 30 sessions before this week.",
+    "volume_gap": "Volume traded at each price over the last 252 sessions (one year), in 40 price bands: one year holds "
+                  "every holder still sitting on a gain or loss that matters to them.",
+}
+VARIANTS = {   # alternatives measured, never used live
+    "trendline_break": [("lookback", 100, "100 sessions"), ("lookback", 250, "250 sessions")],
+    "volume_gap": [("window", 126, "126 sessions"), ("window", 504, "504 sessions")],
+}
+SUB_TITLE = {"trendline_break": "By touches on the line", "avwap_test": "By anchor",
+             "triangle_d": "By status", "triangle_w": "By status"}
