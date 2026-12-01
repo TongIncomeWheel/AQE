@@ -222,6 +222,20 @@ def run(day: str | None = None) -> dict:
         doc["playbook"] = FU.build(doc, uni, earn, doc["session"], None, atr)
     except Exception as e:  # LOUD, never silent
         doc["playbook"] = {"status": "FAILED", "reason": f"Playbook could not be built: {type(e).__name__}: {e}"}
+    # One definition on both pages (conductor 1 Dec): a scan name "has an entry pattern" when one of the four entry
+    # patterns is triggered, ready or forming, OR a completed weekly chart pattern / breakout / pullback is on it.
+    pb = doc.get("playbook") or {}
+    chart_only = [{"ticker": r["ticker"], "list": r.get("daily_scan"), "patterns": r["gates"]["pattern"]["why"]}
+                  for r in pb.get("rows") or [] if r["gates"]["pattern"]["ok"] and r["ticker"] not in names]
+    doc["chart_patterns"] = chart_only
+    doc["counts"]["chart_pattern_only"] = len(chart_only)
+    doc["counts"]["with_any_pattern"] = len(names) + len(chart_only)
+    doc["headline"] = (f"{len(names) + len(chart_only)} of the {len(rows)} names on today's scan have an entry pattern: "
+                       f"{len(names)} with one of the four entry patterns below"
+                       + (f": {', '.join(flag(t) for t in names)}," if names else "")
+                       + f" and {len(chart_only)} with a weekly chart pattern only (listed below; detail on Chart scans). "
+                       + (f"At the buy point: {', '.join(flag(t) for t in ready)}. " if ready else "None is at its buy point yet. ")
+                       + "Patterns show the shape; the odds are the scan's.")
     doc["seconds"] = round(time.time() - t0, 1)
     OUT.write_text(json.dumps(doc, indent=1, default=str), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"), default=str)
