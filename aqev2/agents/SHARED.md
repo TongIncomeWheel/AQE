@@ -31,7 +31,7 @@ every piece of work: what changed, which files, which PM decision, what is open.
 ## How the PM sees the desk
 The pinned artifact **"AQEv2"** (slug `d2abf11c-46a0-4cd4-9bb0-299abeef5cb2`). After ANY desk change: rebuild,
 then republish with `publish_files` (index.html, data.js, data.json, house_view.js, cs_view.js, insights.js,
-ev_finder.js, scan.js). Check its read value first (`get_artifact`); pass `shared_live` only if it is not `owner`.
+ev_finder.js, scan.js, chart_scans.js). Check its read value first (`get_artifact`); pass `shared_live` only if it is not `owner`.
 File cards sent in chat are snapshots and do NOT update; the PM does not want new cards or new file names.
 
 ## Data access
