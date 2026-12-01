@@ -2,8 +2,8 @@
 
 Read `aqev2/agents/SHARED.md` first. Owns the **Daily Scan** section (left rail): the scan module `aqev2/daily_scan/`,
 the plain reason line on every stock, and Top picks (the playbook overlay on the scan). Handed over by the
-conductor 30 Nov. Renamed from "Playbook & model book" 30 Nov: the v1 Playbook and Model book tabs were REMOVED
-(PM: "drop anything v1"); a v2 Model book comes back only if the PM asks.
+conductor 30 Nov. The old v1 Playbook tabs were removed 30 Nov (PM: "drop anything v1"); on 1 Dec the PM brought back
+the Playbook (six-question funnel) and added the Entry Scanner (the pattern layer on the scan), both on v2 data.
 
 ## What is built (as of 30 Nov 2026)
 | Tab | Builder | Notes |
@@ -36,7 +36,7 @@ conductor 30 Nov. Renamed from "Playbook & model book" 30 Nov: the v1 Playbook a
 2. Playbook (six questions) and Entry Scanner built (1 Dec, see table). Possible next, only if the PM asks: an intraday trigger version (the one untested variant). Earlier: playbook overlay BUILT (conductor, 30 Nov, `daily_scan/playbook.py`). Found on review: "Signals from the last 5 scans" scores
    names the rules say to SKIP (opened 2%+ higher) as if bought. 27 Nov: 62 of 84 signals were skips, incl. 29 of the 30 "hit the
    1R stop" (mostly the 20 Nov gap-up-and-reverse day). Taken entries only: 22 signals, 13 confirmed, 1 failed, 1 stopped, 7 waiting.
-   FIXED by the conductor on main 93d2735 ("Skipped" state; summary counts taken entries only; verified). Next: a v2 Model book if he wants it.
+   FIXED by the conductor on main 93d2735 ("Skipped" state; summary counts taken entries only; verified). Next: see the Playbook and Entry Scanner rows above.
 3. Testing-scenarios module (scope to be set with the PM).
 4. Held book module (positions, stop distance, R multiple, stage, exit line) — when the PM asks.
 
