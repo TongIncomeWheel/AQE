@@ -1,26 +1,26 @@
 {
  "status": "OK",
  "reason": null,
- "session": "2026-11-30",
- "run_at": "2026-12-01 16:16 SGT",
- "headline": "8 of the 56 names on today's scan have an entry pattern: 1 with one of the four entry patterns below: LIND (possible takeover), and 7 with a weekly chart pattern only (listed below; detail on Chart scans). At the buy point: LIND (possible takeover). Patterns show the shape; the odds are the scan's.",
+ "session": "2026-12-01",
+ "run_at": "2026-12-02 07:27 SGT",
+ "headline": "7 of the 53 names on today's scan have an entry pattern: 1 with one of the four entry patterns below: LIND, and 6 with a weekly chart pattern only (listed below; detail on Chart scans). At the buy point: LIND. Patterns show the shape; the odds are the scan's.",
  "counts": {
-  "on_scan": 56,
-  "graded": 56,
-  "failed_shapes": 28,
+  "on_scan": 53,
+  "graded": 53,
+  "failed_shapes": 32,
   "errors": 0,
   "missing_prices": 0,
   "with_pattern": 1,
   "at_buy_point": 1,
   "past_pivot": 1,
-  "risk_names": 10,
-  "chart_pattern_only": 7,
-  "with_any_pattern": 8
+  "risk_names": 9,
+  "chart_pattern_only": 6,
+  "with_any_pattern": 7
  },
  "by_pattern": {
   "Episodic pivot": {
-   "TRIGGERED": 1,
-   "READY": 0,
+   "TRIGGERED": 0,
+   "READY": 1,
    "WATCH": 0,
    "PAST_PIVOT": 1
   }
@@ -28,10 +28,10 @@
  "setups": [
   {
    "piece": "11",
-   "setup": "Episodic pivot",
-   "status": "TRIGGERED",
+   "setup": "Episodic pivot (delayed)",
+   "status": "READY",
    "pivot": 40.75,
-   "stop": 40.26,
+   "stop": 40.35,
    "checks": [
     {
      "rule": "Neglect before it: no big run in the prior 3 months",
@@ -82,16 +82,22 @@
      "hard": false
     },
     {
-     "rule": "A stop that fits: day's low within 1.5 daily ranges",
-     "value": "0.30 vs ATR 1.81",
+     "rule": "Delayed EP: pause holds above the gap-day low",
+     "value": "pause low 40.35 vs 40.26",
+     "result": "PASS",
+     "hard": true
+    },
+    {
+     "rule": "A stop that fits (pause low within 1.5 daily ranges)",
+     "value": "0.40 vs ATR 2.13",
      "result": "PASS",
      "hard": false
     }
    ],
    "fails": [],
-   "note": "Gap day is the latest bar. Day-one entry is the opening-range high, stop the day's low.",
+   "note": "Delayed EP: trigger = reclaim of the gap-day high, stop = the day's low.",
    "gap_day": "2026-11-30",
-   "as_of": "2026-11-30",
+   "as_of": "2026-12-01",
    "ticker": "LIND",
    "name": "Lindblad Expeditions Holdings, Inc.",
    "sector": "Consumer Discretionary",
@@ -101,14 +107,14 @@
    "scan_setup": "Momentum high Watch",
    "rise15": 31,
    "drop10": 44,
-   "close": 40.56,
+   "close": 40.36,
    "family": "Episodic pivot",
-   "words": "Triggered today",
-   "risk_pct": 1.2,
-   "above_pivot_pct": -0.5,
+   "words": "Ready: waiting for the trigger",
+   "risk_pct": 1.0,
+   "above_pivot_pct": -1.0,
    "in_leading_theme": true,
-   "passed": 8,
-   "rules": 8
+   "passed": 9,
+   "rules": 9
   },
   {
    "piece": "11",
@@ -173,7 +179,7 @@
     },
     {
      "rule": "A stop that fits (pause low within 1.5 daily ranges)",
-     "value": "1.00 vs ATR 10.92",
+     "value": "1.00 vs ATR 10.70",
      "result": "PASS",
      "hard": false
     }
@@ -181,7 +187,7 @@
    "fails": [],
    "note": "Delayed EP: trigger = reclaim of the gap-day high, stop = the day's low.",
    "gap_day": "2026-11-23",
-   "as_of": "2026-11-30",
+   "as_of": "2026-12-01",
    "ticker": "KYMR",
    "name": "Kymera Therapeutics, Inc.",
    "sector": "Healthcare",
@@ -191,32 +197,25 @@
    "scan_setup": "Momentum high Building",
    "rise15": 38,
    "drop10": 49,
-   "close": 173.0,
+   "close": 173.77,
    "family": "Episodic pivot",
    "words": "Past the buy point",
-   "risk_pct": 7.2,
-   "above_pivot_pct": 7.1,
+   "risk_pct": 7.6,
+   "above_pivot_pct": 7.6,
    "in_leading_theme": true,
    "passed": 9,
    "rules": 9
   }
  ],
  "risks": {
+  "ATEX": [
+   {
+    "setup": "Parabolic",
+    "status": "WARNING",
+    "words": "Risk warning"
+   }
+  ],
   "CAI": [
-   {
-    "setup": "Failed leader",
-    "status": "WARNING",
-    "words": "Risk warning"
-   }
-  ],
-  "CTVA": [
-   {
-    "setup": "Failed leader",
-    "status": "WARNING",
-    "words": "Risk warning"
-   }
-  ],
-  "ECO": [
    {
     "setup": "Failed leader",
     "status": "WARNING",
@@ -237,20 +236,6 @@
     "words": "Risk warning"
    }
   ],
-  "KYMR": [
-   {
-    "setup": "Parabolic",
-    "status": "CRACKED",
-    "words": "Risk warning: first crack"
-   }
-  ],
-  "LIND": [
-   {
-    "setup": "Possible takeover",
-    "status": "WARNING",
-    "words": "price pinned after a 24% gap on 15x volume: it traded a 0.49 range against a normal 1.81, as when a takeover price is agreed"
-   }
-  ],
   "NTNX": [
    {
     "setup": "Failed leader",
@@ -258,9 +243,23 @@
     "words": "Risk warning"
    }
   ],
+  "PRAX": [
+   {
+    "setup": "Parabolic",
+    "status": "WARNING",
+    "words": "Risk warning"
+   }
+  ],
   "SNEX": [
    {
     "setup": "Failed leader",
+    "status": "WARNING",
+    "words": "Risk warning"
+   }
+  ],
+  "TOP": [
+   {
+    "setup": "Parabolic",
     "status": "WARNING",
     "words": "Risk warning"
    }
@@ -294,7 +293,7 @@
   },
   "earnings": {
    "status": "OK",
-   "names": 7409
+   "names": 7421
   }
  },
  "limits": [
@@ -306,8 +305,8 @@
  "playbook": {
   "status": "OK",
   "reason": null,
-  "session": "2026-11-30",
-  "headline": "No stock clears all six questions today. One question short: LIND, IOVA (held back by risk). The Weather reads Neutral (9 of 16 market signals good): only setups at the buy point, or on the scan Main list, count.",
+  "session": "2026-12-01",
+  "headline": "1 stock clears all six questions today: LIND. One question short: VIK, PANW, TENB (held back by weather); IOVA (held back by risk). The Weather reads Neutral (9 of 16 market signals good): only setups at the buy point, or on the scan Main list, count.",
   "weather": {
    "word": "NEUTRAL",
    "line": "Neutral: be choosy, only setups that are ready count",
@@ -326,71 +325,120 @@
     "key": "groups",
     "name": "Sector and theme",
     "asks": "Is the money flowing into its sector or theme?",
-    "answer": "25 of the 56 names on today's scan clear it"
+    "answer": "32 of the 53 names on today's scan clear it"
    },
    {
     "key": "lists",
     "name": "AQEv2 scan",
     "asks": "Is it on today's AQEv2 scan (Main or Watch)?",
-    "answer": "56 of the 56 names on today's scan clear it"
+    "answer": "53 of the 53 names on today's scan clear it"
    },
    {
     "key": "pattern",
     "name": "Entry pattern",
     "asks": "Is it forming a recognisable entry pattern?",
-    "answer": "8 of the 56 names on today's scan clear it"
+    "answer": "7 of the 53 names on today's scan clear it"
    },
    {
     "key": "entry",
     "name": "Entry",
     "asks": "Is there a trigger, and a stop that fits?",
-    "answer": "39 of the 56 names on today's scan clear it"
+    "answer": "36 of the 53 names on today's scan clear it"
    },
    {
     "key": "risk",
     "name": "Risk",
     "asks": "Is there any reason not to buy?",
-    "answer": "43 of the 56 names on today's scan clear it"
+    "answer": "40 of the 53 names on today's scan clear it"
    }
   ],
   "funnel": [
    {
     "label": "Stocks in the list",
-    "count": 1955
+    "count": 1963
    },
    {
     "label": "In a strong sector or a leading theme",
-    "count": 461
+    "count": 437
    },
    {
     "label": "...and on today's AQEv2 scan",
-    "count": 25
+    "count": 32
    },
    {
     "label": "...with an entry pattern (one of the four, or a weekly chart pattern)",
-    "count": 3
+    "count": 6
    },
    {
     "label": "...with a trigger and a stop that fits",
-    "count": 2
+    "count": 5
    },
    {
     "label": "...and no reason not to buy",
-    "count": 0
+    "count": 4
    },
    {
     "label": "...that the Weather allows (Neutral)",
-    "count": 0
+    "count": 1
    }
   ],
-  "shortlist": [],
+  "shortlist": [
+   "LIND"
+  ],
   "rows": [
    {
     "ticker": "LIND",
     "name": "Lindblad Expeditions Holdings, Inc.",
     "sector": "Consumer Discretionary",
     "industry": "Travel Services",
-    "close": 40.56,
+    "close": 40.36,
+    "cleared": 6,
+    "gates": {
+     "groups": {
+      "ok": true,
+      "why": "Discretionary sector mixed; in leading theme Cruise"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": true,
+      "why": "Episodic pivot (delayed): ready: waiting for the trigger"
+     },
+     "entry": {
+      "ok": true,
+      "why": "Episodic pivot pivot: buy 40.75, stop 40.35, risk 1.0%"
+     },
+     "risk": {
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+     },
+     "weather": {
+      "ok": true,
+      "why": "Neutral: only the best setups (this one is ready, or on the Daily Scan Main list)"
+     }
+    },
+    "failed": [],
+    "setup": "Episodic pivot (delayed)",
+    "setup_status": "READY",
+    "entry": 40.75,
+    "stop": 40.35,
+    "risk_pct": 1.0,
+    "shares_at_1r": 1550,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Trend template (strength list)",
+     "Top 10% over the last quarter (strength list)",
+     "Relative strength at a 30-day high (strength list)"
+    ]
+   },
+   {
+    "ticker": "VIK",
+    "name": "Viking Holdings Ltd",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel Services",
+    "close": 101.03,
     "cleared": 5,
     "gates": {
      "groups": {
@@ -403,35 +451,85 @@
      },
      "pattern": {
       "ok": true,
-      "why": "Episodic pivot: triggered today"
+      "why": "Back into a rising trend (Stage 2)"
      },
      "entry": {
       "ok": true,
-      "why": "Episodic pivot pivot: buy 40.75, stop 40.26, risk 1.2%"
+      "why": "next open (Daily Scan rule): buy 101.03, stop 96.04, risk 4.9%"
      },
      "risk": {
-      "ok": false,
-      "why": "possible takeover (price pinned after a 24% gap on 15x volume: it traded a 0.49 range against a normal 1.81, as when a takeover price is agreed)"
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
      },
      "weather": {
-      "ok": true,
-      "why": "Neutral: only the best setups (this one is ready, or on the Daily Scan Main list)"
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
      }
     },
     "failed": [
-     "Risk"
+     "Weather"
     ],
-    "setup": "Episodic pivot",
-    "setup_status": "TRIGGERED",
-    "entry": 40.75,
-    "stop": 40.26,
-    "risk_pct": 1.2,
-    "shares_at_1r": 1265,
+    "setup": "Back into a rising trend (Stage 2)",
+    "setup_status": null,
+    "entry": 101.03,
+    "stop": 96.04,
+    "risk_pct": 4.9,
+    "shares_at_1r": 124,
     "daily_scan": "Watch",
     "chart_scans": [
-     "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)",
+     "Back into a rising trend (Stage 2)",
      "Relative strength at a 30-day high (strength list)"
+    ]
+   },
+   {
+    "ticker": "PANW",
+    "name": "Palo Alto Networks, Inc.",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure",
+    "close": 397.57,
+    "cleared": 5,
+    "gates": {
+     "groups": {
+      "ok": true,
+      "why": "Technology sector mixed; in leading theme Cyber Security"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": true,
+      "why": "Downtrend line broken, Triangle or wedge (daily chart)"
+     },
+     "entry": {
+      "ok": true,
+      "why": "next open (Daily Scan rule): buy 397.57, stop 370.47, risk 6.8%"
+     },
+     "risk": {
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+     },
+     "weather": {
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Weather"
+    ],
+    "setup": "Downtrend line broken",
+    "setup_status": null,
+    "entry": 397.57,
+    "stop": 370.47,
+    "risk_pct": 6.8,
+    "shares_at_1r": 22,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Downtrend line broken",
+     "Triangle or wedge (daily chart)",
+     "Trend template (strength list)",
+     "Relative strength at a 30-day high (strength list)",
+     "Revenue growth speeding up"
     ]
    },
    {
@@ -439,7 +537,7 @@
     "name": "Iovance Biotherapeutics, Inc.",
     "sector": "Healthcare",
     "industry": "Biotechnology",
-    "close": 7.19,
+    "close": 7.08,
     "cleared": 5,
     "gates": {
      "groups": {
@@ -456,7 +554,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 7.19, stop 6.63, risk 7.8%"
+      "why": "next open (Daily Scan rule): buy 7.08, stop 6.54, risk 7.6%"
      },
      "risk": {
       "ok": false,
@@ -472,10 +570,10 @@
     ],
     "setup": "Leader back at its 50-week average",
     "setup_status": null,
-    "entry": 7.19,
-    "stop": 6.63,
-    "risk_pct": 7.8,
-    "shares_at_1r": 1107,
+    "entry": 7.08,
+    "stop": 6.54,
+    "risk_pct": 7.6,
+    "shares_at_1r": 1148,
     "daily_scan": "Main",
     "chart_scans": [
      "Leader back at its 50-week average",
@@ -483,11 +581,109 @@
     ]
    },
    {
-    "ticker": "CRL",
-    "name": "Charles River Laboratories International, Inc.",
+    "ticker": "TENB",
+    "name": "Tenable Holdings, Inc.",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure",
+    "close": 48.54,
+    "cleared": 5,
+    "gates": {
+     "groups": {
+      "ok": true,
+      "why": "Technology sector mixed; in leading theme Cyber Security"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": true,
+      "why": "Triangle or wedge (daily chart)"
+     },
+     "entry": {
+      "ok": true,
+      "why": "next open (Daily Scan rule): buy 48.54, stop 44.84, risk 7.6%"
+     },
+     "risk": {
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+     },
+     "weather": {
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Weather"
+    ],
+    "setup": "Triangle or wedge (daily chart)",
+    "setup_status": null,
+    "entry": 48.54,
+    "stop": 44.84,
+    "risk_pct": 7.6,
+    "shares_at_1r": 167,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Triangle or wedge (daily chart)",
+     "Trend template (strength list)",
+     "Top 10% over the last quarter (strength list)"
+    ]
+   },
+   {
+    "ticker": "CAKE",
+    "name": "The Cheesecake Factory Incorporated",
+    "sector": "Consumer Discretionary",
+    "industry": "Restaurants",
+    "close": 110.41,
+    "cleared": 4,
+    "gates": {
+     "groups": {
+      "ok": true,
+      "why": "Discretionary sector mixed; in leading theme Restaurants"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Watch list, rank 10 (Retrace Building): 45% chance of +15%, 54% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": false,
+      "why": "no entry pattern on the chart"
+     },
+     "entry": {
+      "ok": true,
+      "why": "next open (Daily Scan rule): buy 110.41, stop 104.98, risk 4.9%"
+     },
+     "risk": {
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+     },
+     "weather": {
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Weather",
+     "Entry pattern"
+    ],
+    "setup": null,
+    "setup_status": null,
+    "entry": 110.41,
+    "stop": 104.98,
+    "risk_pct": 4.9,
+    "shares_at_1r": 114,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Trend template (strength list)",
+     "Revenue growth speeding up"
+    ]
+   },
+   {
+    "ticker": "GRDN",
+    "name": "Guardian Pharmacy Services, Inc.",
     "sector": "Healthcare",
-    "industry": "Medical - Diagnostics & Research",
-    "close": 346.64,
+    "industry": "Medical - Care Facilities",
+    "close": 50.35,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -504,7 +700,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 346.64, stop 329.83, risk 4.8%"
+      "why": "next open (Daily Scan rule): buy 50.35, stop 47.90, risk 4.9%"
      },
      "risk": {
       "ok": true,
@@ -521,9 +717,59 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 346.64,
-    "stop": 329.83,
-    "risk_pct": 4.8,
+    "entry": 50.35,
+    "stop": 47.9,
+    "risk_pct": 4.9,
+    "shares_at_1r": 253,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Trend template (strength list)",
+     "Top 10% over the last quarter (strength list)",
+     "Relative strength at a 30-day high (strength list)"
+    ]
+   },
+   {
+    "ticker": "CRL",
+    "name": "Charles River Laboratories International, Inc.",
+    "sector": "Healthcare",
+    "industry": "Medical - Diagnostics & Research",
+    "close": 344.8,
+    "cleared": 4,
+    "gates": {
+     "groups": {
+      "ok": true,
+      "why": "Health Care sector strong; in no leading theme"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": false,
+      "why": "no entry pattern on the chart"
+     },
+     "entry": {
+      "ok": true,
+      "why": "next open (Daily Scan rule): buy 344.80, stop 327.63, risk 5.0%"
+     },
+     "risk": {
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+     },
+     "weather": {
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Weather",
+     "Entry pattern"
+    ],
+    "setup": null,
+    "setup_status": null,
+    "entry": 344.8,
+    "stop": 327.63,
+    "risk_pct": 5.0,
     "shares_at_1r": 36,
     "daily_scan": "Watch",
     "chart_scans": [
@@ -532,60 +778,11 @@
     ]
    },
    {
-    "ticker": "CAKE",
-    "name": "The Cheesecake Factory Incorporated",
-    "sector": "Consumer Discretionary",
-    "industry": "Restaurants",
-    "close": 111.6,
-    "cleared": 4,
-    "gates": {
-     "groups": {
-      "ok": true,
-      "why": "Discretionary sector mixed; in leading theme Restaurants"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 111.60, stop 106.11, risk 4.9%"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Entry pattern"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 111.6,
-    "stop": 106.11,
-    "risk_pct": 4.9,
-    "shares_at_1r": 112,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Trend template (strength list)",
-     "Revenue growth speeding up"
-    ]
-   },
-   {
     "ticker": "ACHC",
     "name": "Acadia Healthcare Company, Inc.",
     "sector": "Healthcare",
     "industry": "Medical - Care Facilities",
-    "close": 35.25,
+    "close": 34.8,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -602,7 +799,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 35.25, stop 33.50, risk 5.0%"
+      "why": "next open (Daily Scan rule): buy 34.80, stop 33.01, risk 5.1%"
      },
      "risk": {
       "ok": true,
@@ -619,10 +816,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 35.25,
-    "stop": 33.5,
-    "risk_pct": 5.0,
-    "shares_at_1r": 354,
+    "entry": 34.8,
+    "stop": 33.01,
+    "risk_pct": 5.1,
+    "shares_at_1r": 346,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -630,61 +827,11 @@
     ]
    },
    {
-    "ticker": "GRDN",
-    "name": "Guardian Pharmacy Services, Inc.",
-    "sector": "Healthcare",
-    "industry": "Medical - Care Facilities",
-    "close": 51.89,
-    "cleared": 4,
-    "gates": {
-     "groups": {
-      "ok": true,
-      "why": "Health Care sector strong; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 51.89, stop 49.31, risk 5.0%"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Entry pattern"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 51.89,
-    "stop": 49.31,
-    "risk_pct": 5.0,
-    "shares_at_1r": 240,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)",
-     "Relative strength at a 30-day high (strength list)"
-    ]
-   },
-   {
     "ticker": "MGNI",
     "name": "Magnite, Inc.",
     "sector": "Communication Services",
     "industry": "Advertising Agencies",
-    "close": 27.66,
+    "close": 28.02,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -701,7 +848,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 27.66, stop 26.23, risk 5.2%"
+      "why": "next open (Daily Scan rule): buy 28.02, stop 26.59, risk 5.1%"
      },
      "risk": {
       "ok": true,
@@ -718,9 +865,9 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 27.66,
-    "stop": 26.23,
-    "risk_pct": 5.2,
+    "entry": 28.02,
+    "stop": 26.59,
+    "risk_pct": 5.1,
     "shares_at_1r": 433,
     "daily_scan": "Watch",
     "chart_scans": [
@@ -734,7 +881,7 @@
     "name": "AxoGen, Inc.",
     "sector": "Healthcare",
     "industry": "Medical - Devices",
-    "close": 61.11,
+    "close": 62.54,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -751,7 +898,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 61.11, stop 57.73, risk 5.5%"
+      "why": "next open (Daily Scan rule): buy 62.54, stop 59.18, risk 5.4%"
      },
      "risk": {
       "ok": true,
@@ -768,10 +915,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 61.11,
-    "stop": 57.73,
-    "risk_pct": 5.5,
-    "shares_at_1r": 183,
+    "entry": 62.54,
+    "stop": 59.18,
+    "risk_pct": 5.4,
+    "shares_at_1r": 184,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -784,7 +931,7 @@
     "name": "LifeStance Health Group, Inc.",
     "sector": "Healthcare",
     "industry": "Medical - Care Facilities",
-    "close": 13.99,
+    "close": 13.87,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -801,7 +948,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 13.99, stop 13.19, risk 5.7%"
+      "why": "next open (Daily Scan rule): buy 13.87, stop 13.09, risk 5.6%"
      },
      "risk": {
       "ok": true,
@@ -818,10 +965,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 13.99,
-    "stop": 13.19,
-    "risk_pct": 5.7,
-    "shares_at_1r": 774,
+    "entry": 13.87,
+    "stop": 13.09,
+    "risk_pct": 5.6,
+    "shares_at_1r": 794,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -833,7 +980,7 @@
     "name": "e.l.f. Beauty, Inc.",
     "sector": "Consumer Staples",
     "industry": "Household & Personal Products",
-    "close": 115.72,
+    "close": 119.88,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -850,7 +997,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 115.72, stop 108.99, risk 5.8%"
+      "why": "next open (Daily Scan rule): buy 119.88, stop 112.83, risk 5.9%"
      },
      "risk": {
       "ok": true,
@@ -867,10 +1014,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 115.72,
-    "stop": 108.99,
-    "risk_pct": 5.8,
-    "shares_at_1r": 92,
+    "entry": 119.88,
+    "stop": 112.83,
+    "risk_pct": 5.9,
+    "shares_at_1r": 87,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -878,11 +1025,61 @@
     ]
    },
    {
+    "ticker": "TGTX",
+    "name": "TG Therapeutics, Inc.",
+    "sector": "Healthcare",
+    "industry": "Biotechnology",
+    "close": 68.46,
+    "cleared": 4,
+    "gates": {
+     "groups": {
+      "ok": true,
+      "why": "Health Care sector strong; in leading theme Biotechnology"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": false,
+      "why": "no entry pattern on the chart"
+     },
+     "entry": {
+      "ok": true,
+      "why": "next open (Daily Scan rule): buy 68.46, stop 64.42, risk 5.9%"
+     },
+     "risk": {
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+     },
+     "weather": {
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Weather",
+     "Entry pattern"
+    ],
+    "setup": null,
+    "setup_status": null,
+    "entry": 68.46,
+    "stop": 64.42,
+    "risk_pct": 5.9,
+    "shares_at_1r": 153,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Trend template (strength list)",
+     "Top 10% over the last quarter (strength list)",
+     "Relative strength at a 30-day high (strength list)"
+    ]
+   },
+   {
     "ticker": "PVLA",
     "name": "Palvella Therapeutics, Inc.",
     "sector": "Healthcare",
     "industry": "Biotechnology",
-    "close": 165.95,
+    "close": 163.64,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -899,7 +1096,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 165.95, stop 155.59, risk 6.2%"
+      "why": "next open (Daily Scan rule): buy 163.64, stop 153.78, risk 6.0%"
      },
      "risk": {
       "ok": true,
@@ -916,10 +1113,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 165.95,
-    "stop": 155.59,
-    "risk_pct": 6.2,
-    "shares_at_1r": 59,
+    "entry": 163.64,
+    "stop": 153.78,
+    "risk_pct": 6.0,
+    "shares_at_1r": 62,
     "daily_scan": "Watch",
     "chart_scans": [
      "Triangle or wedge (daily chart)",
@@ -927,11 +1124,11 @@
     ]
    },
    {
-    "ticker": "TGTX",
-    "name": "TG Therapeutics, Inc.",
+    "ticker": "RLAY",
+    "name": "Relay Therapeutics, Inc.",
     "sector": "Healthcare",
     "industry": "Biotechnology",
-    "close": 68.89,
+    "close": 19.17,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -948,7 +1145,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 68.89, stop 64.57, risk 6.3%"
+      "why": "next open (Daily Scan rule): buy 19.17, stop 17.96, risk 6.3%"
      },
      "risk": {
       "ok": true,
@@ -965,63 +1162,13 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 68.89,
-    "stop": 64.57,
+    "entry": 19.17,
+    "stop": 17.96,
     "risk_pct": 6.3,
-    "shares_at_1r": 143,
+    "shares_at_1r": 512,
     "daily_scan": "Watch",
     "chart_scans": [
-     "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)",
-     "Relative strength at a 30-day high (strength list)"
-    ]
-   },
-   {
-    "ticker": "PRAX",
-    "name": "Praxis Precision Medicines, Inc.",
-    "sector": "Healthcare",
-    "industry": "Biotechnology",
-    "close": 369.48,
-    "cleared": 4,
-    "gates": {
-     "groups": {
-      "ok": true,
-      "why": "Health Care sector strong; in leading theme Biotechnology"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 369.48, stop 345.45, risk 6.5%"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Entry pattern"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 369.48,
-    "stop": 345.45,
-    "risk_pct": 6.5,
-    "shares_at_1r": 25,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Relative strength at a 30-day high (strength list)"
+     "Trend template (strength list)"
     ]
    },
    {
@@ -1029,7 +1176,7 @@
     "name": "Hinge Health, Inc.",
     "sector": "Healthcare",
     "industry": "Medical - Healthcare Information Services",
-    "close": 108.54,
+    "close": 108.39,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -1046,7 +1193,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 108.54, stop 101.38, risk 6.6%"
+      "why": "next open (Daily Scan rule): buy 108.39, stop 101.28, risk 6.6%"
      },
      "risk": {
       "ok": true,
@@ -1063,10 +1210,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 108.54,
-    "stop": 101.38,
+    "entry": 108.39,
+    "stop": 101.28,
     "risk_pct": 6.6,
-    "shares_at_1r": 86,
+    "shares_at_1r": 87,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -1074,63 +1221,11 @@
     ]
    },
    {
-    "ticker": "PANW",
-    "name": "Palo Alto Networks, Inc.",
-    "sector": "Technology",
-    "industry": "Software - Infrastructure",
-    "close": 403.96,
-    "cleared": 4,
-    "gates": {
-     "groups": {
-      "ok": false,
-      "why": "Technology sector mixed; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": true,
-      "why": "Downtrend line broken, Triangle or wedge (daily chart)"
-     },
-     "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 403.96, stop 377.10, risk 6.6%"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Sector and theme"
-    ],
-    "setup": "Downtrend line broken",
-    "setup_status": null,
-    "entry": 403.96,
-    "stop": 377.1,
-    "risk_pct": 6.6,
-    "shares_at_1r": 23,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Downtrend line broken",
-     "Triangle or wedge (daily chart)",
-     "Trend template (strength list)",
-     "Relative strength at a 30-day high (strength list)",
-     "Revenue growth speeding up"
-    ]
-   },
-   {
     "ticker": "ADPT",
     "name": "Adaptive Biotechnologies Corporation",
     "sector": "Healthcare",
     "industry": "Biotechnology",
-    "close": 30.89,
+    "close": 29.96,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -1139,7 +1234,7 @@
      },
      "lists": {
       "ok": true,
-      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
+      "why": "Watch list, rank 8 (Momentum high Ready): 42% chance of +15%, 49% chance of -10% within 20 sessions"
      },
      "pattern": {
       "ok": false,
@@ -1147,7 +1242,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 30.89, stop 28.81, risk 6.7%"
+      "why": "next open (Daily Scan rule): buy 29.96, stop 27.91, risk 6.8%"
      },
      "risk": {
       "ok": true,
@@ -1164,109 +1259,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 30.89,
-    "stop": 28.81,
-    "risk_pct": 6.7,
-    "shares_at_1r": 298,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)",
-     "Relative strength at a 30-day high (strength list)"
-    ]
-   },
-   {
-    "ticker": "ORKA",
-    "name": "Oruka Therapeutics, Inc.",
-    "sector": "Healthcare",
-    "industry": "Biotechnology",
-    "close": 107.0,
-    "cleared": 4,
-    "gates": {
-     "groups": {
-      "ok": true,
-      "why": "Health Care sector strong; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 107.00, stop 99.53, risk 7.0%"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Entry pattern"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 107.0,
-    "stop": 99.53,
-    "risk_pct": 7.0,
-    "shares_at_1r": 82,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Trend template (strength list)",
-     "Relative strength at a 30-day high (strength list)"
-    ]
-   },
-   {
-    "ticker": "SYRE",
-    "name": "Spyre Therapeutics, Inc.",
-    "sector": "Healthcare",
-    "industry": "Biotechnology",
-    "close": 106.2,
-    "cleared": 4,
-    "gates": {
-     "groups": {
-      "ok": true,
-      "why": "Health Care sector strong; in leading theme Biotechnology"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 106.20, stop 98.80, risk 7.0%"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Entry pattern"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 106.2,
-    "stop": 98.8,
-    "risk_pct": 7.0,
-    "shares_at_1r": 83,
+    "entry": 29.96,
+    "stop": 27.91,
+    "risk_pct": 6.8,
+    "shares_at_1r": 302,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -1279,7 +1275,7 @@
     "name": "Edgewise Therapeutics, Inc.",
     "sector": "Healthcare",
     "industry": "Biotechnology",
-    "close": 48.01,
+    "close": 48.11,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -1296,7 +1292,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 48.01, stop 44.54, risk 7.2%"
+      "why": "next open (Daily Scan rule): buy 48.11, stop 44.83, risk 6.8%"
      },
      "risk": {
       "ok": true,
@@ -1313,10 +1309,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 48.01,
-    "stop": 44.54,
-    "risk_pct": 7.2,
-    "shares_at_1r": 178,
+    "entry": 48.11,
+    "stop": 44.83,
+    "risk_pct": 6.8,
+    "shares_at_1r": 189,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -1324,28 +1320,28 @@
     ]
    },
    {
-    "ticker": "TENB",
-    "name": "Tenable Holdings, Inc.",
-    "sector": "Technology",
-    "industry": "Software - Infrastructure",
-    "close": 48.89,
+    "ticker": "ORKA",
+    "name": "Oruka Therapeutics, Inc.",
+    "sector": "Healthcare",
+    "industry": "Biotechnology",
+    "close": 104.5,
     "cleared": 4,
     "gates": {
      "groups": {
-      "ok": false,
-      "why": "Technology sector mixed; in no leading theme"
+      "ok": true,
+      "why": "Health Care sector strong; in no leading theme"
      },
      "lists": {
       "ok": true,
-      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
+      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
      },
      "pattern": {
-      "ok": true,
-      "why": "Triangle or wedge (daily chart)"
+      "ok": false,
+      "why": "no entry pattern on the chart"
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 48.89, stop 45.05, risk 7.9%"
+      "why": "next open (Daily Scan rule): buy 104.50, stop 97.41, risk 6.8%"
      },
      "risk": {
       "ok": true,
@@ -1358,27 +1354,26 @@
     },
     "failed": [
      "Weather",
-     "Sector and theme"
+     "Entry pattern"
     ],
-    "setup": "Triangle or wedge (daily chart)",
+    "setup": null,
     "setup_status": null,
-    "entry": 48.89,
-    "stop": 45.05,
-    "risk_pct": 7.9,
-    "shares_at_1r": 161,
+    "entry": 104.5,
+    "stop": 97.41,
+    "risk_pct": 6.8,
+    "shares_at_1r": 87,
     "daily_scan": "Watch",
     "chart_scans": [
-     "Triangle or wedge (daily chart)",
      "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)"
+     "Relative strength at a 30-day high (strength list)"
     ]
    },
    {
-    "ticker": "ABCL",
-    "name": "AbCellera Biologics Inc.",
+    "ticker": "SYRE",
+    "name": "Spyre Therapeutics, Inc.",
     "sector": "Healthcare",
     "industry": "Biotechnology",
-    "close": 11.22,
+    "close": 104.17,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -1387,44 +1382,48 @@
      },
      "lists": {
       "ok": true,
-      "why": "Main list, rank 7 (Retrace Ready): 47% chance of +15%, 53% chance of -10% within 20 sessions"
+      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
      },
      "pattern": {
       "ok": false,
       "why": "no entry pattern on the chart"
      },
      "entry": {
-      "ok": false,
-      "why": "next open (Daily Scan rule): buy 11.22, stop 10.29, risk 8.3% (stop wider than 8%)"
+      "ok": true,
+      "why": "next open (Daily Scan rule): buy 104.17, stop 96.81, risk 7.1%"
      },
      "risk": {
       "ok": true,
       "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
      },
      "weather": {
-      "ok": true,
-      "why": "Neutral: only the best setups (this one is ready, or on the Daily Scan Main list)"
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
      }
     },
     "failed": [
-     "Entry pattern",
-     "Entry"
+     "Weather",
+     "Entry pattern"
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 11.22,
-    "stop": 10.29,
-    "risk_pct": 8.3,
-    "shares_at_1r": 666,
-    "daily_scan": "Main",
-    "chart_scans": []
+    "entry": 104.17,
+    "stop": 96.81,
+    "risk_pct": 7.1,
+    "shares_at_1r": 84,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Trend template (strength list)",
+     "Top 10% over the last quarter (strength list)",
+     "Relative strength at a 30-day high (strength list)"
+    ]
    },
    {
     "ticker": "CGON",
     "name": "CG Oncology Inc.",
     "sector": "Healthcare",
     "industry": "Biotechnology",
-    "close": 90.06,
+    "close": 90.81,
     "cleared": 4,
     "gates": {
      "groups": {
@@ -1441,7 +1440,7 @@
      },
      "entry": {
       "ok": false,
-      "why": "next open (Daily Scan rule): buy 90.06, stop 82.39, risk 8.5% (stop wider than 8%)"
+      "why": "next open (Daily Scan rule): buy 90.81, stop 83.21, risk 8.4% (stop wider than 8%)"
      },
      "risk": {
       "ok": true,
@@ -1458,10 +1457,10 @@
     ],
     "setup": "Back into a rising trend (Stage 2)",
     "setup_status": null,
-    "entry": 90.06,
-    "stop": 82.39,
-    "risk_pct": 8.5,
-    "shares_at_1r": 80,
+    "entry": 90.81,
+    "stop": 83.21,
+    "risk_pct": 8.4,
+    "shares_at_1r": 81,
     "daily_scan": "Watch",
     "chart_scans": [
      "Back into a rising trend (Stage 2)",
@@ -1471,111 +1470,11 @@
     ]
    },
    {
-    "ticker": "CHYM",
-    "name": "Chime Financial, Inc. Class A Common Stock",
-    "sector": "Technology",
-    "industry": "Software - Application",
-    "close": 33.66,
-    "cleared": 3,
-    "gates": {
-     "groups": {
-      "ok": false,
-      "why": "Technology sector mixed; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "forming: Triangle or wedge (daily chart)"
-     },
-     "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 33.66, stop 32.03, risk 4.8%"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Sector and theme",
-     "Entry pattern"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 33.66,
-    "stop": 32.03,
-    "risk_pct": 4.8,
-    "shares_at_1r": 380,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Triangle or wedge (daily chart)",
-     "Trend template (strength list)",
-     "Revenue growth speeding up"
-    ]
-   },
-   {
-    "ticker": "VCTR",
-    "name": "Victory Capital Holdings, Inc.",
-    "sector": "Financials",
-    "industry": "Asset Management",
-    "close": 121.61,
-    "cleared": 3,
-    "gates": {
-     "groups": {
-      "ok": false,
-      "why": "Financials sector mixed; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 121.61, stop 115.76, risk 4.8%"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Sector and theme",
-     "Entry pattern"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 121.61,
-    "stop": 115.76,
-    "risk_pct": 4.8,
-    "shares_at_1r": 105,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Trend template (strength list)"
-    ]
-   },
-   {
     "ticker": "FLYW",
     "name": "Flywire Corp",
     "sector": "Industrials",
     "industry": "Specialty Business Services",
-    "close": 23.38,
+    "close": 23.59,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -1592,7 +1491,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 23.38, stop 22.23, risk 4.9%"
+      "why": "next open (Daily Scan rule): buy 23.59, stop 22.45, risk 4.8%"
      },
      "risk": {
       "ok": true,
@@ -1610,10 +1509,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 23.38,
-    "stop": 22.23,
-    "risk_pct": 4.9,
-    "shares_at_1r": 539,
+    "entry": 23.59,
+    "stop": 22.45,
+    "risk_pct": 4.8,
+    "shares_at_1r": 543,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -1623,20 +1522,20 @@
     ]
    },
    {
-    "ticker": "SN",
-    "name": "SharkNinja, Inc.",
-    "sector": "Consumer Discretionary",
-    "industry": "Furnishings, Fixtures & Appliances",
-    "close": 235.7,
+    "ticker": "VSTS",
+    "name": "Vestis Corporation",
+    "sector": "Industrials",
+    "industry": "Rental & Leasing Services",
+    "close": 15.78,
     "cleared": 3,
     "gates": {
      "groups": {
       "ok": false,
-      "why": "Discretionary sector mixed; in no leading theme"
+      "why": "Industrials sector mixed; in no leading theme"
      },
      "lists": {
       "ok": true,
-      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
+      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
      },
      "pattern": {
       "ok": false,
@@ -1644,7 +1543,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 235.70, stop 224.22, risk 4.9%"
+      "why": "next open (Daily Scan rule): buy 15.78, stop 15.01, risk 4.9%"
      },
      "risk": {
       "ok": true,
@@ -1662,23 +1561,19 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 235.7,
-    "stop": 224.22,
+    "entry": 15.78,
+    "stop": 15.01,
     "risk_pct": 4.9,
-    "shares_at_1r": 54,
+    "shares_at_1r": 805,
     "daily_scan": "Watch",
-    "chart_scans": [
-     "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)",
-     "Relative strength at a 30-day high (strength list)"
-    ]
+    "chart_scans": []
    },
    {
     "ticker": "STGW",
     "name": "Stagwell Inc.",
     "sector": "Communication Services",
     "industry": "Advertising Agencies",
-    "close": 11.42,
+    "close": 11.95,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -1695,7 +1590,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 11.42, stop 10.85, risk 5.0%"
+      "why": "next open (Daily Scan rule): buy 11.95, stop 11.34, risk 5.1%"
      },
      "risk": {
       "ok": true,
@@ -1713,10 +1608,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 11.42,
-    "stop": 10.85,
-    "risk_pct": 5.0,
-    "shares_at_1r": 1087,
+    "entry": 11.95,
+    "stop": 11.34,
+    "risk_pct": 5.1,
+    "shares_at_1r": 1016,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -1728,7 +1623,7 @@
     "name": "RingCentral, Inc.",
     "sector": "Technology",
     "industry": "Software - Application",
-    "close": 69.84,
+    "close": 70.4,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -1745,7 +1640,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 69.84, stop 66.19, risk 5.2%"
+      "why": "next open (Daily Scan rule): buy 70.40, stop 66.73, risk 5.2%"
      },
      "risk": {
       "ok": true,
@@ -1763,10 +1658,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 69.84,
-    "stop": 66.19,
+    "entry": 70.4,
+    "stop": 66.73,
     "risk_pct": 5.2,
-    "shares_at_1r": 169,
+    "shares_at_1r": 168,
     "daily_scan": "Watch",
     "chart_scans": []
    },
@@ -1775,7 +1670,7 @@
     "name": "Wolverine World Wide, Inc.",
     "sector": "Consumer Discretionary",
     "industry": "Apparel - Footwear & Accessories",
-    "close": 26.03,
+    "close": 26.3,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -1792,7 +1687,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 26.03, stop 24.61, risk 5.5%"
+      "why": "next open (Daily Scan rule): buy 26.30, stop 24.92, risk 5.2%"
      },
      "risk": {
       "ok": true,
@@ -1810,10 +1705,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 26.03,
-    "stop": 24.61,
-    "risk_pct": 5.5,
-    "shares_at_1r": 436,
+    "entry": 26.3,
+    "stop": 24.92,
+    "risk_pct": 5.2,
+    "shares_at_1r": 449,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -1825,7 +1720,7 @@
     "name": "The GEO Group, Inc.",
     "sector": "Industrials",
     "industry": "Security & Protection Services",
-    "close": 31.61,
+    "close": 32.05,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -1842,7 +1737,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 31.61, stop 29.83, risk 5.6%"
+      "why": "next open (Daily Scan rule): buy 32.05, stop 30.34, risk 5.3%"
      },
      "risk": {
       "ok": true,
@@ -1860,115 +1755,13 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 31.61,
-    "stop": 29.83,
-    "risk_pct": 5.6,
-    "shares_at_1r": 348,
+    "entry": 32.05,
+    "stop": 30.34,
+    "risk_pct": 5.3,
+    "shares_at_1r": 362,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)"
-    ]
-   },
-   {
-    "ticker": "AMPL",
-    "name": "Amplitude, Inc.",
-    "sector": "Technology",
-    "industry": "Software - Application",
-    "close": 17.5,
-    "cleared": 3,
-    "gates": {
-     "groups": {
-      "ok": false,
-      "why": "Technology sector mixed; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 17.50, stop 16.51, risk 5.7%"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Sector and theme",
-     "Entry pattern"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 17.5,
-    "stop": 16.51,
-    "risk_pct": 5.7,
-    "shares_at_1r": 626,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)",
-     "Relative strength at a 30-day high (strength list)",
-     "Revenue growth speeding up"
-    ]
-   },
-   {
-    "ticker": "VEON",
-    "name": "VEON Ltd.",
-    "sector": "Communication Services",
-    "industry": "Telecommunications Services",
-    "close": 81.44,
-    "cleared": 3,
-    "gates": {
-     "groups": {
-      "ok": false,
-      "why": "Communication sector mixed; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 81.44, stop 76.43, risk 6.2%"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Sector and theme",
-     "Entry pattern"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 81.44,
-    "stop": 76.43,
-    "risk_pct": 6.2,
-    "shares_at_1r": 123,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)"
     ]
    },
    {
@@ -1976,7 +1769,7 @@
     "name": "Porch Group, Inc.",
     "sector": "Financials",
     "industry": "Insurance - Property & Casualty",
-    "close": 21.63,
+    "close": 22.04,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -1993,7 +1786,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 21.63, stop 20.26, risk 6.3%"
+      "why": "next open (Daily Scan rule): buy 22.04, stop 20.73, risk 5.9%"
      },
      "risk": {
       "ok": true,
@@ -2011,10 +1804,113 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 21.63,
-    "stop": 20.26,
-    "risk_pct": 6.3,
-    "shares_at_1r": 452,
+    "entry": 22.04,
+    "stop": 20.73,
+    "risk_pct": 5.9,
+    "shares_at_1r": 473,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Trend template (strength list)",
+     "Top 10% over the last quarter (strength list)",
+     "Relative strength at a 30-day high (strength list)",
+     "Revenue growth speeding up"
+    ]
+   },
+   {
+    "ticker": "MGRT",
+    "name": "Mega Fortune Company Limited",
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "close": 156.0,
+    "cleared": 3,
+    "gates": {
+     "groups": {
+      "ok": false,
+      "why": "Technology sector mixed; in no leading theme"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": false,
+      "why": "no entry pattern on the chart"
+     },
+     "entry": {
+      "ok": true,
+      "why": "next open (Daily Scan rule): buy 156.00, stop 146.55, risk 6.1%"
+     },
+     "risk": {
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+     },
+     "weather": {
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Weather",
+     "Sector and theme",
+     "Entry pattern"
+    ],
+    "setup": null,
+    "setup_status": null,
+    "entry": 156.0,
+    "stop": 146.55,
+    "risk_pct": 6.1,
+    "shares_at_1r": 65,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Trend template (strength list)",
+     "Top 10% over the last quarter (strength list)",
+     "Relative strength at a 30-day high (strength list)"
+    ]
+   },
+   {
+    "ticker": "ANF",
+    "name": "Abercrombie & Fitch Co.",
+    "sector": "Consumer Discretionary",
+    "industry": "Apparel - Retail",
+    "close": 191.37,
+    "cleared": 3,
+    "gates": {
+     "groups": {
+      "ok": false,
+      "why": "Discretionary sector mixed; in no leading theme"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": false,
+      "why": "no entry pattern on the chart"
+     },
+     "entry": {
+      "ok": true,
+      "why": "next open (Daily Scan rule): buy 191.37, stop 178.90, risk 6.5%"
+     },
+     "risk": {
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+     },
+     "weather": {
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Weather",
+     "Sector and theme",
+     "Entry pattern"
+    ],
+    "setup": null,
+    "setup_status": null,
+    "entry": 191.37,
+    "stop": 178.9,
+    "risk_pct": 6.5,
+    "shares_at_1r": 49,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -2028,7 +1924,7 @@
     "name": "FIGS, Inc.",
     "sector": "Consumer Discretionary",
     "industry": "Apparel - Manufacturers",
-    "close": 22.72,
+    "close": 22.86,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -2045,7 +1941,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 22.72, stop 21.27, risk 6.4%"
+      "why": "next open (Daily Scan rule): buy 22.86, stop 21.38, risk 6.5%"
      },
      "risk": {
       "ok": true,
@@ -2063,10 +1959,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 22.72,
-    "stop": 21.27,
-    "risk_pct": 6.4,
-    "shares_at_1r": 427,
+    "entry": 22.86,
+    "stop": 21.38,
+    "risk_pct": 6.5,
+    "shares_at_1r": 418,
     "daily_scan": "Watch",
     "chart_scans": [
      "Top 10% over the last quarter (strength list)",
@@ -2074,16 +1970,16 @@
     ]
    },
    {
-    "ticker": "ANF",
-    "name": "Abercrombie & Fitch Co.",
-    "sector": "Consumer Discretionary",
-    "industry": "Apparel - Retail",
-    "close": 186.12,
+    "ticker": "PRAX",
+    "name": "Praxis Precision Medicines, Inc.",
+    "sector": "Healthcare",
+    "industry": "Biotechnology",
+    "close": 389.36,
     "cleared": 3,
     "gates": {
      "groups": {
-      "ok": false,
-      "why": "Discretionary sector mixed; in no leading theme"
+      "ok": true,
+      "why": "Health Care sector strong; in leading theme Biotechnology"
      },
      "lists": {
       "ok": true,
@@ -2095,11 +1991,11 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 186.12, stop 173.93, risk 6.5%"
+      "why": "next open (Daily Scan rule): buy 389.36, stop 363.90, risk 6.5%"
      },
      "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+      "ok": false,
+      "why": "parabolic (risk warning)"
      },
      "weather": {
       "ok": false,
@@ -2108,84 +2004,31 @@
     },
     "failed": [
      "Weather",
-     "Sector and theme",
-     "Entry pattern"
+     "Entry pattern",
+     "Risk"
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 186.12,
-    "stop": 173.93,
+    "entry": 389.36,
+    "stop": 363.9,
     "risk_pct": 6.5,
-    "shares_at_1r": 50,
+    "shares_at_1r": 24,
     "daily_scan": "Watch",
     "chart_scans": [
-     "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)",
-     "Relative strength at a 30-day high (strength list)",
-     "Revenue growth speeding up"
-    ]
-   },
-   {
-    "ticker": "NAVN",
-    "name": "Navan, Inc.",
-    "sector": "Technology",
-    "industry": "Software - Application",
-    "close": 28.93,
-    "cleared": 3,
-    "gates": {
-     "groups": {
-      "ok": false,
-      "why": "Technology sector mixed; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 28.93, stop 27.02, risk 6.6%"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Sector and theme",
-     "Entry pattern"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 28.93,
-    "stop": 27.02,
-    "risk_pct": 6.6,
-    "shares_at_1r": 324,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Trend template (strength list)",
      "Relative strength at a 30-day high (strength list)"
     ]
    },
    {
-    "ticker": "MGRT",
-    "name": "Mega Fortune Company Limited",
+    "ticker": "S",
+    "name": "SentinelOne, Inc.",
     "sector": "Technology",
-    "industry": "Information Technology Services",
-    "close": 153.42,
+    "industry": "Software - Infrastructure",
+    "close": 25.97,
     "cleared": 3,
     "gates": {
      "groups": {
-      "ok": false,
-      "why": "Technology sector mixed; in no leading theme"
+      "ok": true,
+      "why": "Technology sector mixed; in leading theme Cyber Security"
      },
      "lists": {
       "ok": true,
@@ -2197,11 +2040,11 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 153.42, stop 142.74, risk 7.0%"
+      "why": "next open (Daily Scan rule): buy 25.97, stop 24.16, risk 7.0%"
      },
      "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+      "ok": false,
+      "why": "earnings on Thu 03 Dec"
      },
      "weather": {
       "ok": false,
@@ -2210,15 +2053,15 @@
     },
     "failed": [
      "Weather",
-     "Sector and theme",
-     "Entry pattern"
+     "Entry pattern",
+     "Risk"
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 153.42,
-    "stop": 142.74,
+    "entry": 25.97,
+    "stop": 24.16,
     "risk_pct": 7.0,
-    "shares_at_1r": 58,
+    "shares_at_1r": 342,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -2231,7 +2074,7 @@
     "name": "GigaCloud Technology Inc.",
     "sector": "Technology",
     "industry": "Software - Infrastructure",
-    "close": 67.35,
+    "close": 69.55,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -2248,7 +2091,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 67.35, stop 62.02, risk 7.9%"
+      "why": "next open (Daily Scan rule): buy 69.55, stop 64.22, risk 7.7%"
      },
      "risk": {
       "ok": true,
@@ -2266,9 +2109,9 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 67.35,
-    "stop": 62.02,
-    "risk_pct": 7.9,
+    "entry": 69.55,
+    "stop": 64.22,
+    "risk_pct": 7.7,
     "shares_at_1r": 116,
     "daily_scan": "Watch",
     "chart_scans": [
@@ -2278,32 +2121,32 @@
     ]
    },
    {
-    "ticker": "OKTA",
-    "name": "Okta, Inc.",
-    "sector": "Technology",
-    "industry": "Software - Infrastructure",
-    "close": 216.2,
+    "ticker": "KYMR",
+    "name": "Kymera Therapeutics, Inc.",
+    "sector": "Healthcare",
+    "industry": "Biotechnology",
+    "close": 173.77,
     "cleared": 3,
     "gates": {
      "groups": {
-      "ok": false,
-      "why": "Technology sector mixed; in no leading theme"
+      "ok": true,
+      "why": "Health Care sector strong; in leading theme Biotechnology"
      },
      "lists": {
       "ok": true,
-      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
+      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
      },
      "pattern": {
-      "ok": true,
-      "why": "Triangle or wedge (daily chart)"
+      "ok": false,
+      "why": "Episodic pivot (delayed): past the buy point"
      },
      "entry": {
-      "ok": true,
-      "why": "next open (Daily Scan rule): buy 216.20, stop 198.92, risk 8.0%"
+      "ok": false,
+      "why": "next open (Daily Scan rule): buy 173.77, stop 159.69, risk 8.1%, 7.6% past the pivot (stop wider than 8%)"
      },
      "risk": {
-      "ok": false,
-      "why": "earnings on Tue 01 Dec"
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
      },
      "weather": {
       "ok": false,
@@ -2312,29 +2155,28 @@
     },
     "failed": [
      "Weather",
-     "Sector and theme",
-     "Risk"
+     "Entry pattern",
+     "Entry"
     ],
-    "setup": "Triangle or wedge (daily chart)",
-    "setup_status": null,
-    "entry": 216.2,
-    "stop": 198.92,
-    "risk_pct": 8.0,
-    "shares_at_1r": 35,
+    "setup": "Episodic pivot (delayed)",
+    "setup_status": "PAST_PIVOT",
+    "entry": 173.77,
+    "stop": 159.69,
+    "risk_pct": 8.1,
+    "shares_at_1r": 44,
     "daily_scan": "Watch",
     "chart_scans": [
-     "Triangle or wedge (daily chart)",
      "Trend template (strength list)",
      "Top 10% over the last quarter (strength list)",
      "Relative strength at a 30-day high (strength list)"
     ]
    },
    {
-    "ticker": "PLSE",
-    "name": "Pulse Biosciences, Inc.",
+    "ticker": "SEPN",
+    "name": "Septerna Inc",
     "sector": "Healthcare",
-    "industry": "Medical - Instruments & Supplies",
-    "close": 47.88,
+    "industry": "Biotechnology",
+    "close": 48.15,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -2343,7 +2185,7 @@
      },
      "lists": {
       "ok": true,
-      "why": "Watch list, rank 10 (Retrace Building): 45% chance of +15%, 54% chance of -10% within 20 sessions"
+      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
      },
      "pattern": {
       "ok": false,
@@ -2351,7 +2193,7 @@
      },
      "entry": {
       "ok": false,
-      "why": "next open (Daily Scan rule): buy 47.88, stop 43.54, risk 9.1% (stop wider than 8%)"
+      "why": "next open (Daily Scan rule): buy 48.15, stop 44.24, risk 8.1% (stop wider than 8%)"
      },
      "risk": {
       "ok": true,
@@ -2369,19 +2211,169 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 47.88,
-    "stop": 43.54,
-    "risk_pct": 9.1,
-    "shares_at_1r": 142,
+    "entry": 48.15,
+    "stop": 44.24,
+    "risk_pct": 8.1,
+    "shares_at_1r": 158,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Trend template (strength list)",
+     "Top 10% over the last quarter (strength list)"
+    ]
+   },
+   {
+    "ticker": "PLSE",
+    "name": "Pulse Biosciences, Inc.",
+    "sector": "Healthcare",
+    "industry": "Medical - Instruments & Supplies",
+    "close": 47.77,
+    "cleared": 3,
+    "gates": {
+     "groups": {
+      "ok": true,
+      "why": "Health Care sector strong; in no leading theme"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Watch list, rank 10 (Retrace Building): 45% chance of +15%, 54% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": false,
+      "why": "no entry pattern on the chart"
+     },
+     "entry": {
+      "ok": false,
+      "why": "next open (Daily Scan rule): buy 47.77, stop 43.80, risk 8.3% (stop wider than 8%)"
+     },
+     "risk": {
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+     },
+     "weather": {
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Weather",
+     "Entry pattern",
+     "Entry"
+    ],
+    "setup": null,
+    "setup_status": null,
+    "entry": 47.77,
+    "stop": 43.8,
+    "risk_pct": 8.3,
+    "shares_at_1r": 156,
     "daily_scan": "Watch",
     "chart_scans": []
+   },
+   {
+    "ticker": "ZETA",
+    "name": "Zeta Global Holdings Corp.",
+    "sector": "Technology",
+    "industry": "Software - Application",
+    "close": 36.64,
+    "cleared": 3,
+    "gates": {
+     "groups": {
+      "ok": true,
+      "why": "Technology sector mixed; in leading theme Advertising Technology"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": false,
+      "why": "no entry pattern on the chart"
+     },
+     "entry": {
+      "ok": false,
+      "why": "next open (Daily Scan rule): buy 36.64, stop 33.52, risk 8.5% (stop wider than 8%)"
+     },
+     "risk": {
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
+     },
+     "weather": {
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Weather",
+     "Entry pattern",
+     "Entry"
+    ],
+    "setup": null,
+    "setup_status": null,
+    "entry": 36.64,
+    "stop": 33.52,
+    "risk_pct": 8.5,
+    "shares_at_1r": 198,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Trend template (strength list)"
+    ]
+   },
+   {
+    "ticker": "NTSK",
+    "name": "Netskope, Inc. Class A Common Stock",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure",
+    "close": 27.69,
+    "cleared": 3,
+    "gates": {
+     "groups": {
+      "ok": true,
+      "why": "Technology sector mixed; in leading theme Cyber Security"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Main list, rank 5 (Momentum high Money flow): 61% chance of +15%, 61% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": false,
+      "why": "no entry pattern on the chart"
+     },
+     "entry": {
+      "ok": false,
+      "why": "next open (Daily Scan rule): buy 27.69, stop 25.19, risk 9.0% (stop wider than 8%)"
+     },
+     "risk": {
+      "ok": false,
+      "why": "earnings on Wed 02 Dec"
+     },
+     "weather": {
+      "ok": true,
+      "why": "Neutral: only the best setups (this one is ready, or on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Entry pattern",
+     "Entry",
+     "Risk"
+    ],
+    "setup": null,
+    "setup_status": null,
+    "entry": 27.69,
+    "stop": 25.19,
+    "risk_pct": 9.0,
+    "shares_at_1r": 248,
+    "daily_scan": "Main",
+    "chart_scans": [
+     "Trend template (strength list)",
+     "Top 10% over the last quarter (strength list)",
+     "Relative strength at a 30-day high (strength list)"
+    ]
    },
    {
     "ticker": "SNEX",
     "name": "StoneX Group Inc.",
     "sector": "Financials",
     "industry": "Financial - Capital Markets",
-    "close": 37.98,
+    "close": 38.48,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -2398,7 +2390,7 @@
      },
      "entry": {
       "ok": false,
-      "why": "next open (Daily Scan rule): buy 37.98, stop 34.30, risk 9.7% (stop wider than 8%)"
+      "why": "next open (Daily Scan rule): buy 38.48, stop 34.78, risk 9.6% (stop wider than 8%)"
      },
      "risk": {
       "ok": false,
@@ -2416,10 +2408,10 @@
     ],
     "setup": "Triangle or wedge (weekly chart)",
     "setup_status": null,
-    "entry": 37.98,
-    "stop": 34.3,
-    "risk_pct": 9.7,
-    "shares_at_1r": 168,
+    "entry": 38.48,
+    "stop": 34.78,
+    "risk_pct": 9.6,
+    "shares_at_1r": 167,
     "daily_scan": "Main",
     "chart_scans": [
      "Triangle or wedge (weekly chart)"
@@ -2430,7 +2422,7 @@
     "name": "Caris Life Sciences, Inc.",
     "sector": "Healthcare",
     "industry": "Biotechnology",
-    "close": 18.18,
+    "close": 17.97,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -2447,7 +2439,7 @@
      },
      "entry": {
       "ok": false,
-      "why": "next open (Daily Scan rule): buy 18.18, stop 16.24, risk 10.7% (stop wider than 8%)"
+      "why": "next open (Daily Scan rule): buy 17.97, stop 16.04, risk 10.7% (stop wider than 8%)"
      },
      "risk": {
       "ok": false,
@@ -2465,203 +2457,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 18.18,
-    "stop": 16.24,
+    "entry": 17.97,
+    "stop": 16.04,
     "risk_pct": 10.7,
-    "shares_at_1r": 319,
-    "daily_scan": "Main",
-    "chart_scans": []
-   },
-   {
-    "ticker": "HPE",
-    "name": "Hewlett Packard Enterprise Company",
-    "sector": "Technology",
-    "industry": "Computer Hardware",
-    "close": 44.65,
-    "cleared": 3,
-    "gates": {
-     "groups": {
-      "ok": false,
-      "why": "Technology sector mixed; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Watch list, rank 10 (Retrace Building): 45% chance of +15%, 54% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": true,
-      "why": "Leader back at its 50-week average"
-     },
-     "entry": {
-      "ok": false,
-      "why": "next open (Daily Scan rule): buy 44.65, stop 39.87, risk 10.7% (stop wider than 8%)"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": false,
-      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Weather",
-     "Sector and theme",
-     "Entry"
-    ],
-    "setup": "Leader back at its 50-week average",
-    "setup_status": null,
-    "entry": 44.65,
-    "stop": 39.87,
-    "risk_pct": 10.7,
-    "shares_at_1r": 129,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Leader back at its 50-week average"
-    ]
-   },
-   {
-    "ticker": "CRCL",
-    "name": "Circle Internet Group",
-    "sector": "Financials",
-    "industry": "Financial - Capital Markets",
-    "close": 48.35,
-    "cleared": 3,
-    "gates": {
-     "groups": {
-      "ok": false,
-      "why": "Financials sector mixed; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Main list, rank 6 (Flush Building): 50% chance of +15%, 52% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": false,
-      "why": "next open (Daily Scan rule): buy 48.35, stop 43.13, risk 10.8% (stop wider than 8%)"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": true,
-      "why": "Neutral: only the best setups (this one is ready, or on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Sector and theme",
-     "Entry pattern",
-     "Entry"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 48.35,
-    "stop": 43.13,
-    "risk_pct": 10.8,
-    "shares_at_1r": 118,
-    "daily_scan": "Main",
-    "chart_scans": []
-   },
-   {
-    "ticker": "TOP",
-    "name": "TOP Financial Group Limited",
-    "sector": "Financials",
-    "industry": "Financial - Capital Markets",
-    "close": 17.4,
-    "cleared": 3,
-    "gates": {
-     "groups": {
-      "ok": false,
-      "why": "Financials sector mixed; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Main list, rank 5 (Momentum high Money flow): 61% chance of +15%, 61% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": false,
-      "why": "next open (Daily Scan rule): buy 17.40, stop 15.44, risk 11.3% (stop wider than 8%)"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": true,
-      "why": "Neutral: only the best setups (this one is ready, or on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Sector and theme",
-     "Entry pattern",
-     "Entry"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 17.4,
-    "stop": 15.44,
-    "risk_pct": 11.3,
-    "shares_at_1r": 316,
-    "daily_scan": "Main",
-    "chart_scans": [
-     "Trend template (strength list)",
-     "Relative strength at a 30-day high (strength list)"
-    ]
-   },
-   {
-    "ticker": "MSTR",
-    "name": "Strategy Inc",
-    "sector": "Technology",
-    "industry": "Software - Application",
-    "close": 79.55,
-    "cleared": 3,
-    "gates": {
-     "groups": {
-      "ok": false,
-      "why": "Technology sector mixed; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Main list, rank 6 (Flush Building): 50% chance of +15%, 52% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": false,
-      "why": "next open (Daily Scan rule): buy 79.55, stop 69.97, risk 12.0% (stop wider than 8%)"
-     },
-     "risk": {
-      "ok": true,
-      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
-     },
-     "weather": {
-      "ok": true,
-      "why": "Neutral: only the best setups (this one is ready, or on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
-     "Sector and theme",
-     "Entry pattern",
-     "Entry"
-    ],
-    "setup": null,
-    "setup_status": null,
-    "entry": 79.55,
-    "stop": 69.97,
-    "risk_pct": 12.0,
-    "shares_at_1r": 64,
+    "shares_at_1r": 321,
     "daily_scan": "Main",
     "chart_scans": []
    },
@@ -2670,7 +2469,7 @@
     "name": "Twist Bioscience Corporation",
     "sector": "Healthcare",
     "industry": "Biotechnology",
-    "close": 116.55,
+    "close": 115.06,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -2687,7 +2486,7 @@
      },
      "entry": {
       "ok": false,
-      "why": "next open (Daily Scan rule): buy 116.55, stop 100.97, risk 13.4% (stop wider than 8%)"
+      "why": "next open (Daily Scan rule): buy 115.06, stop 99.86, risk 13.2% (stop wider than 8%)"
      },
      "risk": {
       "ok": true,
@@ -2705,10 +2504,10 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 116.55,
-    "stop": 100.97,
-    "risk_pct": 13.4,
-    "shares_at_1r": 39,
+    "entry": 115.06,
+    "stop": 99.86,
+    "risk_pct": 13.2,
+    "shares_at_1r": 40,
     "daily_scan": "Watch",
     "chart_scans": [
      "Triangle or wedge (daily chart)",
@@ -2720,7 +2519,7 @@
     "name": "GDS Holdings Limited",
     "sector": "Technology",
     "industry": "Information Technology Services",
-    "close": 13.54,
+    "close": 13.62,
     "cleared": 3,
     "gates": {
      "groups": {
@@ -2737,7 +2536,7 @@
      },
      "entry": {
       "ok": false,
-      "why": "next open (Daily Scan rule): buy 13.54, stop 11.24, risk 17.0% (stop wider than 8%)"
+      "why": "next open (Daily Scan rule): buy 13.62, stop 11.36, risk 16.6% (stop wider than 8%)"
      },
      "risk": {
       "ok": true,
@@ -2755,28 +2554,28 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 13.54,
-    "stop": 11.24,
-    "risk_pct": 17.0,
-    "shares_at_1r": 269,
+    "entry": 13.62,
+    "stop": 11.36,
+    "risk_pct": 16.6,
+    "shares_at_1r": 274,
     "daily_scan": "Main",
     "chart_scans": []
    },
    {
-    "ticker": "ECO",
-    "name": "Okeanis Eco Tankers Corp.",
-    "sector": "Industrials",
-    "industry": "Marine Shipping",
-    "close": 83.38,
+    "ticker": "NAVN",
+    "name": "Navan, Inc.",
+    "sector": "Technology",
+    "industry": "Software - Application",
+    "close": 29.37,
     "cleared": 2,
     "gates": {
      "groups": {
       "ok": false,
-      "why": "Industrials sector mixed; in no leading theme"
+      "why": "Technology sector mixed; in no leading theme"
      },
      "lists": {
       "ok": true,
-      "why": "Watch list, rank 10 (Retrace Building): 45% chance of +15%, 54% chance of -10% within 20 sessions"
+      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
      },
      "pattern": {
       "ok": false,
@@ -2784,11 +2583,11 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 83.38, stop 78.76, risk 5.5%"
+      "why": "next open (Daily Scan rule): buy 29.37, stop 27.51, risk 6.3%"
      },
      "risk": {
       "ok": false,
-      "why": "failed leader (risk warning)"
+      "why": "earnings on Tue 08 Dec"
      },
      "weather": {
       "ok": false,
@@ -2803,32 +2602,31 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 83.38,
-    "stop": 78.76,
-    "risk_pct": 5.5,
-    "shares_at_1r": 134,
+    "entry": 29.37,
+    "stop": 27.51,
+    "risk_pct": 6.3,
+    "shares_at_1r": 333,
     "daily_scan": "Watch",
     "chart_scans": [
-     "Top 10% over the last quarter (strength list)",
-     "Valuation at the bottom of its own 3-year range",
-     "Revenue growth speeding up"
+     "Trend template (strength list)",
+     "Relative strength at a 30-day high (strength list)"
     ]
    },
    {
-    "ticker": "S",
-    "name": "SentinelOne, Inc.",
-    "sector": "Technology",
-    "industry": "Software - Infrastructure",
-    "close": 25.89,
+    "ticker": "VSXY",
+    "name": "Victoria's Secret & Company",
+    "sector": "Consumer Discretionary",
+    "industry": "Apparel - Retail",
+    "close": 99.06,
     "cleared": 2,
     "gates": {
      "groups": {
       "ok": false,
-      "why": "Technology sector mixed; in no leading theme"
+      "why": "Discretionary sector mixed; in no leading theme"
      },
      "lists": {
       "ok": true,
-      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
+      "why": "Watch list, rank 10 (Retrace Building): 45% chance of +15%, 54% chance of -10% within 20 sessions"
      },
      "pattern": {
       "ok": false,
@@ -2836,7 +2634,7 @@
      },
      "entry": {
       "ok": true,
-      "why": "next open (Daily Scan rule): buy 25.89, stop 24.04, risk 7.1%"
+      "why": "next open (Daily Scan rule): buy 99.06, stop 91.55, risk 7.6%"
      },
      "risk": {
       "ok": false,
@@ -2855,44 +2653,43 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 25.89,
-    "stop": 24.04,
-    "risk_pct": 7.1,
-    "shares_at_1r": 335,
+    "entry": 99.06,
+    "stop": 91.55,
+    "risk_pct": 7.6,
+    "shares_at_1r": 82,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)",
-     "Relative strength at a 30-day high (strength list)"
+     "Top 10% over the last quarter (strength list)"
     ]
    },
    {
-    "ticker": "KYMR",
-    "name": "Kymera Therapeutics, Inc.",
-    "sector": "Healthcare",
-    "industry": "Biotechnology",
-    "close": 173.0,
+    "ticker": "XMTR",
+    "name": "Xometry, Inc.",
+    "sector": "Industrials",
+    "industry": "Industrial - Distribution",
+    "close": 117.55,
     "cleared": 2,
     "gates": {
      "groups": {
-      "ok": true,
-      "why": "Health Care sector strong; in leading theme Biotechnology"
+      "ok": false,
+      "why": "Industrials sector mixed; in no leading theme"
      },
      "lists": {
       "ok": true,
-      "why": "Watch list, rank 11 (Momentum high Building): 38% chance of +15%, 49% chance of -10% within 20 sessions"
+      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
      },
      "pattern": {
       "ok": false,
-      "why": "Episodic pivot (delayed): past the buy point"
+      "why": "no entry pattern on the chart"
      },
      "entry": {
       "ok": false,
-      "why": "next open (Daily Scan rule): buy 173.00, stop 159.01, risk 8.1%, 7.1% past the pivot (stop wider than 8%)"
+      "why": "next open (Daily Scan rule): buy 117.55, stop 107.53, risk 8.5% (stop wider than 8%)"
      },
      "risk": {
-      "ok": false,
-      "why": "parabolic (risk warning: first crack)"
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
      },
      "weather": {
       "ok": false,
@@ -2901,77 +2698,28 @@
     },
     "failed": [
      "Weather",
-     "Entry pattern",
-     "Entry",
-     "Risk"
-    ],
-    "setup": "Episodic pivot (delayed)",
-    "setup_status": "PAST_PIVOT",
-    "entry": 173.0,
-    "stop": 159.01,
-    "risk_pct": 8.1,
-    "shares_at_1r": 44,
-    "daily_scan": "Watch",
-    "chart_scans": [
-     "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)",
-     "Relative strength at a 30-day high (strength list)"
-    ]
-   },
-   {
-    "ticker": "CTVA",
-    "name": "Corteva, Inc.",
-    "sector": "Materials",
-    "industry": "Agricultural Inputs",
-    "close": 8.12,
-    "cleared": 2,
-    "gates": {
-     "groups": {
-      "ok": false,
-      "why": "Materials sector mixed; in no leading theme"
-     },
-     "lists": {
-      "ok": true,
-      "why": "Main list, rank 6 (Flush Building): 50% chance of +15%, 52% chance of -10% within 20 sessions"
-     },
-     "pattern": {
-      "ok": false,
-      "why": "no entry pattern on the chart"
-     },
-     "entry": {
-      "ok": false,
-      "why": "next open (Daily Scan rule): buy 8.12, stop 7.43, risk 8.5% (stop wider than 8%)"
-     },
-     "risk": {
-      "ok": false,
-      "why": "failed leader (risk warning)"
-     },
-     "weather": {
-      "ok": true,
-      "why": "Neutral: only the best setups (this one is ready, or on the Daily Scan Main list)"
-     }
-    },
-    "failed": [
      "Sector and theme",
      "Entry pattern",
-     "Entry",
-     "Risk"
+     "Entry"
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 8.12,
-    "stop": 7.43,
+    "entry": 117.55,
+    "stop": 107.53,
     "risk_pct": 8.5,
-    "shares_at_1r": 898,
-    "daily_scan": "Main",
-    "chart_scans": []
+    "shares_at_1r": 61,
+    "daily_scan": "Watch",
+    "chart_scans": [
+     "Trend template (strength list)",
+     "Top 10% over the last quarter (strength list)"
+    ]
    },
    {
     "ticker": "NTNX",
     "name": "Nutanix, Inc.",
     "sector": "Technology",
     "industry": "Software - Infrastructure",
-    "close": 46.82,
+    "close": 47.01,
     "cleared": 2,
     "gates": {
      "groups": {
@@ -2988,7 +2736,7 @@
      },
      "entry": {
       "ok": false,
-      "why": "next open (Daily Scan rule): buy 46.82, stop 42.70, risk 8.8% (stop wider than 8%)"
+      "why": "next open (Daily Scan rule): buy 47.01, stop 42.95, risk 8.6% (stop wider than 8%)"
      },
      "risk": {
       "ok": false,
@@ -3007,19 +2755,70 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 46.82,
-    "stop": 42.7,
-    "risk_pct": 8.8,
-    "shares_at_1r": 150,
+    "entry": 47.01,
+    "stop": 42.95,
+    "risk_pct": 8.6,
+    "shares_at_1r": 152,
     "daily_scan": "Main",
     "chart_scans": []
+   },
+   {
+    "ticker": "TOP",
+    "name": "TOP Financial Group Limited",
+    "sector": "Financials",
+    "industry": "Financial - Capital Markets",
+    "close": 17.58,
+    "cleared": 2,
+    "gates": {
+     "groups": {
+      "ok": false,
+      "why": "Financials sector mixed; in no leading theme"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Main list, rank 5 (Momentum high Money flow): 61% chance of +15%, 61% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": false,
+      "why": "no entry pattern on the chart"
+     },
+     "entry": {
+      "ok": false,
+      "why": "next open (Daily Scan rule): buy 17.58, stop 15.74, risk 10.5% (stop wider than 8%)"
+     },
+     "risk": {
+      "ok": false,
+      "why": "parabolic (risk warning)"
+     },
+     "weather": {
+      "ok": true,
+      "why": "Neutral: only the best setups (this one is ready, or on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Sector and theme",
+     "Entry pattern",
+     "Entry",
+     "Risk"
+    ],
+    "setup": null,
+    "setup_status": null,
+    "entry": 17.58,
+    "stop": 15.74,
+    "risk_pct": 10.5,
+    "shares_at_1r": 336,
+    "daily_scan": "Main",
+    "chart_scans": [
+     "Trend template (strength list)",
+     "Relative strength at a 30-day high (strength list)"
+    ]
    },
    {
     "ticker": "TXG",
     "name": "10x Genomics, Inc.",
     "sector": "Healthcare",
     "industry": "Biotechnology",
-    "close": 58.21,
+    "close": 56.72,
     "cleared": 2,
     "gates": {
      "groups": {
@@ -3036,7 +2835,7 @@
      },
      "entry": {
       "ok": false,
-      "why": "next open (Daily Scan rule): buy 58.21, stop 52.36, risk 10.0% (stop wider than 8%)"
+      "why": "next open (Daily Scan rule): buy 56.72, stop 50.74, risk 10.5% (stop wider than 8%)"
      },
      "risk": {
       "ok": false,
@@ -3055,20 +2854,20 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 58.21,
-    "stop": 52.36,
-    "risk_pct": 10.0,
-    "shares_at_1r": 105,
+    "entry": 56.72,
+    "stop": 50.74,
+    "risk_pct": 10.5,
+    "shares_at_1r": 103,
     "daily_scan": "Watch",
     "chart_scans": []
    },
    {
-    "ticker": "NTSK",
-    "name": "Netskope, Inc. Class A Common Stock",
+    "ticker": "AMD",
+    "name": "Advanced Micro Devices, Inc.",
     "sector": "Technology",
-    "industry": "Software - Infrastructure",
-    "close": 28.64,
-    "cleared": 1,
+    "industry": "Semiconductors",
+    "close": 463.7,
+    "cleared": 2,
     "gates": {
      "groups": {
       "ok": false,
@@ -3076,7 +2875,7 @@
      },
      "lists": {
       "ok": true,
-      "why": "Watch list, rank 12 (Momentum high Watch): 31% chance of +15%, 44% chance of -10% within 20 sessions"
+      "why": "Watch list, rank 10 (Retrace Building): 45% chance of +15%, 54% chance of -10% within 20 sessions"
      },
      "pattern": {
       "ok": false,
@@ -3084,11 +2883,11 @@
      },
      "entry": {
       "ok": false,
-      "why": "next open (Daily Scan rule): buy 28.64, stop 26.16, risk 8.7% (stop wider than 8%)"
+      "why": "next open (Daily Scan rule): buy 463.70, stop 408.00, risk 12.0% (stop wider than 8%)"
      },
      "risk": {
-      "ok": false,
-      "why": "earnings on Wed 02 Dec"
+      "ok": true,
+      "why": "no earnings within 7 days, no warning, no broken floor, no sign of a buyout"
      },
      "weather": {
       "ok": false,
@@ -3099,33 +2898,28 @@
      "Weather",
      "Sector and theme",
      "Entry pattern",
-     "Entry",
-     "Risk"
+     "Entry"
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 28.64,
-    "stop": 26.16,
-    "risk_pct": 8.7,
-    "shares_at_1r": 249,
+    "entry": 463.7,
+    "stop": 408.0,
+    "risk_pct": 12.0,
+    "shares_at_1r": 11,
     "daily_scan": "Watch",
-    "chart_scans": [
-     "Trend template (strength list)",
-     "Top 10% over the last quarter (strength list)",
-     "Relative strength at a 30-day high (strength list)"
-    ]
+    "chart_scans": []
    },
    {
-    "ticker": "FROG",
-    "name": "JFrog Ltd.",
-    "sector": "Technology",
-    "industry": "Software - Application",
-    "close": 116.89,
+    "ticker": "ATEX",
+    "name": "Anterix Inc.",
+    "sector": "Communication Services",
+    "industry": "Telecommunications Services",
+    "close": 105.03,
     "cleared": 1,
     "gates": {
      "groups": {
       "ok": false,
-      "why": "Technology sector mixed; in no leading theme"
+      "why": "Communication sector mixed; in no leading theme"
      },
      "lists": {
       "ok": true,
@@ -3137,7 +2931,7 @@
      },
      "entry": {
       "ok": false,
-      "why": "next open (Daily Scan rule): buy 116.89, stop 106.40, risk 9.0% (stop wider than 8%)"
+      "why": "next open (Daily Scan rule): buy 105.03, stop 95.64, risk 8.9% (stop wider than 8%)"
      },
      "risk": {
       "ok": false,
@@ -3157,10 +2951,59 @@
     ],
     "setup": null,
     "setup_status": null,
-    "entry": 116.89,
-    "stop": 106.4,
+    "entry": 105.03,
+    "stop": 95.64,
+    "risk_pct": 8.9,
+    "shares_at_1r": 66,
+    "daily_scan": "Watch",
+    "chart_scans": []
+   },
+   {
+    "ticker": "FROG",
+    "name": "JFrog Ltd.",
+    "sector": "Technology",
+    "industry": "Software - Application",
+    "close": 113.11,
+    "cleared": 1,
+    "gates": {
+     "groups": {
+      "ok": false,
+      "why": "Technology sector mixed; in no leading theme"
+     },
+     "lists": {
+      "ok": true,
+      "why": "Watch list, rank 8 (Momentum high Ready): 42% chance of +15%, 49% chance of -10% within 20 sessions"
+     },
+     "pattern": {
+      "ok": false,
+      "why": "no entry pattern on the chart"
+     },
+     "entry": {
+      "ok": false,
+      "why": "next open (Daily Scan rule): buy 113.11, stop 102.89, risk 9.0% (stop wider than 8%)"
+     },
+     "risk": {
+      "ok": false,
+      "why": "parabolic (risk warning)"
+     },
+     "weather": {
+      "ok": false,
+      "why": "Neutral: only the best setups (no setup ready and not on the Daily Scan Main list)"
+     }
+    },
+    "failed": [
+     "Weather",
+     "Sector and theme",
+     "Entry pattern",
+     "Entry",
+     "Risk"
+    ],
+    "setup": null,
+    "setup_status": null,
+    "entry": 113.11,
+    "stop": 102.89,
     "risk_pct": 9.0,
-    "shares_at_1r": 59,
+    "shares_at_1r": 60,
     "daily_scan": "Watch",
     "chart_scans": [
      "Trend template (strength list)",
@@ -3230,14 +3073,19 @@
  },
  "chart_patterns": [
   {
-   "ticker": "IOVA",
-   "list": "Main",
-   "patterns": "Leader back at its 50-week average"
+   "ticker": "VIK",
+   "list": "Watch",
+   "patterns": "Back into a rising trend (Stage 2)"
   },
   {
    "ticker": "PANW",
    "list": "Watch",
    "patterns": "Downtrend line broken, Triangle or wedge (daily chart)"
+  },
+  {
+   "ticker": "IOVA",
+   "list": "Main",
+   "patterns": "Leader back at its 50-week average"
   },
   {
    "ticker": "TENB",
@@ -3250,20 +3098,10 @@
    "patterns": "Back into a rising trend (Stage 2)"
   },
   {
-   "ticker": "OKTA",
-   "list": "Watch",
-   "patterns": "Triangle or wedge (daily chart)"
-  },
-  {
    "ticker": "SNEX",
    "list": "Main",
    "patterns": "Triangle or wedge (weekly chart)"
-  },
-  {
-   "ticker": "HPE",
-   "list": "Watch",
-   "patterns": "Leader back at its 50-week average"
   }
  ],
- "seconds": 1.3
+ "seconds": 4.8
 }
