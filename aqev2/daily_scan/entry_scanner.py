@@ -353,13 +353,13 @@ def run(day: str | None = None) -> dict:
                       "themes by the 1-month strength rank. Stocks from the weakest groups are shown and labelled; they do not clear layer 2.",
                       "Shares at your 1R are arithmetic on your own $%s, never a size." % f"{one_r:,.0f}"]}
     doc["seconds"] = round(time.time() - t0, 1)
-    OUT.write_text(json.dumps(doc, indent=1, default=str), encoding="utf-8")
+    OUT.write_text(json.dumps(doc, separators=(",", ":"), default=str), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"), default=str)
     (AQ / "dist" / "entry_scanner.js").write_text("window.AQE_ES=" + body.replace("</", "<\\/") + ";\n", encoding="utf-8")
     ARCH.mkdir(parents=True, exist_ok=True)
     rec = {k: v for k, v in doc.items() if k != "charts"}
     rec["rows"] = [{k: r[k] for k in ("ticker", "cleared", "failed", "setup", "setup_status", "side")} for r in rows]
-    (ARCH / f"{doc['session']}.json").write_text(json.dumps(rec, indent=1, default=str), encoding="utf-8")
+    (ARCH / f"{doc['session']}.json").write_text(json.dumps(rec, separators=(",", ":"), default=str), encoding="utf-8")
     return doc
 
 
