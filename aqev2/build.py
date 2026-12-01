@@ -300,6 +300,11 @@ def main():
                        capture_output=True, text=True, timeout=15 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
     print(f"  daily_scan  {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last scan): '}{tail}")
+    # Live track record (aqev2/daily_scan/track.py): every archived scan measured like the backtest. LOUD on failure.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "daily_scan", "track.py")],
+                       capture_output=True, text=True, timeout=10 * 60)
+    tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
+    print(f"  track       {'OK · ' if r.returncode == 0 else 'FAILED (page shows no track record): '}{tail[:300]}")
     # Chart scans (aqev2/chart_scans/): the WEEKLY run. Runs itself only when due (Friday's close not yet
     # scanned, or the last run is over 7 days old); otherwise it says "not due" and the page keeps last week's.
     r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "chart_scans", "run.py")],
