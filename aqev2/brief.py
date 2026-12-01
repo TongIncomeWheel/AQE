@@ -567,7 +567,7 @@ def _confirmation(br, pairs, sent, rc):
         f"HYG less LQD {p['gap_3m']:+} pts, higher than {p['pctile_5y']}% of 5 years" if p else "not read")
     y2 = curve.get("2Y")
     add("Rates", "2-year yield not jumping (under +10bp on the week)", None if not y2 else y2["chg_1w_bp"] < 10,
-        f"2-year {y2['now']}%, {y2['chg_1w_bp']:+}bp on the week" if y2 else "curve not read")
+        f"2-year {y2['now']}%, {y2['chg_1w_bp']:+}bp on the week (as of {(rc.get('curve') or {}).get('as_of')}; the Treasury table publishes a day late)" if y2 else "curve not read")
     if vix.get("close") is not None:
         add("Volatility", "VIX under its 20-day average", vix["close"] < vix["ma_20"], f"VIX {vix['close']} vs 20-day {vix['ma_20']} (as of {vix.get('as_of')})")
     p = pr.get("RSP - SPY")
