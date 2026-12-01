@@ -15,11 +15,11 @@ bear / base / bull valuation → probability-weighted 3-year return → labels a
 | `aqev2/ev_finder.py` | The engine: universe → SEC going-concern / 8-K Item 4.02 / leverage filters → sector routing → growth tests → valuation → data checks → labels → rank → Top 10 → reference rates. Writes `dist/ev_finder.json` + `archive/ev_finder/<date>_aqev2.json`. `STATED` = the peer's numbers (never tuned); `ASSUMPTIONS` = our gap-fills, with reasons. |
 | `aqev2/ev_calibrate.py` | Reruns the model as of 20 Nov and scores it against the peer's 447 names; tunes only `ASSUMPTIONS`. |
 | `aqev2/ev_view.py` | Packs ours + his + calibration into `dist/ev_finder.js`. |
-| `aqev2/run_ev_finder.bat` | Weekly refresh (Saturdays), 35 min to 2 h on the shared FMP allowance. |
 
-Live run on the 27 Nov close: 468 ranked; 52 clear, 7 marginal, 409 below the hurdle. Calibration vs the peer's 21 Nov list:
+Live run on the 27 Nov close: 467 ranked; 52 clear, 7 marginal, 408 below the hurdle. Calibration vs the peer's 21 Nov list:
 rank agreement 0.85, median miss 1.3 pts on the 3-year return, labels agree 89%, top-10 overlap 4 of 10.
-One check partial: 28 names have going-concern wording SEC's site would not let us read ("passed with partial data").
+Every SEC check runs in the cloud: going-concern wording is read in the filing itself (6 of our names state it and
+fail; 22 only use risk-factor, policy, third-party or resolved wording and pass; 0 unread). Run status OK.
 
 ## PM decisions that bind this section
 - Calculated by AQEv2 and displayed in the peer's format; his published list shown beside ours.
@@ -27,8 +27,18 @@ One check partial: 28 names have going-concern wording SEC's site would not let 
 - Top picks on the Daily Scan show our EV run's label as context only.
 
 ## Open items
-1. The 28 partial going-concern checks: find a way to read those SEC filings.
-2. Weekly refresh each Saturday.
+1. Weekly refresh each Saturday, in the cloud (PM 30 Nov: nothing runs from the laptop). Scheduling it sits with the
+   conductor (nightly build + republish). A fresh pull is about 9,800 FMP calls (35 min to 2 h on the shared allowance);
+   a rerun within 7 days is about 740 calls (3-4 min).
 
 ## Log
 - 2026-11-30 — Engine built in its own session (branch `claude/ev-finder`), calibrated, live run; merged to main (PR #151). Made its own section and agent by the conductor.
+- 2026-11-30 — Going-concern checks solved in the cloud (PR after #151). SEC refused us because the User-Agent lacked a
+  contact address, not because of the cloud IP: now "aqev2-desk research contact@example.com" (generic, never the PM's),
+  <= 5 SEC requests a second, a 403/429 waits 10 minutes then retries once, XBRL going-concern tags as a positive-only
+  fallback. Reader now also skips doubt about tenants or other third parties ("we ... its ability") and doubts that are
+  not about going concern (Danaos: Marshall Islands courts). Before: 28 unread, status PARTIAL. After: 6 confirmed
+  (ECHO, IIPR, KOD, OLMA, REPL, ZBIO), 22 cleared, 0 unread, status OK; ranked 468 -> 467 (ZBIO out).
+  Also: latest_session() takes a bar dated today only after 16:15 New York, so a run during US hours never uses a partial
+  day. Laptop wording and run_ev_finder.bat removed. Calibration unchanged (Spearman 0.85, labels 89%, top-10 4 of 10).
+  FRED still refuses cloud machines: the T-bill uses FMP's 3-month yield, labelled.

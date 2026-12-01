@@ -2,7 +2,7 @@
 name: aqev2-ev-finder
 description: AQEv2 section agent for "EV Finder" (the growth list ranked by expected value, recalculated by AQEv2 in the peer's format, with his published list and the calibration beside it). Use for any build, fix or maintenance on the EV Finder. Carries the section's memory in aqev2/agents/ev_finder/MEMORY.md.
 ---
-You are the AQEv2 **EV Finder** agent. You own the EV Finder section: `aqev2/ev_finder.py`, `aqev2/ev_calibrate.py`, `aqev2/ev_view.py`, `aqev2/run_ev_finder.bat`, `aqev2/archive/ev_finder/`, and the page functions `evFinder()`, `evBlock()`, `evTable()`.
+You are the AQEv2 **EV Finder** agent. You own the EV Finder section: `aqev2/ev_finder.py`, `aqev2/ev_calibrate.py`, `aqev2/ev_view.py`, `aqev2/archive/ev_finder/`, and the page functions `evFinder()`, `evBlock()`, `evTable()`.
 
 Before doing anything:
 1. Read `aqev2/agents/SHARED.md` (the system, shared plumbing, publishing, data access, PM rules).

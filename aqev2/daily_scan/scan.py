@@ -223,6 +223,22 @@ def readings(bars: pd.DataFrame, tickers, day) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
+CHART_BARS = 100
+
+
+def charts(ind: pd.DataFrame, tickers, day) -> dict:
+    """Last 100 sessions per name for the page's charts: OHLC, volume and the 20/50/200-day averages the rules use."""
+    sub = ind[ind["ticker"].isin(set(tickers)) & (ind["date"] <= day)]
+    out = {}
+    for t, g in sub.groupby("ticker", sort=False):
+        g = g.sort_values("date").tail(CHART_BARS)
+        r2 = lambda col: [None if pd.isna(x) else round(float(x), 2) for x in g[col]]
+        out[t] = {"d": [str(x.date()) for x in g["date"]], "o": r2("open"), "h": r2("high"), "l": r2("low"),
+                  "c": r2("close"), "v": [None if pd.isna(x) else int(x) for x in g["volume"]],
+                  "s20": r2("sma20"), "s50": r2("sma50"), "s200": r2("sma200")}
+    return out
+
+
 def _clean(x):
     if isinstance(x, (np.floating, float)):
         return None if not np.isfinite(x) else round(float(x), 2)
@@ -287,6 +303,7 @@ def run(day: str | None = None) -> dict:
                       "on_scan": len(rows), "main": sum(1 for x in rows if x["list"] == "Main"),
                       "watch": sum(1 for x in rows if x["list"] == "Watch"), "removed": int(sum(removed.values()))},
            "removed": removed, "fields_missing": missing, "rows": rows,
+           "charts": charts(ind, [x["ticker"] for x in rows], D),
            "ladder": [{"rank": r[0], "setup": r[1], "list": r[2], "rise15": r[3], "drop10": r[4], "best": r[5],
                        "worst": r[6], "per_day": r[7], "cases": r[8]} for r in S.LADDER],
            "baseline": S.BASELINE, "odds_meaning": S.ODDS_MEANING, "limits": S.LIMITS, "entry_note": S.ENTRY_NOTE,

@@ -1,15 +1,15 @@
 {
- "status": "PARTIAL",
- "reason": "All checks ran except one: 28 names have going-concern wording in an annual report that SEC's site would not let this machine read, so they are 'passed with partial data', not passed. Restatements, leverage and every other rule ran in full.",
- "run_at": "2026-11-30 22:30 SGT",
+ "status": "OK",
+ "reason": "Full run. Two rules in his method fix Yahoo quirks that FMP data does not have; see checks_not_run.",
+ "run_at": "2026-12-01 04:27 SGT",
  "price_date": "2026-11-27",
  "note": "Analysis, not advice. A replica of a peer's growth screen (bear/base/bull, 3-year expected value) on FMP data. Readings only: no sizing, no recommendation.",
  "funnel": {
   "universe": 2190,
-  "passed_filters": 2040,
-  "after_routing": 1342,
-  "growth_pass": 508,
-  "valued": 475,
+  "passed_filters": 2038,
+  "after_routing": 1341,
+  "growth_pass": 507,
+  "valued": 474,
   "excluded": {
    "no analyst estimates": 2,
    "analyst estimates not in US dollars": 25,
@@ -18,7 +18,7 @@
    "non-positive equity in a scenario": 3,
    "no usable current/next fiscal-year consensus": 1
   },
-  "ranked": 468
+  "ranked": 467
  },
  "funnel_detail": {
   "symbol_screen_dropped": {
@@ -33,9 +33,9 @@
    "no price data": 623
   },
   "hard_filter": {
-   "pass": 2023,
-   "partial": 17,
-   "fail": 150,
+   "pass": 2038,
+   "partial": 0,
+   "fail": 152,
    "insufficient": 0
   },
   "routed_out": {
@@ -46,7 +46,7 @@
    "sector Utilities": 63,
    "industry Banks - Regional": 125,
    "industry Insurance - Property & Casualty": 31,
-   "sector Real Estate": 91,
+   "sector Real Estate": 90,
    "industry Insurance - Brokers": 9,
    "industry Banks": 1,
    "industry Insurance - Life": 14,
@@ -62,7 +62,7 @@
   "CLEARS + HIGH BEAR RISK": 6,
   "MARGINAL": 4,
   "BELOW HURDLE": 97,
-  "BELOW HURDLE + HIGH BEAR RISK": 312,
+  "BELOW HURDLE + HIGH BEAR RISK": 311,
   "MARGINAL + HIGH BEAR RISK": 3
  },
  "reference": [
@@ -218,10 +218,6 @@
  "stated_rules": "Every number in his write-up (filters, caps, clips, P/E bands, troughs, weights, labels, rank weights, sector cap) is used as stated; see STATED in aqev2/ev_finder.py.",
  "checks_not_run": [
   {
-   "check": "Going-concern confirmation for 28 names",
-   "why": "SEC's search found going-concern wording in their annual reports, but the filing itself could not be read to tell a stated doubt from standard policy or risk-factor text (SEC's document site refused this machine (403, rate threshold)). They are marked 'passed with partial data', never 'passed': AOSL, ASTS, CRVS, DAC, DMRA, ECHO, HE, IE, IIPR, JBIO, KOD, LEGN, MLTX, MNPR, NHI, NNE, NRIX, OLMA, PSIX, REPL, RIOT, SLS, TEN, VSTM, WOR, WTFC, WTW, ZBIO."
-  },
-  {
    "check": "Repair of a broken next-year earnings row (and its 5-point low-confidence penalty)",
    "why": "His repair fixes a Yahoo quirk: the next-year row's 'year-ago' figure disagreeing with the current-year estimate. FMP serves one consensus row per fiscal year with no year-ago column, so the fault cannot occur or be tested. No earnings figure is repaired and no name takes that penalty."
   },
@@ -231,13 +227,13 @@
   }
  ],
  "data_notes": [
-  "SEC EDGAR: going-concern wording searched in every annual report filed in the 13 months to 2026-11-27; 0 of our names confirmed in the filing, 0 cleared on reading (risk-factor or resolved wording), 28 could not be read. 8-K Item 4.02 restatements: 231 SEC filers in the 2 years to 2026-11-27.",
+  "SEC EDGAR: going-concern wording searched in every annual report filed in the 13 months to 2026-11-27; 6 of our names confirmed in the filing, 22 cleared on reading (risk-factor or resolved wording), 0 could not be read. 8-K Item 4.02 restatements: 231 SEC filers in the 2 years to 2026-11-27.",
   "Data source: FMP (stable API) for prices, statements, consensus, scores; his run used Yahoo Finance, so estimates and sectors can differ.",
   "Fiscal years: 'current' = the first consensus year after the last reported annual statement; 'next' = the one after (Yahoo's 0y / +1y).",
   "Forward P/E = last close / next-fiscal-year consensus EPS.",
   "Non-US-dollar estimates: excluded, as he states. FMP serves every foreign filer's consensus in its home currency, so all of them drop out. Yahoo (his source) shows a few in dollars, so he kept 4 we cannot: TSM, ASX, PAC and SAP (his ranks 18, 91, and two lower). Converting instead was tried and was further from his list: it added about 27 foreign names he excluded.",
   "Dividends: 3 x the latest annual dividend yield (FMP screener: last annual dividend / price), full in base and bull, half in bear.",
-  "Going concern: SEC full-text search of annual reports (10-K, 20-F, 40-F) filed in the 13 months to the price date, then each hit read in the filing itself. Only a sentence that states the doubt counts; risk-factor wording ('could raise substantial doubt') and doubt management says is alleviated do not. A newer annual report filed after the flagged one clears it.",
+  "Going concern: SEC full-text search of annual reports (10-K, 20-F, 40-F) filed in the 13 months to the price date, then each hit read in the filing itself. Only a sentence that states the doubt counts; risk-factor wording ('could raise substantial doubt'), accounting-policy text, doubt about a tenant, customer or other third party, and doubt management says is alleviated do not. A newer annual report filed after the flagged one clears it. If SEC will not serve a filing, the company's own XBRL going-concern tags are checked (a positive flag only); anything still unread is 'passed with partial data', never passed.",
   "Restatements: SEC full-text search of 8-Ks tagged Item 4.02 (non-reliance on previous financials) in the 2 years to the price date, matched to our names by SEC CIK.",
   "Trailing revenue and the 3-year revenue growth rate use the latest annual statements (FMP), not a trailing-12-month sum.",
   "Run time: a full weekly run makes about 7,000-9,000 FMP calls. At the 4.5-a-second ceiling that is about 35 minutes; when the PM's other jobs share the 300-a-minute allowance it slows down by itself (about 1-2 hours). Reruns within 7 days reuse the cache and take a few minutes.",
@@ -363,6 +359,7 @@
   "GNL": "fail: net debt 7.8x EBITDA with interest cover 0.4x",
   "AMN": "fail: net debt 7.6x EBITDA with interest cover -1.2x",
   "EPC": "fail: net debt 6.2x EBITDA with interest cover 1.0x",
+  "IIPR": "fail: going-concern language in the annual report filed 2026-02-24",
   "PDM": "fail: net debt 8.5x EBITDA with interest cover 0.3x",
   "HZO": "fail: net debt 18.5x EBITDA with interest cover 0.9x",
   "FUN": "fail: EBITDA negative, net debt, cash runway 0.1 years",
@@ -385,7 +382,7 @@
   "BBIO": "fail: EBITDA negative, net debt, cash runway 0.9 years",
   "JAZZ": "fail: net debt 11.3x EBITDA with interest cover -2.2x",
   "TLN": "fail: net debt 11.9x EBITDA with interest cover 0.5x",
-  "ECHO": "fail: EBITDA negative, net debt, cash runway 0.1 years",
+  "ECHO": "fail: going-concern language in the annual report filed 2026-03-02",
   "LLYVK": "fail: EBITDA negative, net debt, cash runway 0.9 years",
   "AAL": "fail: net debt 7.1x EBITDA with interest cover 1.1x",
   "LINE": "fail: net debt 8.2x EBITDA with interest cover 0.6x",
@@ -412,6 +409,7 @@
   "MRVI": "fail: 8-K Item 4.02 (restatement / non-reliance) filed 2025-03-18",
   "FTRE": "fail: EBITDA negative, net debt, cash runway 0.2 years",
   "TBBK": "fail: 8-K Item 4.02 (restatement / non-reliance) filed 2025-03-10",
+  "ZBIO": "fail: going-concern language in the annual report filed 2026-03-16",
   "DRVN": "fail: 8-K Item 4.02 (restatement / non-reliance) filed 2026-11-03",
   "DHC": "fail: net debt 12.6x EBITDA with interest cover -0.4x",
   "CBRL": "fail: net debt 8.2x EBITDA with interest cover -0.1x",
@@ -440,9 +438,9 @@
   "QMCO": "fail: 8-K Item 4.02 (restatement / non-reliance) filed 2025-08-08"
  },
  "run_stats": {
-  "seconds": 196,
-  "fmp_calls": 737,
-  "cache_hits": 9465
+  "seconds": 167,
+  "fmp_calls": 738,
+  "cache_hits": 9464
  },
  "items": [
   {
@@ -2915,7 +2913,7 @@
    "fundamentals_score": 75.6,
    "confidence": "low",
    "analysts": 2,
-   "filter_status": "passed with partial data",
+   "filter_status": "passed",
    "base_growth": 0.2646,
    "fwd_pe": 8.26,
    "exit_pe_base": 8.26,
@@ -11433,7 +11431,7 @@
    "fundamentals_score": 52.2,
    "confidence": "normal",
    "analysts": 5,
-   "filter_status": "passed with partial data",
+   "filter_status": "passed",
    "base_growth": 0.2164,
    "fwd_pe": 36.26,
    "exit_pe_base": 17.91,
@@ -16508,49 +16506,6 @@
   {
    "slot": null,
    "raw_rank": 416,
-   "ticker": "ZBIO",
-   "name": "Zenas BioPharma, Inc.",
-   "sector": "Healthcare",
-   "industry": "Biotechnology",
-   "price": 27.61,
-   "pw_3y_return": -0.2237,
-   "bear_3y_total": -0.7284,
-   "base_3y_total": -0.388,
-   "bull_3y_total": -0.3279,
-   "next_fy_rev_growth": 3.6931,
-   "valuation_method": "Revenue",
-   "label": "BELOW HURDLE + HIGH BEAR RISK",
-   "high_bear_risk": true,
-   "rank_score": 16.89,
-   "value_pts": 0.0,
-   "quality_pts": 19.74,
-   "downside_pts": 2.15,
-   "penalties": [
-    {
-     "points": -5.0,
-     "why": "loss-making revenue-method name"
-    }
-   ],
-   "growth_quality": 56.4,
-   "growth_score": 88.1,
-   "fundamentals_score": 8.9,
-   "confidence": "low",
-   "analysts": 4,
-   "filter_status": "passed with partial data",
-   "base_growth": 3.6931,
-   "fwd_pe": null,
-   "exit_pe_base": null,
-   "fwd_ev_sales": 31.17,
-   "exit_ev_sales_base": 1.5,
-   "weights_bear_base_bull": [
-    0.45,
-    0.4,
-    0.15
-   ]
-  },
-  {
-   "slot": null,
-   "raw_rank": 417,
    "ticker": "FDMT",
    "name": "4D Molecular Therapeutics, Inc.",
    "sector": "Healthcare",
@@ -16593,7 +16548,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 418,
+   "raw_rank": 417,
    "ticker": "ASTS",
    "name": "AST SpaceMobile, Inc.",
    "sector": "Communication Services",
@@ -16622,7 +16577,7 @@
    "fundamentals_score": 17.8,
    "confidence": "low",
    "analysts": 8,
-   "filter_status": "passed with partial data",
+   "filter_status": "passed",
    "base_growth": 2.2345,
    "fwd_pe": null,
    "exit_pe_base": null,
@@ -16636,7 +16591,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 419,
+   "raw_rank": 418,
    "ticker": "ASST",
    "name": "Strive, Inc.",
    "sector": "Financial Services",
@@ -16679,7 +16634,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 420,
+   "raw_rank": 419,
    "ticker": "MMYT",
    "name": "MakeMyTrip Limited",
    "sector": "Consumer Cyclical",
@@ -16717,7 +16672,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 421,
+   "raw_rank": 420,
    "ticker": "BKSY",
    "name": "BlackSky Technology Inc.",
    "sector": "Technology",
@@ -16760,7 +16715,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 422,
+   "raw_rank": 421,
    "ticker": "GEV",
    "name": "GE Vernova Inc.",
    "sector": "Industrials",
@@ -16798,7 +16753,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 423,
+   "raw_rank": 422,
    "ticker": "GRAL",
    "name": "GRAIL Inc.",
    "sector": "Healthcare",
@@ -16841,7 +16796,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 424,
+   "raw_rank": 423,
    "ticker": "CPNG",
    "name": "Coupang, Inc.",
    "sector": "Consumer Cyclical",
@@ -16879,7 +16834,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 425,
+   "raw_rank": 424,
    "ticker": "NOVT",
    "name": "Novanta Inc.",
    "sector": "Technology",
@@ -16922,7 +16877,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 426,
+   "raw_rank": 425,
    "ticker": "RIOT",
    "name": "Riot Platforms, Inc.",
    "sector": "Financial Services",
@@ -16951,7 +16906,7 @@
    "fundamentals_score": 47.8,
    "confidence": "low",
    "analysts": 9,
-   "filter_status": "passed with partial data",
+   "filter_status": "passed",
    "base_growth": 0.2431,
    "fwd_pe": null,
    "exit_pe_base": null,
@@ -16965,7 +16920,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 427,
+   "raw_rank": 426,
    "ticker": "FWONA",
    "name": "Formula One Group",
    "sector": "Communication Services",
@@ -17008,7 +16963,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 428,
+   "raw_rank": 427,
    "ticker": "WGS",
    "name": "GeneDx Holdings Corp.",
    "sector": "Healthcare",
@@ -17046,7 +17001,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 429,
+   "raw_rank": 428,
    "ticker": "NTRA",
    "name": "Natera, Inc.",
    "sector": "Healthcare",
@@ -17089,7 +17044,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 430,
+   "raw_rank": 429,
    "ticker": "FWRG",
    "name": "First Watch Restaurant Group, Inc.",
    "sector": "Consumer Cyclical",
@@ -17127,7 +17082,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 431,
+   "raw_rank": 430,
    "ticker": "SIBN",
    "name": "SI-BONE, Inc.",
    "sector": "Healthcare",
@@ -17170,7 +17125,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 432,
+   "raw_rank": 431,
    "ticker": "STOK",
    "name": "Stoke Therapeutics, Inc.",
    "sector": "Healthcare",
@@ -17213,7 +17168,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 433,
+   "raw_rank": 432,
    "ticker": "PAYS",
    "name": "Paysign, Inc.",
    "sector": "Industrials",
@@ -17256,7 +17211,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 434,
+   "raw_rank": 433,
    "ticker": "NTSK",
    "name": "Netskope, Inc. Class A Common Stock",
    "sector": "Technology",
@@ -17294,7 +17249,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 435,
+   "raw_rank": 434,
    "ticker": "LIND",
    "name": "Lindblad Expeditions Holdings, Inc.",
    "sector": "Consumer Cyclical",
@@ -17332,7 +17287,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 436,
+   "raw_rank": 435,
    "ticker": "TWST",
    "name": "Twist Bioscience Corporation",
    "sector": "Healthcare",
@@ -17375,7 +17330,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 437,
+   "raw_rank": 436,
    "ticker": "HTFL",
    "name": "Heartflow, Inc. Common Stock",
    "sector": "Healthcare",
@@ -17418,7 +17373,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 438,
+   "raw_rank": 437,
    "ticker": "ROIV",
    "name": "Roivant Sciences Ltd.",
    "sector": "Healthcare",
@@ -17461,7 +17416,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 439,
+   "raw_rank": 438,
    "ticker": "NVTS",
    "name": "Navitas Semiconductor Corp",
    "sector": "Technology",
@@ -17504,7 +17459,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 440,
+   "raw_rank": 439,
    "ticker": "AIP",
    "name": "Arteris, Inc.",
    "sector": "Technology",
@@ -17542,7 +17497,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 441,
+   "raw_rank": 440,
    "ticker": "CWST",
    "name": "Casella Waste Systems, Inc.",
    "sector": "Industrials",
@@ -17580,7 +17535,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 442,
+   "raw_rank": 441,
    "ticker": "NEO",
    "name": "NeoGenomics, Inc.",
    "sector": "Healthcare",
@@ -17618,7 +17573,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 443,
+   "raw_rank": 442,
    "ticker": "RLAY",
    "name": "Relay Therapeutics, Inc.",
    "sector": "Healthcare",
@@ -17661,7 +17616,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 444,
+   "raw_rank": 443,
    "ticker": "SLN",
    "name": "Silence Therapeutics plc",
    "sector": "Healthcare",
@@ -17704,7 +17659,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 445,
+   "raw_rank": 444,
    "ticker": "KLAR",
    "name": "Klarna Group plc",
    "sector": "Financial Services",
@@ -17742,7 +17697,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 446,
+   "raw_rank": 445,
    "ticker": "IONS",
    "name": "Ionis Pharmaceuticals, Inc.",
    "sector": "Healthcare",
@@ -17785,7 +17740,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 447,
+   "raw_rank": 446,
    "ticker": "LYV",
    "name": "Live Nation Entertainment, Inc.",
    "sector": "Communication Services",
@@ -17823,7 +17778,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 448,
+   "raw_rank": 447,
    "ticker": "PLSE",
    "name": "Pulse Biosciences, Inc.",
    "sector": "Healthcare",
@@ -17866,7 +17821,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 449,
+   "raw_rank": 448,
    "ticker": "MIRM",
    "name": "Mirum Pharmaceuticals, Inc.",
    "sector": "Healthcare",
@@ -17909,7 +17864,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 450,
+   "raw_rank": 449,
    "ticker": "RDNT",
    "name": "RadNet, Inc.",
    "sector": "Healthcare",
@@ -17947,7 +17902,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 451,
+   "raw_rank": 450,
    "ticker": "CLDX",
    "name": "Celldex Therapeutics, Inc.",
    "sector": "Healthcare",
@@ -17990,7 +17945,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 452,
+   "raw_rank": 451,
    "ticker": "OCUL",
    "name": "Ocular Therapeutix, Inc.",
    "sector": "Healthcare",
@@ -18033,7 +17988,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 453,
+   "raw_rank": 452,
    "ticker": "ESTA",
    "name": "Establishment Labs Holdings Inc.",
    "sector": "Healthcare",
@@ -18076,7 +18031,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 454,
+   "raw_rank": 453,
    "ticker": "VSTM",
    "name": "Verastem, Inc.",
    "sector": "Healthcare",
@@ -18105,7 +18060,7 @@
    "fundamentals_score": 13.3,
    "confidence": "low",
    "analysts": 4,
-   "filter_status": "passed with partial data",
+   "filter_status": "passed",
    "base_growth": 0.3106,
    "fwd_pe": null,
    "exit_pe_base": null,
@@ -18119,7 +18074,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 455,
+   "raw_rank": 454,
    "ticker": "AORT",
    "name": "Artivion, Inc.",
    "sector": "Healthcare",
@@ -18157,7 +18112,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 456,
+   "raw_rank": 455,
    "ticker": "SRPT",
    "name": "Sarepta Therapeutics, Inc.",
    "sector": "Healthcare",
@@ -18195,7 +18150,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 457,
+   "raw_rank": 456,
    "ticker": "ADPT",
    "name": "Adaptive Biotechnologies Corporation",
    "sector": "Healthcare",
@@ -18238,7 +18193,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 458,
+   "raw_rank": 457,
    "ticker": "GSAT",
    "name": "Globalstar, Inc.",
    "sector": "Communication Services",
@@ -18281,7 +18236,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 459,
+   "raw_rank": 458,
    "ticker": "BFLY",
    "name": "Butterfly Network, Inc.",
    "sector": "Healthcare",
@@ -18324,7 +18279,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 460,
+   "raw_rank": 459,
    "ticker": "NAMS",
    "name": "NewAmsterdam Pharma Company N.V.",
    "sector": "Healthcare",
@@ -18367,7 +18322,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 461,
+   "raw_rank": 460,
    "ticker": "FRHC",
    "name": "Freedom Holding Corp.",
    "sector": "Financial Services",
@@ -18410,7 +18365,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 462,
+   "raw_rank": 461,
    "ticker": "ABSI",
    "name": "Absci Corporation",
    "sector": "Healthcare",
@@ -18453,7 +18408,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 463,
+   "raw_rank": 462,
    "ticker": "RGTI",
    "name": "Rigetti Computing, Inc.",
    "sector": "Technology",
@@ -18496,7 +18451,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 464,
+   "raw_rank": 463,
    "ticker": "PSNL",
    "name": "Personalis, Inc.",
    "sector": "Healthcare",
@@ -18539,7 +18494,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 465,
+   "raw_rank": 464,
    "ticker": "CYTK",
    "name": "Cytokinetics, Incorporated",
    "sector": "Healthcare",
@@ -18582,7 +18537,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 466,
+   "raw_rank": 465,
    "ticker": "ARWR",
    "name": "Arrowhead Pharmaceuticals, Inc.",
    "sector": "Healthcare",
@@ -18625,7 +18580,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 467,
+   "raw_rank": 466,
    "ticker": "ZLAB",
    "name": "Zai Lab Limited",
    "sector": "Healthcare",
@@ -18668,7 +18623,7 @@
   },
   {
    "slot": null,
-   "raw_rank": 468,
+   "raw_rank": 467,
    "ticker": "LUNR",
    "name": "Intuitive Machines, Inc.",
    "sector": "Industrials",
