@@ -177,8 +177,10 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#industry"><span class="ic">&#8962;</span>Industry rank</a>
     <a href="#themes"><span class="ic">&#9638;</span>Theme leaders</a>
     <div class="lab">Daily Scan</div>
+    <a href="#playbook"><span class="ic">&#9776;</span>Playbook</a>
     <a href="#scan"><span class="ic">&#9678;</span>Daily Scan</a>
     <a href="#chart-scans"><span class="ic">&#9651;</span>Chart scans (weekly)</a>
+    <a href="#model-book"><span class="ic">&#9634;</span>Model book</a>
     <div class="lab">EV Finder</div>
     <a href="#ev-finder"><span class="ic">&#8721;</span>EV Finder</a>
     <!-- Journal hidden by PM request (2026-11-30) until he asks for it back: restore these two lines and 'journal' in VIEWS.
@@ -203,6 +205,8 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-ev-finder"></section>
 <section class="view" id="v-scan"></section>
 <section class="view" id="v-chart-scans"></section>
+<section class="view" id="v-playbook"></section>
+<section class="view" id="v-model-book"></section>
 <section class="view" id="v-journal"></section>
 <p class="small mute foot">Built from the AQEv2 feed (aqev2/build.py). Readings and levels only: AQEv2 makes no trade decision and sets no size.</p>
 </main>
@@ -215,6 +219,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <script src="ev_finder.js" onerror="this.remove()"></script>
 <script src="scan.js" onerror="this.remove()"></script>
 <script src="chart_scans.js" onerror="this.remove()"></script>
+<script src="model_book.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1016,7 +1021,79 @@ function chartScans(){
 
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
-const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans};  /* journal hidden (PM 2026-11-30) */
+/* ---------------- Playbook (six questions as a funnel) + Model book (PM, 1 Dec 2026) ----------------
+   Both read window.AQE_MB (dist/model_book.js, built by aqev2/daily_scan/model_book.py after the scans). */
+const MB=()=>window.AQE_MB||null;
+const MB_MISSING=t=>`<h2>${E(t)}</h2><div class="warn"><b>The Model book file did not load (dist/model_book.js).</b> The Build button makes it after the Daily Scan and the chart scans; double-click aqev2\\run_daily_scan.bat to make it now.</div>`;
+const GOK=g=>g&&g.ok?'<span style="color:var(--gfg);font-weight:700">✓</span>':'<span style="color:var(--rfg);font-weight:700">✗</span>';
+const MB_STAT={TRIGGERED:'c-g',READY:'c-g',WATCH:'c-y',PAST_PIVOT:'c-n'};
+let PF=null;
+function pbF(){if(!PF)PF=Object.assign({min:'5',fail:'',q:''},store.get('pb-f',{}));return PF}
+function pbRows(P){const f=pbF();return(P.rows||[]).filter(r=>{if(f.min&&r.cleared<Number(f.min))return false;if(f.fail&&!r.failed.includes(f.fail))return false;
+  if(f.q){const q=f.q.toLowerCase();if(!((r.ticker+' '+(r.name||'')+' '+(r.industry||'')+' '+(r.sector||'')).toLowerCase().includes(q)))return false}return true})}
+function pbBody(){const M=MB(),P=M.playbook,box=$('pb-body');if(!box)return;const rows=pbRows(P),G=P.gates;
+  box.innerHTML=`<p class="small mute" style="margin:2px 0 8px">Showing ${rows.length.toLocaleString()} of ${(P.rows||[]).length.toLocaleString()} names in play. Hover a ✓ or ✗ for the reason.</p>`+(rows.length?`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th>Ticker</th><th class="num">Cleared</th>${G.map((g,i)=>`<th class="num" title="${E(g.asks)}">${i+1} ${E(g.name)}</th>`).join('')}<th>Setup</th><th class="num">Buy</th><th class="num">Stop</th><th class="num">Risk</th><th class="num">Shares at your 1R</th><th>What holds it back</th></tr></thead><tbody>${rows.map(r=>`<tr><td style="white-space:nowrap"><b title="${E(r.name||'')}">${E(r.ticker)}</b><div class="small mute">${E(r.sector||'')}</div></td><td class="num"><b>${r.cleared}</b> of 6</td>${G.map(g=>`<td class="num" title="${E(r.gates[g.key].why)}">${GOK(r.gates[g.key])}</td>`).join('')}<td class="small" style="min-width:12em">${r.setup?E(r.setup)+(r.setup_status?` <span class="mute">(${E((M.status_words||{})[r.setup_status]||r.setup_status).toLowerCase()})</span>`:''):(r.daily_scan?'Daily Scan '+E(r.daily_scan):'<span class="mute">–</span>')}</td><td class="num">${N(r.entry,2)}</td><td class="num">${N(r.stop,2)}</td><td class="num">${r.risk_pct==null?'–':N(r.risk_pct,1)+'%'}</td><td class="num">${r.shares_at_1r==null?'–':r.shares_at_1r.toLocaleString()}</td><td class="small" style="min-width:20em">${r.failed.length?r.failed.map(k=>{const g=G.find(x=>x.name===k);return`<b>${E(k)}:</b> ${E(r.gates[g.key].why)}`}).join('<br>'):'<span style="color:var(--gfg)">Clears all six</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small mute">No names match these filters.</p>')}
+function playbookTab(){const el=$('v-playbook'),M=MB();if(!M){el.innerHTML=MB_MISSING('Playbook');return}
+  const P=M.playbook;if(!P||P.status==='FAILED'){el.innerHTML=unavail(P||{reason:'Playbook not built'},'Playbook');return}
+  const mx=(P.funnel[0]||{}).count||1,f=pbF();
+  let h=`<h2>Playbook: six questions before any buy</h2><p class="lede" style="color:var(--ink)"><b>${E(P.headline)}</b></p>`;
+  if(P.status!=='OK')h+=`<div class="warn"><b>Some inputs are missing, so some answers are incomplete.</b> ${E(P.reason)}</div>`;
+  h+=`<p class="small mute" style="margin:6px 0 0">${E(dShort(P.session))} close. The Weather is the market's question; the other five are asked of each stock, in order, from the whole list down to an entry.</p>`;
+  h+=`<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">The funnel today</h3>${P.funnel.map((s,i)=>`<div style="display:grid;grid-template-columns:minmax(14em,24em) 1fr 4.5em;gap:10px;align-items:center;margin:5px 0"><span class="small">${E(s.label)}</span><div style="background:var(--panel2);border-radius:4px;height:14px"><div style="width:${Math.max(.5,s.count/mx*100).toFixed(1)}%;height:14px;border-radius:4px;background:${i===P.funnel.length-1?'var(--g)':'var(--gold)'}"></div></div><b class="num">${s.count.toLocaleString()}</b></div>`).join('')}</div>`;
+  h+=P.layers.map((l,i)=>`<div class="layer"><div class="ln">${i+1}</div><div><h3 style="margin:0">${E(l.name)}</h3><div class="mute small">${E(l.asks)}</div></div><div class="det"><b>${E(l.answer)}</b></div></div>`).join('');
+  const sel=(k,lab,opts)=>`<label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">${lab}</span><select data-pf="${k}" style="min-height:34px">${opts.map(([v,t])=>`<option value="${E(v)}"${f[k]===v?' selected':''}>${E(t)}</option>`).join('')}</select></label>`;
+  h+=`<h3 style="margin-top:24px">Every name in play, by questions cleared</h3><div class="panel" style="padding:10px 14px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    ${sel('min','Questions cleared',[['6','All six (the shortlist)'],['5','5 or more'],['4','4 or more'],['','Any']])}
+    ${sel('fail','Held back by',[['','Any question'],...P.gates.map(g=>[g.name,g.name])])}
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name, sector or industry</span><input data-pf="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label></div></div><div id="pb-body"></div>`;
+  h+=`<details class="panel" style="margin-top:14px"><summary><b>How each question is answered</b></summary><ol class="small" style="margin:8px 0 0;padding-left:18px">
+    <li><b>Weather:</b> the one Weather reading. Risk on clears it for everyone; Neutral means be choosy, so it is cleared only by names whose setup is ready or triggered, or that are on the Daily Scan's Main list; Risk off clears it for no one.</li>
+    <li><b>Sector and theme:</b> its sector is strong (at least half its stocks above the 50-day and the sector fund in a rising trend) or it sits in a leading theme basket.</li>
+    <li><b>On our lists:</b> it is on the Daily Scan (Main or Watch) or on one of this week's chart scans (risk lists excluded).</li>
+    <li><b>Pattern:</b> a Model book setup that is ready or triggered, or a chart-scan breakout, pullback or completed pattern. A pattern still forming does not clear it.</li>
+    <li><b>Entry:</b> a buy level and a stop: the setup's pivot and stop; otherwise the desk's standard rule: buy at the next open, stop 1.2 daily ranges under it. Cleared when the stop is ${E(P.rules.max_risk_pct)}% or less below the buy and the price is no more than ${E(P.rules.max_past_pivot_pct)}% past the pivot.</li>
+    <li><b>Risk:</b> no earnings in the next ${E(P.rules.earnings_days)} days, no parabolic or failed-leader warning, no broken price floor, and no sign of a buyout (a big gap followed by a price that barely moves, as when a takeover price is agreed).</li></ol><p class="small mute" style="margin:8px 0 0">${E(P.note)}</p></details>`;
+  el.innerHTML=h;pbBody();
+  el.querySelectorAll('[data-pf]').forEach(x=>x.addEventListener(x.tagName==='INPUT'?'input':'change',()=>{pbF()[x.dataset.pf]=x.value;store.set('pb-f',PF);pbBody()}))}
+let MF=null,MBQ=[],MBO=null;
+function mbF(){if(!MF)MF=Object.assign({fam:'',st:'',sec:'',lead:false,q:''},store.get('mb-f',{}));return MF}
+function mbRows(M){const f=mbF();return(M.setups||[]).filter(g=>{if(f.fam&&g.family!==f.fam)return false;if(f.st&&g.status!==f.st)return false;if(f.sec&&g.sector!==f.sec)return false;if(f.lead&&!g.in_leading_theme)return false;
+  if(f.q){const q=f.q.toLowerCase();if(!((g.ticker+' '+(g.name||'')+' '+(g.industry||'')).toLowerCase().includes(q)))return false}return true})}
+function mbCard(g,i){const M=MB(),c=(M.charts||{})[g.ticker],rk=(M.risks||{})[g.ticker]||[];
+  if(c)MBQ.push([c,[{t:'Pivot',p:g.pivot,col:'var(--gold)'},{t:'Stop',p:g.stop,col:'var(--red)'}]]);
+  return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(g.ticker)}</b> <span class="small mute">${E(g.name||'')}</span></div><span class="chip ${MB_STAT[g.status]||'c-n'}">${E(g.words)}</span></div>
+    <div class="small" style="margin:4px 0 6px"><b>${E(g.setup)}</b> · ${E(g.sector||'')}${g.in_leading_theme?' · <span style="color:var(--gfg)">in a leading theme</span>':''}${g.rs_rank!=null?` · 12-month strength ${g.rs_rank} of 100`:''}</div>
+    ${c?`<div class="mb-lazy" data-mi="${MBQ.length-1}" style="min-height:200px"></div>`:'<p class="small mute">No chart.</p>'}
+    <div class="small" style="margin-top:6px">${g.pivot!=null?`Pivot <b>${N(g.pivot,2)}</b>`:''}${g.stop!=null?` · stop <b>${N(g.stop,2)}</b>`:''}${g.risk_pct!=null?` · risk ${N(g.risk_pct,1)}%`:''}${g.above_pivot_pct!=null?` · close ${g.above_pivot_pct>=0?N(g.above_pivot_pct,1)+'% above':N(-g.above_pivot_pct,1)+'% below'} the pivot`:''}</div>
+    ${g.note?`<p class="small mute" style="margin:4px 0 0">${E(g.note)}</p>`:''}
+    ${rk.length?`<p class="small" style="margin:4px 0 0;color:var(--o)">⚠ ${rk.map(w=>E(w.setup)+': '+E(w.words.toLowerCase())).join('; ')}</p>`:''}
+    <details style="margin-top:6px"><summary class="small">Checklist: ${g.passed} of ${g.rules} rules pass</summary>${(g.checks||[]).map(x=>`<div class="ck small"><span style="color:${x.result==='PASS'?'var(--gfg)':x.result==='FAIL'?'var(--rfg)':'var(--faint)'}">${x.result==='PASS'?'✓':x.result==='FAIL'?'✗':x.result==='NOT_YET'?'…':'i'}</span><span>${E(x.rule)}${x.value!=null?` <span class="mute">(${E(x.value)})</span>`:''}${x.hard?' <span class="mute">· must pass</span>':''}</span></div>`).join('')}</details></div>`}
+function mbDraw(root){if(MBO)MBO.disconnect();const go=el=>{const q=MBQ[+el.dataset.mi];if(q){el.innerHTML=candleSVG(q[0],q[1],460,210);el.style.minHeight=''}el.classList.remove('mb-lazy')};
+  const els=root.querySelectorAll('.mb-lazy');if(!('IntersectionObserver' in window)){els.forEach(go);return}
+  MBO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){MBO.unobserve(e.target);go(e.target)}}),{rootMargin:'600px'});els.forEach(el=>MBO.observe(el))}
+function mbBody(){const M=MB(),box=$('mb-body');if(!box)return;const rows=mbRows(M);MBQ=[];
+  const grp=[['TRIGGERED','Triggered today'],['READY','Ready: waiting for the trigger'],['WATCH','Forming'],['PAST_PIVOT','Past the buy point (no chart)']];
+  let h=`<p class="small mute" style="margin:2px 0 8px">Showing ${rows.length.toLocaleString()} of ${(M.setups||[]).length.toLocaleString()} live setups. Charts: last 120 sessions, <span style="color:var(--goldb)">━</span> 20-day <span style="color:var(--blue)">━</span> 50-day <span style="color:var(--purple)">━</span> 200-day average, with the pivot and the stop.</p>`;
+  grp.forEach(([s,lab])=>{const R=rows.filter(g=>g.status===s);if(!R.length)return;
+    h+=`<h3 style="margin:16px 0 6px">${E(lab)} (${R.length})</h3>`+(s==='PAST_PIVOT'?`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th>Ticker</th><th>Setup</th><th>Sector</th><th class="num">Pivot</th><th class="num">Close vs pivot</th></tr></thead><tbody>${R.map(g=>`<tr><td><b>${E(g.ticker)}</b></td><td class="small">${E(g.setup)}</td><td class="small">${E(g.sector||'')}</td><td class="num">${N(g.pivot,2)}</td><td class="num">${g.above_pivot_pct==null?'–':P(g.above_pivot_pct)}</td></tr>`).join('')}</tbody></table></div>`:`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px">${R.map(mbCard).join('')}</div>`)});
+  if(!rows.length)h+='<p class="small mute">No setups match these filters.</p>';
+  box.innerHTML=h;mbDraw(box)}
+function modelBookTab(){const el=$('v-model-book'),M=MB();if(!M){el.innerHTML=MB_MISSING('Model book');return}
+  const f=mbF(),fams=Object.keys(M.setup_means||{}),secs=[...new Set((M.setups||[]).map(g=>g.sector).filter(Boolean))].sort();
+  let h=`<h2>Model book: the four entry setups</h2><p class="lede" style="color:var(--ink)"><b>${E(M.headline)}</b></p>`;
+  if(M.status!=='OK')h+=`<div class="warn"><b>Some inputs are missing.</b> ${E(M.reason)}</div>`;
+  h+=`<div class="warn" style="border-left-color:var(--o)"><b>Not yet measured.</b> ${E((M.record||{}).note||'')}</div>`;
+  h+=`<p class="small mute" style="margin:8px 0 0">${E(dShort(M.session))} close · ${(M.counts.graded||0).toLocaleString()} stocks searched · ${(M.counts.failed_shapes||0).toLocaleString()} shapes failed a must-pass rule and are left out.</p>`;
+  h+=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(17em,1fr));gap:12px;margin-top:14px">${fams.map(k=>{const b=(M.by_setup||{})[k]||{};return`<div class="panel" style="padding:12px 14px"><h3 style="margin:0 0 4px">${E(k)}</h3><div class="small"><b>${(b.TRIGGERED||0)+(b.READY||0)}</b> ready or triggered · <b>${b.WATCH||0}</b> forming · ${b.PAST_PIVOT||0} past the buy point</div><p class="small mute" style="margin:6px 0 0">${E(M.setup_means[k])}</p></div>`}).join('')}</div>`;
+  const sel=(k,lab,opts)=>`<label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">${lab}</span><select data-mf="${k}" style="min-height:34px">${opts.map(([v,t])=>`<option value="${E(v)}"${f[k]===v?' selected':''}>${E(t)}</option>`).join('')}</select></label>`;
+  h+=`<div class="panel" style="margin-top:16px;padding:10px 14px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    ${sel('fam','Setup',[['','All four'],...fams.map(x=>[x,x])])}${sel('st','Status',[['','All'],['TRIGGERED','Triggered today'],['READY','Ready'],['WATCH','Forming'],['PAST_PIVOT','Past the buy point']])}${sel('sec','Sector',[['','All'],...secs.map(x=>[x,x])])}
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name or industry</span><input data-mf="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
+    <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-mf="lead"${f.lead?' checked':''}> In a leading theme only</label></div></div><div id="mb-body"></div>`;
+  h+=`<details class="panel" style="margin-top:14px"><summary><b>Read before relying on these</b></summary><ul class="small mute" style="margin:6px 0 0;padding-left:18px">${(M.limits||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></details>`;
+  el.innerHTML=h;mbBody();
+  el.querySelectorAll('[data-mf]').forEach(x=>x.addEventListener(x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change',()=>{mbF()[x.dataset.mf]=x.type==='checkbox'?x.checked:x.value;store.set('mb-f',MF);mbBody()}))}
+const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,playbook:playbookTab,'model-book':modelBookTab};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));

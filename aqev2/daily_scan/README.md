@@ -1,6 +1,6 @@
 # Daily Scan module
 
-The AQEv2 Daily Scan and its Top picks. Shown on the desk under **Playbook & model book → Daily Scan**.
+The AQEv2 Daily Scan and its Top picks. Shown on the desk under **Daily Scan → Playbook, Daily Scan, Model book**.
 Readings and recommendations only: AQE makes no decision and sets no size.
 
 | File | What |
@@ -13,6 +13,10 @@ Readings and recommendations only: AQE makes no decision and sets no size.
 | `pack/` | Source pack from the AQE Backtest and Scoring Review (spec, odds, reference scan, 18 Nov sample), the acceptance test, and `backdrop_odds.json` (Top picks research) |
 | `research/backdrop_odds.py` | Rebuilds `pack/backdrop_odds.json` from the price file (~10 minutes) |
 | `archive/` | One scan per session |
+| `setups.py` | The four house entry setups (VCP, high tight flag, undercut and rally, episodic pivot) + two long-only risk warnings, ported line for line from the archived setup graders; thresholds frozen until measured |
+| `model_book.py` | **Model book + Playbook** (PM 1 Dec 2026). Grades every stock with `setups.py`, adds a possible-buyout check, writes `dist/model_book.json` + `model_book.js` and `archive_model_book/<date>.json`; then builds the Playbook funnel (`funnel.py`) into the same file. `python aqev2/daily_scan/model_book.py [YYYY-MM-DD]` |
+| `funnel.py` | **Playbook: six questions before any buy** (Weather → sector and theme → on our lists → pattern → entry → risk). Every name in play shows how many it clears; the shortlist clears all six |
+| `archive_model_book/` | One Model book + Playbook record per session (no chart bars) |
 
 **Runs:** inside the **Build data & refresh** button (after `build.py` writes the data), or double-click
 `aqev2/run_daily_scan.bat` to rerun on the prices already on the PC.
