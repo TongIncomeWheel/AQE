@@ -300,6 +300,12 @@ def main():
                        capture_output=True, text=True, timeout=15 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
     print(f"  daily_scan  {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last scan): '}{tail}")
+    # Chart scans (aqev2/chart_scans/): the WEEKLY run. Runs itself only when due (Friday's close not yet
+    # scanned, or the last run is over 7 days old); otherwise it says "not due" and the page keeps last week's.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "chart_scans", "run.py")],
+                       capture_output=True, text=True, timeout=45 * 60)
+    tail = (r.stdout.strip().splitlines() or [""])[-1] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
+    print(f"  chart_scans {'OK · ' if r.returncode == 0 else 'FAILED (page keeps last week): '}{tail[:300]}")
     import bundle  # aqev2/bundle.py: the one-file desk for the Claude app
     print(f"wrote {bundle.bundle()} (the whole desk in one file)")
 
