@@ -190,7 +190,7 @@ def build(mb: dict, uni: dict, earn: dict, session: str, one_r: float | None, at
     steps.append({"label": "In a strong sector or a leading theme", "count": names_in_groups})
     alive = [r for r in alive if r["gates"]["groups"]["ok"] and r["gates"]["lists"]["ok"]]
     steps.append({"label": "...and on today's AQEv2 scan", "count": len(alive)})
-    for k, lbl in (("pattern", "...forming an entry pattern"), ("entry", "...with a trigger and a stop that fits"),
+    for k, lbl in (("pattern", "...with an entry pattern (one of the four, or a weekly chart pattern)"), ("entry", "...with a trigger and a stop that fits"),
                    ("risk", "...and no reason not to buy")):
         alive = [r for r in alive if r["gates"][k]["ok"]]
         steps.append({"label": lbl, "count": len(alive)})
@@ -227,7 +227,8 @@ def build(mb: dict, uni: dict, earn: dict, session: str, one_r: float | None, at
             "layers": layers, "funnel": steps, "shortlist": short, "rows": rows, "one_r_usd": one_r,
             "inputs": inputs, "gates": [{"key": k, "name": n, "asks": a} for k, n, a in GATES],
             "rules": {"max_risk_pct": MAX_RISK_PCT, "max_past_pivot_pct": MAX_PAST_PIVOT_PCT, "earnings_days": EARN_DAYS},
-            "note": ("Every name on today's scan shows how many of the six questions it clears; the shortlist is the names "
+            "note": ("The funnel counts in order (each line keeps only the names that passed the lines above); the six "
+                     "question boxes count each question on its own over all names on today's scan. Every name on today's scan shows how many of the six questions it clears; the shortlist is the names "
                      "that clear all six. Strength of sector and theme is shown as the PM asked; over 3 years it did "
                      "not improve the Daily Scan set-ups on its own. Shares at 1R are arithmetic on your own "
                      f"${(one_r or 0):,.0f}, not a size.")}
