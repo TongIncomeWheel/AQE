@@ -851,6 +851,16 @@ function candleSVG(c,lv,W,H){
   // dates
   g+=`<text x="2" y="${H-2}" font-size="10" fill="var(--faint)">${E(dShort(c.d[0]))}</text><text x="${W-padR}" y="${H-2}" font-size="10" fill="var(--faint)" text-anchor="end">${E(dShort(c.d[n-1]))}</text>`;
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="Price chart, last ${n} sessions">${g}</svg>`}
+/* Legend under every candleSVG chart (PM: every chart must say what its lines are). Built from what is drawn. */
+function candleLegend(lv){const sw=(col,dash)=>`<svg width="22" height="8" style="vertical-align:middle"><line x1="0" y1="4" x2="22" y2="4" stroke="${col}" stroke-width="1.6"${dash?` stroke-dasharray="${dash}"`:''}/></svg>`,it=[];
+  const add=(s,t)=>it.push(`<span style="white-space:nowrap;margin-right:12px">${s} ${E(t)}</span>`);
+  add(`<svg width="14" height="10" style="vertical-align:middle"><rect x="1" y="1" width="5" height="8" fill="var(--in)"/><rect x="8" y="3" width="5" height="6" fill="var(--out)"/></svg>`,'Price, one bar per day (green up, red down)');
+  add(sw('var(--goldb)'),'20-day average');add(sw('var(--blue)'),'50-day average');add(sw('var(--purple)'),'200-day average');
+  const names={'+15%':'the scan\'s +15% mark from the close','−10%':'the scan\'s −10% mark from the close','Buy':'buy point','Stop':'stop'};
+  (lv||[]).forEach(L=>{if(L.p!=null)add(sw(L.col,L.dash||'4 3'),names[L.t]||L.t)});
+  add('<b style="font-size:10px">Close</b>','the last close (label on the right)');
+  add(`<svg width="14" height="10" style="vertical-align:middle"><rect x="2" y="3" width="4" height="7" fill="var(--in)" opacity=".4"/><rect x="8" y="5" width="4" height="5" fill="var(--out)" opacity=".4"/></svg>`,'volume');
+  return`<div class="small mute" style="margin:4px 0 0;line-height:1.7">${it.join('')}</div>`}
 function scanCard(r,big){
   const S=SCN(),c=(S.charts||{})[r.ticker],p=PBmap()[r.ticker];
   const lv=big?[{t:'+15%',p:r.close*1.15,col:'var(--g)'},{t:'−10%',p:r.close*0.90,col:'var(--red)'}]:[];  /* the scan's own two marks from the close (PM 2 Dec); entry levels live on the Entry Scanner */
@@ -858,6 +868,7 @@ function scanCard(r,big){
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><span class="chip c-n" title="Rank on the ladder">${r.rank}</span> <b style="font-size:17px">${E(r.ticker)}</b> <span class="small mute">${E(r.name||'')}</span></div><div>${p?strChip(p.strength):''}</div></div>
     <div class="small" style="margin:4px 0 2px"><b>${E(r.setup)}</b> · <span title="Chance of a 15% rise / of a 10% drop within 20 trading days">+15%: <b>${r.rise15}%</b> · −10%: <b>${r.drop10}%</b></span> · ${E(r.industry||'')}</div>
     ${candleSVG(c,lv,big?560:380,big?250:170)}
+    ${c?candleLegend(lv):''}
     ${r.reason?`<p class="small" style="margin:6px 0 0">${E(r.reason)}</p>`:''}
     ${p&&p.path?`<div class="small" style="margin-top:4px">${lookback(p)}</div>`:''}
     ${(csAlso()[r.ticker]||[]).length?`<div class="small" style="margin-top:4px"><a href="#chart-scans">Also on this week's chart scans</a>: ${E(csAlso()[r.ticker].join(', '))}</div>`:''}
@@ -1074,7 +1085,7 @@ function esCard(r){const M=ESD(),c=(M.charts||{})[r.ticker];
   if(c)ESQ.push([c,[{t:'Buy',p:r.entry,col:'var(--gold)'},{t:'Stop',p:r.stop,col:'var(--red)'}]]);
   return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(r.ticker)}</b> <span class="small mute">${E(r.name||'')}</span></div><span class="chip ${ES_STAT[r.setup_status]||'c-n'}">${E(r.cleared)} of 6 layers</span></div>
     <p class="small" style="margin:4px 0 6px">${E(r.why)}</p>
-    ${c?`<div class="es-lazy" data-ei="${ESQ.length-1}" style="min-height:190px"></div>`:''}
+    ${c?`<div class="es-lazy" data-ei="${ESQ.length-1}" style="min-height:190px"></div>`+candleLegend([{t:'Buy',p:r.entry,col:'var(--gold)'},{t:'Stop',p:r.stop,col:'var(--red)'}]):''}
     <div class="small" style="margin-top:6px"><b>${E(r.setup||'')}</b>${r.setup_status?' · '+E((ES_WORD[r.setup_status]||'').toLowerCase()):''} · buy <b>${N(r.entry,2)}</b> · stop <b>${N(r.stop,2)}</b>${r.stop_atr!=null?` (${N(r.stop_atr,2)} daily ranges)`:''}${r.shares_at_1r!=null?` · ${r.shares_at_1r.toLocaleString()} shares at your 1R`:''}</div>
     ${r.no_buy.length?`<p class="small" style="margin:4px 0 0;color:var(--o)">No-buy: ${E(r.no_buy.join('; '))}</p>`:''}
     ${r.note?`<p class="small mute" style="margin:4px 0 0">${E(r.note)}</p>`:''}
