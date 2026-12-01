@@ -974,7 +974,23 @@ function csSVG(c,dr,W,H){
     g+=`<path d="${d}" fill="none" stroke="var(--goldb)" stroke-width="1.5"/><text x="${W-padR+4}" y="${(top+8).toFixed(1)}" font-size="10" fill="var(--goldb)">P/E ${N(phh,0)}</text><text x="${W-padR+4}" y="${(top+peH).toFixed(1)}" font-size="10" fill="var(--goldb)">P/E ${N(pl,0)}</text><text x="${W-padR+4}" y="${Math.min(top+peH-12,Math.max(top+20,yp(pv[pv.length-1])+3)).toFixed(1)}" font-size="10" font-weight="700" fill="var(--ink)">now ${N(pv[pv.length-1],1)}</text>`}
   const dl=d=>c.tf==='W'?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'}):dShort(d);
   g+=`<text x="2" y="${H-2}" font-size="10" fill="var(--faint)">${E(dl(c.d[0]))}</text><text x="${W-padR}" y="${H-2}" font-size="10" fill="var(--faint)" text-anchor="end">${E(dl(c.d[n-1]))}${c.tf==='W'?' · weekly bars':' · daily bars'}</text>`;
-  return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="${c.tf==='W'?'Weekly':'Daily'} price chart">${g}</svg>`}
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="${c.tf==='W'?'Weekly':'Daily'} price chart">${g}</svg>`+csLegend(c,dr,hasPE)}
+/* A legend under EVERY chart: what each line, band and mark on it stands for (PM 2 Dec). Built from what is drawn. */
+function csLegend(c,dr,hasPE){const it=[],seen=new Set(),add=(key,sw,t)=>{if(!t||seen.has(key))return;seen.add(key);it.push(`<span style="white-space:nowrap;margin-right:12px">${sw} ${E(t)}</span>`)};
+  const ln=(col,w,dash,op)=>`<svg width="22" height="8" style="vertical-align:middle"><line x1="0" y1="4" x2="22" y2="4" stroke="${col}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''}${op?` opacity="${op}"`:''}/></svg>`;
+  add('px',`<svg width="14" height="10" style="vertical-align:middle"><rect x="1" y="1" width="5" height="8" fill="var(--in)"/><rect x="8" y="3" width="5" height="6" fill="var(--out)"/></svg>`,`Price, one bar per ${c.tf==='W'?'week':'day'} (green up, red down)`);
+  const nm=t=>/^\d+-(week|day)$/i.test(t)?t+' average':t,base=t=>String(nm(t)).toLowerCase();
+  const hl=new Set((dr.series||[]).map(x=>base(x.t)));
+  (dr.series||[]).forEach(x=>add('s'+base(x.t),ln(x.col,2.2),nm(x.t)+' (thick line: the line this scan is about)'));
+  const avgs=c.tf==='W'?[['50-week average','var(--goldb)']]:[['20-day average','var(--goldb)'],['50-day average','var(--blue)'],['200-day average','var(--purple)']];
+  avgs.forEach(([t,col])=>{if(!hl.has(t.toLowerCase()))add('a'+t,ln(col,1.1,'',.55),t)});
+  (dr.lines||[]).forEach(x=>add('l'+x.t,ln(x.col,1.8),/^(upper|lower)$/i.test(x.t)?x.t+' edge of the pattern (triangle or wedge)':x.t));
+  (dr.levels||[]).forEach(x=>add('v'+base(x.t),ln(x.col,1,'4 3'),hl.has(base(x.t))?nm(x.t)+': its value now (dashed, price on the right)':nm(x.t)+' (dashed level, price on the right)'));
+  (dr.zones||[]).forEach(x=>add('z'+x.t,`<svg width="22" height="10" style="vertical-align:middle"><rect width="22" height="10" fill="var(--g)" opacity=".25"/></svg>`,x.t+' (shaded band)'));
+  add('vol',`<svg width="14" height="10" style="vertical-align:middle"><rect x="2" y="3" width="4" height="7" fill="var(--in)" opacity=".4"/><rect x="8" y="5" width="4" height="5" fill="var(--out)" opacity=".4"/></svg>`,'Volume (bottom)');
+  if(hasPE)add('pe',ln('var(--goldb)',1.5),'P/E ratio over time (lower panel)');
+  add('close',`<b style="font-size:10px">Close</b>`,'last close, right edge');
+  return`<div class="small mute" style="margin-top:4px;line-height:1.9">${it.join('')}</div>`}
 function csFlags(h,key){const al=(csAlso()[h.ticker]||[]).filter(t=>t!==csShort(((CSD().scans||[]).find(s=>s.key===key)||{}).title));
   return[h.held?'<span class="chip c-o">You hold this</span>':'',csOnScan().has(h.ticker)?'<span class="chip c-n" title="On today’s Daily Scan">On the Daily Scan</span>':'',h.status?`<span class="chip ${h.status==='broke up'?'c-g':h.status==='broke down'?'c-r':'c-n'}">${E(h.kind?h.kind+', '+h.status:h.status)}</span>`:'',al.length?`<span class="small mute">also: ${E(al.join(', '))}</span>`:''].filter(Boolean).join(' ')}
 const csThemes=h=>(h.themes||[]).length||h.industry?`<p class="small mute" style="margin:4px 0 0">${E(h.industry||'')}${(h.themes||[]).length?` · Themes: ${h.theme_lead?'<span style="color:var(--gfg)">●</span> ':''}${E(h.themes.join(', '))}`:''}</p>`:'';
