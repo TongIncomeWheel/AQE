@@ -1,10 +1,11 @@
-"""AQEv2 Model book: the four house entry setups, graded on the AQEv2 price file (PM, 1 Dec 2026).
+"""AQEv2 Entry Scanner: the four entry patterns, graded on the AQEv2 price file (PM, 1 Dec 2026).
 
     VCP (volatility contraction), High tight flag, Undercut and rally (swing low, EMA9/21, trendline, support
     gap), Episodic pivot (day one and delayed), plus two long-only risk warnings (parabolic, failed leader).
 
 Ported line for line from the archived setup graders (branch archive/aqe-v1, src/valen/setups.py); the thresholds
-below are copied from that version's spec and are FROZEN until the setups are measured on our own history.
+below are copied from that version's spec and are FROZEN. A pattern carries no odds of its own: each name's odds are
+its AQEv2 scan rank's.
 Every grader returns a checklist (each rule, the measured value, PASS / FAIL / NOT_YET / INFO) and a status
 derived from it, never a score:
 

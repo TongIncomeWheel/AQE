@@ -2,20 +2,22 @@
 
     1 Weather      is the market paying for buys?                 the one Weather reading (dist/data.json weather_one)
     2 Groups       is the money in its sector or theme?           sector strength + leading theme baskets (playbook._context)
-    3 Lists        is it on our lists?                            the Daily Scan (Main / Watch) or a weekly chart scan
-    4 Pattern      is there a setup shape ready?                  Model book (VCP, high tight flag, undercut and rally,
-                                                                  episodic pivot) or a weekly chart pattern / breakout
-    5 Entry        is there a trigger and a stop that fits?       pivot and stop (Model book) or the scan's entry rule
+    3 Scan         is it on today's AQEv2 scan?                   the Daily Scan, Main or Watch list
+    4 Pattern      is it forming an entry pattern?                the Entry Scanner (tight coil / VCP, high tight flag,
+                                                                  undercut and rally, episodic pivot: triggered, ready or
+                                                                  forming) or a completed weekly chart pattern / breakout
+    5 Entry        is there a trigger and a stop that fits?       pattern pivot and stop, or the scan's entry rule
                                                                   (next open, stop 1.2 daily ranges); risk 8% or less,
                                                                   no more than 5% past the pivot
     6 Risk         any reason not to buy?                         earnings within 7 days, a parabolic or failed-leader
                                                                   warning, a broken price floor, a possible buyout
                                                                   (price pinned after a big gap)
 
-PM 1 Dec 2026: every stock shows how many of the six gates it clears (not hard gates); the shortlist is the names
-that clear all six. Readings and levels only: AQEv2 makes no decision and sets no size; shares at 1R are arithmetic
+PM 1 Dec 2026: every name on today's scan shows how many of the six gates it clears (not hard gates); the shortlist
+is the names that clear all six. The risk question is reasons not to buy; shares at 1R are arithmetic on the PM's
+own $620, never a size. Readings and levels only: AQEv2 makes no decision and sets no size; shares at 1R are arithmetic
 on the PM's own 1R. Weather rule: Risk on = cleared for all; Neutral = "be choosy, only the best setups", so it is
-cleared only by names whose Model book setup is ready or triggered today, or that sit on the Daily Scan's Main list
+cleared only by names whose entry pattern is ready or triggered today, or that sit on the Daily Scan's Main list
 (its highest-odds ranks); Risk off = cleared by none. A name with no setup levels and no Daily Scan plan gets the
 desk's standard entry: buy at the next open, stop 1.2 daily ranges (14-day average) under it.
 """
@@ -34,8 +36,8 @@ EARN_DAYS = 7               # earnings inside the next 7 calendar days = a reaso
 STOP_ATR = 1.2              # the scan's stop: 1.2 daily ranges (the Daily Scan playbook)
 GATES = [("weather", "Weather", "Is the market paying for buys?"),
          ("groups", "Sector and theme", "Is the money flowing into its sector or theme?"),
-         ("lists", "On our lists", "Is it on the Daily Scan or a weekly chart scan?"),
-         ("pattern", "Pattern", "Is there a setup shape ready?"),
+         ("lists", "AQEv2 scan", "Is it on today's AQEv2 scan (Main or Watch)?"),
+         ("pattern", "Entry pattern", "Is it forming a recognisable entry pattern?"),
          ("entry", "Entry", "Is there a trigger, and a stop that fits?"),
          ("risk", "Risk", "Is there any reason not to buy?")]
 
@@ -84,7 +86,7 @@ def build(mb: dict, uni: dict, earn: dict, session: str, one_r: float | None, at
         v.sort(key=lambda g: (best_order[g["status"]], g.get("risk_pct") or 99))
     risks = mb.get("risks") or {}
     today = date.fromisoformat(session)
-    pool = set(scan_rows) | set(setups) | set(cs_hits)
+    pool = set(scan_rows)  # PM 1 Dec: the Playbook works on the names on today's AQEv2 scan
 
     rows = []
     for t in pool:
@@ -103,16 +105,13 @@ def build(mb: dict, uni: dict, earn: dict, session: str, one_r: float | None, at
         why.append(f"in leading theme{'s' if len(lead) > 1 else ''} {', '.join(lead)}" if lead else "in no leading theme")
         gates["groups"] = {"ok": g2, "why": "; ".join(why)}
         # 3 lists
-        lists = []
-        if sr:
-            lists.append(f"Daily Scan {sr['list']} list, rank {sr['rank']} ({sr['setup']})")
-        if cs_hits.get(t):
-            lists.append("chart scans: " + ", ".join(h["title"] for h in cs_hits[t]))
-        gates["lists"] = {"ok": bool(lists), "why": "; ".join(lists) or "not on the Daily Scan or this week's chart scans"}
+        gates["lists"] = {"ok": bool(sr), "why": (f"{sr['list']} list, rank {sr['rank']} ({sr['setup']}): "
+                                                   f"{sr.get('rise15')}% chance of +15%, {sr.get('drop10')}% chance of -10% within 20 sessions")
+                          if sr else "not on today's scan"}
         # 4 pattern
         pat_ok, pat_why = False, []
         if best:
-            pat_ok = best["status"] in ("TRIGGERED", "READY")
+            pat_ok = best["status"] in ("TRIGGERED", "READY", "WATCH")
             pat_why.append(f"{best['setup']}: {best['words'].lower()}")
         cs_pat = [h for h in cs_hits.get(t, []) if h["family"] in ("Pattern", "Breakout", "Pullback")
                   and h.get("status") != "forming"]
@@ -122,8 +121,8 @@ def build(mb: dict, uni: dict, earn: dict, session: str, one_r: float | None, at
         forming = [h["title"] for h in cs_hits.get(t, []) if h.get("status") == "forming"]
         if forming:
             pat_why.append("forming: " + ", ".join(forming))
-        gates["pattern"] = {"ok": pat_ok, "why": "; ".join(pat_why) or "no setup shape"}
-        # 5 entry: levels from the best Model book setup, else the scan's next-open rule
+        gates["pattern"] = {"ok": pat_ok, "why": "; ".join(pat_why) or "no entry pattern on the chart"}
+        # 5 entry: levels from the best entry pattern, else the scan's next-open rule
         entry = stop = None
         src = None
         close = (best or {}).get("close") or (sr or {}).get("close")
@@ -170,8 +169,8 @@ def build(mb: dict, uni: dict, earn: dict, session: str, one_r: float | None, at
             gates["weather"] = {"ok": False, "why": "Risk off" if word else "Weather not read"}
         n = sum(1 for k, *_ in GATES if gates[k]["ok"])
         failed = [lbl for k, lbl, _ in GATES if not gates[k]["ok"]]
-        # the pattern shown is the one that clears gate 4: a ready Model book setup, else a chart-scan pattern, else what is forming
-        shown = (best if best and best["status"] in ("TRIGGERED", "READY") else
+        # the pattern shown is the one that clears gate 4: an entry pattern on the chart, else a chart-scan pattern, else what is forming
+        shown = (best if best and best["status"] in ("TRIGGERED", "READY", "WATCH") else
                  {"setup": cs_pat[0]["title"]} if cs_pat else best or {})
         shares = int(one_r // (entry - stop)) if one_r and entry and stop and entry > stop else None
         rows.append({"ticker": t, "name": info.get("name"), "sector": info.get("gics_sector_name"),
@@ -182,7 +181,7 @@ def build(mb: dict, uni: dict, earn: dict, session: str, one_r: float | None, at
     rows.sort(key=lambda r: (-r["cleared"], r["risk_pct"] if r["risk_pct"] is not None else 99, r["ticker"]))
 
     # ---- the funnel: gates 2-6 in order over the whole list, then the Weather
-    graded = mb.get("counts", {}).get("graded") or len(uni)
+    graded = len(uni)
     steps = [{"label": "Stocks in the list", "count": graded}]
     alive = [r for r in rows]
     names_in_groups = sum(1 for t, v in uni.items()
@@ -190,8 +189,8 @@ def build(mb: dict, uni: dict, earn: dict, session: str, one_r: float | None, at
                           or any(x["leading"] for x in themes.get(t) or []))
     steps.append({"label": "In a strong sector or a leading theme", "count": names_in_groups})
     alive = [r for r in alive if r["gates"]["groups"]["ok"] and r["gates"]["lists"]["ok"]]
-    steps.append({"label": "...and on our lists", "count": len(alive)})
-    for k, lbl in (("pattern", "...with a setup shape ready"), ("entry", "...with a trigger and a stop that fits"),
+    steps.append({"label": "...and on today's AQEv2 scan", "count": len(alive)})
+    for k, lbl in (("pattern", "...forming an entry pattern"), ("entry", "...with a trigger and a stop that fits"),
                    ("risk", "...and no reason not to buy")):
         alive = [r for r in alive if r["gates"][k]["ok"]]
         steps.append({"label": lbl, "count": len(alive)})
@@ -208,13 +207,17 @@ def build(mb: dict, uni: dict, earn: dict, session: str, one_r: float | None, at
                 f"{', '.join(short)}. ")
     else:
         head = "No stock clears all six questions today. "
-    head += (f"{five} clear{'s' if five == 1 else ''} the five stock questions; the Weather reads "
-             f"{(word or 'not read').title()} ({wo.get('passed', '?')} of {wo.get('known', '?')} market signals good). "
-             f"{len(near)} more are one gate short.")
+    if near:
+        held = {}
+        for r in near:
+            held.setdefault(r["failed"][0], []).append(r["ticker"])
+        head += ("One question short: " + "; ".join(f"{', '.join(v)} (held back by {k.lower()})" for k, v in held.items()) + ". ")
+    head += (f"The Weather reads {(word or 'not read').title()} ({wo.get('passed', '?')} of {wo.get('known', '?')} market "
+             f"signals good){': only setups at the buy point, or on the scan Main list, count' if word == 'NEUTRAL' else ''}.")
     layers = []
     for k, lbl, ask in GATES:
         c = sum(1 for r in rows if r["gates"][k]["ok"])
-        ans = wl if k == "weather" else f"{c:,} of the {len(rows):,} names in play clear it"
+        ans = wl if k == "weather" else f"{c:,} of the {len(rows):,} names on today's scan clear it"
         layers.append({"key": k, "name": lbl, "asks": ask, "answer": ans})
     missing = [k for k, v in inputs.items() if v["status"] != "OK"]
     return {"status": "PARTIAL" if missing else "OK",
@@ -224,7 +227,7 @@ def build(mb: dict, uni: dict, earn: dict, session: str, one_r: float | None, at
             "layers": layers, "funnel": steps, "shortlist": short, "rows": rows, "one_r_usd": one_r,
             "inputs": inputs, "gates": [{"key": k, "name": n, "asks": a} for k, n, a in GATES],
             "rules": {"max_risk_pct": MAX_RISK_PCT, "max_past_pivot_pct": MAX_PAST_PIVOT_PCT, "earnings_days": EARN_DAYS},
-            "note": ("Every name in play shows how many of the six questions it clears; the shortlist is the names "
+            "note": ("Every name on today's scan shows how many of the six questions it clears; the shortlist is the names "
                      "that clear all six. Strength of sector and theme is shown as the PM asked; over 3 years it did "
                      "not improve the Daily Scan set-ups on its own. Shares at 1R are arithmetic on your own "
                      f"${(one_r or 0):,.0f}, not a size.")}
