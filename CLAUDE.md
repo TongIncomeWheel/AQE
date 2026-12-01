@@ -17,6 +17,7 @@ This repo also holds the **Aegis PMA desk** (`aegis/`). AQEv2 and Aegis are one 
 |---|---|
 | `aqev2/` | The desk: `dist/index.html` (the page), `build.py` + `market_v2.py brief.py week.py weather_one.py cockpit.py house_view.py` (builders), `engine/` (theme + group ranking), `server.py` (laptop button), `data/theme_baskets.json`, `dist/archive/` (one snapshot per session), `dist/house_view.json` (Claude's notes). Details: `aqev2/README.md` |
 | `aqev2/daily_scan/` | The Daily Scan module: scan, frozen odds ladder, Top picks, review pack, archive. Runs inside the Build button; `aqev2/run_daily_scan.bat` reruns it. Details: `aqev2/daily_scan/README.md` |
+| `aqev2/chart_scans/` | Chart scans (weekly): 15 chart, strength and valuation scans with drawn levels, each with its measured past record (`odds.json`), filters by sector/theme/industry. Runs inside the Build button when due (Friday's close); `aqev2/run_weekly_scan.bat` reruns it. Details: `aqev2/chart_scans/README.md` |
 | `.claude/skills/market-brief/` | Writes the daily/weekly house view + money write-up into `dist/house_view.json` |
 | `.claude/skills/adhoc-insight/` | Turns a guru update the PM drops in chat into an Adhoc insights entry (`dist/insights.json`) |
 | `aegis/` | Aegis PMA desk (committee, journal, fund config). Not AQEv2 code |
@@ -27,7 +28,7 @@ Each desk section has its own agent and durable memory. Read `aqev2/agents/SHARE
 |---|---|---|
 | Market read | `aqev2-market-read` | `aqev2/agents/market_read/MEMORY.md` |
 | Where the money is | `aqev2-where-the-money-is` | `aqev2/agents/where_the_money_is/MEMORY.md` |
-| Daily Scan (scan, reason lines, Top picks = the playbook overlay) | `aqev2-daily-scan` | `aqev2/agents/daily_scan/MEMORY.md` |
+| Daily Scan (scan, reason lines, Top picks, Playbook funnel, Entry Scanner, Chart scans weekly) | `aqev2-daily-scan` | `aqev2/agents/daily_scan/MEMORY.md` |
 | EV Finder (independent) | `aqev2-ev-finder` (own session, branch `claude/ev-finder`) | `aqev2/agents/ev_finder/MEMORY.md` |
 Update the section memory at the end of every piece of work.
 
@@ -65,7 +66,8 @@ Update the section memory at the end of every piece of work.
    stages computed from it (`aqev2/market_v2.py`). Still to add: options data for put/call walls, if wanted.
 2. **Committee verdicts** on the desk (ADVANCE / HOLD / PASS with conditions).
 3. **Held book** (positions, stop and distance, first target, stage, exit line) beside the **Journal**.
-4. **Playbook rules as an overlay on the AQEv2 scan** (the v1 Playbook and Model book tabs were removed 30 Nov),
-   then a v2 **Model book** if the PM wants it (`aqev2/design/model_book/spec.md`).
+4. **Playbook (six-gate funnel) and Entry Scanner on the AQEv2 scan** (PM, 1 Dec; built by the Daily Scan agent).
+   The Entry Scanner shows which AQEv2 names are forming an entry pattern (tight coil, high tight flag, undercut-and-
+   rally, episodic pivot) on their charts; it carries no odds of its own: the odds are the scan's. Never "Model book".
 5. **Testing scenarios** module (scope to be set with the PM).
 6. Nightly build + republish of the pinned desk artifact (slug `d2abf11c-46a0-4cd4-9bb0-299abeef5cb2`).
