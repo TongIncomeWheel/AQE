@@ -306,8 +306,8 @@ def main():
                        capture_output=True, text=True, timeout=45 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[-1] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
     print(f"  chart_scans {'OK · ' if r.returncode == 0 else 'FAILED (page keeps last week): '}{tail[:300]}")
-    # Entry Scanner + Playbook (aqev2/daily_scan/entry_scanner.py): entry patterns on today's scan names, then the
-    # six-question funnel over them. Runs after both scans (it reads them). LOUD; keeps the last file.
+    # Entry Scanner (aqev2/daily_scan/entry_scanner.py): the Playbook's six layers (Weather, strongest and weakest sectors
+    # and themes, leaders, catalyst, set-up, entry and risk) on the AQEv2 price file. Independent of the AQEv2 scan.
     r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "daily_scan", "entry_scanner.py")],
                        capture_output=True, text=True, timeout=30 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
