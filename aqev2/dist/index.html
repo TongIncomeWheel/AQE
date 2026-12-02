@@ -183,6 +183,10 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#chart-scans"><span class="ic">&#9651;</span>Chart scans (weekly)</a>
     <div class="lab">Entry Scanner</div>
     <a href="#entry-scanner"><span class="ic">&#9634;</span>Entry Scanner</a>
+    <div class="lab">AIC (AI Committee)</div>
+    <a href="#aic"><span class="ic">&#9733;</span>CIO write-up</a>
+    <a href="#aic-verdicts"><span class="ic">&#9776;</span>Verdicts</a>
+    <a href="#aic-voices"><span class="ic">&#9786;</span>Voices</a>
     <div class="lab">EV Finder</div>
     <a href="#ev-finder"><span class="ic">&#8721;</span>EV Finder</a>
     <!-- Journal hidden by PM request (2026-11-30) until he asks for it back: restore these two lines and 'journal' in VIEWS.
@@ -210,6 +214,9 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-sector-q"></section>
 <section class="view" id="v-stages"></section>
 <section class="view" id="v-entry-scanner"></section>
+<section class="view" id="v-aic"></section>
+<section class="view" id="v-aic-verdicts"></section>
+<section class="view" id="v-aic-voices"></section>
 <section class="view" id="v-journal"></section>
 <p class="small mute foot">Built from the AQEv2 feed (aqev2/build.py). Readings and levels only: AQEv2 makes no trade decision and sets no size.</p>
 </main>
@@ -225,6 +232,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <script src="sector_query.js" onerror="this.remove()"></script>
 <script src="stage_weather.js" onerror="this.remove()"></script>
 <script src="entry_scanner.js" onerror="this.remove()"></script>
+<script src="aic.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1360,7 +1368,116 @@ function entryScannerTab(){const el=$('v-entry-scanner'),M=ESD();if(!M){el.inner
   h+=`<details class="panel" style="margin-top:14px"><summary><b>The four set-ups and the entry rules</b></summary>${Object.values(M.patterns||{}).map(t=>`<p class="small" style="margin:6px 0">${E(t)}</p>`).join('')}<p class="small" style="margin:8px 0 4px"><b>Entry and risk</b>, in the archived Playbook's order: the trigger, then volume, then the stop, then the no-buy list. Each set-up uses its own rules:</p><div class="scroll"><table class="small"><thead><tr><th>Set-up</th><th>Trigger (the buy point is hit)</th><th>Volume test</th><th>Stop</th><th>Stop limit</th></tr></thead><tbody>${Object.entries(M.entry_rules||{}).map(([k,v])=>`<tr><td><b>${E(k==='VCP'?'Tight coil (VCP)':k)}</b></td><td>${E(v.trigger)}</td><td>${E(v.volume)}</td><td>${E(v.stop)}</td><td>${(M.stop_limits||{})[k]==null?'none':E((M.stop_limits||{})[k])+' daily range'+((M.stop_limits||{})[k]===1?'':'s')}</td></tr>`).join('')}</tbody></table></div><p class="small" style="margin:6px 0 0"><b>No-buy list:</b> below the 200-day line; ${E(M.rules.stretch_atr)}+ daily ranges stretched above the 20-day; earnings within ${E(M.rules.earnings_sessions)} sessions; a weak sector; every theme it belongs to trending down; a risk-off market. Shown beside it, not on it: parabolic and failed-leader warnings, and a possible takeover. Shares at your 1R are arithmetic, never a size.</p><ul class="small mute" style="margin:8px 0 0;padding-left:18px">${(M.limits||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></details>`;
   el.innerHTML=h;esBody();eslBody();eslWire(el);
   el.querySelectorAll('[data-ef]').forEach(x=>x.addEventListener(x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change',()=>{esF()[x.dataset.ef]=x.type==='checkbox'?x.checked:x.value;store.set('es3-f',EF);esBody()}))}
-const VIEWS={summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
+/* AIC (PM 2 Dec 2026): the AI Committee. Reads window.AQE_AIC (dist/aic.js, written by aqev2/aic/run.py when the PM says
+   "run the AIC"). Seven independent voices vote blind on every Daily Scan Main + Watch name and every Entry Scanner set-up
+   name; a QA seat challenges; code tallies; the Chair writes the CIO write-up. Voices are inputs to ONE consensus call.
+   Readings and conditions only: AQE makes no decision and sets no size. */
+const AICD=()=>window.AQE_AIC||null;
+const AIC_MISSING=`<h2>AIC</h2><div class="warn"><b>No committee run is on the desk yet (dist/aic.js did not load).</b> The AIC runs on demand: say "run the AIC" in chat. It reviews the Daily Scan Main and Watch names and the Entry Scanner's set-up names, then the file appears here.</div>`;
+const AVW={ADVANCE:["c-g","Advance"],HOLD:["c-y","Hold"],PASS:["c-r","Pass"]};
+const avChip=(v,s)=>`<span class="chip ${AVW[v][0]}"${s?` style="${s}"`:""}>${AVW[v][1]}</span>`;
+const avCol={ADVANCE:"var(--gfg)",HOLD:"var(--y)",PASS:"var(--rfg)"};
+const avStr=n=>n.verdict==="HOLD"&&n.note?"":`${n.strength}`;
+function aicChartOf(t){const S=SCN(),M=window.AQE_ES;return((S&&S.charts)||{})[t]||((M&&M.charts)||{})[t]||null}
+function aicLevels(n){const lv=[],L=n.levels||{};
+  if(n.in_scan){lv.push({t:"+15%",p:n.close*1.15,col:"var(--g)"});lv.push({t:"−10%",p:n.close*0.90,col:"var(--red)"})}
+  if(L.buy_trigger!=null)lv.push({t:"Buy",p:L.buy_trigger,col:"var(--goldb)",dash:"2 2"});
+  if(L.stop!=null)lv.push({t:"Stop",p:L.stop,col:"var(--red)",dash:"6 3"});
+  return lv}
+function aicChart(n,big){const c=aicChartOf(n.ticker),lv=aicLevels(n);
+  if(!c)return`<p class="small mute">No chart data for this name in the loaded files.</p>`;
+  return candleSVG(c,lv,big?560:380,big?250:170)+candleLegend(lv)}
+const aicVoices=()=>((AICD()||{}).voices||[]);
+const aicVN=id=>{const v=aicVoices().find(x=>x.id===id);return v?v.name:id};
+function aicStrip(n){return`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px">${aicVoices().map(v=>{const s=n.stances[v.id];if(!s)return"";const moved=s.first_stance!==s.stance;
+  return`<span class="small" style="border:1px solid var(--border);border-left:3px solid ${avCol[s.stance]};border-radius:6px;padding:2px 8px;white-space:nowrap"><b>${E(v.name)}</b> ${AVW[s.stance][1]} ${s.conviction}/5${moved?` <span class="mute">(was ${AVW[s.first_stance][1].toLowerCase()})</span>`:""}</span>`}).join("")}</div>`}
+function aicVoiceLines(n){return`<details style="margin-top:6px"><summary class="small"><b>Each voice, in its own words</b></summary>${aicVoices().map(v=>{const s=n.stances[v.id];if(!s)return"";
+  return`<div style="margin:8px 0;padding-left:10px;border-left:3px solid ${avCol[s.stance]}"><div class="small"><b>${E(v.name)}</b>: ${AVW[s.stance][1]}, sure ${s.conviction} of 5</div>
+  <div class="small"><span class="mute">For:</span> ${E(s.case_for)}</div><div class="small"><span class="mute">Against:</span> ${E(s.case_against)}</div>
+  <div class="small"><span class="mute">Acts when:</span> ${E(s.acts_when)}</div><div class="small"><span class="mute">Wrong if:</span> ${E(s.wrong_if)}</div>${s.cannot_see?`<div class="small mute">Cannot see: ${E(s.cannot_see)}</div>`:""}</div>`}).join("")}</details>`}
+function aicChallenges(n){if(!(n.challenges||[]).length)return"";
+  return`<div style="margin-top:6px">${n.challenges.map(c=>`<div class="small" style="margin:6px 0;padding:6px 10px;border-left:3px solid ${c.severity==="fatal"?"var(--red)":c.severity==="serious"?"var(--o)":"var(--border)"};background:var(--panel2)"><b>QA challenge${c.severity==="fatal"?" (counts in the tally)":""}</b> to the voters on ${AVW[c.target][1].toLowerCase()}: ${E(c.point)}${(c.replies||[]).map(r=>`<div style="margin-top:3px"><b>${E(aicVN(r.voice))}</b> ${r.reply==="STANDS"?"stands":"concedes, now "+AVW[r.stance_after][1].toLowerCase()}: ${E(r.answer)}</div>`).join("")}</div>`).join("")}</div>`}
+function aicLevelLine(n){const L=n.levels||{},b=[];
+  if(L.buy_trigger!=null)b.push(`buy point ${N(L.buy_trigger,2)}`);if(L.stop!=null)b.push(`stop ${N(L.stop,2)}${L.stop_in_daily_ranges!=null?` (${N(L.stop_in_daily_ranges,2)} daily ranges below the buy point, limit ${N(L.stop_limit_daily_ranges,1)})`:""}`);
+  if(L.scan_next_open_skip_above!=null)b.push(`scan: skip above ${N(L.scan_next_open_skip_above,2)}, stop if bought at the close ${N(L.scan_stop_if_open_at_close,2)}`);
+  if(L.scan_plus15_mark!=null)b.push(`+15% mark ${N(L.scan_plus15_mark,2)}`);
+  return b.length?`<div class="small" style="margin-top:4px"><b>Levels from the scans:</b> ${E(b.join("; "))}. Readings, not orders.</div>`:`<div class="small mute" style="margin-top:4px">No buy point or stop from the scans for this name.</div>`}
+function aicHead(){const A=AICD();let h=`<h2>AIC: the AI Committee</h2>`;
+  h+=`<p class="small mute" style="margin:0 0 8px">${E(dShort(A.session))} close · run ${E(A.run_at)} · ${E(A.voters)} of 7 voices counted. It runs on demand, when you say "run the AIC".</p>`;
+  if(A.status!=="OK")h+=`<div class="warn"><b>This run is partial.</b> ${E(A.reason||"")}</div>`;
+  return h}
+function aicTabs(cur){return`<div style="display:flex;gap:8px;margin:10px 0 14px;flex-wrap:wrap">${[["aic","CIO write-up"],["aic-verdicts","Verdicts"],["aic-voices","Voices"]].map(x=>`<a class="tbtn${x[0]===cur?" gold":""}" href="#${x[0]}" style="text-decoration:none">${x[1]}</a>`).join("")}</div>`}
+function aicBar(A){const c=A.counts,t=A.total||1;return`<div style="display:flex;height:16px;border-radius:5px;overflow:hidden;margin:8px 0 4px;background:var(--panel2)" role="img" aria-label="${E(A.counts_sentence)}">${["ADVANCE","HOLD","PASS"].map(k=>c[k]?`<div style="width:${(c[k]/t*100).toFixed(2)}%;background:${k==="HOLD"?"var(--y)":k==="ADVANCE"?"var(--g)":"var(--red)"}"></div>`:"").join("")}</div>
+  <div class="small"><span style="color:var(--gfg)">■</span> Advance ${c.ADVANCE} · <span style="color:var(--y)">■</span> Hold ${c.HOLD} · <span style="color:var(--rfg)">■</span> Pass ${c.PASS}</div>`}
+function aicWrite(){const el=$("v-aic"),A=AICD();if(!A){el.innerHTML=AIC_MISSING;return}
+  const C=A.chair||{};let h=aicHead()+aicTabs("aic");
+  h+=`<div class="panel" style="border-left:3px solid var(--gold)"><p style="margin:0 0 6px;font-size:17px"><b>${E(C.verdict)}</b></p><p class="small" style="margin:0">${E(A.counts_sentence)}</p>${aicBar(A)}</div>`;
+  h+=`<h3 style="margin:18px 0 6px">The market behind the vote</h3><p class="small" style="margin:0">${E(C.market_context)}</p>`;
+  const adv=A.names.filter(n=>n.verdict==="ADVANCE");
+  h+=`<h3 style="margin:20px 0 6px">${adv.length?`The ${adv.length} name${adv.length>1?"s":""} that advance`:"No name advances"}</h3>`;
+  if(!adv.length)h+=`<p class="small">${E(C.hold_note)}</p>`;
+  h+=adv.map(n=>{const note=(C.advance_notes||[]).find(x=>x.ticker===n.ticker)||{};
+    const best=Object.entries(n.stances).filter(([v,s])=>s.stance==="ADVANCE").sort((a,b)=>b[1].conviction-a[1].conviction);
+    return`<div class="panel" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div>${avChip("ADVANCE")} <b style="font-size:18px">${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")} · ${E(n.industry||"")}</span></div><div class="small"><b>${n.counts.ADVANCE} of ${n.voters}</b> voices on advance · ${E(n.strength)}${n.avg_conviction!=null?` · average sureness ${N(n.avg_conviction,1)} of 5`:""}</div></div>
+    <div class="small mute" style="margin:2px 0 4px">${E(n.from.join(" · "))}</div>
+    ${aicChart(n,true)}
+    <p style="margin:8px 0 2px"><b>Why they agreed.</b> ${E(note.why_agreed||"")}</p><p style="margin:2px 0"><b>The dissent.</b> ${E(note.dissent||"")}</p>
+    ${aicStrip(n)}
+    <div class="small" style="margin-top:6px"><b>Acts when</b> (${E(aicVN(best[0][0]))}): ${E(best[0][1].acts_when)}<br><b>Wrong if</b> (${E(aicVN(best[0][0]))}): ${E(best[0][1].wrong_if)}</div>
+    ${aicLevelLine(n)}${aicChallenges(n)}${aicVoiceLines(n)}</div>`}).join("");
+  const near=A.names.filter(n=>n.verdict==="HOLD"&&n.counts.ADVANCE>=3);
+  if(adv.length||near.length)h+=`<h3 style="margin:20px 0 6px">The holds, and the nearest misses</h3>`;
+  h+=`<p class="small" style="margin:0 0 6px">${E(C.hold_note)}</p>`;
+  if(near.length)h+=`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th>Name</th><th class="num">On advance</th><th>Why it fell short</th></tr></thead><tbody>${near.map(n=>`<tr><td><b>${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")}</span></td><td class="num">${n.counts.ADVANCE} of ${n.voters}</td><td class="small">${E(n.note||"Fewer than 4 voices on advance.")}</td></tr>`).join("")}</tbody></table></div>`;
+  h+=`<h3 style="margin:20px 0 6px">The passes</h3><p class="small" style="margin:0">${E(C.pass_note)}</p>`;
+  if(C.qa_note)h+=`<h3 style="margin:20px 0 6px">What the QA seat found</h3><p class="small" style="margin:0">${E(C.qa_note)}</p>`;
+  h+=`<h3 style="margin:20px 0 6px">What would change the call</h3><p class="small" style="margin:0">${E(C.what_changes_the_call)}</p>`;
+  h+=`<p class="small" style="margin:16px 0 0"><a href="#aic-verdicts">Every name with a chart and each voice's stance →</a> · <a href="#aic-voices">Each voice's own shortlist →</a></p>`;
+  h+=`<details class="panel" style="margin-top:16px"><summary><b>How the committee reaches a verdict</b></summary><p class="small" style="margin:8px 0 4px"><b>Who is in scope.</b> ${E(A.rules.scope)} ${E(A.rules.cadence)}</p><ul style="margin:4px 0 0;padding-left:18px">${A.rules.tally.map(t=>`<li class="small">${E(t)}</li>`).join("")}</ul><p class="small mute" style="margin:8px 0 0">The Chair writes this page from the tally and never votes. The voices see only their own method card and their own data; they do not see one another. Readings and conditions only: AQEv2 makes no decision and sets no size.</p></details>`;
+  el.innerHTML=h}
+let AICV=null;
+const aicVF=()=>{if(!AICV)AICV=Object.assign({v:"",src:"",sec:"",theme:"",voice:"",q:""},store.get("aic-vf",{}));return AICV};
+function aicFiltered(){const A=AICD(),f=aicVF(),q=f.q.trim().toLowerCase();
+  return A.names.filter(n=>{if(f.v&&n.verdict!==f.v)return false;
+    if(f.src==="Main"&&!(n.in_scan&&n.scan_list==="Main"))return false;if(f.src==="Watch"&&!(n.in_scan&&n.scan_list==="Watch"))return false;
+    if(f.src==="ES"&&!n.in_entry_scanner)return false;if(f.src==="both"&&!(n.in_scan&&n.in_entry_scanner))return false;
+    if(f.sec&&n.sector!==f.sec)return false;if(f.theme&&!(n.themes||[]).includes(f.theme))return false;
+    if(f.voice&&!(n.stances[f.voice]&&n.stances[f.voice].stance==="ADVANCE"))return false;
+    if(q&&!(`${n.ticker} ${n.name||""} ${n.industry||""} ${n.sector||""}`.toLowerCase().includes(q)))return false;return true})}
+function aicCard(n){return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div>${avChip(n.verdict)} <b style="font-size:17px">${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")}</span></div><div class="small">${n.counts.ADVANCE} advance · ${n.counts.HOLD} hold · ${n.counts.PASS} pass</div></div>
+  <div class="small mute" style="margin:2px 0 0">${E(n.from.join(" · "))}</div><div class="small mute">${E(n.sector||"")} · ${E(n.industry||"")}${(n.themes||[]).length?" · themes: "+E(n.themes.join(", ")):""}</div>
+  ${n.note?`<div class="small" style="color:var(--o);margin-top:2px">${E(n.note)}</div>`:""}
+  ${aicChart(n,false)}${aicStrip(n)}${aicLevelLine(n)}${n.missing&&n.missing.length?`<div class="small" style="color:var(--o);margin-top:4px">Missing for this name: ${E(n.missing.join("; "))}</div>`:""}${aicChallenges(n)}${aicVoiceLines(n)}</div>`}
+function aicVerdictBody(){const A=AICD(),f=aicVF(),rows=aicFiltered();
+  $("aic-vbody").innerHTML=`<p class="small mute" style="margin:0 0 8px">${rows.length} of ${A.total} names shown, ${f.v||f.src||f.sec||f.theme||f.voice||f.q?"filtered":"the full list"}.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px">${rows.map(aicCard).join("")}</div>`}
+function aicVerdicts(){const el=$("v-aic-verdicts"),A=AICD();if(!A){el.innerHTML=AIC_MISSING;return}
+  const f=aicVF(),secs=[...new Set(A.names.map(n=>n.sector).filter(Boolean))].sort(),ths=[...new Set(A.names.flatMap(n=>n.themes||[]))].sort();
+  const sel=(k,lab,opts)=>`<label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">${lab}</span><select data-af="${k}" style="min-height:34px;padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)">${opts.map(o=>`<option value="${E(o[0])}"${String(f[k])===String(o[0])?" selected":""}>${E(o[1])}</option>`).join("")}</select></label>`;
+  let h=aicHead()+aicTabs("aic-verdicts")+`<p class="lede"><b>${E(A.counts_sentence)}</b> Every name gets a verdict. Each card shows the chart, where the name came from, and how each of the seven voices voted.</p>
+  <div class="panel" style="padding:10px 14px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+  ${sel("v","Verdict",[["","All verdicts"],["ADVANCE","Advance"],["HOLD","Hold"],["PASS","Pass"]])}
+  ${sel("src","Where it came from",[["","Any list"],["Main","Daily Scan Main"],["Watch","Daily Scan Watch"],["ES","Entry Scanner set-up"],["both","On both lists"]])}
+  ${sel("sec","Sector",[["","All sectors"],...secs.map(s=>[s,s])])}
+  ${sel("theme","Theme",[["","All themes"],...ths.map(s=>[s,s])])}
+  ${sel("voice","Backed by (on advance)",[["","Any voice"],...aicVoices().map(v=>[v.id,v.name])])}
+  <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name or industry</span><input data-af="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
+  <button class="tbtn" data-areset="1">Reset</button></div></div><div id="aic-vbody" style="margin-top:12px"></div>`;
+  el.innerHTML=h;aicVerdictBody();
+  el.querySelectorAll("[data-af]").forEach(x=>x.addEventListener(x.tagName==="INPUT"?"input":"change",()=>{aicVF()[x.dataset.af]=x.value;store.set("aic-vf",AICV);aicVerdictBody()}));
+  const r=el.querySelector("[data-areset]");if(r)r.onclick=()=>{AICV=null;store.set("aic-vf",{});aicVerdicts()}}
+function aicVoicesTab(){const el=$("v-aic-voices"),A=AICD();if(!A){el.innerHTML=AIC_MISSING;return}
+  let h=aicHead()+aicTabs("aic-voices")+`<p class="lede">Each voice reads only its own method and its own data, and votes blind. These are the voices as individual inputs; the consensus is on the <a href="#aic">CIO write-up</a>.</p>`;
+  h+=A.voices.map(v=>{const rows=A.names.filter(n=>n.stances[v.id]);
+    const sl=v.shortlist.map(t=>A.names.find(n=>n.ticker===t)).filter(Boolean);
+    return`<div class="panel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h3 style="margin:0">${E(v.name)}</h3><span class="small mute">${E(v.lens)}</span></div>
+    <p class="small" style="margin:6px 0">${E(v.voice_note)}</p><p class="small" style="margin:0 0 6px"><b>${v.counts.ADVANCE}</b> advance · ${v.counts.HOLD} hold · ${v.counts.PASS} pass (first, blind vote).</p>
+    ${sl.length?`<div class="scroll"><table><thead><tr><th>Its shortlist</th><th class="num">Sure</th><th>Why, in its words</th><th>Committee verdict</th></tr></thead><tbody>${sl.map(n=>{const s=n.stances[v.id];return`<tr><td><b>${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")}</span></td><td class="num">${s.conviction}/5</td><td class="small">${E(s.case_for)}<div class="mute">Acts when: ${E(s.acts_when)}</div></td><td>${avChip(n.verdict)}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="small mute">This voice advanced nothing on the blind vote.</p>`}
+    <details style="margin-top:8px"><summary class="small"><b>Every answer (${rows.length} names)</b></summary><div class="scroll"><table style="margin-top:6px"><thead><tr><th>Ticker</th><th>Stance</th><th class="num">Sure</th><th>For</th><th>Against</th></tr></thead><tbody>${rows.map(n=>{const s=n.stances[v.id];return`<tr><td><b>${E(n.ticker)}</b></td><td>${avChip(s.first_stance)}</td><td class="num">${s.conviction}/5</td><td class="small">${E(s.case_for)}</td><td class="small">${E(s.case_against)}</td></tr>`}).join("")}</tbody></table></div></details></div>`}).join("");
+  const Q=A.qa;h+=`<div class="panel" style="margin-top:14px;border-left:3px solid var(--o)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h3 style="margin:0">${E(Q.name)}</h3><span class="small mute">Never votes. Challenges the room.</span></div><p class="small" style="margin:6px 0">${E(Q.note||"")}</p>
+  ${(Q.challenges||[]).length?`<div class="scroll"><table><thead><tr><th>Name</th><th>Weight</th><th>Challenge to the voters on</th><th>The point</th></tr></thead><tbody>${Q.challenges.map(c=>`<tr><td><b>${E(c.ticker)}</b></td><td>${c.severity==="fatal"?"Counts in the tally":c.severity==="serious"?"Serious":"Note"}</td><td>${AVW[c.target][1]}</td><td class="small">${E(c.point)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="small mute">No challenges this run.</p>`}</div>`;
+  el.innerHTML=h}
+
+const VIEWS={aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AIC QA seat challenges (steenbarger; never votes)",
+  "type": "object",
+  "required": ["session", "qa_note", "challenges"],
+  "additionalProperties": false,
+  "properties": {
+    "session": {"type": "string"},
+    "qa_note": {"type": "string", "maxLength": 700, "description": "Process read of the room: crowding, one-lens agreement, what the voices could not see"},
+    "challenges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "ticker", "target", "severity", "point"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^C[0-9]+$"},
+          "ticker": {"type": "string"},
+          "target": {"enum": ["ADVANCE", "PASS"], "description": "Which camp must answer: voters currently on ADVANCE, or voters currently on PASS"},
+          "severity": {"enum": ["fatal", "serious", "note"], "description": "fatal = a hard fact in the packet the majority did not meet (a no-buy flag, a possible takeover, a stop that does not fit, a failed hard check, data missing). Counts in the tally."},
+          "point": {"type": "string", "maxLength": 320, "description": "The refutation, in plain words, with figures exactly as in the packet"}
+        }
+      }
+    }
+  }
+}

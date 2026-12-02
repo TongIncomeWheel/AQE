@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AIC voice form (blind vote)",
+  "description": "One file per voice per run. Every in-scope name answered exactly once. Plain words, figures only as printed in the voice's own packet slice.",
+  "type": "object",
+  "required": ["voice", "session", "voice_note", "answers"],
+  "additionalProperties": false,
+  "properties": {
+    "voice": {"type": "string"},
+    "session": {"type": "string"},
+    "voice_note": {"type": "string", "maxLength": 700, "description": "2-4 plain sentences: what this voice sees across the whole book today"},
+    "answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ticker", "stance", "conviction", "case_for", "case_against", "acts_when", "wrong_if"],
+        "additionalProperties": false,
+        "properties": {
+          "ticker": {"type": "string"},
+          "stance": {"enum": ["ADVANCE", "HOLD", "PASS"]},
+          "conviction": {"type": "integer", "minimum": 1, "maximum": 5, "description": "How sure this voice is of its OWN stance (5 = very sure)"},
+          "case_for": {"type": "string", "maxLength": 300},
+          "case_against": {"type": "string", "maxLength": 300},
+          "acts_when": {"type": "string", "maxLength": 240, "description": "Plain words: what would make this voice act / move to ADVANCE (HOLD, PASS) or what it is already acting on (ADVANCE)"},
+          "wrong_if": {"type": "string", "maxLength": 240, "description": "Plain words: what would show the view is wrong. A level from the packet where there is one"},
+          "cannot_see": {"type": "string", "maxLength": 200}
+        }
+      }
+    }
+  }
+}
