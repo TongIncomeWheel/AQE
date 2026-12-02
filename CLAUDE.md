@@ -22,6 +22,7 @@ This repo also holds the **Aegis PMA desk** (`aegis/`). AQEv2 and Aegis are one 
 | `aqev2/stage_weather.py` | Stage weather (Market read): v1's stage analysis rebuilt on v2. Market (SPY/QQQ/IWM stage, change in progress, strength vs S&P, distribution days 4-in-25 line), stage breadth across ~1,950 stocks now vs 1 and 4 weeks (Confirms / Narrowing / Improving underneath), 11 sectors, this week's stage changes, held names. ONE stage rule for the desk: `market_v2.stage_arrays`. Runs every build |
 | `.claude/skills/market-brief/` | Writes the daily/weekly house view + money write-up into `dist/house_view.json` |
 | `.claude/skills/adhoc-insight/` | Turns a guru update the PM drops in chat into an Adhoc insights entry (`dist/insights.json`) |
+| `aqev2/aic/` | The AIC module: packet, voice cards, contracts, tally, run helper, archive. Details: `aqev2/aic/README.md` |
 | `aegis/` | Aegis PMA desk (committee, journal, fund config). Not AQEv2 code |
 
 ## Section agents (PM, 30 Nov 2026)
@@ -31,6 +32,7 @@ Each desk section has its own agent and durable memory. Read `aqev2/agents/SHARE
 | Market read | `aqev2-market-read` | `aqev2/agents/market_read/MEMORY.md` |
 | Where the money is | `aqev2-where-the-money-is` | `aqev2/agents/where_the_money_is/MEMORY.md` |
 | Daily Scan (scan, reason lines, Top picks, Playbook funnel, Entry Scanner, Chart scans weekly) | `aqev2-daily-scan` | `aqev2/agents/daily_scan/MEMORY.md` |
+| AIC (AI Committee: 7 voices + QA review the Daily Scan Main/Watch and Entry Scanner set-up names; tally by code; CIO write-up; on demand, "run the AIC") | `aqev2-aic` (skill `.claude/skills/aic`) | `aqev2/agents/aic/MEMORY.md` |
 | EV Finder (independent) | `aqev2-ev-finder` (own session, branch `claude/ev-finder`) | `aqev2/agents/ev_finder/MEMORY.md` |
 Update the section memory at the end of every piece of work.
 
