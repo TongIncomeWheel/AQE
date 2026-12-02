@@ -110,11 +110,11 @@ SCANS = [
 SCAN = {s[0]: s for s in SCANS}
 
 VERDICT = {
-    "held": "Edge held every year",
-    "mixed": "Mixed: helped in some years, not others",
-    "none": "No edge: no better than any stock",
-    "worse": "Worse than any stock every year",
-    "few": "Too few past cases to judge",
+    "held": "Beat random in both years",
+    "mixed": "Beat random one year, not the other",
+    "none": "No different from random",
+    "worse": "Worse than random in both years",
+    "few": "Too few past picks",
     "untested": "Not measured yet",
 }
 
