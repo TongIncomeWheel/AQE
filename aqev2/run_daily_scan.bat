@@ -3,6 +3,7 @@ REM Daily Scan: rerun the scan, Top picks, and the Entry Scanner on the prices a
 REM (The Build data & refresh button does this too, after pulling fresh prices.)
 cd /d "%~dp0.."
 python aqev2\daily_scan\scan.py
+python aqev2\daily_scan\track.py
 python aqev2\daily_scan\entry_scanner.py
 python aqev2\bundle.py
 echo.

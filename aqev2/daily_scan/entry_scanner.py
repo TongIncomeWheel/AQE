@@ -13,11 +13,27 @@ nothing to do with the AQEv2 scan or the backtest (no scan gate, no scan odds). 
                           (the Playbook's episodic-pivot catalyst test)
     5 Set-up              tight coil (VCP), high tight flag, undercut and rally, episodic pivot: triggered, ready or
                           forming (daily_scan/setups.py, ported line for line from the archived graders)
-    6 Entry and risk      the Playbook's entry rules: buy at the set-up's pivot (else the last close), stop one tick under
-                          the day's low (or the set-up's stop), never more than 1 daily range below the entry ("too far?
-                          skip the trade"); a good fit buys within 0.7 of a daily range of the low. Plus the Playbook's
-                          no-buy list: below the 200-day, 4+ daily ranges stretched over the 20-day, earnings within 5
-                          sessions, a weak sector, a theme trending down, a risk-off market; and a possible takeover.
+    6 Entry and risk      the archived entry order, "trigger, then volume confirmation, then stop" (src/valen/execution.py,
+                          entry_sequence, handbook piece 13), each set-up by its OWN grader (src/valen/setups.py):
+                            trigger  = the grade is TRIGGERED on the latest bar (VCP: close through the pivot on an
+                                       expansion day; flag: close above the pole high; undercut and rally: the reclaim;
+                                       episodic pivot: the gap day or a reclaim of the gap-day high)
+                            volume   = VCP "volume above the day before" (expansion_day); flag "break above the pattern high
+                                       on rising volume"; undercut and rally "volume drying up on the way down"; episodic
+                                       pivot "volume >= 3x normal" (HB_EP_VOLUME_MULT = 3.0)
+                            stop     = the set-up's own stop: VCP the trigger-day low, flag the trigger-day low (else the
+                                       flag low), no limit for either; undercut and rally the undercut low, at most
+                                       HB_UNR_STOP_MAX_ATR = 1.0 daily range; episodic pivot the gap-day low, at most
+                                       HB_EP_STOP_MAX_ATR = 1.5 daily ranges
+                          then the archived no-buy list (src/valen/selection.py no_buy_flags, handbook piece 07):
+                          below the 200-day; stretched PER_STOCK_ATR_MULT_LAUNCHPAD_BELOW = 4.0 daily ranges or more above
+                          the 20-day; earnings within NO_BUY_EARNINGS_WITHIN_SESSIONS = 5 sessions; sector weak (archive:
+                          "Declining - Avoid"; here the desk's WEAK); theme weak (archive: graded AVOID; here every theme
+                          basket it belongs to is trending down); market risk off.
+                          NOT used as a gate: the archived entry layer's one-daily-range "stop fit" and its 0.7 low-of-day
+                          preference (src/valen/entry.py, ENTRY_STOP_CAP_ATR / ENTRY_LOD_PREFERRED_ATR): the archive itself
+                          calls that "a reading, never a gate". Parabolic / failed-leader warnings (piece 12) and the
+                          AQEv2 possible-takeover check are shown beside the no-buy list, not on it.
                           Shares at the PM's 1R ($620) are arithmetic, never a size.
 
 Every stock shows the layers it clears and one sentence on why it is here. Writes aqev2/dist/entry_scanner.json + .js
@@ -57,9 +73,26 @@ TOP_N = 5                       # 5 strongest and 5 weakest sectors / themes
 CATALYST_WINDOW = 10            # sessions searched for the catalyst (IMPL_EP_WINDOW)
 CATALYST_GAP = 0.10             # a 10%+ gap (HB_EP_GAP_MIN_PCT)
 CATALYST_EARN_DAY = 0.04        # or a 4%+ day on an earnings date (HB_EP_EARNINGS_EXPANSION_PCT)
-STOP_CAP_ATR = 1.0              # stop at most 1 daily range below the entry (ENTRY_STOP_CAP_ATR)
-LOD_GOOD_ATR = 0.70             # a good fit buys within 0.7 of a daily range above the low (ENTRY_LOD_PREFERRED_ATR)
-TICK = 0.01                     # the stop sits one tick under the low (ENTRY_TICK)
+# Each set-up's own stop limit, in daily ranges (src/valen/setups.py + src/valen/spec.py): undercut and rally
+# HB_UNR_STOP_MAX_ATR = 1.0 (a must-pass check), episodic pivot HB_EP_STOP_MAX_ATR = 1.5; VCP and high tight flag have none.
+STOP_LIMITS = {"Undercut and rally": 1.0, "Episodic pivot": 1.5, "VCP": None, "High tight flag": None}
+VOL_RULE = {   # the exact volume check each grader applies (rule text prefix in setups.py checklists)
+    "VCP": "Stage 3: Volume above the day before", "High tight flag": "Trigger: break above the PATTERN HIGH",
+    "Undercut and rally": "Volume drying up on the way down", "Episodic pivot": "Volume that proves it"}
+ENTRY_RULES = {   # plain words for each set-up's trigger, volume test and stop, as its archived grader defines them
+    "VCP": {"trigger": "a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)",
+            "volume": "volume above the day before, on the trigger day",
+            "stop": "the low of the trigger day"},
+    "High tight flag": {"trigger": "a close above the pole high",
+                        "volume": "rising volume on the break: above the day before and above the 50-day average",
+                        "stop": "the trigger day's low (before it, the flag's low)"},
+    "Undercut and rally": {"trigger": "a close back above the undercut level (the reclaim)",
+                           "volume": "volume drying up on the way down into the undercut",
+                           "stop": "the undercut low"},
+    "Episodic pivot": {"trigger": "the gap day itself, or a later close above the gap-day high (delayed)",
+                       "volume": "gap-day volume at least 3 times normal",
+                       "stop": "the gap day's low (delayed: the pause low)"},
+}
 STRETCH_ATR = 4.0               # no-buy: 4+ daily ranges above the 20-day (PER_STOCK_ATR_MULT_LAUNCHPAD_BELOW)
 EARN_SESSIONS = 5               # no-buy: earnings within 5 sessions (NO_BUY_EARNINGS_WITHIN_SESSIONS)
 PIN_GAP, PIN_RANGE_ATR, PIN_VOL = 0.10, 0.35, 3.0   # possible takeover: 10%+ gap on 3x volume, then a pinned range
@@ -72,7 +105,7 @@ LAYERS = [("weather", "Macro and Weather", "Is the market paying for buys?"),
           ("leader", "Leaders", "Is it a leader: above both its 50- and 150-day lines?"),
           ("catalyst", "Catalyst", "Is there a fresh reason for buyers: a 10%+ gap or a 4%+ earnings day in the last 10 sessions?"),
           ("setup", "Set-up", "Is it in a tight coil, high tight flag, undercut and rally or episodic pivot?"),
-          ("entry", "Entry and risk", "Is there a buy point with a stop within 1 daily range, and nothing on the no-buy list?")]
+          ("entry", "Entry and risk", "Has the set-up triggered today, with its volume test passed, its own stop inside its own limit, and nothing on the no-buy list?")]
 PATTERNS = {
     "VCP": "Tight coil (VCP): after a run of 30% or more, each pullback in the base is shallower and quieter than the last. "
            "Buy point: a close through the last pullback's high on a strong day; stop: that day's low.",
@@ -259,44 +292,61 @@ def run(day: str | None = None) -> dict:
         G["catalyst"] = {"ok": cat is not None, "why": cat or "no 10%+ gap and no 4%+ earnings day in the last 10 sessions"}
         # 5 set-up
         G["setup"] = {"ok": best is not None, "why": (f"{best['setup']}, {STATUS_WORDS[best['status']]}" if best else "no set-up shape on the chart")}
-        # 6 entry and risk (the Playbook's stop-fit test + no-buy list)
+        # 6 entry and risk: the archived entry order (src/valen/execution.py, piece 13): trigger, then volume, then stop;
+        # then the archived no-buy list (src/valen/selection.py no_buy_flags). Each set-up uses its OWN volume test and
+        # its OWN stop and limit, exactly as its grader in src/valen/setups.py (ported in daily_scan/setups.py).
+        fam = family(best["setup"]) if best else None
         if best and best.get("pivot") and best.get("stop"):
-            entry, stop, src = max(float(best["pivot"]), close), float(best["stop"]), f"{family(best['setup'])} buy point"
+            entry, stop = max(float(best["pivot"]), close), float(best["stop"])
         else:
-            entry, stop, src = close, round(float(L[-1]) - TICK, 2), "last close, stop one tick under the day's low"
-        mult = (entry - stop) / a if a and entry > stop else None
-        lod = (close - float(L[-1])) / a if a else None
-        fit = None if mult is None else ("too far: skip" if mult > STOP_CAP_ATR else "a good fit" if (lod or 9) <= LOD_GOOD_ATR else "inside the cap")
-        nob = []
+            entry, stop = close, None
+        mult = (entry - stop) / a if (a and stop is not None and entry > stop) else None
+        trig_ok = bool(best and best["status"] == "TRIGGERED")
+        vchk = [c for c in (best.get("checks") or []) if c["rule"].startswith(VOL_RULE[fam])] if best else []
+        vol_ok = bool(vchk) and all(c["result"] == "PASS" for c in vchk)
+        cap = STOP_LIMITS.get(fam)
+        stop_ok = stop is not None and mult is not None and (cap is None or mult <= cap)
+        nob = []   # the archived no-buy list, six flags, in its own order
         if s200 is not None and close < s200:
             nob.append("below its 200-day line")
         ext = (close - s20) / a if a and s20 else None
         if ext is not None and ext >= STRETCH_ATR:
-            nob.append(f"{ext:.1f} daily ranges stretched above its 20-day")
+            nob.append(f"{ext:.1f} daily ranges stretched above its 20-day (limit {STRETCH_ATR:g})")
         ahead = sorted(x for x in (sessions_until(e) for e in e_dates) if x is not None)
         if ahead and ahead[0] <= EARN_SESSIONS:
             nob.append(f"earnings in {ahead[0]} session{'s' if ahead[0] != 1 else ''}")
         if sec_word.get(info.get("gics_etf")) == "WEAK":
             nob.append(f"its sector ({info.get('gics_sector_name')}) is weak")
         if tk in themes_down and tk not in themes_up:
-            nob.append("its themes are trending down")
+            nob.append("its themes are all trending down")
         if word == "RISK OFF":
             nob.append("the market reads risk off")
-        for w in warns:
-            nob.append(w["setup"].split(" — ")[0].lower())
-        # possible takeover: in the last 10 sessions, a 10%+ gap on 3x volume whose day barely moved (a deal price pins it)
+        # warnings shown beside the no-buy list, not on it (the archive keeps them separate: piece 12 + AQEv2's takeover check)
+        warn_txt = [w["setup"].split(" — ")[0].lower() + " warning" for w in warns]
         for i in range(len(C) - 1, max(51, len(C) - 1 - CATALYST_WINDOW), -1):
             if not (np.isfinite(atr[i - 1]) and atr[i - 1] > 0):
                 continue
             g0, v50 = O[i] / C[i - 1] - 1, float(np.mean(V[i - 50:i]))
             if g0 >= PIN_GAP and (H[i] - L[i]) <= PIN_RANGE_ATR * atr[i - 1] and v50 > 0 and V[i] >= PIN_VOL * v50:
-                nob.append(f"possible takeover: price pinned after a {g0 * 100:.0f}% gap on {V[i] / v50:.0f}x volume "
-                           f"on {pd.Timestamp(df['date'].iloc[i]):%a %d %b}")
+                warn_txt.append(f"possible takeover: price pinned after a {g0 * 100:.0f}% gap on {V[i] / v50:.0f}x volume "
+                                f"on {pd.Timestamp(df['date'].iloc[i]):%a %d %b}")
                 break
-        e_ok = mult is not None and mult <= STOP_CAP_ATR and not nob
-        why = (f"{src}: buy {entry:.2f}, stop {stop:.2f} ({mult:.2f} daily ranges, {fit})" if mult is not None else "no daily range to size the stop")
-        if nob:
-            why += "; no-buy: " + "; ".join(nob)
+        if not best:
+            why = "no set-up, so no buy point to trigger"
+        else:
+            parts = [("1 Trigger: " + (f"the buy point {best['pivot']:.2f} was hit today" if trig_ok else
+                                       ("not yet: waiting for a close above the gap-day high" if "delayed" in best["setup"] else
+                                        f"not yet: waiting for {ENTRY_RULES[fam]['trigger']}") + f" ({best['pivot']:.2f})")),
+                     ("2 Volume: " + (ENTRY_RULES[fam]["volume"] + (" - passed" if vol_ok else " - not met") if vchk else
+                                      ENTRY_RULES[fam]["volume"] + " - not read until the trigger day")),
+                     ("3 Stop: " + (f"{stop:.2f}, {ENTRY_RULES[fam]['stop']}" + (f", {mult:.2f} daily ranges below the buy"
+                      + (f" (limit {cap:g})" if cap else " (no limit for this set-up)") if mult is not None else "")
+                                    if stop is not None else "no stop level"))]
+            parts.append("4 No-buy list: " + ("; ".join(nob) if nob else "clear"))
+            why = " | ".join(parts)
+        if warn_txt:
+            why += " | Also note: " + "; ".join(warn_txt)
+        e_ok = trig_ok and vol_ok and stop_ok and not nob
         G["entry"] = {"ok": e_ok, "why": why}
         n = sum(1 for k, *_ in LAYERS if G[k]["ok"])
         failed = [lbl for k, lbl, _ in LAYERS if not G[k]["ok"]]
@@ -313,9 +363,11 @@ def run(day: str | None = None) -> dict:
                      "layers": G, "why": sent, "setup": best["setup"] if best else None,
                      "setup_status": best["status"] if best else None, "pivot": best.get("pivot") if best else None,
                      "checks": best.get("checks") if best else None, "note": best.get("note") if best else None,
-                     "entry": round(entry, 2), "stop": round(stop, 2), "stop_atr": None if mult is None else round(mult, 2),
-                     "risk_pct": round((entry - stop) / entry * 100, 1) if entry > stop else None,
-                     "shares_at_1r": int(one_r // (entry - stop)) if entry > stop else None, "no_buy": nob,
+                     "entry": round(entry, 2) if best else None, "stop": round(stop, 2) if stop is not None else None,
+                     "stop_atr": None if mult is None else round(mult, 2), "stop_limit": cap,
+                     "risk_pct": round((entry - stop) / entry * 100, 1) if stop is not None and entry > stop else None,
+                     "shares_at_1r": int(one_r // (entry - stop)) if stop is not None and entry > stop else None,
+                     "no_buy": nob, "warnings": warn_txt, "triggered": trig_ok, "volume_ok": vol_ok if best else None,
                      "rs_rank": None if rs.get(tk) is None or not np.isfinite(rs[tk]) else round(float(rs[tk]))})
         if best:
             charts[tk] = _chart(df)
@@ -325,7 +377,7 @@ def run(day: str | None = None) -> dict:
     alive = rows
     for k, lbl in (("groups", "...in a strong sector or theme"), ("leader", "...that are leaders"),
                    ("catalyst", "...with a fresh catalyst"), ("setup", "...in a set-up"),
-                   ("entry", "...with a buy point, a stop within 1 daily range and nothing on the no-buy list")):
+                   ("entry", "...triggered today with volume, a stop that fits the set-up, and nothing on the no-buy list")):
         alive = [r for r in alive if r["layers"][k]["ok"]]
         steps.append({"label": lbl, "count": len(alive)})
     five = len(alive)
@@ -355,7 +407,8 @@ def run(day: str | None = None) -> dict:
            "weather": {"word": word, "passed": wo.get("passed"), "known": wo.get("known"), "headline": wo.get("headline")},
            "sectors": sec_tab, "themes": th_tab, "layers": layers, "funnel": steps, "shortlist": short, "rows": rows,
            "charts": charts, "patterns": PATTERNS, "one_r_usd": one_r, "counts": counts,
-           "rules": {"stop_cap_atr": STOP_CAP_ATR, "lod_good_atr": LOD_GOOD_ATR, "stretch_atr": STRETCH_ATR,
+           "entry_rules": ENTRY_RULES, "stop_limits": STOP_LIMITS,
+           "rules": {"stretch_atr": STRETCH_ATR,
                      "earnings_sessions": EARN_SESSIONS, "catalyst_window": CATALYST_WINDOW},
            "inputs": {"earnings": earn_st, "weather": {"status": "OK" if word else "UNAVAILABLE"}},
            "limits": ["The six layers and the entry rules are the archived Playbook's, run on the AQEv2 price file; thresholds are not tuned.",
