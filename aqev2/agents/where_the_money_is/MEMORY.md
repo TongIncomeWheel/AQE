@@ -11,7 +11,15 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 | Industry rank (`#industry`) | `aqev2/engine/themes.py::compute_group_block` | 154 group ETFs: bullish flag (close > EMA9, EMA21, SMA50), RS 1M percentile, thrust (5-session), leading / fresh surge / cooling. |
 | Theme leaders (`#themes`) | `aqev2/engine/themes.py::compute_theme_block`, `engine/baskets.py`, `data/theme_baskets.json` | 96 equal-weight theme baskets; leader rows per basket with strong / mediocre / weak / focus dots. A missing basket file = UNAVAILABLE (no fallback set in v2). |
 
+### Checked against code (30 Nov, after main 6921a9e)
+- **Summary ranking** (page `money()`): sectors 5 strongest / 5 weakest by share of members above the 50-day; industry groups and themes 10 / 10 by score = `rs_1m + thrust` (each 0-100). Claude's note for the session, else the latest older note with a "written for" warning, else auto lines.
+- **Industry rank**: 155 group ETFs in `data/theme_baskets.json`, 154 computed (one has no usable price data). On 27 Nov: 32 leading, 24 fresh surge, 24 cooling. Rows also carry `off_high` and a dot from `build.py::_member_stats`.
+- **Leader dots** (`_member_stats`): strong = close above the 50- and 150-day, weak = below both, mediocre = between. `held` = ticker in the Aegis journal's open positions (`build.py::build_themes(panel, held)`).
+- **Stage functions** in `aqev2/market_v2.py`: `stage(df)` for one ticker's daily frame, `stages(panel, symbols)` for a list → `{sym: {stage, stage_name, weeks_in_stage, ...}}`. Sectors use `stages()` via `brief.py` (`stage = {"sectors": stg}` → `_sectors`). The overlay on groups, themes and leaders should call `stages()` the same way.
+- Docstrings in `engine/baskets.py` / `engine/themes.py` corrected (155 group ETFs; no fallback basket set in v2).
+
 ## PM decisions that bind this section
+- **Writing rule (PM 30 Nov, binding; full text `.claude/skills/market-brief/SKILL.md`)** for the Money Summary write-up (`house_view.json` `money[session]`), written after each daily note: bottom line first with the call in bold; plain headers; tables for comparisons; say what every number means; no trading shorthand (no fund ticker without its name); end with what would change the read.
 - Stages are an **overlay** here (PM 30 Nov): stage column per sector ETF and group ETF; per theme: basket stage + share of members in Stage 2 and Stage 4; per leader row: the stock's stage, weeks in stage, Trend Template pass. Not a separate tab.
 - One group engine (the themes engine); "near highs / off the floor" becomes a state column. The Valen groups code and top-5 lists are decommissioned.
 
@@ -21,5 +29,6 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 ## Log
 - 2026-11-30 — Section carried over from the VALEN desk (renamed AQEv2); theme engine vendored into `aqev2/engine`; EV Finder tab built; EV engine handed to its own session.
 - 2026-11-30 — Conductor: EV Finder split out as its own section; agent renamed `aqev2-where-the-money-is`. Everything v2 (PM): sector stage now from `market_v2.py` (weekly close vs 30-week average on the sector funds); theme focus dots, Longlist/Elder tags and rs_rank REMOVED (v1); `held` now from the Aegis journal.
+- 2026-11-30 — Memory audit carried to the new path (facts above re-checked on main 6921a9e); stale docstrings fixed. PR #150 (frozen-at-28-Nov boxes) closed as superseded by everything-v2.
 
 - 2026-12-01 — Conductor (PM: "a Query Module which helps me understand the top counters within a sector ... I was struggling to think of what fell under XLC, and where the movers are"): new tab **Sector drill-down** (`#sector-q`), builder `aqev2/sector_query.py` (runs in build.py after the scans) -> `dist/sector_query.js` (window.AQE_SECTORQ). Per sector fund: summary paragraph, the 10 largest by value (what drives the fund; weights are shares of the sector's value on our list, uncapped, so Alphabet shows ~49% of XLC), biggest risers/fallers this week, industries ranked by month, full member table (sortable; filters: industry, held / Daily Scan / chart scans / leading theme, above 50-day, trend template, search). Sectors tab links to it. Also carries each stock's 8 trend-template checks, used by the Daily Scan filter.

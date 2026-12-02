@@ -1,6 +1,6 @@
 """Theme layer (PM 2026-11-17, DAY-2..5): which baskets are bullish, since when, where the money is moving, and which names sit inside them.
 
-Pure over the daily panel (date, ticker, open, high, low, close, volume); the ACTIVE basket set (engine/baskets.py: the 96 reference baskets from aqev2/data/theme_baskets.json, else AQE's own 35 with a loud status).
+Pure over the daily panel (date, ticker, open, high, low, close, volume); the ACTIVE basket set (engine/baskets.py: the 96 reference baskets from aqev2/data/theme_baskets.json; a missing or invalid file is UNAVAILABLE with the reason, there is no fallback set in v2).
 Every formula below is MINE, disclosed in `definitions` inside the block. Readings only: nothing here gates, ranks a trade or sizes.
 
   basket index   equal-weight, each name rebased to its first value in the window, mean across names.
@@ -31,7 +31,7 @@ MIN_NAMES = 3
 HORIZONS = (("1d", 1), ("1w", 5), ("1m", 21), ("3m", 63))
 
 DEFINITIONS = {
-    "basket": "AQE's own thematic baskets, equal-weight index (each name rebased to its first value, mean across names)",
+    "basket": "the 96 reference theme baskets, each an equal-weight index (each name rebased to its first value, mean across names)",
     "bullish": "index closes above its EMA9, EMA21 and SMA50 (the 200-day is context only); AQE's own rule",
     "sessions_on": "consecutive sessions the bullish flag has held; negative = sessions it has been off",
     "rs_1m": "percentile rank 0-100 (steps of 5) of the 21-session return across the baskets; thrust = the same on 5 sessions; AQE's own formula",
@@ -207,7 +207,7 @@ def dryup_counts(panel: pd.DataFrame, tickers: set[str]) -> dict[str, dict]:
 
 
 def compute_group_block(panel: pd.DataFrame, active: dict | None = None) -> dict:
-    """The group layer (PM 2026-11-17: the 116 reference group ETFs): each ETF's own price series, not an equal-weight index. Per ETF: bullish flag (close above EMA9, EMA21,
+    """The group layer (PM 2026-11-17: the reference group ETFs, 155 in aqev2/data/theme_baskets.json): each ETF's own price series, not an equal-weight index. Per ETF: bullish flag (close above EMA9, EMA21,
     SMA50), sessions_on, rs_1m / thrust (percentile across the ETFs, steps of 5), days_rs_80 over the last 60 sessions, returns, ATR %. Empty `groups` in the file = UNAVAILABLE
     with that reason, never an empty table that reads like 'no groups'."""
     try:
