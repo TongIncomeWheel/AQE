@@ -862,6 +862,8 @@ function candleLegend(lv){const sw=(col,dash)=>`<svg width="22" height="8" style
   add('<b style="font-size:10px">Close</b>','the last close (label on the right)');
   add(`<svg width="14" height="10" style="vertical-align:middle"><rect x="2" y="3" width="4" height="7" fill="var(--in)" opacity=".4"/><rect x="8" y="5" width="4" height="5" fill="var(--out)" opacity=".4"/></svg>`,'volume');
   return`<div class="small mute" style="margin:4px 0 0;line-height:1.7">${it.join('')}</div>`}
+/* Is this ticker on the Entry Scanner's list (a separate list: the 5 strongest and weakest sectors and themes)? */
+const esHas=t=>{const M=window.AQE_ES;if(!M)return false;if(!M._set)M._set=new Set((M.rows||[]).map(r=>r.ticker));return M._set.has(t)};
 function scanCard(r,big){
   const S=SCN(),c=(S.charts||{})[r.ticker],p=PBmap()[r.ticker];
   const lv=big?[{t:'+15%',p:r.close*1.15,col:'var(--g)'},{t:'−10%',p:r.close*0.90,col:'var(--red)'}]:[];  /* the scan's own two marks from the close (PM 2 Dec); entry levels live on the Entry Scanner */
@@ -873,7 +875,7 @@ function scanCard(r,big){
     ${r.reason?`<p class="small" style="margin:6px 0 0">${E(r.reason)}</p>`:''}
     ${p&&p.path?`<div class="small" style="margin-top:4px">${lookback(p)}</div>`:''}
     ${(csAlso()[r.ticker]||[]).length?`<div class="small" style="margin-top:4px"><a href="#chart-scans">Also on this week's chart scans</a>: ${E(csAlso()[r.ticker].join(', '))}</div>`:''}
-    ${big?`<p class="small mute" style="margin:4px 0 0">The scan's +15% / −10% marks from the close: ${N(r.close*1.15,2)} / ${N(r.close*0.90,2)}. Entry levels are on the <a href="#entry-scanner">Entry Scanner</a>.</p>`:''}
+    ${big?`<p class="small mute" style="margin:4px 0 0">The scan's +15% / −10% marks from the close: ${N(r.close*1.15,2)} / ${N(r.close*0.90,2)}. ${esHas(r.ticker)?'Its entry levels are on the <a href="#entry-scanner">Entry Scanner</a>.':''}</p>`:''}
   </div>`}
 function scanCards(rows,big){return`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${big?460:330}px,1fr));gap:12px">${rows.map(r=>scanCard(r,big)).join('')}</div>`}
 const CHART_KEY=`<p class="small mute" style="margin:6px 0 8px">Charts: last 100 sessions. <span style="color:var(--goldb)">━</span> 20-day <span style="color:var(--blue)">━</span> 50-day <span style="color:var(--purple)">━</span> 200-day average. Main list also shows the scan's +15% / −10% marks, measured from the close.</p>`;
