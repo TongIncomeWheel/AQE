@@ -1415,7 +1415,7 @@ function aicWrite(){const el=$("v-aic"),A=AICD();if(!A){el.innerHTML=AIC_MISSING
   h+=`<h3 style="margin:18px 0 6px">The market behind the vote</h3><p class="small" style="margin:0">${E(C.market_context)}</p>`;
   const adv=A.names.filter(n=>n.verdict==="ADVANCE");
   h+=`<h3 style="margin:20px 0 6px">${adv.length?`The ${adv.length} name${adv.length>1?"s":""} that advance`:"No name advances"}</h3>`;
-  if(!adv.length)h+=`<p class="small">No name reached 4 of 7 voices on advance with every serious challenge answered. The holds and the nearest misses are below.</p>`;
+  if(!adv.length)h+=`<p class="small">No name reached ${A.rules.advance_need||3} of 7 voices on advance with every serious challenge answered. The holds and the nearest misses are below.</p>`;
   h+=adv.map(n=>{const note=(C.advance_notes||[]).find(x=>x.ticker===n.ticker)||{};
     const best=Object.entries(n.stances).filter(([v,s])=>s.stance==="ADVANCE").sort((a,b)=>b[1].conviction-a[1].conviction);
     return`<div class="panel" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div>${avChip("ADVANCE")} <b style="font-size:18px">${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")} · ${E(n.industry||"")}</span></div><div class="small"><b>${n.counts.ADVANCE} of ${n.voters}</b> voices on advance · ${E(n.strength)}${n.avg_conviction!=null?` · average sureness ${N(n.avg_conviction,1)} of 5`:""}</div></div>
@@ -1425,10 +1425,10 @@ function aicWrite(){const el=$("v-aic"),A=AICD();if(!A){el.innerHTML=AIC_MISSING
     ${aicStrip(n)}
     <div class="small" style="margin-top:6px"><b>Acts when</b> (${E(aicVN(best[0][0]))}): ${E(best[0][1].acts_when)}<br><b>Wrong if</b> (${E(aicVN(best[0][0]))}): ${E(best[0][1].wrong_if)}</div>
     ${aicLevelLine(n)}${aicChallenges(n)}${aicVoiceLines(n)}</div>`}).join("");
-  const near=A.names.filter(n=>n.verdict==="HOLD"&&n.counts.ADVANCE>=3);
+  const near=A.names.filter(n=>n.verdict==="HOLD"&&n.counts.ADVANCE>=Math.max(2,(A.rules.advance_need||3)-1));
   if(adv.length||near.length)h+=`<h3 style="margin:20px 0 6px">The holds, and the nearest misses</h3>`;
   h+=`<p class="small" style="margin:0 0 6px">${E(C.hold_note)}</p>`;
-  if(near.length)h+=`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th>Name</th><th class="num">On advance</th><th>Why it fell short</th></tr></thead><tbody>${near.map(n=>`<tr><td><b>${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")}</span></td><td class="num">${n.counts.ADVANCE} of ${n.voters}</td><td class="small">${E(n.note||"Fewer than 4 voices on advance.")}</td></tr>`).join("")}</tbody></table></div>`;
+  if(near.length)h+=`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th>Name</th><th class="num">On advance</th><th>Why it fell short</th></tr></thead><tbody>${near.map(n=>`<tr><td><b>${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")}</span></td><td class="num">${n.counts.ADVANCE} of ${n.voters}</td><td class="small">${E(n.note||`Fewer than ${A.rules.advance_need||3} voices on advance.`)}</td></tr>`).join("")}</tbody></table></div>`;
   h+=`<h3 style="margin:20px 0 6px">The passes</h3><p class="small" style="margin:0">${E(C.pass_note)}</p>`;
   if(C.qa_note)h+=`<h3 style="margin:20px 0 6px">What the QA seat found</h3><p class="small" style="margin:0">${E(C.qa_note)}</p>`;
   h+=`<h3 style="margin:20px 0 6px">What would change the call</h3><p class="small" style="margin:0">${E(C.what_changes_the_call)}</p>`;

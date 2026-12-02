@@ -8,17 +8,19 @@ Rules (written down in README.md):
     still stands on ADVANCE with a figure-checked reply. Otherwise HOLD.
   * PASS: at least 4 of 7 on PASS.
   * Everything else, ties included, is HOLD.
-  * Strength words: 6 or 7 of 7 on the verdict = "Strong"; 4 or 5 = "Majority"; below that = "Split".
+  * Strength words. ADVANCE: 6 or 7 of 7 = "Strong", 5 = "Majority", 3 or 4 = "Narrow". PASS: 6 or 7 = "Strong", 4 or 5 =
+    "Majority". HOLD: 6 or 7 = "Strong", 4 or 5 = "Majority", fewer = "Split".
 """
 from __future__ import annotations
 
 STANCES = ("ADVANCE", "HOLD", "PASS")
-NEED = 4
+NEED_ADVANCE = 3
+NEED_PASS = 4
 QUORUM = 5
 
 
 def contested(round1):
-    """Names QA must look at: 3+ voices on ADVANCE (candidate), or a split with 2+ ADVANCE and 2+ PASS."""
+    """Names QA must look at: 3+ voices on ADVANCE (a candidate under the PM's 3-of-7 bar), or a split with 2+ ADVANCE and 2+ PASS."""
     out = []
     for t, v in round1.items():
         c = counts(v)
@@ -44,17 +46,22 @@ def tally(final, fatal_answered):
         note = None
         if n < QUORUM:
             verdict, note = "HOLD", f"short of quorum: only {n} of 7 voices answered"
-        elif c["ADVANCE"] >= NEED:
+        elif c["ADVANCE"] >= NEED_ADVANCE and c["ADVANCE"] > c["PASS"]:
             if f["answered"] < f["fatal"]:
                 verdict, note = "HOLD", f"{c['ADVANCE']} of 7 on ADVANCE, but {f['fatal'] - f['answered']} serious QA challenge(s) went unanswered"
             else:
                 verdict = "ADVANCE"
-        elif c["PASS"] >= NEED:
+        elif c["PASS"] >= NEED_PASS:
             verdict = "PASS"
         else:
             verdict = "HOLD"
         top = c[verdict] if verdict in c else 0
-        strength = "Strong" if top >= 6 else "Majority" if top >= 4 else "Split"
+        if verdict == "ADVANCE":
+            strength = "Strong" if top >= 6 else "Majority" if top >= 5 else "Narrow"
+        else:
+            strength = "Strong" if top >= 6 else "Majority" if top >= 4 else "Split"
+        if verdict == "HOLD" and note is None and c["ADVANCE"] >= NEED_ADVANCE:
+            note = f"{c['ADVANCE']} of 7 on ADVANCE, but {c['PASS']} on PASS: not more for than against"
         out[t] = {"verdict": verdict, "counts": c, "voters": n, "strength": strength, "note": note,
                   "fatal_challenges": f["fatal"], "fatal_answered": f["answered"]}
     return out

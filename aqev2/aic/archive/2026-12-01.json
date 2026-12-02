@@ -2,7 +2,7 @@
  "status": "OK",
  "reason": null,
  "session": "2026-12-01",
- "run_at": "2026-12-03 04:42 SGT",
+ "run_at": "2026-12-03 04:51 SGT",
  "packet_built_at": "2026-12-03 04:33 SGT",
  "scope": {
   "daily_scan": 53,
@@ -13,21 +13,23 @@
  },
  "voters": 7,
  "counts": {
-  "ADVANCE": 0,
-  "HOLD": 60,
+  "ADVANCE": 2,
+  "HOLD": 58,
   "PASS": 37
  },
  "total": 97,
- "counts_sentence": "97 names reviewed (53 from the Daily Scan, 45 from the Entry Scanner's set-up layer, 1 on both): 0 advance, 60 hold, 37 pass.",
+ "counts_sentence": "97 names reviewed (53 from the Daily Scan, 45 from the Entry Scanner's set-up layer, 1 on both): 2 advance, 58 hold, 37 pass.",
  "rules": {
   "tally": [
    "Seven deciding voices answer every name blind. The QA seat never votes.",
    "A voice's final stance is its stance after round 2: it keeps it (stands) or moves it (concedes) when the QA seat challenges its camp.",
-   "ADVANCE needs at least 4 of 7 voices on ADVANCE and every fatal QA challenge on the name answered by a voice that still stands on ADVANCE.",
+   "ADVANCE needs at least 3 of 7 voices on ADVANCE (PM, 2 Dec), more of them on advance than on pass, and every fatal QA challenge on the name answered by a voice that still stands on ADVANCE.",
    "PASS needs at least 4 of 7 on PASS. Everything else, ties included, is HOLD.",
    "At least 5 of 7 voices must have answered a name, else it is HOLD.",
-   "Strength: 6 or 7 of 7 on the verdict is Strong, 4 or 5 is Majority, fewer is Split."
+   "Strength: for an advance, 6 or 7 of 7 is Strong, 5 is Majority and 3 or 4 is Narrow; for a hold or pass, 6 or 7 is Strong, 4 or 5 is Majority, fewer is Split."
   ],
+  "advance_need": 3,
+  "pass_need": 4,
   "scope": "Daily Scan Main + Watch, plus Entry Scanner stocks that clear the Set-up layer; union, de-duplicated",
   "cadence": "On demand: runs only when the PM says run the AIC."
  },
@@ -108,13 +110,24 @@
  },
  "chair": {
   "session": "2026-12-01",
-  "verdict": "The committee advances none of the 97 names today: 60 are holds and 37 are passes. Two names came closest, Adaptive Biotechnologies (ADPT) and GEO Group (GEO), with 3 of 7 voices on advance each, one short of the 4 the rule needs. In a topping market the committee wants either a proven breakout on strong volume or a pullback to value, and nothing offered both.",
+  "verdict": "The committee advances 2 of the 97 names today: Adaptive Biotechnologies (ADPT) and GEO Group (GEO), each with 3 of 7 voices on advance, which is a narrow majority. 58 are holds and 37 are passes. The market is topping, so the committee is choosy: it advances only two stocks that are in long rising trends and sitting close to value, and it asks for the Daily Scan's own confirmation level before acting.",
   "market_context": "The Weather reads Neutral: 9 of 16 market signals are good. The S&P 500, Nasdaq 100 and small caps are all in a topping stage, and the S&P 500 and Nasdaq 100 each have 9 heavy-volume down days in the last 25 sessions against a warning line of 4. Only 35% of stocks are in a rising trend. The voices took this as the backdrop for every name, and several capped their own sureness at 3 because of it.",
-  "advance_notes": [],
-  "hold_note": "The 60 holds are mostly sound stocks that have not earned an entry yet: leaders a few percent under their high that have not broken through on heavy volume (Livermore, Seow), names 20% or more above their 50-day average that look extended (Elder, Wyckoff), and trends that are intact but have no tight range yet (Minervini). ADPT and GEO fell one vote short: O'Neil, Elder and Wyckoff backed each, the other four wanted a close above the 20-day high first. Eleven more names drew 2 of 7, among them AXGN, CGON, TGTX, SYRE, FLYW, HAS and LIND.",
+  "advance_notes": [
+   {
+    "ticker": "ADPT",
+    "why_agreed": "O'Neil, Elder and Wyckoff each saw a leader in a rising trend for 23 weeks that passes all 8 trend checks, with 12-month strength ranked 97. They read today's 3.0% dip on light volume (0.8 times normal) as a shake-out, with buying ahead of selling (up/down volume 1.34). Elder and Wyckoff also liked that it sits near value, 4.7% above its 20-day average.",
+    "dissent": "Minervini, Livermore, Seow and Raschke held. Minervini sees no tight, quiet day yet. Livermore and Seow want a close above the 20-day high of 32.21 first. Raschke finds trend strength only 18, so it is not a clean set-up. Wyckoff's own caution: it closed at 9% of the day's range after reaching 31.34."
+   },
+   {
+    "ticker": "GEO",
+    "why_agreed": "O'Neil, Elder and Wyckoff each saw a steady leader in a rising trend for 28 weeks that passes all 8 trend checks, with 12-month strength ranked 96 and 4.6% below its high. Buying outweighs selling (up/down volume 2.07). Elder noted the daily colour has released from red to three greens; Wyckoff noted a heavy-volume day was absorbed without a drop.",
+    "dissent": "Minervini, Livermore, Seow and Raschke held. Today's volume was only 0.6 times normal, so there is little proof of buying yet. Minervini sees no tight range, Raschke finds trend strength only 16, and Livermore and Seow want a close above the 20-day high of 33.58. O'Neil adds that it belongs to no leading theme and capped his sureness at 2."
+   }
+  ],
+  "hold_note": "The 58 holds are mostly sound stocks that have not earned an entry yet: leaders a few percent under their high that have not broken through on heavy volume (Livermore, Seow), names 20% or more above their 50-day average that look extended (Elder, Wyckoff), and trends that are intact but have no tight range yet (Minervini). Eleven names stopped one vote short at 2 of 7 on advance: AXGN, CGON, TGTX, SYRE, FLYW, HAS, LIND and others. NAVN fell back after the QA seat's fatal challenge.",
   "pass_note": "The 37 passes fall into two groups. The first is stocks that sold off hard, such as IOVA, CAI, GDS, NTNX, SNEX and AMD: the Daily Scan likes them as oversold bounces, but the trend-following voices will not buy a stock below its 50-day or 200-day average, and Wyckoff wants a new range first. The second is slow-moving defensive and energy names in a falling or topping weekly trend, such as XOM, SHEL and CVX.",
-  "qa_note": "The QA seat challenged 3 of the 5 contested names and found nothing on ADPT or GEO. NAVN was the fatal one: earnings are 5 sessions away, which is on the no-buy list; O'Neil and Seow conceded to hold. On FLYW Minervini conceded, O'Neil and Raschke stood. On WWW O'Neil, Wyckoff and Raschke conceded, Minervini stood. Wider point: most advance cases reused one lens, buying volume near a high, in a topping market.",
-  "what_changes_the_call": "The voices named the same triggers. ADPT needs a close above its 20-day high of 32.21 on volume above 1.5 times normal, or the Daily Scan's own check of a close above 31.34 within 5 sessions; it is wrong below the scan's stop of 27.91. GEO needs a close above 33.58 on heavier volume; it is wrong below the scan's stop of 30.34. More broadly, fewer heavy-volume down days in the indexes, or a move of the weekly stage from topping back to rising, would let the trend voices back in."
+  "qa_note": "The QA seat challenged 3 of the 5 contested names and found nothing on ADPT or GEO, so neither advance carries an open challenge. NAVN was the fatal one: earnings are 5 sessions away, which is on the no-buy list; O'Neil and Seow conceded to hold. On FLYW Minervini conceded, O'Neil and Raschke stood. On WWW O'Neil, Wyckoff and Raschke conceded, Minervini stood. Wider point: most advance cases reused one lens, buying volume near a high, in a topping market.",
+  "what_changes_the_call": "ADPT is confirmed by a close above 31.34 within 5 sessions (the Daily Scan's own check) and a close above its 20-day high of 32.21 on heavy volume; it is wrong below the scan's stop of 27.91. GEO is confirmed by a close above 32.60 within 5 sessions and then above 33.58 on heavier volume; it is wrong below the scan's stop of 30.34. Both are readings, not orders. More broadly, fewer heavy-volume down days in the indexes, or a move of the weekly stage from topping back to rising, would let more voices in."
  },
  "voices": [
   {
@@ -324,8 +337,8 @@
     "scan_check": "a close above 31.34 within 5 sessions"
    },
    "missing": [],
-   "verdict": "HOLD",
-   "strength": "Majority",
+   "verdict": "ADVANCE",
+   "strength": "Narrow",
    "counts": {
     "ADVANCE": 3,
     "HOLD": 4,
@@ -333,7 +346,7 @@
    },
    "voters": 7,
    "note": null,
-   "avg_conviction": 2.8,
+   "avg_conviction": 3.0,
    "stances": {
     "oneil": {
      "stance": "ADVANCE",
@@ -434,8 +447,8 @@
     "scan_check": "a close above 32.60 within 5 sessions"
    },
    "missing": [],
-   "verdict": "HOLD",
-   "strength": "Majority",
+   "verdict": "ADVANCE",
+   "strength": "Narrow",
    "counts": {
     "ADVANCE": 3,
     "HOLD": 4,
@@ -443,7 +456,7 @@
    },
    "voters": 7,
    "note": null,
-   "avg_conviction": 2.2,
+   "avg_conviction": 2.7,
    "stances": {
     "oneil": {
      "stance": "ADVANCE",
