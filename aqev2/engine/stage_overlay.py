@@ -73,7 +73,7 @@ def _strength_now(panel: pd.DataFrame) -> pd.Series:
     return score.rank(pct=True) * 100
 
 
-def groups(panel: pd.DataFrame, tickers) -> dict[str, dict]:
+def _groups(panel: pd.DataFrame, tickers) -> dict[str, dict]:
     """{fund ticker: {stage, stage_name, weeks_in_stage, stage_changing | stage_reason}}"""
     MV = _mv()
     fr = _frames(panel, tickers)
@@ -81,7 +81,7 @@ def groups(panel: pd.DataFrame, tickers) -> dict[str, dict]:
                                                      "stage_reason": "no prices in the AQEv2 price file"}) for t in tickers}
 
 
-def stocks(panel: pd.DataFrame, tickers) -> dict[str, dict]:
+def _stocks(panel: pd.DataFrame, tickers) -> dict[str, dict]:
     """{ticker: stage fields + tt_n (checks passed of 8), tt_pass, tt_miss}"""
     MV, tc = _mv(), _trend_checks()
     fr = _frames(panel, tickers)
@@ -105,7 +105,7 @@ def stocks(panel: pd.DataFrame, tickers) -> dict[str, dict]:
     return out
 
 
-def themes(panel: pd.DataFrame, baskets: list[dict], member_rows: dict[str, dict]) -> None:
+def _themes(panel: pd.DataFrame, baskets: list[dict], member_rows: dict[str, dict]) -> None:
     """Adds to each basket (in place): stage of its equal-weight index, and the share of members read in stage 2 /
     stage 4 (`stage2_pct`, `stage4_pct`, `stage_n` = members with a stage read)."""
     MV = _mv()
@@ -122,3 +122,31 @@ def themes(panel: pd.DataFrame, baskets: list[dict], member_rows: dict[str, dict
         b["stage_n"] = n
         b["stage2_pct"] = round(100 * sum(1 for x in st if x == 2) / n) if n else None
         b["stage4_pct"] = round(100 * sum(1 for x in st if x == 4) / n) if n else None
+
+
+# ---------------------------------------------------------------- public: never raise (a build must not fail on the overlay)
+def _none(reason):
+    return {"stage": None, "stage_name": None, "weeks_in_stage": None, "stage_reason": reason}
+
+
+def groups(panel, tickers) -> dict[str, dict]:
+    try:
+        return _groups(panel, tickers)
+    except Exception as exc:  # noqa: BLE001
+        return {t: _none(f"stage overlay failed: {type(exc).__name__}: {exc}") for t in tickers}
+
+
+def stocks(panel, tickers) -> dict[str, dict]:
+    try:
+        return _stocks(panel, tickers)
+    except Exception as exc:  # noqa: BLE001
+        why = f"stage overlay failed: {type(exc).__name__}: {exc}"
+        return {t: {**_none(why), "tt_n": None, "tt_pass": None, "tt_miss": [why]} for t in tickers}
+
+
+def themes(panel, baskets, member_rows) -> None:
+    try:
+        _themes(panel, baskets, member_rows)
+    except Exception as exc:  # noqa: BLE001
+        for b in baskets:
+            b.update(_none(f"stage overlay failed: {type(exc).__name__}: {exc}"), stage2_pct=None, stage4_pct=None, stage_n=None)
