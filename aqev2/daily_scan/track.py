@@ -76,7 +76,7 @@ def run() -> dict:
     files = sorted(f for f in ARCH.glob("*.json") if f.stem >= START)
     if not files:
         raise SystemExit("track record: no archived scans in daily_scan/archive/")
-    p = pd.read_parquet(PANEL, columns=["ticker", "date", "open", "high", "low"])
+    p = pd.read_parquet(PANEL, columns=["ticker", "date", "open", "high", "low", "close", "volume"])
     p["date"] = pd.to_datetime(p["date"]).astype("datetime64[ns]")
     ladder = {r[0]: {"setup": r[1], "list": r[2], "rise15": r[3], "drop10": r[4]} for r in S.LADDER}
     sigs, picks = [], []
@@ -99,6 +99,24 @@ def run() -> dict:
         b = by.get(k["ticker"])
         k.update(measure(b, pd.Timestamp(k["date"])) if b is not None else {"status": "No prices", "sessions": 0})
 
+    # charts for the per-signal list (conductor 2 Dec): one series per stock, from 15 sessions before its first signal
+    # to the end of its last window, with the 20/50/200-day averages; the page slices each signal's window from it
+    charts = {}
+    r2 = lambda v: [None if pd.isna(x) else round(float(x), 2) for x in v]
+    for t, b in by.items():
+        ds = [pd.Timestamp(x["date"]) for x in sigs + picks if x["ticker"] == t]
+        if not ds:
+            continue
+        full = b.copy()
+        for n in (20, 50, 200):
+            full[f"s{n}"] = full["close"].rolling(n).mean()
+        lo_i = max(0, full.index.searchsorted(min(ds)) - 15)
+        hi_i = min(len(full), full.index.searchsorted(max(ds)) + WINDOW + 1)
+        g = full.iloc[lo_i:hi_i]
+        charts[t] = {"d": [str(x.date()) for x in g.index], "o": r2(g["open"]), "h": r2(g["high"]), "l": r2(g["low"]),
+                     "c": r2(g["close"]), "v": [None if pd.isna(x) else int(x) for x in g["volume"]],
+                     "s20": r2(g["s20"]), "s50": r2(g["s50"]), "s200": r2(g["s200"])}
+
     def tally(rows):
         closed = [r for r in rows if r.get("full_window")]
         up = sum(1 for r in closed if r["up_day"] is not None)
@@ -120,10 +138,12 @@ def run() -> dict:
     all_t, first_t, pick_t = tally(sigs), tally([s for s in sigs if s["first_appearance"]]), tally(picks)
     # the backtest's expectation for the closed cases (weighted by rank), so the live % has a like-for-like comparison
     closed = [s for s in sigs if s.get("full_window")]
-    exp_up = round(sum(ladder[s["rank"]]["rise15"] for s in closed) / len(closed)) if closed else None
-    exp_dn = round(sum(ladder[s["rank"]]["drop10"] for s in closed) / len(closed)) if closed else None
-    pk_closed = [k for k in picks if k.get("full_window")]
-    pk_up = round(sum(k["rise15"] or 0 for k in pk_closed) / len(pk_closed)) if pk_closed else None
+    base = closed or sigs   # the backtest's expectation for the same mix of ranks (closed cases once any close)
+    exp_up = round(sum(ladder[s["rank"]]["rise15"] for s in base) / len(base)) if base else None
+    exp_dn = round(sum(ladder[s["rank"]]["drop10"] for s in base) / len(base)) if base else None
+    pk_base = [k for k in picks if k.get("full_window")] or picks
+    pk_up = round(sum(k["rise15"] or 0 for k in pk_base) / len(pk_base)) if pk_base else None
+    pk_dn = round(sum(k["drop10"] or 0 for k in pk_base) / len(pk_base)) if pk_base else None
     first_close = min((pd.Timestamp(s["date"]) for s in sigs), default=None)
     sess = sorted(p["date"].unique())
     last = pd.Timestamp(sess[-1])
@@ -142,7 +162,7 @@ def run() -> dict:
     doc = {"status": "OK", "run_at": datetime.now(SGT).strftime("%Y-%m-%d %H:%M SGT"), "prices_to": str(last.date()),
            "scans": [f.stem for f in files], "headline": head, "all": all_t, "first_only": first_t,
            "expected": {"rise15": exp_up, "drop10": exp_dn}, "by_rank": by_rank,
-           "picks": {**pick_t, "expected_rise15": pk_up, "rows": picks}, "signals": sigs,
+           "picks": {**pick_t, "expected_rise15": pk_up, "expected_drop10": pk_dn, "rows": picks}, "signals": sigs, "charts": charts,
            "rules": {"window": WINDOW, "up": UP * 100, "down": DOWN * 100,
                      "entry": "the next session's open; the window is the 20 sessions starting with the entry day"},
            "note": ("A name on the scan several days running counts once per day, as in the backtest; the first-appearance "
