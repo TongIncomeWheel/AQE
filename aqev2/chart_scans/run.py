@@ -346,6 +346,14 @@ def run(force=False, fund_refresh=True, log=print):
                 pass
             try:
                 profiles[tk] = held_profile(T, t, w, meta)
+                ck = f"{tk}|W"
+                if ck not in charts:
+                    charts[ck] = chart(T, t, w, "W")
+                pf = profiles[tk]
+                dr = {"tf": "W", "series": [{"k": "s30w", "t": "30-week", "col": "var(--purple)"}], "levels": []}
+                if pf.get("floor") is not None and pf.get("floor_gap_pct") is not None and pf["floor_gap_pct"] <= 25:
+                    dr["levels"].append({"t": "Floor", "p": pf["floor"], "col": "var(--red)"})
+                pf["chart"], pf["draw"] = ck, resolve_draw(T, t, w, dr, charts[ck])
             except Exception as e:  # noqa: BLE001
                 profiles[tk] = {"ticker": tk, "name": meta.get("name"), "error": f"{type(e).__name__}: {e}"[:100]}
         if T.c[t] < S.MIN_PRICE:
