@@ -6,8 +6,8 @@ analysis, integrated with the v2 desk.)
 One rule for the whole desk: aqev2/market_v2.stage_arrays (weekly close against the 30-week average, a change needs
 two weeks in a row). Levels, answer first:
   1. Market      SPY / QQQ / IWM: stage, weeks in it, whether this week's reading already differs (a change in progress),
-                 strength against the S&P 500, distribution days (a close down 0.2%+ on higher volume than the day
-                 before; 4 or more in 25 sessions is the canon's top warning).
+                 strength against the S&P 500, heavy-volume down days (a close down 0.2%+ on higher volume than the day
+                 before; 4 or more in 25 sessions is the usual top warning).
   2. Breadth     the share of every stock on the AQEv2 list (~1,950) in each stage, now vs 1 and 4 weeks ago, and
                  what that says about the index: Confirms / Narrowing / Improving underneath.
   3. Sectors     the 11 SPDR sector funds: stage, weeks, strength against the S&P 500 and whether it is rising.
@@ -44,7 +44,7 @@ SECTORS = {"XLK": "Technology", "XLF": "Financials", "XLI": "Industrials", "XLV"
 INDEX = {"SPY": "S&P 500", "QQQ": "Nasdaq 100", "IWM": "Small caps (Russell 2000)"}
 BAND = 3.0          # breadth band, points (v1 IMPL value, chosen once, not fitted)
 DD_WINDOW, DD_TOP, DD_MIN = 25, 4, 0.002
-CHART_WEEKS = 104   # two years of weekly closes for the stage charts   # distribution days: canon line 4 in 25 sessions, 0.2% minimum decline
+CHART_WEEKS = 104   # two years of weekly closes for the stage charts   # heavy-volume down days: canon line 4 in 25 sessions, 0.2% minimum decline
 
 
 def _load(p):
@@ -269,7 +269,7 @@ def build():
             f"Underneath, {now['2']:.0f}% of stocks are in a rising trend ({wk4['2']:.0f}% four weeks ago) and "
             f"{now['4']:.0f}% in a falling trend ({wk4['4']:.0f}%): {read.lower()}, {why}.")
     dd = [f"{x['name']} {x['dist_days']}" for x in market if x.get("status") == "OK"]
-    tail = (f"Distribution days in the last {DD_WINDOW} sessions: {', '.join(dd)}"
+    tail = (f"Heavy-volume down days in the last {DD_WINDOW} sessions: {', '.join(dd)}"
             f"{' (4 or more is the warning line)' if any(x.get('dist_warning') for x in market) else ''}. "
             f"This week {len(changes['2'])} stocks entered a rising trend and {len(changes['4'])} fell into a falling trend; "
             f"{len(changes['3'])} started topping and {len(changes['1'])} started basing.")
@@ -287,8 +287,8 @@ def build():
                    "than 0.5% in 4 weeks. Falling trend: below it, the average down more than 0.5%. Otherwise topping (after a "
                    "rise) or basing (after a fall). A new stage needs two weeks in a row; one week is shown as a change in "
                    "progress. Source: Stan Weinstein's four-stage cycle.",
-           "dd_rule": f"A distribution day is a close down {DD_MIN * 100:.1f}% or more on higher volume than the day before. "
-                      f"{DD_TOP} or more in {DD_WINDOW} sessions is the warning line (the committee canon's number)."}
+           "dd_rule": f"A heavy-volume down day is a close down {DD_MIN * 100:.1f}% or more on higher volume than the day before. "
+                      f"{DD_TOP} or more in {DD_WINDOW} sessions is the warning line (the usual warning level)."}
     (AQ / "dist" / "stage_weather.json").write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
     (AQ / "dist" / "stage_weather.js").write_text("window.AQE_STAGES=" + json.dumps(doc, separators=(",", ":")).replace("</", "<\\/") + ";\n",
                                                   encoding="utf-8")
