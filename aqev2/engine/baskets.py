@@ -1,6 +1,6 @@
 """The ACTIVE basket set for the theme layer (PM 2026-11-17: "I'm kind of ok following the reference baskets. Ours was not particularly well thought through").
 
-`aqev2/data/theme_baskets.json` carries the 96 reference theme baskets (name, five-way sector, constituents) and the 116 group ETFs (ticker, name, universe). `load()` returns the
+`aqev2/data/theme_baskets.json` carries the 96 reference theme baskets (name, five-way sector, constituents) and the 155 group ETFs (ticker, name, universe). `load()` returns the
 active set as {name: {"constituents": [...], "parent_gics_etf", "sector"}}.
 
 A MISSING FILE IS NEVER SILENT: a missing or invalid file returns status "UNAVAILABLE" with the reason and no baskets (v2 has no fallback set).
