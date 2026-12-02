@@ -25,10 +25,10 @@ Voices: `oneil minervini livermore elder-lens seow raschke wyckoff`. QA seat: `s
    Validate each: `python aqev2/aic/validate.py D rebuttals <voice>`; one fix attempt, then that voice's reply is not counted.
 7. **Tally and digest.** `python aqev2/aic/run.py digest D` (tally by code, the voices' own words for ADVANCE names and near-misses, the QA replies). You do not recount.
 8. **Write the CIO write-up** to `aqev2/aic/runs/D/chair.json` (shape `contracts/chair.schema.json`). Writing rules (PM's rules):
-   - `verdict`: the answer first, in plain words, from the tally: how many names advance / hold / pass, and what the committee's view is in one or two sentences (e.g. "The committee advances 4 of 97 names ... The market is topping, so it is choosy.").
+   - `verdict`: the answer first, in plain words, from the tally: how many names advance / hold / pass, and what the committee's view is in one or two sentences (e.g. "The committee advances 2 of 97 names ... The market is topping, so it is choosy.").
    - `market_context`: one short paragraph: the Weather, the market's stage and distribution days, strong and weak groups, as the voices' backdrop.
    - `advance_notes`: one entry per ADVANCE name, and ONLY those: `why_agreed` (what the voices who backed it agreed on, in their own words and by their methods) and `dissent` (what the others said against, or "no voice dissented").
-   - `hold_note`, `pass_note`: what the holds are waiting for as a group and why the passes failed; name the nearest misses; ADVANCE-near names (3 voices) get a sentence of why they fell short.
+   - `hold_note`, `pass_note`: what the holds are waiting for as a group and why the passes failed; name the nearest misses; near-miss names (one vote short of the bar) get a sentence of why they fell short.
    - `qa_note`: what the QA seat found (fatal challenges and how they were answered, one-lens agreement).
    - `what_changes_the_call`: the conditions, from the voices' own `acts_when` / `wrong_if`.
    - Figures ONLY as printed in the packet or the tally (code rejects others). No sizes, no orders. No voice quotes you invent: paraphrase their words, never put words in a voice's mouth that its form does not contain.

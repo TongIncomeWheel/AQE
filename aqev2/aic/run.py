@@ -271,10 +271,11 @@ def cmd_assemble(ses):
            "rules": {"tally": [
                "Seven deciding voices answer every name blind. The QA seat never votes.",
                "A voice's final stance is its stance after round 2: it keeps it (stands) or moves it (concedes) when the QA seat challenges its camp.",
-               "ADVANCE needs at least 4 of 7 voices on ADVANCE and every fatal QA challenge on the name answered by a voice that still stands on ADVANCE.",
+               "ADVANCE needs at least 3 of 7 voices on ADVANCE (PM, 2 Dec), more of them on advance than on pass, and every fatal QA challenge on the name answered by a voice that still stands on ADVANCE.",
                "PASS needs at least 4 of 7 on PASS. Everything else, ties included, is HOLD.",
                "At least 5 of 7 voices must have answered a name, else it is HOLD.",
-               "Strength: 6 or 7 of 7 on the verdict is Strong, 4 or 5 is Majority, fewer is Split."],
+               "Strength: for an advance, 6 or 7 of 7 is Strong, 5 is Majority and 3 or 4 is Narrow; for a hold or pass, 6 or 7 is Strong, 4 or 5 is Majority, fewer is Split."],
+               "advance_need": TL.NEED_ADVANCE, "pass_need": TL.NEED_PASS,
                "scope": sc["rule"], "cadence": "On demand: runs only when the PM says run the AIC."},
            "market": pk["market"], "chair": chair, "voices": voices_out,
            "qa": {"id": "steenbarger", "name": VOICE_NAMES["steenbarger"], "note": ch.get("qa_note"), "challenges": ch["challenges"]},

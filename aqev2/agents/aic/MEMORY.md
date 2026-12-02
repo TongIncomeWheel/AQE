@@ -18,6 +18,7 @@ Read `aqev2/agents/SHARED.md` first. Owns the **AIC** section (left rail): CIO w
 - Slices are 100-270 KB; voices read them in chunks.
 
 ## Log
+- 2 Dec 2026 (later): PM bar change to 3 of 7; 1 Dec run re-tallied by code, Chair rewrote chair.json, new strength word "Narrow" for 3 or 4 of 7 on an advance; voices not re-run.
 - 2 Dec 2026: built on branch `claude/aic`. First live run, session 2026-12-01 (97 names: 53 scan + 45 entry set-up, 1 on both): ADVANCE 0 / HOLD 60 / PASS 37.
   Closest: ADPT and GEO at 3 of 7. QA challenged NAVN (earnings in 5 sessions, fatal; O'Neil and Seow conceded), FLYW, WWW. 7 voices + 1 QA, Agent tool (general-purpose spawns with Read/Write only), 2 rounds.
   Zero advance is a real outcome of the 4-of-7 rule in a topping market; PM may want to review the bar.
@@ -26,5 +27,5 @@ Read `aqev2/agents/SHARED.md` first. Owns the **AIC** section (left rail): CIO w
 ## Open
 - Voices sometimes write a figure the validator rejects or a field over the length limit: fix by SendMessage to the same voice agent (cheaper than a re-spawn).
 - Round-1 note: voices see only their slice; the QA seat is the only one reading all forms.
-- PM to review the first run; tally bar (4 of 7) is a recommendation.
+- Tally bar: PM set ADVANCE at 3 of 7 on 2 Dec 2026 (run 1 used 4 of 7 and advanced nothing). Our own clause: advance also needs more voices on advance than on pass. PASS stays 4 of 7, quorum 5.
 - Conductor: merge, rebuild, republish (aic.js added to the artifact file list).

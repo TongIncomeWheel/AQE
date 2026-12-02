@@ -30,11 +30,11 @@ carries where it came from. Entry Scanner catalyst-only names (no set-up) are ou
 1. Seven deciding voices; the QA seat never votes.
 2. A voice's final stance is its stance after round 2 (stands or concedes).
 3. At least 5 of 7 voices must have answered a name, else HOLD.
-4. **ADVANCE** needs at least 4 of 7 on ADVANCE and every FATAL QA challenge on the name answered (STANDS with a figure-checked reply) by a voice still on ADVANCE.
+4. **ADVANCE** (PM, 2 Dec 2026: "3 out of seven") needs at least 3 of 7 on ADVANCE, more voices on ADVANCE than on PASS, and every FATAL QA challenge on the name answered (STANDS with a figure-checked reply) by a voice still on ADVANCE.
 5. **PASS** needs at least 4 of 7 on PASS. Everything else, ties included, is HOLD.
-6. Strength: 6 or 7 of 7 on the verdict = Strong, 4 or 5 = Majority, fewer = Split.
+6. Strength: an advance with 6 or 7 of 7 = Strong, 5 = Majority, 3 or 4 = Narrow; a hold or pass with 6 or 7 = Strong, 4 or 5 = Majority, fewer = Split.
 7. Contested (QA must look): 3 or more voices on ADVANCE, or 2+ on ADVANCE and 2+ on PASS.
-Open for the PM: whether 4 of 7 is the right bar (5 of 7 would be stricter); recommendation: keep 4 of 7 for the first weeks and read the track.
+Bar set by the PM on 2 Dec 2026: ADVANCE 3 of 7 (first run used 4 of 7 and advanced nothing). PASS stays at 4 of 7 and quorum at 5 of 7. The "more on advance than on pass" clause stops a 3-advance, 4-pass name from advancing; it is ours, not the PM's, and open to his view.
 
 ## Files
 | Path | What |
