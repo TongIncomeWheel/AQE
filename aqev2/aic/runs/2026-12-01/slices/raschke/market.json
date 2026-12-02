@@ -1,0 +1,92 @@
+{
+ "voice": "raschke",
+ "session": "2026-12-01",
+ "status": "OK",
+ "reason": null,
+ "market": {
+  "weather": {
+   "word": "NEUTRAL",
+   "signals_good": 9,
+   "signals_known": 16,
+   "headline": "Weather: Neutral. The signals are split: be choosy, only the best setups."
+  },
+  "stage_weather": {
+   "headline": "The market is topping: S&P 500 topping (1 week); Nasdaq 100 topping (5 weeks); Small caps (Russell 2000) topping (8 weeks). Underneath, 35% of stocks are in a rising trend (38% four weeks ago) and 33% in a falling trend (26%): confirms, the index is topping and the stocks under it agree.",
+   "distribution_days": "Heavy-volume down days in the last 25 sessions: S&P 500 9, Nasdaq 100 9, Small caps (Russell 2000) 7 (4 or more is the warning line). This week 8 stocks entered a rising trend and 107 fell into a falling trend; 113 started topping and 8 started basing.",
+   "market": [
+    {
+     "symbol": "SPY",
+     "stage": "Topping",
+     "weeks": 1,
+     "distribution_days_25": 9
+    },
+    {
+     "symbol": "QQQ",
+     "stage": "Topping",
+     "weeks": 5,
+     "distribution_days_25": 9
+    },
+    {
+     "symbol": "IWM",
+     "stage": "Topping",
+     "weeks": 8,
+     "distribution_days_25": 7
+    }
+   ]
+  },
+  "scan_backdrop": {
+   "state": "constructive",
+   "read": "SPY is 0.7% above its 200-day line and 53% of stocks are above their 50-day line. Momentum highs and coils get their best backdrop; flushes and retraces hold their ladder odds.",
+   "pct_stocks_above_50d": 53,
+   "spy_vs_200d_pct": 0.7
+  },
+  "strong_sectors": [
+   "Utilities: ranked 1 of 11 sectors, 75% of its stocks above their 50-day; top five, so a strong group",
+   "Real Estate: ranked 2 of 11 sectors, 69% of its stocks above their 50-day; top five, so a strong group",
+   "Staples: ranked 3 of 11 sectors, 65% of its stocks above their 50-day; top five, so a strong group",
+   "Discretionary: ranked 4 of 11 sectors, 63% of its stocks above their 50-day; top five, so a strong group",
+   "Industrials: ranked 5 of 11 sectors, 62% of its stocks above their 50-day; top five, so a strong group"
+  ],
+  "weak_sectors": [
+   "Energy: ranked 11 of 11 sectors, 28% of its stocks above their 50-day; bottom five, so a weak group",
+   "Materials: ranked 10 of 11 sectors, 38% of its stocks above their 50-day; bottom five, so a weak group",
+   "Financials: ranked 9 of 11 sectors, 39% of its stocks above their 50-day; bottom five, so a weak group",
+   "Technology: ranked 8 of 11 sectors, 43% of its stocks above their 50-day; bottom five, so a weak group",
+   "Communication: ranked 7 of 11 sectors, 57% of its stocks above their 50-day; bottom five, so a weak group"
+  ],
+  "strong_themes": [
+   "Fuel Cell (rank 1, not leading)",
+   "Lidar (rank 2, not leading)",
+   "Advertising Technology (rank 3, leading)",
+   "Biotechnology (rank 4, leading)",
+   "Cruise (rank 5, leading)"
+  ],
+  "weak_themes": [
+   "Telehealth (rank 1)",
+   "Crypto Non Mining (rank 2)",
+   "Oil and Gas Downstream (rank 3)",
+   "Nvidia VC (rank 4)",
+   "Data Storage (rank 5)"
+  ],
+  "top_picks_today": [
+   "IOVA"
+  ],
+  "house_view": {
+   "for_session": "2026-12-01",
+   "outlook": "NEUTRAL",
+   "headline": "Stocks broke above the 200-day average; lenders have not yet confirmed it, and bonds fell on strong data."
+  },
+  "entry_scanner_headline": "No stock clears all six layers today. The Weather reads Neutral (9 of 16 market signals good). 45 of the 1,768 stocks in the strongest and weakest groups show a set-up."
+ },
+ "scope": {
+  "daily_scan": 53,
+  "entry_scanner_setup": 45,
+  "both": 1,
+  "names": 97,
+  "rule": "Daily Scan Main + Watch, plus Entry Scanner stocks that clear the Set-up layer; union, de-duplicated"
+ },
+ "odds_meaning": "scan.rise15 / scan.drop10 = chance within 20 trading days of a +15% rise / a -10% fall, measured from the next open, frozen backtest ladder",
+ "trend_template_note": "trend_template_checks_passed is out of 8",
+ "bars_last10_format": "each bar is 'open high low close volume', oldest to newest, last 10 sessions",
+ "chunks": 4
+}

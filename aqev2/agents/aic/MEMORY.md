@@ -18,8 +18,13 @@ Read `aqev2/agents/SHARED.md` first. Owns the **AIC** section (left rail): CIO w
 - Slices are 100-270 KB; voices read them in chunks.
 
 ## Log
-- 2 Dec 2026: built on branch `claude/aic`; first live run on session 2026-12-01 (see archive).
+- 2 Dec 2026: built on branch `claude/aic`. First live run, session 2026-12-01 (97 names: 53 scan + 45 entry set-up, 1 on both): ADVANCE 0 / HOLD 60 / PASS 37.
+  Closest: ADPT and GEO at 3 of 7. QA challenged NAVN (earnings in 5 sessions, fatal; O'Neil and Seow conceded), FLYW, WWW. 7 voices + 1 QA, Agent tool (general-purpose spawns with Read/Write only), 2 rounds.
+  Zero advance is a real outcome of the 4-of-7 rule in a topping market; PM may want to review the bar.
+  Voice files moved to slices as folders of 25-name chunks (a whole slice is too big for one Read); forms are written in parts, merged by run.py.
 
 ## Open
+- Voices sometimes write a figure the validator rejects or a field over the length limit: fix by SendMessage to the same voice agent (cheaper than a re-spawn).
+- Round-1 note: voices see only their slice; the QA seat is the only one reading all forms.
 - PM to review the first run; tally bar (4 of 7) is a recommendation.
 - Conductor: merge, rebuild, republish (aic.js added to the artifact file list).
