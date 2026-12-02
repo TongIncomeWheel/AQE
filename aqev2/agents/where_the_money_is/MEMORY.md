@@ -23,8 +23,15 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 - Stages are an **overlay** here (PM 30 Nov): stage column per sector ETF and group ETF; per theme: basket stage + share of members in Stage 2 and Stage 4; per leader row: the stock's stage, weeks in stage, Trend Template pass. Not a separate tab.
 - One group engine (the themes engine); "near highs / off the floor" becomes a state column. The Valen groups code and top-5 lists are decommissioned.
 
+### Stage overlay (built 2 Dec, PM "Go")
+- Module `aqev2/engine/stage_overlay.py` (section-owned): `groups(panel, tickers)`, `stocks(panel, tickers)`, `themes(panel, baskets, member_rows)`. Stage = `market_v2.stage()` (the one rule). Trend template = `sector_query.trend_checks()` loaded by file path (importlib) so its `import engine` (chart_scans) cannot clash with `aqev2/engine`; 12-month strength is ranked across `universe.json` with the same formula as `chart_scans/engine.py::strength_panels`.
+- Hook: 6 lines in `build.py::build_themes` / `build_industry` (conductor shown the diff first).
+- Fields: groups and themes get `stage, stage_name, weeks_in_stage, stage_changing` (or `stage_reason`); themes also get `stage2_pct, stage4_pct, stage_n`; leader rows also get `tt_n, tt_pass, tt_miss` (None + reason when the stock is not on the stock list).
+- Page: helper `stgCell()` + `STG_NOTE` (rising green, falling orange-red, topping amber, basing grey, `*` = this week reads differently). Columns: Industry rank "Stage"; Theme leaders "Stage", "% rising", "% falling"; leader rows "Stage", "Template" (x/8, hover lists the misses).
+
 ## Open items
-1. Stage overlay: sectors done (v2 stage, 30 Nov). Next: group funds, themes (basket stage + share of members rising/falling) and leader rows, using `market_v2.stage()` on any ticker in the price file.
+1. Watch the first nightly build with the overlay (timing, and how many group funds or stocks come back "not read").
+2. Money Summary write-up under the PM writing rule after each daily note (market-brief skill); stages can now feed it.
 
 ## Log
 - 2026-11-30 — Section carried over from the VALEN desk (renamed AQEv2); theme engine vendored into `aqev2/engine`; EV Finder tab built; EV engine handed to its own session.
