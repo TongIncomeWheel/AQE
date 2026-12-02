@@ -369,7 +369,7 @@ def run(day: str | None = None) -> dict:
                      "shares_at_1r": int(one_r // (entry - stop)) if stop is not None and entry > stop else None,
                      "no_buy": nob, "warnings": warn_txt, "triggered": trig_ok, "volume_ok": vol_ok if best else None,
                      "rs_rank": None if rs.get(tk) is None or not np.isfinite(rs[tk]) else round(float(rs[tk]))})
-        if best:
+        if best or cat:  # set-ups and every catalyst stock get a chart (PM 2 Dec: the catalyst list needs charts)
             charts[tk] = _chart(df)
     rows.sort(key=lambda r: (-r["cleared"], r["side"] != "strong", -(r["rs_rank"] or 0)))
     # the funnel, in the Playbook's order
