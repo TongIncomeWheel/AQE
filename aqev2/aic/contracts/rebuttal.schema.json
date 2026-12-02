@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AIC round 2: a voice answers the QA challenges addressed to its camp",
+  "type": "object",
+  "required": ["voice", "session", "replies"],
+  "additionalProperties": false,
+  "properties": {
+    "voice": {"type": "string"},
+    "session": {"type": "string"},
+    "replies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["challenge_id", "ticker", "reply", "stance_after", "answer"],
+        "additionalProperties": false,
+        "properties": {
+          "challenge_id": {"type": "string"},
+          "ticker": {"type": "string"},
+          "reply": {"enum": ["STANDS", "CONCEDE"], "description": "STANDS = my stance holds, here is why; CONCEDE = the challenge is right, my stance moves"},
+          "stance_after": {"enum": ["ADVANCE", "HOLD", "PASS"]},
+          "answer": {"type": "string", "maxLength": 300, "description": "Through this voice's own method, with figures exactly as in the packet"}
+        }
+      }
+    }
+  }
+}

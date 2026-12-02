@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AIC Chair write-up (the orchestrator; never votes)",
+  "type": "object",
+  "required": ["session", "verdict", "market_context", "advance_notes", "hold_note", "pass_note", "what_changes_the_call"],
+  "additionalProperties": false,
+  "properties": {
+    "session": {"type": "string"},
+    "verdict": {"type": "string", "maxLength": 700, "description": "The answer first, in plain words, from the tally"},
+    "market_context": {"type": "string", "maxLength": 600},
+    "advance_notes": {"type": "array", "items": {"type": "object", "required": ["ticker", "why_agreed", "dissent"], "additionalProperties": false,
+        "properties": {"ticker": {"type": "string"}, "why_agreed": {"type": "string", "maxLength": 420}, "dissent": {"type": "string", "maxLength": 360}}}},
+    "hold_note": {"type": "string", "maxLength": 700},
+    "pass_note": {"type": "string", "maxLength": 600},
+    "qa_note": {"type": "string", "maxLength": 500},
+    "what_changes_the_call": {"type": "string", "maxLength": 600}
+  }
+}
