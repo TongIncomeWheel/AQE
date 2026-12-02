@@ -178,10 +178,11 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#industry"><span class="ic">&#8962;</span>Industry rank</a>
     <a href="#themes"><span class="ic">&#9638;</span>Theme leaders</a>
     <a href="#sector-q"><span class="ic">&#9783;</span>Sector drill-down</a>
-    <div class="lab">Daily Scan</div>
+    <div class="lab">Daily Scan (AQEv2)</div>
     <a href="#scan"><span class="ic">&#9678;</span>Daily Scan</a>
-    <a href="#entry-scanner"><span class="ic">&#9634;</span>Entry Scanner</a>
     <a href="#chart-scans"><span class="ic">&#9651;</span>Chart scans (weekly)</a>
+    <div class="lab">Entry Scanner</div>
+    <a href="#entry-scanner"><span class="ic">&#9634;</span>Entry Scanner</a>
     <div class="lab">EV Finder</div>
     <a href="#ev-finder"><span class="ic">&#8721;</span>EV Finder</a>
     <!-- Journal hidden by PM request (2026-11-30) until he asks for it back: restore these two lines and 'journal' in VIEWS.
@@ -937,7 +938,7 @@ function trackPanel(T){
     <details style="margin-top:10px"><summary class="small"><b>Every signal (${sig.length})</b></summary><div class="scroll"><table class="small" style="margin-top:6px"><thead><tr><th>Scan day</th><th>Ticker</th><th>Set-up</th><th class="num">Bought at (next open)</th><th class="num">Best rise so far</th><th class="num">Worst dip so far</th><th>Where it stands</th></tr></thead><tbody>${sig.slice().reverse().map(s=>`<tr><td>${E(dShort(s.date))}</td><td><b>${E(s.ticker)}</b>${s.first_appearance?'':' <span class="mute">(repeat)</span>'}</td><td>${E(s.setup)}</td><td class="num">${N(s.entry,2)}</td><td class="num">${s.best_pct==null?'–':P(s.best_pct)}</td><td class="num">${s.worst_pct==null?'–':P(s.worst_pct)}</td><td>${st(s)}</td></tr>`).join('')}</tbody></table></div></details></section>`}
 function dailyScan(){
   const el=$('v-scan'),S=SCN();
-  let html=`<h2>Daily Scan</h2><p class="lede">Which set-up each stock is in, and what that set-up has done in the past: the chance of a 15% rise and of a 10% drop within 20 trading days of buying at the next open.</p>`;
+  let html=`<h2>Daily Scan</h2><p class="small" style="margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--gold);background:var(--goldd)"><b>Where these stocks come from:</b> the AQEv2 backtested formula, run on every stock that moves at least 4% a day. A separate list from the Entry Scanner.</p><p class="lede">Which set-up each stock is in, and what that set-up has done in the past: the chance of a 15% rise and of a 10% drop within 20 trading days of buying at the next open.</p>`;
   if(!S){el.innerHTML=html+`<div class="warn" style="margin-top:16px">The scan file did not load (dist/scan.js). Run the scan (aqev2/scan.py).</div>`;return}
   const c=S.counts||{},rem=Object.entries(S.removed||{});
   html+=`<p class="small mute" style="margin:8px 0 0">${E(dShort(S.session))} close · ${c.eligible} stocks eligible, ${c.movers} move enough (ATR at least 4% of price), <b>${c.on_scan} on the scan</b> (${c.main} Main, ${c.watch} Watch)${rem.length?`, ${c.removed} removed as weak (${rem.map(([k,v])=>`${E(k.toLowerCase())}: ${v}`).join('; ')})`:''}. Universe: ${E(S.universe||'')}.</p>`;
@@ -1237,7 +1238,7 @@ function esRows(M){const f=esF();return(M.rows||[]).filter(r=>{if(f.min&&r.clear
   if(f.q){const q=f.q.toLowerCase();if(!((r.ticker+' '+(r.name||'')+' '+(r.industry||'')+' '+(r.sector||'')+' '+r.origin.map(o=>o.name).join(' ')).toLowerCase().includes(q)))return false}return true})}
 function esCard(r){const M=ESD(),c=(M.charts||{})[r.ticker];
   if(c)ESQ.push([c,[{t:'Buy',p:r.entry,col:'var(--gold)'},{t:'Stop',p:r.stop,col:'var(--red)'}]]);
-  return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(r.ticker)}</b> <span class="small mute">${E(r.name||'')}</span></div><span class="chip ${ES_STAT[r.setup_status]||'c-n'}">${E(r.cleared)} of 6 layers</span></div>
+  return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(r.ticker)}</b> <span class="small mute">${E(r.name||'')}</span></div><span>${((SCN()||{}).rows||[]).some(x=>x.ticker===r.ticker)?`<a href="#scan" class="chip c-y" title="This stock is also on today's AQEv2 Daily Scan" style="text-decoration:none">Also on the Daily Scan</a> `:''}<span class="chip ${ES_STAT[r.setup_status]||'c-n'}">${E(r.cleared)} of 6 layers</span></span></div>
     <p class="small" style="margin:4px 0 6px">${E(r.why)}</p>
     ${c?`<div class="es-lazy" data-ei="${ESQ.length-1}" style="min-height:190px"></div>`+candleLegend([{t:'Buy',p:r.entry,col:'var(--gold)'},{t:'Stop',p:r.stop,col:'var(--red)'}]):''}
     <div class="small" style="margin-top:6px"><b>${E(r.setup||'')}</b>${r.setup_status?' · '+E((ES_WORD[r.setup_status]||'').toLowerCase()):''} · buy point <b>${N(r.entry,2)}</b> · stop <b>${N(r.stop,2)}</b>${r.stop_atr!=null?` (${N(r.stop_atr,2)} daily ranges${r.stop_limit!=null?', limit '+E(r.stop_limit):''})`:''}${r.shares_at_1r!=null?` · ${r.shares_at_1r.toLocaleString()} shares at your 1R`:''}</div>
@@ -1257,7 +1258,7 @@ function esBody(){const M=ESD(),box=$('es-body');if(!box)return;const rows=esRow
   box.innerHTML=h;esDraw(box)}
 function entryScannerTab(){const el=$('v-entry-scanner'),M=ESD();if(!M){el.innerHTML=ES_MISSING;return}
   const f=esF(),mx=(M.funnel[0]||{}).count||1;
-  let h=`<h2>Entry Scanner: the Playbook's six layers</h2><p class="lede" style="color:var(--ink)"><b>${E(M.headline)}</b></p>`;
+  let h=`<h2>Entry Scanner: the Playbook's six layers</h2><p class="small" style="margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--gold);background:var(--goldd)"><b>Where these stocks come from:</b> every stock in today's 5 strongest and 5 weakest sectors and themes, run through your Playbook funnel. Its own list: it does not use the AQEv2 Daily Scan. A stock also on today's Daily Scan is marked.</p><p class="lede" style="color:var(--ink)"><b>${E(M.headline)}</b></p>`;
   if(M.status!=='OK')h+=`<div class="warn"><b>Some inputs are missing, so some layers are incomplete.</b> ${E(M.reason)}</div>`;
   h+=`<p class="small mute" style="margin:6px 0 0">${E(dShort(M.session))} close. From the macro down to the entry: the Weather, then the strongest and weakest sectors and themes, their leaders, a fresh catalyst, a set-up, and a buy point with a stop that fits. This tab does not use the AQEv2 scan.</p>`;
   const grp=(t,rows,k)=>`<div class="panel" style="padding:12px 14px"><h3 style="margin:0 0 6px">${t}</h3><table><tbody>${rows.map(x=>`<tr><td class="small" style="color:${x.side==='strong'?'var(--gfg)':(x.assessment==='STRONG'?'var(--o)':'var(--rfg)')}">${x.side==='strong'?'Strong':'Weak'} #${x.rank}</td><td class="small"><b>${E(x.name)}</b>${x.side==='weak'&&x.assessment==='STRONG'?'<div class="mute">ranked among the weakest five, though still strong</div>':''}</td><td class="num small">${k(x)}</td></tr>`).join('')}</tbody></table></div>`;
