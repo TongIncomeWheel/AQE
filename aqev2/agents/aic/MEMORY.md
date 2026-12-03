@@ -1,0 +1,31 @@
+# AIC: agent memory (`aqev2-aic`)
+
+Read `aqev2/agents/SHARED.md` first. Owns the **AIC** section (left rail): CIO write-up, Verdicts, Voices. Details: `aqev2/aic/README.md`.
+
+## PM decisions (2 Dec 2026, via the conductor)
+- Scope: Daily Scan Main + Watch plus Entry Scanner stocks clearing the Set-up layer (about 97 names), every name gets a verdict, each tagged with its source.
+- Cadence: on demand only ("run the AIC"); nothing scheduled. Nothing runs from the PM's laptop.
+- Shape: each voice its own agent, blind votes, a QA challenge round, one orchestrator that never votes, tally by code, CIO write-up in the voices' words.
+  Voices: oneil, minervini, livermore, elder-lens, seow, raschke, wyckoff (deciders); steenbarger (QA, never votes). Lean build, not the 39-spawn Aegis machinery.
+
+## What is built
+`aqev2/aic/` (packet, cards, contracts, validate, tally, run, README), `.claude/agents/aqev2-aic-*.md`, `.claude/skills/aic/SKILL.md`, desk tabs in `dist/index.html`
+(`aicWrite`, `aicVerdicts`, `aicVoicesTab`), `aic.js` in `bundle.py`.
+
+## Lessons
+- Trial run 1 (2 Dec): general-purpose voice agents have Bash and wrote all 97 answers from templates in about a minute. Fixed: forms are written in parts of ~25 by hand;
+  the prompt forbids scripts; the Chair rejects templated forms. Custom agent types added mid-session are not registered until the next session, so a first run uses general-purpose.
+- Slices are 100-270 KB; voices read them in chunks.
+
+## Log
+- 2 Dec 2026 (later): PM bar change to 3 of 7; 1 Dec run re-tallied by code, Chair rewrote chair.json, new strength word "Narrow" for 3 or 4 of 7 on an advance; voices not re-run.
+- 2 Dec 2026: built on branch `claude/aic`. First live run, session 2026-12-01 (97 names: 53 scan + 45 entry set-up, 1 on both): ADVANCE 0 / HOLD 60 / PASS 37.
+  Closest: ADPT and GEO at 3 of 7. QA challenged NAVN (earnings in 5 sessions, fatal; O'Neil and Seow conceded), FLYW, WWW. 7 voices + 1 QA, Agent tool (general-purpose spawns with Read/Write only), 2 rounds.
+  Zero advance is a real outcome of the 4-of-7 rule in a topping market; PM may want to review the bar.
+  Voice files moved to slices as folders of 25-name chunks (a whole slice is too big for one Read); forms are written in parts, merged by run.py.
+
+## Open
+- Voices sometimes write a figure the validator rejects or a field over the length limit: fix by SendMessage to the same voice agent (cheaper than a re-spawn).
+- Round-1 note: voices see only their slice; the QA seat is the only one reading all forms.
+- Tally bar: PM set ADVANCE at 3 of 7 on 2 Dec 2026 (run 1 used 4 of 7 and advanced nothing). Our own clause: advance also needs more voices on advance than on pass. PASS stays 4 of 7, quorum 5.
+- Conductor: merge, rebuild, republish (aic.js added to the artifact file list).

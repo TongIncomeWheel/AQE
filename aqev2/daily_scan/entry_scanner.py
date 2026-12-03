@@ -170,14 +170,13 @@ def groups(d: dict, uni: dict) -> tuple[dict, list, list, dict]:
     bs = sorted((d.get("themes") or {}).get("baskets") or [], key=lambda b: (-(b.get("rs_1m") or 0), -(b.get("thrust") or 0)))
     pick_s = [("strong", i + 1, r) for i, r in enumerate(sec[:TOP_N])] + [("weak", i + 1, r) for i, r in enumerate(sec[::-1][:TOP_N])]
     pick_t = [("strong", i + 1, b) for i, b in enumerate(bs[:TOP_N])] + [("weak", i + 1, b) for i, b in enumerate(bs[::-1][:TOP_N])]
-    ordn = {1: "", 2: "2nd ", 3: "3rd ", 4: "4th ", 5: "5th "}
 
     def sec_label(side, n, r):
+        # plain rank from the top, and what the group counts as (PM, 2 Dec: no "5th weakest ... but still strong")
         a50 = r["breadth"]["above_50"]
-        base = f"{ordn[n]}{'strongest' if side == 'strong' else 'weakest'} of {len(sec)}"
-        if side == "weak" and r.get("assessment") == "STRONG":   # never call a strong sector weak (PM via conductor, 2 Dec)
-            return f"{base} but still strong, {a50:.0f}% above the 50-day"
-        return f"{base}, {a50:.0f}% above the 50-day"
+        pos = n if side == "strong" else len(sec) - n + 1
+        return (f"ranked {pos} of {len(sec)} sectors, {a50:.0f}% of its stocks above their 50-day; "
+                f"{'top five, so a strong group' if side == 'strong' else 'bottom five, so a weak group'}")
     origin = {}
     for side, n, r in pick_s:
         for t, v in uni.items():
@@ -188,8 +187,9 @@ def groups(d: dict, uni: dict) -> tuple[dict, list, list, dict]:
         for t in b.get("members") or []:
             if t in uni:
                 origin.setdefault(t, []).append({"kind": "theme", "name": b.get("display_name") or b.get("name"), "side": side, "rank": n,
-                                                 "label": f"{ordn[n]}{'strongest' if side == 'strong' else 'weakest'} of {len(bs)} themes "
-                                                          f"by 1-month strength, {b.get('rs_1m')} of 100"})
+                                                 "label": f"ranked {n if side == 'strong' else len(bs) - n + 1} of {len(bs)} themes on 1-month strength "
+                                                          f"(strength score {b.get('rs_1m')} of 100); "
+                                                          f"{'top five, so a strong group' if side == 'strong' else 'bottom five, so a weak group'}"})
     sec_tab = [{"side": s, "rank": n, "name": r["name"], "etf": r["etf"], "above_50": r["breadth"]["above_50"], "label": sec_label(s, n, r),
                 "assessment": r.get("assessment"), "stage": r.get("stage")} for s, n, r in pick_s]
     th_tab = [{"side": s, "rank": n, "name": b.get("display_name") or b.get("name"), "rs_1m": b.get("rs_1m"),
@@ -351,12 +351,12 @@ def run(day: str | None = None) -> dict:
         n = sum(1 for k, *_ in LAYERS if G[k]["ok"])
         failed = [lbl for k, lbl, _ in LAYERS if not G[k]["ok"]]
         # one sentence: why it is here
-        sent = f"{tk} is here from {_origin_words(o)}"
-        sent += "; it is a leader (above its 50- and 150-day lines)" if lead else "; it is not a leader"
+        sent = f"{tk} is in {_origin_words(o)}"
+        sent += ". It is a leader (above its 50- and 150-day lines)" if lead else ". It is not a leader"
         if best:
-            sent += f"; its set-up is {family(best['setup']).lower()} ({STATUS_WORDS[best['status']]})"
+            sent += f". Its set-up is {family(best['setup']).lower()} ({STATUS_WORDS[best['status']]})"
         if cat:
-            sent += f"; catalyst: {cat.split(':')[0]}"
+            sent += f". Catalyst: {cat.split(':')[0]}"
         sent += "."
         rows.append({"ticker": tk, "name": info.get("name"), "sector": info.get("gics_sector_name"), "industry": info.get("industry"),
                      "close": round(close, 2), "origin": o, "side": "strong" if strong else "weak", "cleared": n, "failed": failed,
