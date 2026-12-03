@@ -49,6 +49,13 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
         out["state"] = "STATIC"
     elif t.get("valid_until") and t["valid_until"] < ctx["session_date"]:
         out["state"] = "EXPIRED"
+    elif kind == "relative_return":
+        v = (q or {}).get("value")
+        if v is None:
+            out["state"] = "NO_QUOTE"
+        else:
+            out["value"] = round(v, 2)
+            out["state"] = "MET" if v > float(t["level"]) else "NOT_YET"
     elif not q or q.get("price") is None:
         out["state"] = "NO_QUOTE"
     else:
@@ -75,7 +82,9 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
                 vol_ok = out["vol_ratio"] >= t["vol_mult"]
             else:
                 vol_ok = False
-        if thru and vol_ok:
+        if thru and vol_ok and t.get("gate"):
+            out["state"], out["gated"] = "PARTIAL", t["gate"]  # past the level, but the set-up's own trigger rule is not met: never actionable
+        elif thru and vol_ok:
             out["state"] = "AWAITING_CLOSE" if (closing and ctx["phase"] == "open") else "MET"
         elif thru:
             out["state"] = "PARTIAL"
@@ -91,6 +100,10 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
             out["first_met_at"] = (prev or {}).get("first_met_at") if (prev or {}).get("met_session") else when
             out["met_session"] = (prev or {}).get("met_session") or ctx["session_date"]
     out["label"] = _label(role, out["state"])
+    if t.get("cls") == "macro" and out["state"] in ("MET", "NOT_YET", "NEAR", "AWAITING_CLOSE", "PARTIAL"):
+        out["label"] = ("Confirms the view" if t.get("dir") == "confirms" else "Contradicts the view") if out["state"] == "MET" else "Unchanged"
+    if out.get("gated") and out["state"] == "PARTIAL":
+        out["label"] = "Price through; the scanner's own trigger test is not met"
     if out.get("pending_from") and out["state"] in ("NOT_YET", "NEAR"):
         out["label"] = f"Applies from {out['pending_from']}"
     return out
@@ -104,9 +117,10 @@ def summarise(book: dict, status: dict) -> dict:
     for t in book["triggers"]:
         s = items.get(t["id"], {})
         st = s.get("state", "NO_QUOTE")
-        c[(t["role"], st)] += 1
         if t.get("scope") == "market":
+            c[("macro", st)] += 1
             continue
+        c[(t["role"], st)] += 1
         d = stocks.setdefault(t["ticker"], {"acts": 0, "acts_met": 0, "wrong_hit": 0, "near": 0, "block": 0, "manual": 0})
         if t["role"] == "acts":
             d["acts"] += 1

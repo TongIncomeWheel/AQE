@@ -11,6 +11,9 @@ Read `aqev2/agents/SHARED.md` first. Owns the **Triggers** section (left rail): 
 ## Built (branch `claude/triggers`)
 `aqev2/triggers/` (common, sources, book, check, monitor, shortlist_sync, tests, README), `.github/workflows/triggers-monitor.yml`, `dist/triggers.json|js`, page code before `const VIEWS=` in `dist/index.html` (triggersTab, trMarket, trLog, slPush/slPull), rail section Triggers, `triggers.js` in bundle.py, a build.py step (last, before the bundle).
 
+## Later PM requirements (3 Dec, via the conductor), built
+Control tab with switches and "Being monitored today"; green-only board (quiet rows, green strip); Macro watch as a 7th source (Adhoc insights `consider` lines + Market read levels). The GitHub monitor cannot read the artifact db, so switches are applied by the PAGE (stated in the README and on the page). Green rule list is in the README: tighten or loosen it with the PM.
+
 ## Facts worth keeping
 - FMP: `/quote?symbol=` and `/historical-price-eod/full` and `/historical-chart/30min|5min` work; **batch-quote, batch-quote-short, batch-index-quotes are 402**. `^GSPC` quote works (URL-encode the caret).
 - Winter (EST) US session = 22:30-05:00 SGT; the brief's 21:30-04:00 is summer.
@@ -27,4 +30,5 @@ Read `aqev2/agents/SHARED.md` first. Owns the **Triggers** section (left rail): 
 - Dry-run result for the 2 Dec session is in the PR description.
 
 ## Log
+- 3 Dec 2026 (later): Control tab, green rule, Macro watch, scanner gate (a crossed buy point whose set-up rule is not met stays amber), '-100' indicator readings no longer read as prices, acts levels must be upward breaks.
 - 3 Dec 2026: design approved; package, monitor, workflow, desk section and tests built; dry run on the 2 Dec session (104 stocks, 569 triggers).

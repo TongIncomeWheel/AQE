@@ -78,7 +78,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     frac = check.volume_fraction(ph["minutes"]) if live else 1.0
     if live and ph.get("close_minutes") and ph["close_minutes"] < 390:  # early close: stretch the curve
         frac = check.volume_fraction(ph["minutes"] * 390 / ph["close_minutes"])
-    syms = sorted({t["ticker"] for t in book["triggers"] if t["kind"] not in ("manual", "static")})
+    syms = sorted({t["ticker"] for t in book["triggers"] if t["kind"] not in ("manual", "static", "relative_return")}
+                  | {x for t in book["triggers"] if t["kind"] == "relative_return" for x in t["symbols"]})
     quotes, missing = {}, []
     day0 = (now.astimezone(NY) - timedelta(days=7)).date().isoformat()
     day1 = now.astimezone(NY).date().isoformat()
@@ -107,19 +108,40 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     stale = [s for s, q in quotes.items() if q.get("stale")]
     for s in stale:
         quotes[s] = None
+    rel = {}
+    for t in book["triggers"]:
+        if t["kind"] != "relative_return":
+            continue
+        rets = []
+        for sym in t["symbols"]:
+            h = _get(f"historical-price-eod/light?symbol={sym}&from={(now.astimezone(NY) - timedelta(days=60)).date().isoformat()}&to={day1}")
+            time.sleep(0.25)
+            last = (quotes.get(sym) or {}).get("price") if live else None
+            if not h or len(h) <= t["days"]:
+                rets = None
+                break
+            base_px = h[t["days"] - (1 if live else 0)]["price"]  # newest first: live compares today with the close `days` sessions back (h[0] is yesterday); closed, h[0] is the latest close
+            rets.append((last if last is not None else h[0]["price"]) / base_px - 1)
+        rel[t["id"]] = None if not rets else (rets[0] - rets[1]) * 100
     checked = sgt_stamp(now)
     ctx = {"phase": "open" if live else "closed", "session_date": ph["session_date"], "frac": frac, "checked_at": checked}
     pitems = prev.get("items", {})
     items = {}
     for t in book["triggers"]:
-        items[t["id"]] = check.evaluate({**t}, quotes.get(t["ticker"]), ctx, pitems.get(t["id"]))
+        q = {"value": rel.get(t["id"])} if t["kind"] == "relative_return" else quotes.get(t["ticker"])
+        items[t["id"]] = check.evaluate({**t}, q, ctx, pitems.get(t["id"]))
     log = [e for e in prev.get("log", []) if e.get("session_date") == ph["session_date"]]
     for t in book["triggers"]:
         a, b = (pitems.get(t["id"]) or {}).get("state"), items[t["id"]]["state"]
         if a != b and not (a is None and b in ("NOT_YET", "MANUAL", "STATIC")) and b not in ("EXPIRED",):
             log.append({"session_date": ph["session_date"], "at": checked, "ticker": t["ticker"], "role": t["role"], "level": t.get("level"),
                         "from": a or "first check", "to": b, "label": items[t["id"]]["label"], "plain": t["plain"], "price": items[t["id"]].get("price")})
-    status = {"status": "OK", "reason": None, "checked_at": checked, "checked_at_iso": now.isoformat(timespec="seconds"), "phase": ph["phase"],
+    # yesterday's macro labels, kept so the page can say "N of M macro checks changed since yesterday"
+    mac = [t["id"] for t in book["triggers"] if t.get("cls") == "macro"]
+    yest = prev.get("macro_yesterday") or {}
+    if prev.get("session_date") and prev["session_date"] != ph["session_date"]:
+        yest = {i: (pitems.get(i) or {}).get("label") for i in mac}
+    status = {"macro_yesterday": yest, "status": "OK", "reason": None, "checked_at": checked, "checked_at_iso": now.isoformat(timespec="seconds"), "phase": ph["phase"],
               "session_date": ph["session_date"], "forced": bool(force and ph["phase"] == "closed"), "book_built_at": book.get("built_at"),
               "quotes_ok": len(quotes) - len(stale), "quotes_wanted": len(syms), "quotes_missing": missing, "quotes_stale": stale,
               "settled_session": ph["session_date"] if (ph["phase"] == "settle" and not (missing or stale)) else prev.get("settled_session"), "items": items, "log": log[-400:]}
