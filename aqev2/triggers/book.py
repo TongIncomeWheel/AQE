@@ -50,7 +50,8 @@ def build(write: bool = True) -> dict:
     focus = {i["ticker"] for i in base} | {s["t"] for s in sl if s.get("t")}
     info["TrendScan"], ts = S.trendscan(focus)
     info["Market read"], mk = S.market_read()
-    items = base + ts + mk
+    info["Adhoc insights"], ins = S.insights()
+    items = base + ts + mk + ins
 
     scan_ctx = S.scan_context()
     charts = _ref_charts()
@@ -76,7 +77,10 @@ def build(write: bool = True) -> dict:
             if it["plain"] not in m["texts"]:
                 m["texts"].append(it["plain"])
             m["valid_until"] = max(m["valid_until"], it["valid_until"])
+            if it.get("who") and it["who"] not in (m.get("who") or ""):
+                m["who"] = (m.get("who") + "; " if m.get("who") else "") + it["who"]
             m["session"] = min(m.get("session") or "9", it.get("session") or "9")
+            m["gate"] = m.get("gate") or it.get("gate")
             m["vol_mult"] = m.get("vol_mult") or it.get("vol_mult")
             m["vol_ref"] = m.get("vol_ref") or it.get("vol_ref")
         else:
@@ -86,7 +90,7 @@ def build(write: bool = True) -> dict:
 
     from common import add_sessions
     for t in trig:
-        t["active_from"] = add_sessions(t["session"], 1) if t.get("session") else None
+        t["active_from"] = add_sessions(t["session"], 1) if (t.get("session") and t["scope"] != "market") else None  # macro lines are standing levels
     for t in trig:
         if t["scope"] == "market":
             continue
@@ -107,7 +111,9 @@ def build(write: bool = True) -> dict:
         s["sector"] = c.get("sector") or d.get("sector") or (e or {}).get("sector")
         s["aic"] = {"verdict": c["verdict"], "strength": c.get("strength"), "counts": c.get("counts"), "voters": c.get("voters")} if c else None
         s["scan"] = d or None
-        s["entry"] = {"setup": e.get("plain", "").split(":")[0], "triggered": e.get("scanner_triggered"), "status": e.get("scanner_status")} if e else None
+        s["entry"] = {"setup": e.get("plain", "").split(":")[0], "triggered": e.get("scanner_triggered"), "status": e.get("scanner_status"),
+                      "stop_atr": e.get("stop_atr"), "stop_limit": e.get("stop_limit"),
+                      "stop_ok": (e.get("stop_limit") is None or e.get("stop_atr") is None or e["stop_atr"] <= e["stop_limit"])} if e else None
         s["blocked_by"] = blocked.get(tk, [])
         s["shortlisted"] = tk in sl_set
         s["shortlist_why"] = (sl_set.get(tk) or {}).get("why")
@@ -132,7 +138,7 @@ def build(write: bool = True) -> dict:
             "session": max([v.get("session") or "" for v in info.values()] or [""]), "sources": info,
             "market_note": None, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
             "triggers": sorted(trig, key=lambda t: (t["scope"] != "market", t["ticker"], t["role"], t["level"] or 0)),
-            "near_pct": check.NEAR_PCT,
+            "near_pct": check.NEAR_PCT, "holidays": sorted(__import__("common").HOLIDAYS),
             "rules": ["A trigger is a level a source already wrote, kept as a small record the code can check.",
                       "A close-based level is only confirmed by the close; during the session it reads 'through it now: the close decides'.",
                       "Volume tests use the day's volume so far against a typical day's pattern: approximate until the close.",

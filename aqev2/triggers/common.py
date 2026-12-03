@@ -52,6 +52,8 @@ def _first_level(tail: str) -> float | None:
     for m in _NUM.finditer(tail):
         if _NOT_LEVEL.match(tail[m.end():m.end() + 12]):
             continue
+        if m.start() > 0 and tail[m.start() - 1] == "-":  # "-100" is an indicator reading, never a price
+            continue
         return float(m.group(1).replace(",", ""))
     return None
 

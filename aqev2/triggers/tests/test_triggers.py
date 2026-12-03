@@ -125,3 +125,14 @@ def test_level_written_after_a_session_applies_from_the_next_one():
 def test_close_met_is_dated_by_the_close_not_the_check():
     r = check.evaluate(T(), {"price": 101, "high": 101, "low": 99, "volume": 1, "date": "2026-12-02"}, {**CTX, "phase": "closed"})
     assert r["first_met_at"] == "the close of 2026-12-02"
+
+
+def test_indicator_readings_are_not_prices():
+    assert read_levels("A momentum dip under -100 that turns up near the 20-day, or a close above 120.78 with positive flow.") == [
+        {"kind": "close_above", "level": 120.78, "vol_mult": None, "window": None}]
+
+
+def test_scanner_gate_keeps_a_crossed_buy_point_from_being_met():
+    t = T(gate="the Entry Scanner's own trigger test is not met")
+    r = check.evaluate(t, {"price": 101, "high": 101, "low": 99, "volume": 1, "date": "2026-12-03"}, {**CTX, "phase": "closed"})
+    assert r["state"] == "PARTIAL" and "scanner" in r["label"]

@@ -64,7 +64,8 @@ def entry_scanner():
         items.append({**base, "role": "acts", "kind": "close_above", "level": r["pivot"], "vol_mult": vm, "vol_ref": vref,
                       "plain": f"{r['setup']}: a close above the buy point {r['pivot']:.2f}" + (f" ({rule.get('trigger')})" if rule.get("trigger") else "")
                       + (f"; {rule.get('volume') if str(rule.get('volume')).startswith('volume') else 'volume ' + str(rule.get('volume'))}" if rule.get("volume") else "") + ".",
-                      "scanner_triggered": bool(r.get("triggered")), "scanner_status": r.get("setup_status")})
+                      "scanner_triggered": bool(r.get("triggered")), "gate": None if r.get("triggered") else "the Entry Scanner's own trigger test (" + (rule.get("trigger") or "its set-up rule") + ") is not met", "scanner_status": r.get("setup_status"),
+                      "stop_atr": r.get("stop_atr"), "stop_limit": r.get("stop_limit")})
         items.append({**base, "role": "wrong", "kind": "price_below", "level": r["stop"],
                       "plain": f"Wrong if it trades under the stop {r['stop']:.2f} ({r.get('risk_pct')}% under the buy point)."})
         for b in (r.get("no_buy") or []) + (r.get("warnings") or []):
@@ -127,6 +128,8 @@ def aic():
             for field, role in (("acts_when", "acts"), ("wrong_if", "wrong")):
                 txt = s.get(field) or ""
                 lvls = read_levels(txt)
+                if role == "acts":  # an entry level is an upward break; a "dip under N" in an acts sentence is a judgement, not a level
+                    lvls = [lv for lv in lvls if lv["kind"].endswith("above")]
                 for lv in lvls:
                     r_ = role
                     if role == "wrong" and lv["kind"].endswith("above"):
@@ -173,6 +176,13 @@ def trendscan(focus: set[str], near_pct: float = 12.0):
 
 
 # ---------------------------------------------------------------- Market read
+def _dir(effect: str, call: str) -> str:
+    """Does meeting this line confirm the desk's current call or contradict it?"""
+    e = effect.lower()
+    same = ("bullish" in e and "bullish" in call) or ("bearish" in e and "bearish" in call) or ("neutral" in e and "neutral" in call)
+    return "confirms" if same else "contradicts"
+
+
 BOLD = re.compile(r"^\*\*([^*]+?):?\*\*:?\s*(.*)$")
 
 
@@ -185,6 +195,7 @@ def market_read():
         return _bad("house_view.json holds no day or week")
     dk = sorted(days)[-1] if days else None
     wk = sorted(weeks)[-1] if weeks else None
+    call = str((days.get(dk) or {}).get("outlook") or (weeks.get(wk) or {}).get("outlook") or "").lower()
     lines = []
     if dk:
         lines += [(dk, x) for x in days[dk].get("wrong_if", [])]
@@ -203,13 +214,15 @@ def market_read():
             if key in seen:
                 continue
             seen.add(key)
-            items.append({"ticker": "^GSPC", "scope": "market", "role": "market", "effect": effect, "kind": lv["kind"], "level": lv["level"],
+            items.append({"ticker": "^GSPC", "scope": "market", "role": "market", "cls": "macro", "effect": effect, "kind": lv["kind"], "level": lv["level"],
+                          "dir": _dir(effect, call), "call": call, "who": f"the desk's own call, {stamp}",
                           "source": f"Market read ({stamp})", "session": dk, "valid_until": add_sessions(dk, 5), "plain": plain})
         for rx, what in ((r"spread[^.;]{0,30}?(\d{3})\s*bp", "The junk-bond credit spread"), (r"(\d+)\s*bp[^.;]{0,30}?(?:2-year|two-year)|2-year[^.;]{0,50}?(\d+)\s*bp", "The 2-year yield"),
                          (r"fewer than (\d+)% of stocks", "Share of stocks above their 50-day average")):
             if re.search(rx, body, re.I) and ("manual", what) not in seen:
                 seen.add(("manual", what))
-                items.append({"ticker": "^GSPC", "scope": "market", "role": "market", "effect": effect, "kind": "manual", "level": None,
+                items.append({"ticker": "^GSPC", "scope": "market", "role": "market", "cls": "macro", "effect": effect, "kind": "manual", "level": None,
+                              "dir": _dir(effect, call), "call": call, "who": f"the desk's own call, {stamp}",
                               "source": f"Market read ({stamp})", "session": dk, "valid_until": add_sessions(dk, 5), "plain": plain,
                               "manual_reason": f"{what} has no intraday source on the desk: it reads once a day with the build"})
     return {"status": "OK", "reason": None, "session": dk, "count": len(items), "note": "Index levels are checked on the S&P 500 (^GSPC)."}, items
@@ -224,3 +237,33 @@ def shortlist():
     d = json.loads(p.read_text(encoding="utf-8"))
     return {"status": d.get("status", "OK"), "reason": d.get("reason"), "count": len(d.get("items", [])), "updated": d.get("updated"),
             "session": d.get("session")}, d.get("items", [])
+
+
+# ---------------------------------------------------------------- Adhoc insights: "food for consideration" -> Macro watch
+def insights():
+    """Each `consider` line of each Adhoc insight becomes one macro check where code can read it, else a manual line with its reason.
+    Rules are few and explicit; a new insight's lines appear on the next build by themselves."""
+    d, why = _load("insights.json")
+    if d is None:
+        return _bad(why)
+    ses = (_load("scan.json")[0] or {}).get("session") or ""
+    out, n_manual = [], 0
+    for it in d.get("items", [])[-6:]:
+        who = f"{it.get('source')} ({str(it.get('received') or it.get('written_at') or '')[:10]})"
+        for i, line in enumerate(it.get("consider") or []):
+            base = {"scope": "market", "role": "market", "cls": "macro", "effect": line.split("?")[0].strip()[:90], "source": f"Adhoc insight {it['id']}", "who": who,
+                    "session": ses, "valid_until": add_sessions(ses, 10) if ses else "9999-12-31", "plain": line, "call": None, "dir": "confirms", "insight": it["id"], "n": i}
+            m = re.search(r"S&P 500 close[s]? above its 200-day \(([\d,]+)\)", line)
+            if m:
+                out.append({**base, "ticker": "^GSPC", "kind": "close_above", "level": float(m.group(1).replace(",", "")), "dir": "confirms"})
+            elif re.search(r"\bSPY\b[^.?]*\bRSP\b|\bRSP\b[^.?]*\bSPY\b", line):
+                out.append({**base, "ticker": "SPY/RSP", "kind": "relative_return", "level": 0.0, "symbols": ["SPY", "RSP"], "days": 21, "dir": "confirms",
+                            "plain": line + " Read as: the big-cap fund (SPY) beat the equal-weight fund (RSP) over the last 21 sessions."})
+            else:
+                n_manual += 1
+                reason = ("the junk-bond spread comes from a table that publishes a day late, with no intraday source" if re.search(r"spread", line, re.I)
+                          else "the 2-year yield comes from a table that publishes a day late" if re.search(r"2-year|yield", line, re.I)
+                          else "a judgement about groups or themes; the rule has no number code can check")
+                out.append({**base, "ticker": "^GSPC", "kind": "manual", "level": None, "manual_reason": reason})
+    return {"status": "OK", "reason": None, "session": ses, "count": len(out),
+            "note": f"{len(out) - n_manual} macro checks code can read, {n_manual} manual. Every 'consider' line of every Adhoc insight is listed."}, out
