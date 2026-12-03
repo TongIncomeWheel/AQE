@@ -136,3 +136,32 @@ def test_scanner_gate_keeps_a_crossed_buy_point_from_being_met():
     t = T(gate="the Entry Scanner's own trigger test is not met")
     r = check.evaluate(t, {"price": 101, "high": 101, "low": 99, "volume": 1, "date": "2026-12-03"}, {**CTX, "phase": "closed"})
     assert r["state"] == "PARTIAL" and "scanner" in r["label"]
+
+
+# --- Weather (PM 3 Dec): 16 mechanical checks
+import weather  # noqa: E402
+
+
+def test_weather_has_sixteen_checks_and_three_are_live():
+    assert len(weather.SPEC) == 16 and sum(1 for s in weather.SPEC if s[3] == "live") == 3
+
+
+def test_weather_numbers_agree_with_the_build_reading():
+    info, w = weather.build()
+    assert info["status"] == "OK" and len(w["checks"]) == 16
+    assert not [r for r in w["checks"] if r.get("differs")], "a check's numbers disagree with the Weather reading"
+    assert sum(1 for r in w["checks"] if r.get("ok_build")) == w["passed"]
+
+
+def test_weather_live_qqq_daily_follows_the_market_v2_rule():
+    up = [100 + 0.5 * i for i in range(60)][::-1]  # newest first, rising
+    rec = {"key": "qqq_daily"}
+    assert weather.evaluate_live(rec, up, False, "t")["state"] == "MET"
+    down = [100 - 0.5 * i for i in range(60)][::-1]
+    assert weather.evaluate_live(rec, down, False, "t")["state"] == "NOT_MET"
+    assert weather.evaluate_live(rec, up[:10], False, "t")["state"] == "NO_QUOTE"  # not enough history: loud, never a guess
+
+
+def test_weather_live_is_not_final_while_the_market_is_open():
+    r = weather.evaluate_live({"key": "vix"}, [18.0] + [20.0] * 25, True, "t")
+    assert r["state"] == "MET" and r["final"] is False and "close decides" in r["label"]
