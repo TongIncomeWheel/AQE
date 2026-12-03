@@ -23,8 +23,15 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 - Stages are an **overlay** here (PM 30 Nov): stage column per sector ETF and group ETF; per theme: basket stage + share of members in Stage 2 and Stage 4; per leader row: the stock's stage, weeks in stage, Trend Template pass. Not a separate tab.
 - One group engine (the themes engine); "near highs / off the floor" becomes a state column. The Valen groups code and top-5 lists are decommissioned.
 
+### Stage overlay (built 2 Dec, PM "Go")
+- Module `aqev2/engine/stage_overlay.py` (section-owned): `groups(panel, tickers)`, `stocks(panel, tickers)`, `themes(panel, baskets, member_rows)`. Stage = `market_v2.stage()` (the one rule). Trend template = `sector_query.trend_checks()` loaded by file path (importlib) so its `import engine` (chart_scans) cannot clash with `aqev2/engine`; 12-month strength is ranked across `universe.json` with the same formula as `chart_scans/engine.py::strength_panels`.
+- Hook: 6 lines in `build.py::build_themes` / `build_industry` (conductor shown the diff first).
+- Fields: groups and themes get `stage, stage_name, weeks_in_stage, stage_changing` (or `stage_reason`); themes also get `stage2_pct, stage4_pct, stage_n`; leader rows also get `tt_n, tt_pass, tt_miss` (None + reason when the stock is not on the stock list).
+- Page: helper `stgCell()` + `STG_NOTE` (rising green, falling orange-red, topping amber, basing grey, `*` = this week reads differently). Columns: Industry rank "Stage"; Theme leaders "Stage", "% rising", "% falling"; leader rows "Stage", "Template" (x/8, hover lists the misses).
+
 ## Open items
-1. Stage overlay: sectors done (v2 stage, 30 Nov). Next: group funds, themes (basket stage + share of members rising/falling) and leader rows, using `market_v2.stage()` on any ticker in the price file.
+1. Watch the first nightly build after merge (expect ~+7 s; see the 2 Dec log for the baseline counts).
+2. Money Summary write-up under the PM writing rule after each daily note (market-brief skill); stages can now feed it.
 
 ## Log
 - 2026-11-30 — Section carried over from the VALEN desk (renamed AQEv2); theme engine vendored into `aqev2/engine`; EV Finder tab built; EV engine handed to its own session.
@@ -32,3 +39,4 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 - 2026-11-30 — Memory audit carried to the new path (facts above re-checked on main 6921a9e); stale docstrings fixed. PR #150 (frozen-at-28-Nov boxes) closed as superseded by everything-v2.
 
 - 2026-12-01 — Conductor (PM: "a Query Module which helps me understand the top counters within a sector ... I was struggling to think of what fell under XLC, and where the movers are"): new tab **Sector drill-down** (`#sector-q`), builder `aqev2/sector_query.py` (runs in build.py after the scans) -> `dist/sector_query.js` (window.AQE_SECTORQ). Per sector fund: summary paragraph, the 10 largest by value (what drives the fund; weights are shares of the sector's value on our list, uncapped, so Alphabet shows ~49% of XLC), biggest risers/fallers this week, industries ranked by month, full member table (sortable; filters: industry, held / Daily Scan / chart scans / leading theme, above 50-day, trend template, search). Sectors tab links to it. Also carries each stock's 8 trend-template checks, used by the Daily Scan filter.
+- 2026-12-02 — Stage overlay built (PM "Go"; conductor approved the build.py hook: never raise, None-with-reason, no data files committed). Verified on a fresh pull (prices to 1 Dec): full build 76 s, overlay ~7 s of it (groups 0.6 s, 1,407 stocks 5.3 s, themes 1.1 s). Group funds 154: 57 topping, 55 falling, 32 rising, 8 basing, 2 not read (under 35 weeks of history). Themes 96 all read: 50 falling, 23 topping, 18 rising, 5 basing. Leader rows 1,882: stage read on all but 12; template read on 1,331 (539 are below the $2B stock list, so no 12-month strength rank), 184 pass all eight. Industry rank, Theme leaders and Sector drill-down checked in Chromium, no console errors.
