@@ -1556,8 +1556,16 @@ addEventListener('hashchange',route);
     // New data.json: reload the page so every tab redraws from it (hash = current tab is kept).
     sessionStorage.setItem('aqe-built','1'); location.reload();
   }
+  if(!served&&location.protocol!=='file:')btn.textContent='⟳ Request a rebuild';
   btn.onclick=async()=>{
-    if(!served){box.classList.add('on');box.innerHTML=location.protocol==='file:'?`<div class="warn"><b>The build button needs the desk server.</b> Close this tab and double-click <b>run_aqev2.bat</b> in the the reference app Dashboard folder. It opens this page with the button working. (Opened as a plain file the page still shows the last built data.)</div>`:`<div class="banner small"><b>This is a published snapshot</b> (data to ${E((D&&D.meta&&D.meta.panel_as_of)||'?')}). To refresh it: press Build data &amp; refresh on the desk (run_aqev2.bat on the PC), then ask Claude Code to <i>publish the desk</i>.</div>`;return}
+    if(!served){box.classList.add('on');
+      if(location.protocol==='file:'){box.innerHTML=`<div class="banner small"><b>This copy is a file on a computer, so the button cannot rebuild.</b> It shows the last built data. To rebuild, ask Claude in the chat.</div>`;return}
+      const built=((window.AQE_DATA||{}).meta||{}).built_at||'?';
+      let cm=null;try{cm=window.claude&&window.claude.use?await window.claude.use('comments'):null}catch(e){}
+      const how=cm&&cm.openComposer?`A comment box has opened. Type <b>rebuild</b> (or <b>refresh the EV Finder</b>) and post it. That message goes to Claude, who runs the build in the cloud and republishes this desk. It only works while the Claude chat is open: if nothing changes within a few minutes, type the same words in the chat.`:`The comment box is not available here, so type <b>rebuild</b> (or <b>refresh the EV Finder</b>) in the Claude chat. Claude runs the build in the cloud and republishes this desk.`;
+      box.innerHTML=`<div class="banner small"><b>Last built: ${esc(built)}</b> (prices to ${esc(((window.AQE_DATA||{}).meta||{}).panel_as_of||'?')}). Nothing runs on a timer. ${how}</div>`;
+      if(cm&&cm.openComposer){try{cm.openComposer({element:btn})}catch(e){}}
+      return}
     btn.disabled=true;
     const r=await fetch('/api/build',{method:'POST',headers:{'X-AQE':'1'}});
     const j=await r.json(); if(!j.ok){box.classList.add('on');box.insertAdjacentHTML('afterbegin',`<div class="warn">${esc(j.error)}</div>`)}
