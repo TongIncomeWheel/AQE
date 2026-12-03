@@ -1,0 +1,65 @@
+# AQEv2 Triggers monitor: every 30 minutes while the US market is open, plus one settling run after the close.
+# PLAIN PYTHON, NO AI. Reads aqev2/dist/triggers.json (the book, built with the desk) from main, fetches FMP prices,
+# and writes triggers_status.json to the separate branch `triggers-data`. It NEVER writes to main.
+# v1's workflows were removed from main on purpose (2026-11-30); this is the only one, and it is narrow:
+#   - repo token can write contents only so it can push triggers-data; the job never checks out or pushes main
+#   - one secret: FMP_API_KEY (PM adds it in GitHub: Settings > Secrets and variables > Actions)
+#   - cron is in UTC and covers both winter (14:30-21:00 UTC) and summer (13:30-20:00 UTC) US hours; monitor.py itself
+#     decides whether the market is open (it reads FMP's exchange holidays and early closes) and skips weekends and holidays.
+# GitHub may delay a scheduled run by several minutes; the page shows how old the last check is.
+name: Triggers monitor
+on:
+  schedule:
+    - cron: '3,33 13-21 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Check now even if the market is closed (dry run, labelled as last close)'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: triggers-monitor
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch the data branch (created on the first run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$url" triggers-data >/dev/null 2>&1; then
+            git clone --quiet --branch triggers-data --single-branch --depth 1 "$url" tdata
+          else
+            mkdir tdata && git -C tdata init -q -b triggers-data && git -C tdata remote add origin "$url"
+          fi
+      - name: Check every trigger
+        env:
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+        run: |
+          set -e
+          if [ -z "$FMP_API_KEY" ]; then echo "::error::FMP_API_KEY secret is missing: the PM must add it in the repository settings"; exit 1; fi
+          args=""
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then args="--force"; fi
+          python aqev2/triggers/monitor.py $args --book aqev2/dist/triggers.json --prev tdata/triggers_status.json --out tdata/triggers_status.json
+      - name: Publish to the data branch
+        run: |
+          cd tdata
+          if [ -z "$(git status --porcelain)" ]; then echo "nothing to publish (market closed or already settled)"; exit 0; fi
+          git config user.name "aqev2-triggers"
+          git config user.email "aqev2-triggers@users.noreply.github.com"
+          git add triggers_status.json
+          git commit -q -m "Triggers status $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin HEAD:triggers-data

@@ -188,6 +188,10 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#aic"><span class="ic">&#9733;</span>CIO write-up</a>
     <a href="#aic-verdicts"><span class="ic">&#9776;</span>Verdicts</a>
     <a href="#aic-voices"><span class="ic">&#9786;</span>Voices</a>
+    <div class="lab">Triggers</div>
+    <a href="#triggers"><span class="ic">&#9873;</span>Trigger book <span class="chip c-n" id="trcount" style="margin-left:4px">–</span></a>
+    <a href="#trig-market"><span class="ic">&#9678;</span>Market triggers</a>
+    <a href="#trig-log"><span class="ic">&#9776;</span>Log</a>
     <div class="lab">EV Finder</div>
     <a href="#ev-finder"><span class="ic">&#8721;</span>EV Finder</a>
     <!-- Journal hidden by PM request (2026-11-30) until he asks for it back: restore these two lines and 'journal' in VIEWS.
@@ -216,6 +220,9 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-sector-q"></section>
 <section class="view" id="v-stages"></section>
 <section class="view" id="v-entry-scanner"></section>
+<section class="view" id="v-triggers"></section>
+<section class="view" id="v-trig-market"></section>
+<section class="view" id="v-trig-log"></section>
 <section class="view" id="v-aic"></section>
 <section class="view" id="v-aic-verdicts"></section>
 <section class="view" id="v-aic-voices"></section>
@@ -235,6 +242,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <script src="stage_weather.js" onerror="this.remove()"></script>
 <script src="entry_scanner.js" onerror="this.remove()"></script>
 <script src="aic.js" onerror="this.remove()"></script>
+<script src="triggers.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1320,11 +1328,11 @@ function slSync(t){document.querySelectorAll('[data-sl]').forEach(x=>{if(x.datas
 function slToggle(x){const t=x.dataset.sl,L=slAll();
   if(x.checked){if(!L.some(r=>r.t===t))L.push({t,name:x.dataset.slName,src:x.dataset.slSrc,why:x.dataset.slWhy,ses:slSes(),at:new Date().toISOString().slice(0,16).replace('T',' ')})}
   else{const i=L.findIndex(r=>r.t===t);if(i>=0)L.splice(i,1)}
-  store.set(SLK,L);slSync(t);slCount();drawn.shortlist=0;if(location.hash==='#shortlist')route()}
+  store.set(SLK,L);slSync(t);slCount();drawn.shortlist=0;drawn.triggers=0;slPush(t,x.checked,L.find(r=>r.t===t));if(location.hash==='#shortlist')route()}
 document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('[data-sl]'))slToggle(x)});
 function shortlistTab(){const el=$('v-shortlist'),L=slAll(),ses=slSes();
   const M=window.AQE_ES||{},S=SCN()||{},A=AICD()||{},esR=t=>(M.rows||[]).find(r=>r.ticker===t),dsR=t=>(S.rows||[]).find(r=>r.ticker===t),ai=t=>(A.names||[]).find(n=>n.ticker===t);
-  let h=`<h2>Today's shortlist</h2><p class="lede">${L.length?`${L.length} stock${L.length===1?'':'s'} you sent here from the Entry Scanner, the Daily Scan or TrendScan.`:'Nothing here yet.'} Tick <b>Send to today's shortlist</b> on any stock in those tabs and it lands on this page with its chart and the reason it was there. The list is kept in this browser.</p>`;
+  let h=`<h2>Today's shortlist</h2><p class="lede">${L.length?`${L.length} stock${L.length===1?'':'s'} you sent here from the Entry Scanner, the Daily Scan or TrendScan.`:'Nothing here yet.'} Tick <b>Send to today's shortlist</b> on any stock in those tabs and it lands on this page with its chart and the reason it was there. The list is kept in this browser and copied to the cloud so the Triggers book can see it.</p><div id="sl-cloud" style="margin:0 0 10px"></div>`;slPull();
   if(!L.length){el.innerHTML=h+`<div class="panel"><p class="small mute" style="margin:0">Go to the Entry Scanner, click a layer, and tick the box on any stock. Daily Scan and TrendScan stocks have the same box.</p></div>`;return}
   const old=L.filter(r=>r.ses&&r.ses!==ses).length;
   h+=`<div class="panel" style="padding:10px 14px;margin-bottom:12px"><div class="small"><b>Tickers:</b> <input readonly value="${E(L.map(r=>r.t).join(', '))}" onclick="this.select()" style="min-width:20em;width:60%;padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"> <span class="mute">click to select, then copy</span></div>
@@ -1341,9 +1349,9 @@ function shortlistTab(){const el=$('v-shortlist'),L=slAll(),ses=slSes();
       ${bits.length?`<p class="small mute" style="margin:4px 0 0">${bits.map(E).join(' · ')}</p>`:''}</div>`};
   el.innerHTML=h+`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px">${L.map(card).join('')}</div>`;
   catDraw(el);
-  el.querySelectorAll('[data-sl-rm]').forEach(b=>b.onclick=()=>{store.set(SLK,slAll().filter(r=>r.t!==b.dataset.slRm));slSync(b.dataset.slRm);slCount();drawn.shortlist=0;route()});
-  const o=$('sl-old');if(o)o.onclick=()=>{store.set(SLK,slAll().filter(r=>!r.ses||r.ses===ses));L.forEach(r=>slSync(r.t));slCount();drawn.shortlist=0;route()};
-  $('sl-all').onclick=()=>{if(!confirm('Clear the whole shortlist?'))return;const was=slAll();store.set(SLK,[]);was.forEach(r=>slSync(r.t));slCount();drawn.shortlist=0;route()}}
+  el.querySelectorAll('[data-sl-rm]').forEach(b=>b.onclick=()=>{slPush(b.dataset.slRm,false);store.set(SLK,slAll().filter(r=>r.t!==b.dataset.slRm));slSync(b.dataset.slRm);slCount();drawn.shortlist=0;route()});
+  const o=$('sl-old');if(o)o.onclick=()=>{slAll().filter(r=>r.ses&&r.ses!==ses).forEach(r=>slPush(r.t,false));store.set(SLK,slAll().filter(r=>!r.ses||r.ses===ses));L.forEach(r=>slSync(r.t));slCount();drawn.shortlist=0;route()};
+  $('sl-all').onclick=()=>{if(!confirm('Clear the whole shortlist?'))return;const was=slAll();was.forEach(r=>slPush(r.t,false));store.set(SLK,[]);was.forEach(r=>slSync(r.t));slCount();drawn.shortlist=0;route()}}
 const ES_ORDER=['groups','leader','catalyst','setup','entry','weather'];
 let ESL=null;
 function eslS(){if(!ESL)ESL=Object.assign({key:'catalyst',miss:false,view:'',side:'',sec:'',ind:'',theme:'',q:'',above:false,ds:false},store.get('es4-l',{}));return ESL}
@@ -1525,14 +1533,110 @@ function aicVoicesTab(){const el=$("v-aic-voices"),A=AICD();if(!A){el.innerHTML=
   ${(Q.challenges||[]).length?`<div class="scroll"><table><thead><tr><th>Name</th><th>Weight</th><th>Challenge to the voters on</th><th>The point</th></tr></thead><tbody>${Q.challenges.map(c=>`<tr><td><b>${E(c.ticker)}</b></td><td>${c.severity==="fatal"?"Counts in the tally":c.severity==="serious"?"Serious":"Note"}</td><td>${AVW[c.target][1]}</td><td class="small">${E(c.point)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="small mute">No challenges this run.</p>`}</div>`;
   el.innerHTML=h}
 
-const VIEWS={aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
+/* ===== Triggers (PM 3 Dec 2026) =====================================================================================
+   The trigger book (window.AQE_TRIGGERS, built by aqev2/triggers/book.py) turns six sources into small checkable levels.
+   Live marks come from triggers_status.json, written every 30 minutes by a GitHub job to the branch `triggers-data`; if that
+   cannot be read the page says so and shows the reading taken at the build against each stock's last close.
+   Readings and levels only: AQEv2 makes no decision and sets no size. */
+const TRG=()=>window.AQE_TRIGGERS||null;
+const TR_URL='https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/triggers_status.json';
+let TRS=null,TRNOTE='Live check not loaded yet.',TRLOADED=false;
+const TR_ROLE={acts:['Acts when','var(--g)'],wrong:['Wrong if','var(--red)'],block:['Do not chase above','var(--o)'],target:['Mark to watch','var(--gold)'],market:['Market','var(--blue)']};
+const TR_CHIP={MET:'c-g',NEAR:'c-y',AWAITING_CLOSE:'c-y',PARTIAL:'c-y',NOT_YET:'c-n',EXPIRED:'c-n',MANUAL:'c-n',STATIC:'c-n',NO_QUOTE:'c-r'};
+function trItem(t){const B=TRG();return (TRS&&TRS.items&&TRS.items[t.id])||((B.at_build||{}).items||{})[t.id]||{state:'NO_QUOTE',label:'No price: not checked'}}
+function trChip(t,it){const bad=t.role==='wrong'&&it.state==='MET',c=bad?'c-r':t.role==='block'&&it.state==='MET'?'c-o':TR_CHIP[it.state]||'c-n';return`<span class="chip ${c}">${E(it.label)}</span>`}
+function trRoll(){const B=TRG(),st={},sum={acts:0,met:0,near:0,inv:0,man:0};
+  B.triggers.forEach(t=>{const it=trItem(t);if(it.state==='MANUAL')sum.man++;if(t.scope==='market')return;
+    const d=st[t.ticker]=st[t.ticker]||{acts:0,met:0,near:0,inv:0,blk:0};
+    if(t.role==='acts'){d.acts++;sum.acts++;if(it.state==='MET'){d.met++;sum.met++}else if(['NEAR','AWAITING_CLOSE','PARTIAL'].includes(it.state)){d.near++;sum.near++}}
+    else if(t.role==='wrong'&&it.state==='MET'){d.inv++;sum.inv++}else if(t.role==='block'&&it.state==='MET')d.blk++});
+  Object.values(st).forEach(d=>{d.state=d.inv?'INVALIDATED':d.met?'MET':d.near?'NEAR':'NOT_YET';
+    d.text=d.inv?`${d.inv} wrong-if level hit`:d.met?`${d.met} of ${d.acts} acts-when levels met${d.blk?'; past the scan\'s do-not-chase line':''}`:d.near?'within reach of an acts-when level':'no acts-when level met yet'});
+  sum.stocksMet=Object.values(st).filter(d=>d.state==='MET').length;sum.stocks=Object.keys(st).length;
+  sum.head=`${sum.met} of ${sum.acts} acts-when triggers are met, on ${sum.stocksMet} of ${sum.stocks} stocks; ${sum.inv} wrong-if level${sum.inv===1?' is':'s are'} hit; ${sum.near} more are within ${B.near_pct}% or waiting on the close or on volume; ${sum.man} are manual checks.`;
+  sum.byStock=st;return sum}
+function trAge(){if(!TRS||!TRS.checked_at_iso)return null;return Math.round((Date.now()-Date.parse(TRS.checked_at_iso))/60000)}
+function trSource(){const B=TRG();
+  if(TRS){const a=trAge(),late=TRS.phase==='open'&&a!=null&&a>75;
+    return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;${late||TRS.status!=='OK'?'border-color:var(--o)':''}"><div class="small"><b>Live check:</b> ${E(TRS.checked_at)} (${TRS.phase==='open'?'US market open':TRS.phase==='settle'?'just after the close: the close settles every close-based level':'market closed: read against the last close'}) · prices for ${TRS.quotes_ok} of ${TRS.quotes_wanted} names${a!=null?` · ${a<90?a+' min ago':Math.round(a/60)+' hours ago'}`:''}.
+      ${TRS.status!=='OK'?`<br><b style="color:var(--o)">${E(TRS.status)}:</b> ${E(TRS.reason||'')}`:''}${late?'<br><b style="color:var(--o)">The last check is over 75 minutes old while the market is open: the monitor may be late or stopped.</b>':''}
+      ${TRS.book_built_at!==B.built_at?`<br><span style="color:var(--o)">The monitor read the book built ${E(TRS.book_built_at)}; this page holds the one built ${E(B.built_at)}. New triggers show the build-time reading until the next check.</span>`:''}</div></div>`}
+  return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;border-color:var(--o)"><div class="small"><b style="color:var(--o)">No live check.</b> ${E(TRNOTE)} Showing the reading taken when the book was built (${E(B.built_at)}), against each stock's last close. Index levels and manual checks are not read in that reading.</div></div>`}
+async function trLoad(){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
+  try{const r=await fetch(TR_URL+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.items)throw new Error('no items in the status file');TRS=j;TRNOTE=''}
+  catch(e){TRS=null;TRNOTE=`The status file could not be read (${e.name==='AbortError'?'no answer in 9 seconds':e.message}). The monitor may not have run yet, or this page is not allowed to fetch it.`}
+  finally{clearTimeout(tm);TRLOADED=true}
+  ['triggers','trig-market','trig-log'].forEach(v=>{drawn[v]=0});trChipCount();const h=(location.hash||'').slice(1);if(['triggers','trig-market','trig-log'].includes(h))route()}
+function trChipCount(){const c=document.getElementById('trcount');if(c&&TRG()){const s=trRoll();c.textContent=s.met+'/'+s.acts}}
+const TRF=()=>Object.assign({state:'',src:'',sl:false,q:''},store.get('tr-f',{}));
+function trCard(s,rows,CQ){const B=TRG(),R=trRoll().byStock[s.ticker]||{state:'NOT_YET',text:'no acts-when level met yet'};
+  const lv=rows.filter(t=>t.level!=null&&t.kind!=='manual').map(t=>({t:({acts:'Acts',wrong:'Wrong',block:'No chase',target:'Mark'})[t.role],p:t.level,col:TR_ROLE[t.role][1]}));
+  const lvLeg=[...new Set(lv.map(x=>x.t))].map(k=>({t:{Acts:'acts-when level (green)',Wrong:'wrong-if level (red)','No chase':'scan\'s do-not-chase line (orange)',Mark:'+15% mark (gold)'}[k],p:1,col:lv.find(x=>x.t===k).col}));
+  const ch=aicChartOf(s.ticker);if(ch)CQ.push([ch,lv]);
+  const roll=`<span class="chip ${R.state==='INVALIDATED'?'c-r':R.state==='MET'?'c-g':R.state==='NEAR'?'c-y':'c-n'}">${R.state==='INVALIDATED'?'INVALIDATED':R.state==='MET'?'MET':R.state==='NEAR'?'Near':'Not yet'}</span>`;
+  const tags=[s.aic?`AIC: ${s.aic.verdict.toLowerCase()}${s.aic.counts?` (${s.aic.counts.ADVANCE} of ${s.aic.voters} on advance)`:''}`:'',s.scan?`Daily Scan ${s.scan.list} #${s.scan.rank}, chance of +15% ${s.scan.rise15}% / −10% ${s.scan.drop10}%`:'',s.entry?`Entry Scanner: ${s.entry.setup}`:''].filter(Boolean);
+  const order={acts:0,block:1,wrong:2,target:3};rows=rows.slice().sort((a,b)=>(order[a.role]-order[b.role])||((a.level||0)-(b.level||0)));
+  const tr=rows.map(t=>{const it=trItem(t);const now=it.price!=null?`${N(it.price,2)}${it.dist_pct!=null?` · ${it.dist_pct>0?it.dist_pct.toFixed(1)+'% to go':'through by '+Math.abs(it.dist_pct).toFixed(1)+'%'}`:''}${it.vol_ratio!=null?` · volume ${it.vol_ratio}× pace`:''}`:'';
+    return`<tr><td class="small" style="white-space:nowrap"><b style="color:${TR_ROLE[t.role][1]}">${TR_ROLE[t.role][0]}</b></td><td class="num">${t.level!=null?N(t.level,2):'–'}</td><td>${trChip(t,it)}${it.first_met_at&&it.state==='MET'?`<div class="small mute">first met ${E(it.first_met_at)}</div>`:''}</td><td class="small">${E(now)}</td><td class="small">${E(t.texts[0])}${t.texts.length>1?`<details><summary class="mute">${t.texts.length-1} more wording${t.texts.length>2?'s':''}</summary>${t.texts.slice(1).map(x=>`<div>${E(x)}</div>`).join('')}</details>`:''}${t.vol_mult?`<div class="mute">Needs volume at ${t.vol_mult}× ${t.vol_ref==='prev'?'the day before':'its 20-day average'} (approximate until the close).</div>`:''}${t.note?`<div style="color:var(--o)">${E(t.note)}</div>`:''}${it.state==='MANUAL'||t.kind==='manual'?`<div class="mute">Manual check: ${E(t.manual_reason||'a judgement the code cannot read')}.</div>`:''}</td><td class="small mute">${t.sources.map(E).join('; ')}</td><td class="small mute" style="white-space:nowrap">to ${E(t.valid_until)}</td></tr>`}).join('');
+  const sl=slBox(s.ticker,s.name,'Trigger book',tags.join(' · '));
+  return`<div class="panel" style="padding:12px 14px" id="tr-card-${E(s.ticker)}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(s.ticker)}</b> <span class="small mute">${E(s.name||'')}${s.sector?' · '+E(s.sector):''}</span> ${roll}</div>${sl}</div>
+    <p class="small" style="margin:4px 0">${E(R.text)}.${tags.length?' '+tags.map(E).join(' · '):''}</p>
+    ${s.shortlisted&&s.shortlist_why?`<p class="small mute" style="margin:0 0 4px">On your shortlist: ${E(s.shortlist_why)}</p>`:''}
+    ${(s.blocked_by||[]).length?`<p class="small" style="margin:0 0 4px;color:var(--o)"><b>Blocked by:</b> ${s.blocked_by.map(b=>E(b.text)).join(' ')}</p>`:''}
+    ${s.no_levels?`<p class="small" style="color:var(--o)"><b>${E(s.no_levels)}</b></p>`:''}
+    ${ch?`<div style="max-width:440px"><div class="cat-lazy" data-ci="${CQ.length-1}" style="min-height:170px"></div>`+candleLegend(lvLeg)+(s.chart_date&&B.session&&s.chart_date<B.session?`<p class="small" style="color:var(--o);margin:2px 0 0">This chart ends ${E(s.chart_date)}, an earlier session than the book (${E(B.session)}).</p>`:'')+'</div>':'<p class="small mute"><b>No chart for this stock in the loaded files.</b></p>'}
+    ${rows.length?`<div class="scroll"><table><thead><tr><th>What</th><th class="num">Level</th><th>Status</th><th>Now</th><th>In words</th><th>Source</th><th>Valid</th></tr></thead><tbody>${tr}</tbody></table></div>`:''}</div>`}
+function triggersTab(){const el=$('v-triggers'),B=TRG();
+  if(!B){el.innerHTML='<h2>Trigger book</h2><div class="warn"><b>No trigger book.</b> triggers.js is missing: run aqev2/triggers/book.py (the build does it).</div>';return}
+  const S=trRoll(),F=TRF(),by={};B.triggers.forEach(t=>{if(t.scope!=='market')(by[t.ticker]=by[t.ticker]||[]).push(t)});
+  const srcs=Object.entries(B.sources).map(([k,v])=>`<tr><td><b>${E(k)}</b></td><td><span class="chip ${v.status==='OK'?'c-g':'c-r'}">${E(v.status)}</span></td><td class="num">${v.count??0}</td><td class="small">${E(v.reason||v.note||'')}</td></tr>`).join('');
+  let h=`<h2>Trigger book</h2><p class="lede"><b>${E(S.head)}</b></p>`+trSource()+
+  `<p class="small mute">Every level below is one a source already wrote: the Entry Scanner's buy point and stop, the Daily Scan's check, skip and stop lines, the committee's own "acts when" and "wrong if" sentences, TrendScan's drawn levels and the Market read's lines. "Near" means within ${B.near_pct}% of the level. A close-based level is only confirmed by the close. AQEv2 makes no decision and sets no size: the PM executes.</p>
+  <details class="panel" style="margin-bottom:12px"${B.status!=='OK'?' open':''}><summary><b>Where the triggers come from</b> ${B.status==='OK'?'<span class="small mute">all six sources read</span>':`<span class="chip c-r">PARTIAL</span> <span class="small">${E(B.reason||'')}</span>`}</summary><div class="scroll"><table><thead><tr><th>Source</th><th>Status</th><th class="num">Stocks</th><th>Note</th></tr></thead><tbody>${srcs}</tbody></table></div></details>
+  <div class="panel" style="padding:10px 14px;margin-bottom:12px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center" class="small">
+   <label>Show <select id="trf-state"><option value="">every stock</option><option value="MET">acts-when met</option><option value="NEAR">near or waiting on close/volume</option><option value="NOT_YET">not yet</option><option value="INVALIDATED">invalidated</option></select></label>
+   <label>Source <select id="trf-src"><option value="">any</option>${['Entry Scanner','Daily Scan','AIC','TrendScan'].map(x=>`<option>${x}</option>`).join('')}</select></label>
+   <label><input type="checkbox" id="trf-sl"> On my shortlist only</label><input id="trf-q" placeholder="Search ticker or name" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"><span id="trf-n" class="mute"></span></div></div><div id="tr-list"></div>`;
+  el.innerHTML=h;$('trf-state').value=F.state;$('trf-src').value=F.src;$('trf-sl').checked=F.sl;$('trf-q').value=F.q;
+  const draw=()=>{const f={state:$('trf-state').value,src:$('trf-src').value,sl:$('trf-sl').checked,q:$('trf-q').value.trim().toLowerCase()};store.set('tr-f',f);
+    const rank={MET:0,NEAR:1,NOT_YET:2,INVALIDATED:3};
+    let L=B.stocks.filter(s=>(by[s.ticker]||s.no_levels)&&(!f.state||(trRoll().byStock[s.ticker]||{state:'NOT_YET'}).state===f.state)&&(!f.src||s.sources.includes(f.src))&&(!f.sl||slHas(s.ticker))&&(!f.q||(s.ticker+' '+(s.name||'')).toLowerCase().includes(f.q)));
+    const R=trRoll().byStock;L.sort((a,b)=>(slHas(b.ticker)-slHas(a.ticker))||((rank[(R[a.ticker]||{state:'NOT_YET'}).state])-(rank[(R[b.ticker]||{state:'NOT_YET'}).state]))||a.ticker.localeCompare(b.ticker));
+    $('trf-n').textContent=`${L.length} of ${B.stocks.length} stocks`;const CQ=[];CATQ=CQ;
+    $('tr-list').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:12px">${L.map(s=>trCard(s,by[s.ticker]||[],CQ)).join('')}</div>`;catDraw($('tr-list'))};
+  ['trf-state','trf-src','trf-sl'].forEach(i=>$(i).onchange=draw);$('trf-q').oninput=draw;draw()}
+function trMarket(){const el=$('v-trig-market'),B=TRG();if(!B){el.innerHTML='<h2>Market triggers</h2><div class="warn">No trigger book.</div>';return}
+  const M=B.triggers.filter(t=>t.scope==='market'),S=trRoll();
+  const rows=M.map(t=>{const it=trItem(t);return`<tr><td><b>${E(t.effect)}</b></td><td class="num">${t.level!=null?N(t.level,0):'–'}</td><td>${trChip(t,it)}</td><td class="small">${it.price!=null?`S&amp;P 500 ${N(it.price,2)}${it.dist_pct!=null?` · ${it.dist_pct>0?it.dist_pct.toFixed(1)+'% to go':'through by '+Math.abs(it.dist_pct).toFixed(1)+'%'}`:''}`:''}</td><td class="small">${E(t.texts[0])}${t.kind==='manual'?`<div class="mute">Manual check: ${E(t.manual_reason)}.</div>`:''}</td><td class="small mute">${t.sources.map(E).join('; ')}<br>to ${E(t.valid_until)}</td></tr>`}).join('');
+  const met=M.filter(t=>trItem(t).state==='MET').length;
+  el.innerHTML=`<h2>Market triggers</h2><p class="lede"><b>${met} of ${M.length} market triggers are met</b> (${M.filter(t=>t.kind==='manual').length} are manual checks). These are the lines in the Market read that change the call.</p>${trSource()}
+  <div class="panel"><div class="scroll"><table><thead><tr><th>What it would mean</th><th class="num">S&amp;P 500 level</th><th>Status</th><th>Now</th><th>In words</th><th>Source</th></tr></thead><tbody>${rows||'<tr><td colspan="6"><b>No market trigger could be read from the Market read.</b></td></tr>'}</tbody></table></div></div>
+  <p class="small mute">Index levels are checked on the S&amp;P 500 itself. The credit spread, the 2-year yield and the share of stocks above their 50-day average have no intraday source on the desk; they read once a day with the build, so they stay manual checks. The Market read's own page holds the full argument.</p>`}
+function trLog(){const el=$('v-trig-log'),B=TRG();if(!B){el.innerHTML='<h2>Log</h2><div class="warn">No trigger book.</div>';return}
+  const L=(TRS&&TRS.log)||[];
+  el.innerHTML=`<h2>Log</h2><p class="lede"><b>${TRS?`${L.length} change${L.length===1?'':'s'} so far in the ${E(TRS.session_date)} session.`:'No live log: the monitor status could not be read.'}</b></p>${trSource()}
+  <div class="panel"><div class="scroll"><table><thead><tr><th>Checked (Singapore)</th><th>Stock</th><th>What changed</th><th class="num">Level</th><th class="num">Price</th><th>In words</th></tr></thead><tbody>${L.slice().reverse().map(e=>`<tr><td class="small">${E(e.at)}</td><td><b>${E(e.ticker==='^GSPC'?'S&P 500':e.ticker)}</b></td><td class="small">${E((TR_ROLE[e.role]||[e.role])[0])}: ${E(e.from)} → ${E(e.label)}</td><td class="num">${e.level!=null?N(e.level,2):'–'}</td><td class="num">${e.price!=null?N(e.price,2):'–'}</td><td class="small">${E(e.plain)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Nothing has changed state yet this session.</td></tr>'}</tbody></table></div></div>
+  <div class="panel" style="margin-top:12px"><b>How it runs</b><ul class="small"><li>The book is built once a day with the desk build. A job on GitHub checks every level every 30 minutes while the US market is open (22:30 to 05:00 Singapore in winter) and once more just after the close, then writes the status file this page reads. It is plain code: no one is deciding anything.</li><li>Prices are FMP quotes, one per stock. Volume tests compare the day's volume so far with a typical day's pattern, so they are approximate until the close.</li><li>A level met earlier in the session stays marked MET with the time it was first met; a close-based level met on a close stays met until it expires.</li>${(B.rules||[]).map(r=>`<li>${E(r)}</li>`).join('')}</ul></div>`}
+/* the shortlist is mirrored to the artifact database (collection "shortlist") so the cloud can read it; the browser copy stays the fallback */
+let SLDB=null,SLSYNC='checking';
+const slId=t=>String(t).replace(/[\/\s]/g,'_');
+async function slDb(){if(SLDB!==null)return SLDB;try{SLDB=(window.claude&&await claude.use('db'))||false}catch(e){SLDB=false}return SLDB}
+async function slPush(t,on,rec){const db=await slDb();if(!db){SLSYNC='no database: this list is only in this browser, so the 30-minute monitor cannot see it';slCloudNote();return}
+  try{const d=db.collection('shortlist').doc(slId(t));if(on)await d.set(Object.assign({t},rec||{}));else await d.delete();SLSYNC='ok'}catch(e){SLSYNC='the database refused the write ('+(e.code||e.message)+'): this change is only in this browser'}slCloudNote()}
+async function slPull(){const db=await slDb();if(!db){SLSYNC='no database: this list is only in this browser, so the 30-minute monitor cannot see it';slCloudNote();return}
+  try{const snap=await db.collection('shortlist').get(),remote=[];snap.forEach(d=>remote.push(d.data()));const L=slAll();let ch=false;
+    remote.forEach(r=>{if(r&&r.t&&!L.some(x=>x.t===r.t)){L.push({t:r.t,name:r.name,src:r.src,why:r.why,ses:r.ses,at:r.at});ch=true}});
+    for(const x of L)if(!remote.some(r=>r.t===x.t))await db.collection('shortlist').doc(slId(x.t)).set(x);
+    if(ch){store.set(SLK,L);slCount();drawn.shortlist=0}SLSYNC='ok'}catch(e){SLSYNC='the database could not be read ('+(e.code||e.message)+'): this list is only in this browser'}slCloudNote()}
+function slCloudNote(){const n=document.getElementById('sl-cloud');if(n)n.innerHTML=SLSYNC==='ok'?`<span class="chip c-g">Saved to the cloud</span> <span class="small mute">the Triggers book can see this list (it is read at the next build)</span>`:`<span class="chip c-r">Not saved to the cloud</span> <span class="small">${E(SLSYNC)}</span>`}
+const VIEWS={triggers:triggersTab,'trig-market':trMarket,'trig-log':trLog,aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   
   document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
   if(!drawn[v]&&D){try{VIEWS[v]();drawn[v]=1}catch(e){$('v-'+v).innerHTML=`<div class="warn">This tab failed to draw: ${E(e.message)}</div>`}}}
-addEventListener('hashchange',route);slCount();
+addEventListener('hashchange',route);slCount();trChipCount();trLoad();slPull();
 // data.js (window.AQE_DATA) works when the page is opened straight from a folder (file://),
 // where browsers block fetch(); data.json is the fallback when served over http.
 (window.AQE_DATA?Promise.resolve(window.AQE_DATA):fetch('data.json').then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()})).then(d=>{D=d;const m=d.meta;

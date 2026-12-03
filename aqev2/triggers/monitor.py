@@ -1,0 +1,147 @@
+"""The 30-minute monitor: reads the trigger book, fetches a live quote for each name, marks every trigger and writes
+dist/triggers_status.json. Python only: no AI is involved, so it can run on a plain scheduler.
+
+    python aqev2/triggers/monitor.py            # only acts when the US market is open (or in the 45 minutes after the close)
+    python aqev2/triggers/monitor.py --force    # check now whatever the clock says (dry run; labelled as last close)
+
+Prices: FMP /stable/quote while the market is open, the official end-of-day bar after it (one call per symbol: the batch quote is not on the plan). ~110 calls a run, paced at 4 a second
+inside the shared 300-a-minute limit. Key: FMP_API_KEY from the environment (a GitHub secret); on the desk's cloud sessions the
+proxy supplies it, so the placeholder works there. Never printed.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check  # noqa: E402
+from common import NY, SGT, sgt_stamp  # noqa: E402
+
+DIST = Path(__file__).resolve().parents[1] / "dist"
+BASE = "https://financialmodelingprep.com/stable"
+SETTLE_MIN = 45  # one settling run is allowed this long after the close
+
+
+def _get(path: str, tries: int = 3):
+    req = urllib.request.Request(f"{BASE}/{path}", headers={"apikey": os.environ.get("FMP_API_KEY") or "proxy-injected", "User-Agent": "aqev2-triggers/1.0"})
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return json.loads(r.read().decode())
+        except Exception:  # noqa: BLE001
+            if i == tries - 1:
+                return None
+            time.sleep(1.5 * (i + 1))
+
+
+def market_phase(now: datetime, holidays: dict[str, dict]) -> dict:
+    """phase: open | settle | closed. holidays = {date: {closed: bool, close: 'HH:MM' or None}} (FMP holidays-by-exchange)."""
+    et = now.astimezone(NY)
+    day = et.date().isoformat()
+    h = holidays.get(day, {})
+    if et.weekday() >= 5 or h.get("closed"):
+        return {"phase": "closed", "session_date": day, "minutes": None, "why": "weekend or US market holiday"}
+    open_t = et.replace(hour=9, minute=30, second=0, microsecond=0)
+    ch, cm = (int(x) for x in (h.get("close") or "16:00").split(":"))
+    close_t = et.replace(hour=ch, minute=cm, second=0, microsecond=0)
+    if open_t <= et < close_t:
+        return {"phase": "open", "session_date": day, "minutes": (et - open_t).total_seconds() / 60, "close_minutes": (close_t - open_t).total_seconds() / 60}
+    if close_t <= et < close_t + timedelta(minutes=SETTLE_MIN):
+        return {"phase": "settle", "session_date": day, "minutes": None}
+    return {"phase": "closed", "session_date": day, "minutes": None, "why": "outside US market hours"}
+
+
+def load_holidays() -> dict:
+    rows = _get("holidays-by-exchange?exchange=NASDAQ") or []
+    return {r["date"]: {"closed": bool(r.get("isFullyClosed")), "close": r.get("adjCloseTime")} for r in rows if r.get("date")}
+
+
+def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: datetime | None = None) -> dict | None:
+    now = now or datetime.now(timezone.utc)
+    book = json.loads(book_path.read_text(encoding="utf-8"))
+    prev = json.loads(prev_path.read_text(encoding="utf-8")) if prev_path.exists() else {}
+    ph = market_phase(now, load_holidays())
+    if ph["phase"] == "closed" and not force:
+        print(f"skip: {ph.get('why')}")
+        return None
+    if ph["phase"] == "settle" and prev.get("settled_session") == ph["session_date"] and not force:
+        print("skip: this session is already settled")
+        return None
+    live = ph["phase"] == "open"
+    frac = check.volume_fraction(ph["minutes"]) if live else 1.0
+    if live and ph.get("close_minutes") and ph["close_minutes"] < 390:  # early close: stretch the curve
+        frac = check.volume_fraction(ph["minutes"] * 390 / ph["close_minutes"])
+    syms = sorted({t["ticker"] for t in book["triggers"] if t["kind"] not in ("manual", "static")})
+    quotes, missing = {}, []
+    day0 = (now.astimezone(NY) - timedelta(days=7)).date().isoformat()
+    day1 = now.astimezone(NY).date().isoformat()
+    for s in syms:
+        if live:  # regular-hours quote
+            r = _get("quote?symbol=" + urllib.parse.quote(s))
+            time.sleep(0.25)
+            if not r:
+                missing.append(s)
+                continue
+            q = r[0]
+            qdate = datetime.fromtimestamp(q["timestamp"], NY).date().isoformat() if q.get("timestamp") else None
+            quotes[s] = {"price": q.get("price"), "high": q.get("dayHigh"), "low": q.get("dayLow"), "volume": q.get("volume"), "date": qdate}
+            if qdate and qdate != ph["session_date"]:
+                quotes[s]["stale"] = True
+        else:  # after the close the official end-of-day bar settles every close-based level (a quote can carry after-hours prices)
+            r = _get(f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={day0}&to={day1}")
+            time.sleep(0.25)
+            if not r:
+                missing.append(s)
+                continue
+            b = r[0]  # newest first
+            quotes[s] = {"price": b["close"], "high": b["high"], "low": b["low"], "volume": b["volume"], "date": b["date"]}
+            if ph["phase"] == "settle" and b["date"] != ph["session_date"]:
+                quotes[s]["stale"] = True  # the day's bar is not published yet: do not settle on it
+    stale = [s for s, q in quotes.items() if q.get("stale")]
+    for s in stale:
+        quotes[s] = None
+    checked = sgt_stamp(now)
+    ctx = {"phase": "open" if live else "closed", "session_date": ph["session_date"], "frac": frac, "checked_at": checked}
+    pitems = prev.get("items", {})
+    items = {}
+    for t in book["triggers"]:
+        items[t["id"]] = check.evaluate({**t}, quotes.get(t["ticker"]), ctx, pitems.get(t["id"]))
+    log = [e for e in prev.get("log", []) if e.get("session_date") == ph["session_date"]]
+    for t in book["triggers"]:
+        a, b = (pitems.get(t["id"]) or {}).get("state"), items[t["id"]]["state"]
+        if a != b and not (a is None and b in ("NOT_YET", "MANUAL", "STATIC")) and b not in ("EXPIRED",):
+            log.append({"session_date": ph["session_date"], "at": checked, "ticker": t["ticker"], "role": t["role"], "level": t.get("level"),
+                        "from": a or "first check", "to": b, "label": items[t["id"]]["label"], "plain": t["plain"], "price": items[t["id"]].get("price")})
+    status = {"status": "OK", "reason": None, "checked_at": checked, "checked_at_iso": now.isoformat(timespec="seconds"), "phase": ph["phase"],
+              "session_date": ph["session_date"], "forced": bool(force and ph["phase"] == "closed"), "book_built_at": book.get("built_at"),
+              "quotes_ok": len(quotes) - len(stale), "quotes_wanted": len(syms), "quotes_missing": missing, "quotes_stale": stale,
+              "settled_session": ph["session_date"] if (ph["phase"] == "settle" and not (missing or stale)) else prev.get("settled_session"), "items": items, "log": log[-400:]}
+    if missing or stale:
+        status["status"] = "PARTIAL"
+        status["reason"] = f"{len(missing)} names had no quote and {len(stale)} had a quote from an earlier day: {', '.join(missing + stale)[:300]}. Their triggers read 'No price: not checked'."
+    if len(missing) + len(stale) > 0.5 * max(1, len(syms)):
+        status["status"] = "FAILED"
+    status["summary"] = check.summarise(book, status)
+    out_path.write_text(json.dumps(status, indent=1), encoding="utf-8")
+    return status
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--book", default=str(DIST / "triggers.json"))
+    ap.add_argument("--prev", default=str(DIST / "triggers_status.json"))
+    ap.add_argument("--out", default=str(DIST / "triggers_status.json"))
+    a = ap.parse_args()
+    s = run(Path(a.book), Path(a.prev), Path(a.out), a.force)
+    if s:
+        print(f"{s['status']} · {s['checked_at']} · {s['phase']} · quotes {s['quotes_ok']}/{s['quotes_wanted']} · {s['summary']['headline']}")
+        if s["status"] == "FAILED":
+            sys.exit(1)

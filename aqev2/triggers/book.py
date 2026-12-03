@@ -1,0 +1,180 @@
+"""Builds the trigger book: dist/triggers.json + triggers.js (window.AQE_TRIGGERS), from the six sources.
+
+    python aqev2/triggers/book.py
+
+Runs after the desk build (it reads the Daily Scan, Entry Scanner, TrendScan, AIC archive and house view). Then checks every
+trigger once against each stock's LAST CLOSE (PM 3 Dec: always re-check against the latest close, whatever the source's date),
+so the page shows a reading even before the 30-minute monitor has run. The monitor (monitor.py) refreshes it live.
+AQE makes no decision and sets no size: these are readings and levels only.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check  # noqa: E402
+import sources as S  # noqa: E402
+from common import SGT, sgt_stamp  # noqa: E402
+
+DIST = S.DIST
+
+
+def _ref_charts() -> dict:
+    """One chart per stock: the one with the newest last bar (an AIC-only name's chart can be a session older than the scan's)."""
+    out = {}
+    for f in ("scan.json", "entry_scanner.json", "aic.json"):
+        p = DIST / f
+        if p.exists():
+            for t, ch in (json.loads(p.read_text(encoding="utf-8")).get("charts") or {}).items():
+                if ch.get("d") and (t not in out or ch["d"][-1] > out[t]["d"][-1]):
+                    out[t] = ch
+    return out
+
+
+def build(write: bool = True) -> dict:
+    now = datetime.now(SGT)
+    info: dict[str, dict] = {}
+    items: list[dict] = []
+    ctx_aic: dict = {}
+
+    info["Entry Scanner"], es = S.entry_scanner()
+    info["Daily Scan"], ds = S.daily_scan()
+    info["AIC"], ai = S.aic()
+    if ai and "_ctx" in ai[-1]:
+        ctx_aic = ai.pop()["_ctx"]
+    info["Today's shortlist"], sl = S.shortlist()
+    base = es + ds + ai
+    focus = {i["ticker"] for i in base} | {s["t"] for s in sl if s.get("t")}
+    info["TrendScan"], ts = S.trendscan(focus)
+    info["Market read"], mk = S.market_read()
+    items = base + ts + mk
+
+    scan_ctx = S.scan_context()
+    charts = _ref_charts()
+    sl_set = {s["t"]: s for s in sl if s.get("t")}
+    stocks: dict[str, dict] = {}
+    blocked: dict[str, list] = {}
+    for it in items:
+        if it["role"] == "block_text":
+            blocked.setdefault(it["ticker"], []).append({"text": it["plain"], "source": it["source"]})
+
+    # merge identical levels from different sources into one trigger with every source listed
+    merged: dict[str, dict] = {}
+    for it in items:
+        if it["role"] == "block_text":
+            continue
+        it = dict(it)
+        it.setdefault("scope", "stock")
+        it["id"] = check.trigger_id(it)
+        if it["id"] in merged:
+            m = merged[it["id"]]
+            if it["source"] not in m["sources"]:
+                m["sources"].append(it["source"])
+            if it["plain"] not in m["texts"]:
+                m["texts"].append(it["plain"])
+            m["valid_until"] = max(m["valid_until"], it["valid_until"])
+            m["session"] = min(m.get("session") or "9", it.get("session") or "9")
+            m["vol_mult"] = m.get("vol_mult") or it.get("vol_mult")
+            m["vol_ref"] = m.get("vol_ref") or it.get("vol_ref")
+        else:
+            it["sources"], it["texts"] = [it.pop("source")], [it["plain"]]
+            merged[it["id"]] = it
+    trig = list(merged.values())
+
+    from common import add_sessions
+    for t in trig:
+        t["active_from"] = add_sessions(t["session"], 1) if t.get("session") else None
+    for t in trig:
+        if t["scope"] == "market":
+            continue
+        tk = t["ticker"]
+        ref = _chart_ref(charts.get(tk))
+        t["ref"] = {k: ref.get(k) for k in ("prev_vol", "avg20_vol")}
+        s = stocks.setdefault(tk, {"ticker": tk, "name": None, "sector": None, "sources": [], "ref": ref})
+        for src in t["sources"]:
+            tag = src.split(" (")[0].split(":")[0]
+            tag = "AIC" if tag.startswith("AIC") else ("Daily Scan" if tag.startswith("Daily Scan") else tag)
+            if tag not in s["sources"]:
+                s["sources"].append(tag)
+    for tk, s in stocks.items():
+        c = ctx_aic.get(tk, {})
+        d = scan_ctx.get(tk, {})
+        e = next((i for i in es if i["ticker"] == tk), None)
+        s["name"] = c.get("name") or d.get("name") or (e or {}).get("name") or (sl_set.get(tk) or {}).get("name")
+        s["sector"] = c.get("sector") or d.get("sector") or (e or {}).get("sector")
+        s["aic"] = {"verdict": c["verdict"], "strength": c.get("strength"), "counts": c.get("counts"), "voters": c.get("voters")} if c else None
+        s["scan"] = d or None
+        s["entry"] = {"setup": e.get("plain", "").split(":")[0], "triggered": e.get("scanner_triggered"), "status": e.get("scanner_status")} if e else None
+        s["blocked_by"] = blocked.get(tk, [])
+        s["shortlisted"] = tk in sl_set
+        s["shortlist_why"] = (sl_set.get(tk) or {}).get("why")
+        s["has_chart"] = tk in charts
+        s["chart_date"] = (charts.get(tk) or {}).get("d", [None])[-1]
+        s["fatal_challenges"] = [x for x in (c.get("challenges") or []) if str(x.get("severity", "")).lower() == "fatal"] if c else []
+    for tk, e in sl_set.items():  # a shortlisted name with no level in any source is named, loudly
+        if tk not in stocks:
+            stocks[tk] = {"ticker": tk, "name": e.get("name"), "sector": None, "sources": [], "shortlisted": True, "shortlist_why": e.get("why"),
+                          "blocked_by": [], "has_chart": tk in charts, "ref": _chart_ref(charts.get(tk)), "aic": None, "scan": None, "entry": None,
+                          "no_levels": "On your shortlist, but none of the six sources has a level for it yet. It is not monitored."}
+
+    # a scanner/book disagreement is said out loud
+    for t in trig:
+        if t["role"] == "acts" and t["kind"] == "close_above" and t.get("scanner_triggered") is False:
+            ref = stocks[t["ticker"]].get("ref") or {}
+            if ref.get("close") and ref["close"] > t["level"]:
+                t["note"] = (f"The last close {ref['close']:.2f} is already above {t['level']:.2f}, yet the Entry Scanner still reads this set-up as not triggered "
+                             f"(its rule asks for more than the close, see its trigger text). Both are shown; check the chart.")
+
+    book = {"status": "OK", "reason": None, "built_at": sgt_stamp(now), "built_at_iso": now.isoformat(timespec="seconds"),
+            "session": max([v.get("session") or "" for v in info.values()] or [""]), "sources": info,
+            "market_note": None, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
+            "triggers": sorted(trig, key=lambda t: (t["scope"] != "market", t["ticker"], t["role"], t["level"] or 0)),
+            "near_pct": check.NEAR_PCT,
+            "rules": ["A trigger is a level a source already wrote, kept as a small record the code can check.",
+                      "A close-based level is only confirmed by the close; during the session it reads 'through it now: the close decides'.",
+                      "Volume tests use the day's volume so far against a typical day's pattern: approximate until the close.",
+                      "AQEv2 makes no decision and sets no size. The PM executes."]}
+    missing = [k for k, v in info.items() if v["status"] != "OK"]
+    if missing:
+        book["status"] = "PARTIAL"
+        book["reason"] = "; ".join(f"{k}: {info[k]['reason']}" for k in missing)
+    # reading at build: every trigger against each stock's last close
+    quotes = {}
+    for tk, s in stocks.items():
+        r = s.get("ref") or {}
+        if r.get("close") is not None:
+            quotes[tk] = {"price": r["close"], "high": r["high"], "low": r["low"], "volume": r["volume"], "date": r.get("close_date")}
+    ctx = {"phase": "closed", "session_date": book["session"], "frac": 1.0, "checked_at": book["built_at"]}
+    # a trigger is valid through its own last date: judge against the date of the close it is read against
+    items_at_build = {}
+    for t in trig:
+        q = quotes.get(t["ticker"]) if t["scope"] == "stock" else None
+        if t["scope"] == "market":
+            q = None
+        r = (stocks.get(t["ticker"], {}).get("ref") or {}).get("close_date") or book["session"]
+        items_at_build[t["id"]] = check.evaluate(t, q, {**ctx, "session_date": r})
+    status = {"items": items_at_build}
+    old_ref = sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
+    book["at_build"] = {"note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here."
+                        + (f" {len(old_ref)} stocks only have a chart from an earlier session in the desk's files ({', '.join(old_ref[:8])}{'...' if len(old_ref) > 8 else ''}); they are read against that earlier close until the monitor runs." if old_ref else ""),
+                        "stale_ref": old_ref,
+                        "summary": check.summarise(book, status), "items": items_at_build}
+    if write:
+        (DIST / "triggers.json").write_text(json.dumps(book, indent=1, default=str), encoding="utf-8")
+        (DIST / "triggers.js").write_text("window.AQE_TRIGGERS=" + json.dumps(book, default=str).replace("</", "<\\/") + ";\n", encoding="utf-8")
+    return book
+
+
+def _chart_ref(ch):
+    return S._chart_ref(ch)
+
+
+if __name__ == "__main__":
+    b = build()
+    s = b["at_build"]["summary"]
+    print(f"{b['status']} · {len(b['stocks'])} stocks, {len(b['triggers'])} triggers · {s['headline']}")
+    for k, v in b["sources"].items():
+        print(f"  {k:18s} {v['status']:8s} {v.get('count', 0):4d} {v.get('reason') or ''}")
