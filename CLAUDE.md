@@ -23,6 +23,7 @@ This repo also holds the **Aegis PMA desk** (`aegis/`). AQEv2 and Aegis are one 
 | `.claude/skills/market-brief/` | Writes the daily/weekly house view + money write-up into `dist/house_view.json` |
 | `.claude/skills/adhoc-insight/` | Turns a guru update the PM drops in chat into an Adhoc insights entry (`dist/insights.json`) |
 | `aqev2/aic/` | The AIC module: packet, voice cards, contracts, tally, run helper, archive. Details: `aqev2/aic/README.md` |
+| `aqev2/triggers/` | **Triggers** (PM 3 Dec): trigger book from six sources (`book.py`), 30-minute monitor (`monitor.py`, run by `.github/workflows/triggers-monitor.yml`, results to branch `triggers-data`), tests, README. Details: `aqev2/triggers/README.md` |
 | `aegis/` | Aegis PMA desk (committee, journal, fund config). Not AQEv2 code |
 
 ## Section agents (PM, 30 Nov 2026)
@@ -33,6 +34,7 @@ Each desk section has its own agent and durable memory. Read `aqev2/agents/SHARE
 | Where the money is | `aqev2-where-the-money-is` | `aqev2/agents/where_the_money_is/MEMORY.md` |
 | Daily Scan (scan, reason lines, Top picks, Playbook funnel, Entry Scanner, TrendScan, Today's shortlist) | `aqev2-daily-scan` | `aqev2/agents/daily_scan/MEMORY.md` |
 | AIC (AI Committee: 7 voices + QA review the Daily Scan Main/Watch and Entry Scanner set-up names; tally by code; CIO write-up; on demand, "run the AIC") | `aqev2-aic` (skill `.claude/skills/aic`) | `aqev2/agents/aic/MEMORY.md` |
+| Triggers (levels from the Daily Scan, Entry Scanner, today's shortlist, TrendScan, Market read and AIC; 30-minute monitor on GitHub; Trigger book / Market triggers / Log) | `aqev2-triggers` | `aqev2/agents/triggers/MEMORY.md` |
 | EV Finder (independent) | `aqev2-ev-finder` (own session, branch `claude/ev-finder`) | `aqev2/agents/ev_finder/MEMORY.md` |
 Update the section memory at the end of every piece of work.
 
