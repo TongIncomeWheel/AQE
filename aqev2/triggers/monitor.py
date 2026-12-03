@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check  # noqa: E402
+import weather as W  # noqa: E402
 from common import NY, SGT, sgt_stamp  # noqa: E402
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -124,6 +125,26 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             rets.append((last if last is not None else h[0]["price"]) / base_px - 1)
         rel[t["id"]] = None if not rets else (rets[0] - rets[1]) * 100
     checked = sgt_stamp(now)
+    wx_items = {}
+    wx = book.get("weather") or {}
+    hist_cache = {}
+    for rec in wx.get("checks", []):
+        if rec["cadence"] == "live":
+            sym = rec["symbols"][0]
+            if sym not in hist_cache:
+                h = _get(f"historical-price-eod/light?symbol={urllib.parse.quote(sym)}&from={(now.astimezone(NY) - timedelta(days=130)).date().isoformat()}&to={day1}")
+                time.sleep(0.25)
+                px = None
+                if live:
+                    r = _get("quote?symbol=" + urllib.parse.quote(sym))
+                    time.sleep(0.25)
+                    px = r[0].get("price") if r else None
+                closes = [x["price"] for x in (h or [])]
+                hist_cache[sym] = ([px] + closes if (live and px is not None) else None if live else closes) if closes else None
+            wx_items[rec["id"]] = W.evaluate_live(rec, hist_cache[sym], live, checked)
+        else:  # a once-a-day number: carried from the build, said so
+            base = ((book.get("at_build") or {}).get("items") or {}).get(rec["id"]) or {"state": "MANUAL", "label": "Manual check"}
+            wx_items[rec["id"]] = {**base, "last_checked": checked, "note": f"once a day: read from the build ({rec.get('as_of')})"}
     ctx = {"phase": "open" if live else "closed", "session_date": ph["session_date"], "frac": frac, "checked_at": checked}
     pitems = prev.get("items", {})
     items = {}
@@ -151,6 +172,14 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     if len(missing) + len(stale) > 0.5 * max(1, len(syms)):
         status["status"] = "FAILED"
     status["summary"] = check.summarise(book, status)
+    for k, v in wx_items.items():
+        status["items"][k] = v
+    if wx and any(v["state"] == "NO_QUOTE" for v in wx_items.values()):
+        status["status"] = "PARTIAL" if status["status"] == "OK" else status["status"]
+        status["reason"] = ((status["reason"] + " ") if status.get("reason") else "") + "Some live Weather checks had no price history and read 'No price'."
+    if wx:
+        status["weather"] = {"met": sum(1 for v in wx_items.values() if v["state"] == "MET"), "of": len(wx_items),
+                             "no_price": [k for k, v in wx_items.items() if v["state"] == "NO_QUOTE"]}
     out_path.write_text(json.dumps(status, indent=1), encoding="utf-8")
     return status
 
