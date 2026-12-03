@@ -1,0 +1,69 @@
+# Triggers module (AQEv2)
+
+Turns the desk's six sources into **levels to monitor** (PM, 3 Dec 2026: "translate all the information into actionable triggers ... run
+30-minute jobs to monitor the market and check whether these triggers have been met, so it helps me with Trade Review before I execute").
+Readings and levels only: AQE makes no decision and sets no size. The PM executes. Everything is v2: no `aegis/output`, no v1 alert machinery.
+
+| Step | File | What |
+|---|---|---|
+| 1 Book (daily, inside the desk build) | `book.py` (+ `sources.py`, `common.py`) | Reads the six sources, writes `dist/triggers.json` + `triggers.js` (`window.AQE_TRIGGERS`) and checks every trigger once against each stock's last close ("at build"). |
+| 2 Monitor (every 30 min) | `monitor.py` (+ `check.py`) | Fetches prices, marks every trigger, writes `triggers_status.json`. Plain Python, no AI. Run by `.github/workflows/triggers-monitor.yml`, which writes only to the branch `triggers-data`, never main. |
+| 3 Desk | `aqev2/dist/index.html`, rail section **Triggers** | Trigger book (a card with chart + legend per stock), Market triggers, Log. Reads the status file live and says so when it cannot. |
+
+## The six sources
+| Source | Gives | Reads |
+|---|---|---|
+| Today's shortlist | priority and the "on my shortlist" mark | `dist/shortlist.json`, copied from the desk's artifact database (collection `shortlist`) by `shortlist_sync.py`. Missing = LOUD |
+| Daily Scan | the scan's own check ("close above X within N sessions"), the skip-above line (do not chase), stop, +15% mark | `scan.json` `playbook.plans` (Main + Watch) |
+| Entry Scanner | buy point (close above), stop (trades under), volume test, the no-buy flags and warnings (shown as "Blocked by") | `entry_scanner.json` rows with a set-up |
+| TrendScan | drawn levels within 12% of the close, for book stocks only | `chart_scans.json` hits |
+| Market read | the lines under "what would change the call": index closes (S&P 500) and manual checks for the credit spread, 2-year yield and breadth | `house_view.json` newest day + week `wrong_if` |
+| AIC | each voice's "acts when" and "wrong if" sentences on ADVANCE and HOLD names; a level is read only from phrasings like "close above N" / "falls under N" | newest `aic/archive/<date>.json` |
+
+## A trigger
+`{id, ticker, scope stock|market, role, kind, level, vol_mult, vol_ref, sources[], texts[], valid_until, active_from, ref, manual_reason}`
+- **role**: `acts` (what makes it actionable), `wrong` (invalidation: the stop), `block` (the scan's do-not-chase line), `target` (+15% mark), `market`.
+- **kind**: `close_above`, `close_below` (a daily close), `price_above`, `price_below` (trades through), `manual`, `static` (a no-buy flag).
+- Same level + same kind from several sources = ONE trigger listing every source and wording.
+- A sentence with no level code can check ("a pullback to the 20-day average") is a **manual check** on ADVANCE and shortlisted names, with the reason; on HOLD names it is counted in the AIC source note, never silently ignored.
+- `valid_until`: the source's own window ("within 5 sessions") or 10 sessions; `active_from`: a level written after a session applies from the next session, so that session's own bar cannot meet it.
+
+## States (`check.py`)
+Not yet / **Near** (within 1.5% of the level, PM 3 Dec) / Through it now: the close decides (close-based level, market open) / Price through, volume short / **MET** / Expired / Manual check / No price: not checked (LOUD).
+MET means: acts = actionable, wrong = **INVALIDATED**, block = do not chase, target = reached. A level met stays MET with the time first met (a close-based level until it expires; an intraday touch for that session).
+A stop is "broken" only when price trades strictly under it (a stop set at today's low has not been broken by today's low).
+Volume tests compare the day's volume so far with a typical U-shaped day: approximate until the close, and the page says so.
+**Every trigger is re-checked against the latest close/quote whatever the age of the source** (PM 3 Dec; the AIC run is dated 1 Dec but its levels are read against 2 Dec's close). The card shows both the time of the reading (the source's session) and the time of the check.
+
+## Monitor
+- Hours: US regular session 09:30-16:00 New York = **22:30-05:00 Singapore in winter** (21:30-04:00 in summer). Weekends and US holidays skipped (FMP holiday table; early closes honoured). One settling run in the 45 minutes after the close uses the official end-of-day bar, so close-based levels settle on the real close, not an after-hours print.
+- Prices: FMP `/stable/quote?symbol=` (one call per symbol; **batch quote is not on the plan, 402**), end-of-day bar after the close. ~105 calls a run at 4 a second (about 35 s), well inside the shared 300 a minute. A name with no quote reads "No price: not checked" and the status says PARTIAL; over half missing = FAILED (job goes red).
+- Run: `python aqev2/triggers/monitor.py` (acts only in market hours) or `--force` (dry run, labelled as last close).
+- Schedule: GitHub Actions cron `3,33 13-21 * * 1-5` UTC (covers winter and summer hours; the script decides). Needs the repository secret `FMP_API_KEY`. GitHub may run a scheduled job minutes late; the page shows the age of the last check.
+- Results: branch `triggers-data`, file `triggers_status.json` (raw URL read by the page). Board only; no push alert (PM 3 Dec).
+
+## Shortlist
+Ticks on the desk (Entry Scanner, Daily Scan, TrendScan) are saved in the browser (key `shortlist`) and mirrored to the artifact database collection `shortlist` (needs the page to declare `db` and `user`; if the database is unreachable the Today's shortlist tab says "Not saved to the cloud" in red).
+The book is built from a cloud copy: a Claude session lists the collection with ArtifactData, saves the rows as JSON and runs `python aqev2/triggers/shortlist_sync.py rows.json` before the build. Shortlist names that are not in any other source have no levels yet and are shown as such. Names ticked after the last build are not monitored until the next build.
+
+## Tests
+`python -m pytest aqev2/triggers/tests -q` (no network): sentence reading, near/awaiting/partial/met/expired/manual states, stop-at-the-low, sticky MET, next-session activation, winter hours, holiday, early close, summary wording.
+
+## Known limits
+- The AIC archive is whatever the last run was; its voices' wording is read, never re-run. AIC-only names carry the chart from that run, which can be one session older than the scan's: the card says so and the monitor reads them live.
+- TrendScan levels have no direction of their own: a drawn level under the close is a "wrong if close below", above it an "acts when it closes back above".
+- No source for the credit spread, 2-year yield or breadth intraday: manual checks.
+
+
+## Control, green rule, Macro watch (PM 3 Dec, later)
+- **Rail:** Control (first), Trigger book, Macro watch, Log. Top of Control and Trigger book: the Macro band (blue/gold, never green), then the green strip ("12 to act on: ADPT above 31.34, stop 29.39" or a calm "Nothing to act on right now" with the time of the last check).
+- **GREEN = actionable now, and only then.** An acts-when level is MET on a confirmed close or touch, the volume test passes, no wrong-if level is hit, the scan's do-not-chase line is not active, the stock is not on a no-buy list, the Entry Scanner's stop fits and its own trigger test is met, the level was crossed within 3% (not extended), a stop exists under the price and is no wider than 10%, the macro backdrop has no contradicting line met, someone firm named the level (Entry Scanner, Daily Scan or an ADVANCE voice, not only a holding voice) and a LIVE check exists. Anything less is amber with the one reason; near = soft amber; not yet = grey; invalidated = small red; muted = faded. Without a live check nothing can be green.
+- **Switches** (Control tab): master on/off; coverage (Shortlist only / Shortlist + AIC advance and hold + Entry Scanner set-ups / Everything; automatic = the middle one when the shortlist is empty, said in words); per-source switches; per-level switches everywhere a level is listed; mute a stock; turn everything on / every level off. Muted levels stay visible, faded, with the reason ("Not being watched, and why").
+- **Where the switches live:** browser + artifact database (collection `triggers_control`, doc `settings`). The GitHub monitor cannot read the artifact database, so it does NOT read the switches: it checks every trigger every time (about 107 calls) and the PAGE applies the switches to the status file, so "Being monitored today" is exactly what the page counts and shows. A red note appears if the database is unreachable (switches then live on that device only).
+- **Macro watch** (class `macro`): the Market read's "what would change the call" levels plus every `consider` line of every Adhoc insight (`sources.insights`). Readable by code: index close levels (S&P 500), SPY vs RSP over 21 sessions (monitor fetches both histories). Everything else is a manual line with its reason (spread and 2-year yield come from a day-late table; group strength has no number). States: Confirms the view / Contradicts the view / Unchanged / Manual check, relative to the source's own call. "Macro: N of M checks changed since yesterday" uses `macro_yesterday` in the status file. A macro state never changes a stock trigger's status (it can only turn a would-be green amber when a contradicting line is MET).
+
+## Weather source (PM 3 Dec: "we start with watching WEATHER today")
+- `weather.py` turns the ONE Weather reading's **16 checks** (`weather_one` in `dist/data.json`; rules in `market_v2.py` / `brief.py`) into mechanical records: rule in plain words, threshold, value, Met / Not met / Manual check / No price. Three are **live** (QQQ daily trend, QQQ above a rising 5-day line, VIX under its 20-day average): the monitor reads QQQ and ^VIX price history plus a quote and recomputes them every 30 minutes with the same rules (`weather.evaluate_live`). The other 13 are close-of-day numbers (breadth, stage, relative gaps, credit spread, 2-year yield, the PM's own tape) read from the build, shown "once a day, as of <date>".
+- The numbers are recomputed from the build's own values and compared with its pass/fail: a disagreement is shown as "The check differs" (test: `test_weather_numbers_agree_with_the_build_reading`).
+- Weather sits at the top of the Trigger book and of Control, in the blue/gold band: **never green, never an order cue**. Intraday the live ones read "Met now (the close decides)". Without a live check the live ones show the build-time reading and say so.
+- **Defaults (PM):** the Weather source is ON and every other source starts OFF, so today only the Weather is monitored; the green strip says so. "Turn everything on" switches every source on. Saved choices (browser + db) override the defaults.

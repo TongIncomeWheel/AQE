@@ -334,6 +334,11 @@ def main():
                        capture_output=True, text=True, timeout=30 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
     print(f"  entry_scan  {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last Entry Scanner): '}{tail[:300]}")
+    # Triggers (aqev2/triggers/): the trigger book from the six sources, read once against the last close. Last, so it
+    # sees this build's scan, Entry Scanner and TrendScan. The 30-minute monitor (GitHub job) refreshes it live.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "triggers", "book.py")], capture_output=True, text=True, timeout=5 * 60)
+    tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
+    print(f"  triggers    {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last book): '}{tail[:300]}")
     import bundle  # aqev2/bundle.py: the one-file desk for the Claude app
     print(f"wrote {bundle.bundle()} (the whole desk in one file)")
 
