@@ -1383,7 +1383,7 @@ const AVW={ADVANCE:["c-g","Advance"],HOLD:["c-y","Hold"],PASS:["c-r","Pass"]};
 const avChip=(v,s)=>`<span class="chip ${AVW[v][0]}"${s?` style="${s}"`:""}>${AVW[v][1]}</span>`;
 const avCol={ADVANCE:"var(--gfg)",HOLD:"var(--y)",PASS:"var(--rfg)"};
 const avStr=n=>n.verdict==="HOLD"&&n.note?"":`${n.strength}`;
-function aicChartOf(t){const S=SCN(),M=window.AQE_ES;return((S&&S.charts)||{})[t]||((M&&M.charts)||{})[t]||null}
+function aicChartOf(t){const A=AICD(),S=SCN(),M=window.AQE_ES;return((A&&A.charts)||{})[t]||((S&&S.charts)||{})[t]||((M&&M.charts)||{})[t]||null}
 function aicLevels(n){const lv=[],L=n.levels||{};
   if(n.in_scan){lv.push({t:"+15%",p:n.close*1.15,col:"var(--g)"});lv.push({t:"−10%",p:n.close*0.90,col:"var(--red)"})}
   if(L.buy_trigger!=null)lv.push({t:"Buy",p:L.buy_trigger,col:"var(--goldb)",dash:"2 2"});
