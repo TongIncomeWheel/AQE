@@ -207,6 +207,28 @@ def num_bag(obj):
     return V.allowed(bag)
 
 
+def run_charts(tickers, ses):
+    """Last 100 sessions per name up to the run's session, from the AQEv2 price file, frozen into aic.json so the Verdicts
+    page never depends on whichever scan files happen to be loaded later (PM, 3 Dec: many names had no chart)."""
+    import pandas as pd
+    panel = HERE.parent / "data" / "panel_daily.parquet"
+    if not panel.exists():
+        return {}, "price file not on disk"
+    df = pd.read_parquet(panel, columns=["date", "ticker", "open", "high", "low", "close", "volume"])
+    df["date"] = pd.to_datetime(df["date"])
+    df = df[df["ticker"].isin(set(tickers)) & (df["date"] <= pd.Timestamp(ses))].sort_values(["ticker", "date"])
+    out = {}
+    for t, g in df.groupby("ticker", sort=False):
+        g = g.copy()
+        for n in (20, 50, 200):
+            g[f"s{n}"] = g["close"].rolling(n, min_periods=n).mean()
+        g = g.tail(100)
+        r2 = lambda col: [None if pd.isna(x) else round(float(x), 2) for x in g[col]]
+        out[t] = {"d": [str(x.date()) for x in g["date"]], "o": r2("open"), "h": r2("high"), "l": r2("low"), "c": r2("close"),
+                  "v": [None if pd.isna(x) else int(x) for x in g["volume"]], "s20": r2("s20"), "s50": r2("s50"), "s200": r2("s200")}
+    return out, None
+
+
 def cmd_assemble(ses):
     d = run_dir(ses)
     pk, ok, bad, r1, final, fat, reb, rbad, ch = final_state(ses)
@@ -280,6 +302,11 @@ def cmd_assemble(ses):
            "market": pk["market"], "chair": chair, "voices": voices_out,
            "qa": {"id": "steenbarger", "name": VOICE_NAMES["steenbarger"], "note": ch.get("qa_note"), "challenges": ch["challenges"]},
            "names": names_out}
+    charts, why = run_charts([n["ticker"] for n in names_out], ses)
+    if why:
+        out["status"] = "PARTIAL"
+        out["reason"] = "; ".join(x for x in [out["reason"], f"charts not drawn: {why}"] if x)
+    out["charts"] = charts
     jdump(HERE / "archive" / f"{ses}.json", out)
     (DIST / "aic.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     (DIST / "aic.js").write_text("window.AQE_AIC=" + json.dumps(out, ensure_ascii=False) + ";\n", encoding="utf-8")
