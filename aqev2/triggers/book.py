@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check  # noqa: E402
 import sources as S  # noqa: E402
+import weather as W  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
 DIST = S.DIST
@@ -51,6 +52,7 @@ def build(write: bool = True) -> dict:
     info["TrendScan"], ts = S.trendscan(focus)
     info["Market read"], mk = S.market_read()
     info["Adhoc insights"], ins = S.insights()
+    info["Weather"], wx = W.build()
     items = base + ts + mk + ins
 
     scan_ctx = S.scan_context()
@@ -162,6 +164,11 @@ def build(write: bool = True) -> dict:
             q = None
         r = (stocks.get(t["ticker"], {}).get("ref") or {}).get("close_date") or book["session"]
         items_at_build[t["id"]] = check.evaluate(t, q, {**ctx, "session_date": r})
+    if wx:
+        items_at_build.update(wx.pop("at_build_items"))
+        book["weather"] = wx
+    else:
+        book["weather"] = None
     status = {"items": items_at_build}
     old_ref = sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
     book["at_build"] = {"note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here."
