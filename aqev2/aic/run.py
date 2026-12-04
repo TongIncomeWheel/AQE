@@ -213,7 +213,21 @@ def run_charts(tickers, ses):
     import pandas as pd
     panel = HERE.parent / "data" / "panel_daily.parquet"
     if not panel.exists():
-        return {}, "price file not on disk"
+        # Cloud runs have no price file: freeze the same 100-session bars the Daily Scan and Entry Scanner files already carry.
+        out, miss = {}, []
+        files = []
+        for nm in ("scan.json", "entry_scanner.json"):
+            try:
+                files.append(json.loads((DIST / nm).read_text(encoding="utf-8")).get("charts") or {})
+            except Exception:  # noqa: BLE001
+                files.append({})
+        for t in tickers:
+            c = next((f[t] for f in files if t in f), None)
+            if c and c.get("d") and c["d"][-1] <= ses:
+                out[t] = c
+            else:
+                miss.append(t)
+        return out, (f"no price file on disk and no bars in the scan files for: {', '.join(miss)}" if miss else None)
     df = pd.read_parquet(panel, columns=["date", "ticker", "open", "high", "low", "close", "volume"])
     df["date"] = pd.to_datetime(df["date"])
     df = df[df["ticker"].isin(set(tickers)) & (df["date"] <= pd.Timestamp(ses))].sort_values(["ticker", "date"])
