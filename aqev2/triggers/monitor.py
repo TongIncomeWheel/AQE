@@ -145,7 +145,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             wx_items[rec["id"]] = W.evaluate_live(rec, hist_cache[sym], live, checked)
         else:  # a once-a-day number: carried from the build, said so
             base = ((book.get("at_build") or {}).get("items") or {}).get(rec["id"]) or {"state": "MANUAL", "label": "Manual check"}
-            wx_items[rec["id"]] = {**base, "last_checked": checked, "note": f"once a day: read from the build ({rec.get('as_of')})"}
+            wx_items[rec["id"]] = {**base, "last_checked": checked, "note": f"once a day: from the last data refresh ({rec.get('as_of')})"}
     ctx = {"phase": "open" if live else "closed", "session_date": ph["session_date"], "frac": frac, "checked_at": checked}
     pitems = prev.get("items", {})
     items = {}
@@ -183,16 +183,16 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             base = pb if (pb and pb.get("call_for") == bf.get("call_for")) else bf.get("baseline")
             mflag = F.compute(hv["days"], closes, sp, nums, baseline=base, now_label=checked)
             if not closes:
-                mflag["sp_missing"] = "the S&P 500 price history could not be read: U-turns are not checked this run"
+                mflag["sp_missing"] = "the S&P 500 price history could not be read, so U-turns are not checked this time"
         except Exception as exc:  # noqa: BLE001
-            mflag = {"status": "MISSING", "reason": f"the market flag could not be computed: {type(exc).__name__}: {exc}"}
+            mflag = {"status": "MISSING", "reason": f"the market card could not be computed: {type(exc).__name__}: {exc}"}
     status = {"flag": mflag, "macro_yesterday": yest, "status": "OK", "reason": None, "checked_at": checked, "checked_at_iso": now.isoformat(timespec="seconds"), "phase": ph["phase"],
               "session_date": ph["session_date"], "forced": bool(force and ph["phase"] == "closed"), "book_built_at": book.get("built_at"),
               "quotes_ok": len(quotes) - len(stale), "quotes_wanted": len(syms), "quotes_missing": missing, "quotes_stale": stale,
               "settled_session": ph["session_date"] if (ph["phase"] == "settle" and not (missing or stale)) else prev.get("settled_session"), "items": items, "log": log[-400:]}
     if missing or stale:
         status["status"] = "PARTIAL"
-        status["reason"] = f"{len(missing)} names had no quote and {len(stale)} had a quote from an earlier day: {', '.join(missing + stale)[:300]}. Their triggers read 'No price: not checked'."
+        status["reason"] = f"{len(missing)} stocks had no price and {len(stale)} had a price from an earlier day: {', '.join(missing + stale)[:300]}. Their levels show 'No price'."
     if len(missing) + len(stale) > 0.5 * max(1, len(syms)):
         status["status"] = "FAILED"
     status["summary"] = check.summarise(book, status)

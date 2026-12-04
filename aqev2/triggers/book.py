@@ -127,7 +127,7 @@ def build(write: bool = True) -> dict:
         if tk not in stocks:
             stocks[tk] = {"ticker": tk, "name": e.get("name"), "sector": None, "sources": [], "shortlisted": True, "shortlist_why": e.get("why"),
                           "blocked_by": [], "has_chart": tk in charts, "ref": _chart_ref(charts.get(tk)), "aic": None, "scan": None, "entry": None,
-                          "no_levels": "On your shortlist, but none of the six sources has a level for it yet. It is not monitored."}
+                          "no_levels": "On your shortlist, but no module has a level for it yet, so nothing is watched."}
 
     # a scanner/book disagreement is said out loud
     for t in trig:
@@ -135,14 +135,14 @@ def build(write: bool = True) -> dict:
             ref = stocks[t["ticker"]].get("ref") or {}
             if ref.get("close") and ref["close"] > t["level"]:
                 t["note"] = (f"The last close {ref['close']:.2f} is already above {t['level']:.2f}, yet the Entry Scanner still reads this set-up as not triggered "
-                             f"(its rule asks for more than the close, see its trigger text). Both are shown; check the chart.")
+                             f"(its rule asks for more than the close, see its entry rule). Both are shown; check the chart.")
 
     book = {"status": "OK", "reason": None, "built_at": sgt_stamp(now), "built_at_iso": now.isoformat(timespec="seconds"),
             "session": max([v.get("session") or "" for v in info.values()] or [""]), "sources": info,
             "market_note": None, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
             "triggers": sorted(trig, key=lambda t: (t["scope"] != "market", t["ticker"], t["role"], t["level"] or 0)),
             "near_pct": check.NEAR_PCT, "holidays": sorted(__import__("common").HOLIDAYS),
-            "rules": ["A trigger is a level a source already wrote, kept as a small record the code can check.",
+            "rules": ["Every level comes from a module that already wrote it: the Market read, the scans, the committee or TrendScan.",
                       "A close-based level is only confirmed by the close; during the session it reads 'through it now: the close decides'.",
                       "Volume tests use the day's volume so far against a typical day's pattern: approximate until the close.",
                       "AQEv2 makes no decision and sets no size. The PM executes."]}
@@ -182,9 +182,9 @@ def build(write: bool = True) -> dict:
         nums = (book["weather"] or {}).get("nums") or {}
         book["flag"] = F.compute(hv["days"], closes, closes[-1][1] if closes else None, nums, baseline=(prev_flag or {}).get("baseline"), now_label=book["built_at"])
         if not closes:
-            book["flag"]["sp_missing"] = "the S&P 500 price history could not be read at the build, so S&P levels and U-turns are not checked until the live monitor runs"
+            book["flag"]["sp_missing"] = "the S&P 500 price history could not be read at the last data refresh, so S&P levels and U-turns are not checked until the next price check"
     except Exception as exc:  # noqa: BLE001
-        book["flag"] = {"status": "MISSING", "reason": f"the market flag could not be built: {type(exc).__name__}: {exc}"}
+        book["flag"] = {"status": "MISSING", "reason": f"the market card could not be built: {type(exc).__name__}: {exc}"}
     status = {"items": items_at_build}
     old_ref = sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
     book["at_build"] = {"note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here."

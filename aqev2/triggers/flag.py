@@ -112,7 +112,7 @@ def compute(days, closes, sp_now, nums, baseline=None, now_label=None):
     """The whole card. baseline = {call_for, hit_ids}: the levels already hit when the current call was written."""
     ci = call_info(days)
     if ci is None:
-        return {"status": "MISSING", "reason": "the Market read has no call yet (house_view.json holds no day)"}
+        return {"status": "MISSING", "reason": "The Market read has not written a call yet."}
     rd = readings_from(sp_now, nums)
     st = level_states(rd)
     hit_now = [s["id"] for s in st if s["hit"]]

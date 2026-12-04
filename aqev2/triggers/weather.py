@@ -140,7 +140,7 @@ def build():
                 m = re.search(r"VIX ([\d.]+) vs 20-day ([\d.]+) \(as of ([\d-]+)", c.get("detail") or "")
                 got = (f"VIX {m.group(1)} against its 20-day average {m.group(2)}", _f(m) < _f(m, 2), m.group(3)) if m else None
             if got is None:
-                rec["value"], ok = (None if cadence == "daily" else "read live at the first check"), c.get("pass")
+                rec["value"], ok = (None if cadence == "daily" else "read at the first price check"), c.get("pass")
                 rec["as_of"] = ses
             else:
                 rec["value"], ok, rec["as_of"] = got[0], got[1], got[2] or ses
@@ -148,10 +148,10 @@ def build():
                     rec["differs"] = f"the number says {'met' if ok else 'not met'} but the Weather reading says {'met' if c['pass'] else 'not met'}"
             rec["ok_build"] = None if ok is None else bool(ok)
             items[rid] = {"state": "MANUAL" if ok is None else ("MET" if ok else "NOT_MET"), "label": "Manual check" if ok is None else ("Met" if ok else "Not met"),
-                          "value": rec["value"], "final": True, "as_of": rec["as_of"], "note": "read from the build"}
+                          "value": rec["value"], "final": True, "as_of": rec["as_of"], "note": "from the last data refresh"}
         recs.append(rec)
     info = {"status": "OK" if not problems else "PARTIAL", "reason": None if not problems else "missing from the Weather reading: " + "; ".join(problems),
-            "session": ses, "count": len(recs), "note": f"{sum(1 for r in recs if r['cadence'] == 'live')} checks are read live every 30 minutes, {sum(1 for r in recs if r['cadence'] == 'daily')} once a day from the build."}
+            "session": ses, "count": len(recs), "note": f"{sum(1 for r in recs if r['cadence'] == 'live')} checks are read live every 30 minutes, {sum(1 for r in recs if r['cadence'] == 'daily')} once a day from the last data refresh."}
     return info, {"nums": numbers(d), "as_of": w.get("date") or ses, "word": w1.get("word"), "passed": w1.get("passed"), "known": w1.get("known"), "headline": w1.get("headline"),
                   "checks": recs, "at_build_items": items}
 
