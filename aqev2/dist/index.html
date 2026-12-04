@@ -1698,7 +1698,10 @@ async function trGhRead(url,file,key){let err=TRDIRECTBAD?'direct read blocked':
     const j=trGhParse(res&&res.content)||trGhParse(res&&res.structuredContent)||trGhParse(res&&res.payload);if(!j){const sh=(res&&Array.isArray(res.content))?res.content.map(b=>b&&b.type).join('+'):typeof res;throw new Error('the connector answered, but not with the file (reply: '+sh+')')}TRVIA[key]='connector';TRFAIL[key]=null;return j}
   catch(e){TRVIA[key]=null;TRFAIL[key]=err+'; GitHub connector: '+(e.code||e.message||'refused');throw new Error(TRFAIL[key])}}
 /* LOUD: a red band at the top of the Monitor whenever the live files cannot be read */
-function trLoud(){const a=TRFAIL.status,b=TRFAIL.money;if(!a&&!b)return'';
+function trSilent(){if(!TRS||!trLiveHours())return null;const a=trAge();return a!=null&&a>TR_LATE_MIN?a:null}
+function trLoud(){const a=TRFAIL.status,b=TRFAIL.money,q=trSilent();
+  if(!a&&!b&&q!=null)return`<div class="panel" style="padding:12px 14px;margin-bottom:12px;border:2px solid var(--red);background:rgba(200,40,40,.08)"><b style="color:var(--red)">The monitor has gone quiet: no price check for ${q} minutes</b> <span class="small">(last one ${E(TRS.checked_at)}). While the market is open a check should land every ${TR_CADENCE_MIN} to 10 minutes, so nothing on this board is current. Use Refresh now to price the board from this page; the job on GitHub needs restarting.</span></div>`;
+  if(!a&&!b)return'';
   return`<div class="panel" style="padding:12px 14px;margin-bottom:12px;border:2px solid var(--red);background:rgba(200,40,40,.08)"><b style="color:var(--red)">The live price checks cannot be read on this page.</b> <span class="small">${a?'The board below shows the reading from the last data refresh, not today\'s checks: a stock may be GO on GitHub and show here as READY. ':''}${b?'The intraday money card is not live. ':''}Your phone alerts still come from the checks themselves. Reason: ${E(a||b)}. Use Refresh now, or open the desk in the Claude app with the GitHub connector on.</span></div>`}
 const TR_VIEWS=['trig-control','triggers'];
 const TR_ROLE={acts:['Acts when','var(--g)'],wrong:['Wrong if','var(--red)'],block:['Do not chase above','var(--o)'],target:['Mark to watch','var(--gold)'],market:['Macro','var(--blue)']};
@@ -2367,7 +2370,8 @@ function trHighlights(A){const T=trTiers(A),{f}=trFlagData(),L=[],name=tk=>`<but
   const M=TRM&&TRM.status!=='MISSING'&&TRM.headline?TRM.headline:null;
   L.push(['Money today',`<button type="button" class="hl-t" data-hl="money">${E(M||'no intraday read yet; it starts with the first check after the open')}</button>`]);
   const mine=Object.values(TRX.t).map(x=>x.iso).sort().pop(),mon=TRS&&TRS.checked_at_iso,byYou=mine&&(!mon||mine>mon),iso=byYou?mine:mon;
-  L.push(['Last check',iso?`<button type="button" class="hl-t" data-hl="changes">${E(trSgtDT(iso))} SGT</button> (by ${byYou?'you':'the monitor'})`:'none yet.']);
+  const ag=mon?Math.round((Date.now()-Date.parse(mon))/60000):null,sil=trSilent(),beat=!mon?'':sil!=null?` · <b style="color:var(--red)">monitor silent ${sil} min</b>`:trLiveHours()?` · <span style="color:var(--gfg)">monitor alive</span>, ${ag} min ago`:` · ${ag<90?ag+' min':Math.round(ag/60)+' h'} ago (market closed)`;
+  L.push(['Last check',iso?`<button type="button" class="hl-t" data-hl="changes">${E(trSgtDT(iso))} SGT</button> (by ${byYou?'you':'the monitor'})${beat}`:'none yet.']);
   return`<div class="panel trhl">${L.map(([k,v])=>`<div class="hl-l"><span class="hl-k">${E(k)}</span> ${v}</div>`).join('')}</div>`}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-hl]');if(!b)return;const k=b.dataset.hl,id=k==='money'?'trm-d':k==='changes'?'trb-changes':'trb-strip',el=document.getElementById(id);if(!el)return;
   if(k==='money'){TRMOPEN=true;el.open=true}el.scrollIntoView({behavior:'smooth',block:'start'})});
