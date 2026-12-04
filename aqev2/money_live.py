@@ -128,7 +128,7 @@ def pick_groups(data: dict, universe: dict, has_price) -> tuple[list, list]:
     sc = lambda b: (b.get("rs_1m") or 0) + (b.get("thrust") or 0)  # noqa: E731
     bs = sorted(bs, key=lambda b: (-sc(b), -((b.get("ret_pct") or {}).get("1m") or 0)))
     picks = [(i + 1, "strong", b) for i, b in enumerate(bs[:TOP_THEMES])] + \
-            [(len(bs) - WEAK_THEMES + i + 1, "weak", b) for i, b in enumerate(bs[-WEAK_THEMES:])]
+            [(i + 1, "weak", bs[i]) for i in range(max(TOP_THEMES, len(bs) - WEAK_THEMES), len(bs))]  # never a theme twice when there are fewer than 13
     for w, (rank, side, b) in enumerate(picks, 1):
         dv = {r["ticker"]: (r.get("dv_m") or 0) for r in (b.get("leaders") or [])}
         cand = [m for m in (b.get("members") or []) if has_price(m)]
@@ -136,7 +136,10 @@ def pick_groups(data: dict, universe: dict, has_price) -> tuple[list, list]:
         mem = cand[:PER_THEME]
         if not mem:
             problems.append(f"{b.get('display_name') or b.get('name')}: none of its members has a price in the price file")
-        groups.append({"kind": "theme", "name": b.get("display_name") or b.get("name"), "symbol": None, "members": mem,
+        nm = b.get("display_name") or b.get("name")
+        if nm in {g["name"] for g in groups}:  # names are the keys of into / out_of: never let a theme share a sector's name
+            nm += " (theme)"
+        groups.append({"kind": "theme", "name": nm, "symbol": None, "members": mem,
                        "build_rank": rank, "build_of": len(bs), "build_side": side, "build_rank_watched": w,
                        "build_why": f"score {sc(b)} of 200 (1-month strength {b.get('rs_1m')}, thrust {b.get('thrust')}); "
                                     f"{len(b.get('members') or [])} names in the basket"})
@@ -215,7 +218,7 @@ def _write_ref(ref: dict, out_json: Path, out_js: Path) -> None:
 def fmp_quote(sym: str) -> dict | None:
     r = M._get("quote?symbol=" + urllib.parse.quote(sym))
     time.sleep(PACE_S)
-    return r[0] if r else None
+    return r[0] if isinstance(r, list) and r and isinstance(r[0], dict) else None
 
 
 def fmp_aftermarket(sym: str) -> dict | None:
@@ -352,7 +355,7 @@ def run_live(ref_path: Path, out_path: Path, prev_path: Path | None = None, forc
             continue
         rk = open_rank.get(r["name"])
         since = "in the premarket" if pre else "since the open"
-        where = f", now {_ord(rk[0])} of {rk[1]} {rk[2]}s {since}" if rk else ""
+        where = f", now {_ord(rk[0])} of {rk[1]} {rk[2]}s" if rk else ""  # the move already says "since the open" / "in the premarket"
         mv = f"{_sgn(r[mk])} {since}" if r[mk] is not None else "no live price"
         why = mv + where + ("" if b != "middle" else "; back inside the 0.5% band or no longer among the two biggest movers")
         changes.append({"at": checked, "name": r["name"], "kind": r["kind"], "from": a, "to": b, "why": why})

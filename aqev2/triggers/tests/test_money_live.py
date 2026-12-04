@@ -94,7 +94,7 @@ def test_changes_only_on_entering_or_leaving(tmp_path):
     s, _ = run(tmp_path, prev=prev)
     names = [(c["name"], c["from"], c["to"]) for c in s["changes"]]
     assert names == [("Utilities", "middle", "into"), ("Lidar", "middle", "into"), ("China EV", "middle", "out of")]
-    assert "since the open" in s["changes"][-1]["why"] and "2nd of 2 themes" in s["changes"][-1]["why"]
+    assert s["changes"][-1]["why"] == "down 0.7% since the open, now 2nd of 2 themes"   # "since the open" said once
     # a new day starts a fresh log
     s2, _ = run(tmp_path, prev={**prev, "session_date": "2026-12-03"})
     assert ("Utilities", "middle", "into") in [(c["name"], c["from"], c["to"]) for c in s2["changes"]] and len(s2["changes"]) == 4
@@ -198,3 +198,16 @@ def test_premarket_reads_vs_last_close_from_the_mid(tmp_path):
     pm2 = lambda s: ({"symbol": s, "bidPrice": 0 if s == "XLU" else mids2[s][0], "askPrice": mids2[s][1], "timestamp": PRE_TS} if s in mids2 else None)  # noqa: E731
     s2 = ML.run_live(ref_file(tmp_path), out, None, now=PRE_NOW, holidays={}, quote=None, pm_quote=pm2)
     assert s2["status"] in ("PARTIAL", "MISSING") and "XLU" in s2["quotes_missing"]
+
+
+def test_theme_never_shares_a_sector_name():
+    data = {"brief": {"sectors": {"status": "OK", "rows": [{"etf": "XLE", "name": "Energy", "breadth": {"above_50": 50}, "chg_1m": 0}]}},
+            "themes": {"status": "OK", "baskets": [{"name": "Energy", "rs_1m": 90, "thrust": 50, "ret_pct": {"1m": 0}, "members": ["E1"], "leaders": []}]}}
+    groups, _ = ML.pick_groups(data, {}, lambda s: True)
+    assert [g["name"] for g in groups if g["kind"] == "theme"] == ["Energy (theme)"]
+
+
+def test_error_reply_from_fmp_reads_as_no_price(monkeypatch):
+    monkeypatch.setattr(ML.M, "_get", lambda path: {"Error Message": "limit"})
+    monkeypatch.setattr(ML.time, "sleep", lambda s: None)
+    assert ML.fmp_quote("XLK") is None

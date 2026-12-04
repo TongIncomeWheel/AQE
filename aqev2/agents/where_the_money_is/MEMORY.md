@@ -51,7 +51,7 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 ## Open items
 1. Watch the first nightly build after merge (expect ~+7 s; see the 2 Dec log for the baseline counts).
 2. Money Summary write-up under the PM writing rule after each daily note (market-brief skill); stages can now feed it.
-3. Live money (4 Dec): watch the first market-hours runs on `triggers-data` (money_status.json); the Triggers agent builds the card.
+3. Live money (4 Dec): first local market-hours runs OK; watch the first GitHub runs on `triggers-data` (money_status.json).
    Decide with the PM whether themes should follow the Entry Scanner's theme order instead of the Summary score (they differ).
 
 ## Log
@@ -65,4 +65,9 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
   Triggers > Monitor). Built the data side: `aqev2/money_live.py` (build_ref in build.py; run_live in the 5-minute GitHub job
   after the trigger check, continue-on-error, publishes money_status.json to `triggers-data`), ref files committed, 14 tests,
   README section. 3 Dec ref: 3 market funds, 11 sectors, 13 themes, 77 symbols = 78 FMP calls a run (with the holiday read).
-  Branch `claude/money-live`, draft PR (not merged). The card on the page is the Triggers agent's.
+  Branch `claude/money-live`, PR #177, merged by the PM (squash e0f5b246). The card on the page is the Triggers agent's.
+  The Triggers agent then added a premarket phase to money_live.py (#178: 08:00-09:30 ET, mid of bid/ask vs the last close).
+- 2026-12-04 — First real market-hours runs (22:36 and 22:42 SGT): 77 of 77 prices both times, 78 calls, ~27 s, status OK;
+  the change log worked (Coal Coking left "out of", Argentina entered). Fixes on `claude/money-live-fix` (draft PR):
+  "since the open" was written twice in each change line; with fewer than 13 baskets a theme could be picked as both strong
+  and weak; a theme named like a sector gets " (theme)"; an FMP error reply reads as no price. 62 triggers tests pass.
