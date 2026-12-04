@@ -28,16 +28,16 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     await p.waitForTimeout(2200);
     let txt = await p.textContent('#v-trig-control');
     ok(['Watching now', 'Default today', 'Suggested by the Market read'].every((t) => txt.includes(t)), `${call}: the three blocks are there`);
-    ok((await p.$$('#v-trig-control .trmod')).length === 7, `${call}: one row per module (7)`);
+    ok((await p.$$('#v-trig-control .trmod')).length === 7, `${call}: one card per module (7)`);
     const names = await p.$$eval('#v-trig-control .trmod .trmn', (els) => els.map((e) => e.textContent));
     ok(JSON.stringify(names) === JSON.stringify(['Weather', 'Market read levels', 'Adhoc insights', 'Entry Scanner', 'Daily Scan', 'AIC (the committee)', 'TrendScan']), `${call}: module order ${names.join(' | ')}`);
-    ok((await p.$$('#v-trig-control .trmod > summary input[data-trsrc]')).length === 7, `${call}: a switch on every module row`);
+    ok((await p.$$('#v-trig-control .trmod > header input[data-trsrc]')).length === 7, `${call}: a big switch in every module card header`);
     ok((await p.$$('#v-trig-control .trsug')).length === n, `${call}: ${n} suggestion rows`);
     needles.forEach((x) => ok(txt.includes(x), `${call}: "${x}"`));
     if (call === 'BEARISH') ok(txt.includes('Level hit: Market read to re-rate'), `${call}: level-hit note`);
     // the Market read row lists its levels, each with its own switch
     const mr = (await p.$$('#v-trig-control .trmod'))[1];
-    await mr.evaluate((d) => { d.open = true; });
+    ok((await p.$$('#v-trig-control details, #v-trig-control summary')).length === 0, `${call}: Control has no dropdowns or expanders`);
     const rows = await mr.$$('tbody tr');
     ok(rows.length === 11, `${call}: Market read row lists 11 levels (${rows.length})`);
     ok((await mr.$$('tbody input[data-trm]')).length === 11, `${call}: a switch on every level`);
@@ -46,9 +46,19 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     ok(/Met|Not met/.test(mtxt), `${call}: each level shows its state`);
     // the Weather row lists 16 checks with a switch each
     const wx = (await p.$$('#v-trig-control .trmod'))[0];
-    await wx.evaluate((d) => { d.open = true; });
     ok((await wx.$$('tbody input[data-trm]')).length === 16, `${call}: Weather row lists 16 checks with a switch each`);
     BANNED.forEach((re) => ok(!re.test(txt), `${call}: Control has no "${re}"`));
+    // cards: counts in the header, always open, stock cards list stocks with a switch each
+    const heads = await p.$$eval('#v-trig-control .trmod > header', (els) => els.map((e) => e.querySelector('.trcnt').textContent));
+    ok(/^\d+ of 16 on$/.test(heads[0]), `${call}: Weather count "${heads[0]}"`);
+    ok(/^\d+ of 11 on$/.test(heads[1]), `${call}: Market read count "${heads[1]}"`);
+    ok(heads.slice(3).every((h) => /stock/.test(h)), `${call}: stock cards count stocks (${heads.slice(3).join(' | ')})`);
+    const cols = await p.evaluate(() => getComputedStyle(document.querySelector('#v-trig-control .trmods')).gridTemplateColumns.split(' ').length);
+    ok(cols === 2, `${call}: two-column grid on desktop`);
+    ok((await p.$$('#v-trig-control .trmod-w')).length === 4, `${call}: four stock cards span the full width`);
+    const nsw = (await p.$$('#v-trig-control .trmod-w input[data-trstock]')).length;
+    ok(nsw === (await p.$$('#v-trig-control .trmod-w .trstk')).length, `${call}: one switch per listed stock (${nsw})`);
+    ok(!(await p.$('#v-trig-control #trc-sync')) && !/saved on this device|refused|could not be read/i.test(txt), `${call}: no status banner on Control`);
     // Monitor
     await p.goto('http://localhost:8765/index.html#triggers');
     await p.waitForTimeout(1500);
@@ -77,7 +87,6 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     await p.goto('http://localhost:8765/index.html#trig-control');
     await p.waitForTimeout(600);
     const mr2 = (await p.$$('#v-trig-control .trmod'))[1];
-    await mr2.evaluate((d) => { d.open = true; });
     const rows2 = await mr2.$$('tbody tr');
     await (await rows2[1].$('input[data-trm]')).evaluate((i) => i.click());
     await p.waitForTimeout(600);
@@ -85,6 +94,14 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     await p.waitForTimeout(1200);
     const near2 = (await p.textContent('.fc-near')) || '';
     ok(!near2.includes('7,362'), `${call}: muting the 7,362 level takes it out of the nearest change (${near2.slice(0, 80)})`);
+    if (call === 'BULLISH') {
+      await p.setViewportSize({ width: 390, height: 800 });
+      await p.goto('http://localhost:8765/index.html#trig-control');
+      await p.waitForTimeout(900);
+      const ph = await p.evaluate(() => ({ cols: getComputedStyle(document.querySelector('#v-trig-control .trmods')).gridTemplateColumns.split(' ').length, over: document.documentElement.scrollWidth > innerWidth + 2 }));
+      ok(ph.cols === 1, `${call}: one column on a phone`);
+      ok(!ph.over, `${call}: no sideways scroll on a phone`);
+    }
     ok(errs.length === 0, `${call}: no page errors ${errs.join('|')}`);
     await p.close();
   }
