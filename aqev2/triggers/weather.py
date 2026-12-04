@@ -92,6 +92,29 @@ def _daily_values(key, det, br, trend, journal):
     return None
 
 
+def numbers(d):
+    """The numbers the market flag reads, from the build's own data (None where a number cannot be read: said, never guessed)."""
+    w, w1 = d.get("weather") or {}, d.get("weather_one") or {}
+    flat = {c["label"]: c for g in w1.get("groups", []) for c in g["checks"]}
+    n = {}
+    m = re.search(r"([\d.]+)bp, ([+-][\d.]+)bp on the week", (flat.get("Junk-bond spread not widening over the week") or {}).get("detail", ""))
+    if m:
+        n["spread_bp"], n["spread_chg_bp"] = float(m.group(1)), float(m.group(2))
+    m = re.search(r"2-year ([\d.]+)%, ([+-][\d.]+)bp on the week", (flat.get("2-year yield not jumping (under +10bp on the week)") or {}).get("detail", ""))
+    if m:
+        n["y2"], n["y2_chg_bp"] = float(m.group(1)), float(m.group(2))
+    m = re.search(r"([\d.]+)% \(a week ago", (flat.get("Half the universe above its 50-day") or {}).get("detail", ""))
+    if m:
+        n["a50"] = float(m.group(1))
+    m = re.search(r"VIX ([\d.]+) vs 20-day ([\d.]+)", (flat.get("VIX under its 20-day average") or {}).get("detail", ""))
+    if m:
+        n["vix"], n["vix_ma20"] = float(m.group(1)), float(m.group(2))
+    st = (next((t for t in w.get("trend", []) if t.get("symbol") == "QQQ"), {}) or {}).get("stage") or {}
+    if st.get("week_close") is not None:
+        n["qqq_week_close"], n["qqq_ma30"] = st["week_close"], st["ma30"]
+    return n
+
+
 def build():
     """-> (info, weather dict). weather = {as_of, word, passed, known, headline, checks[], at_build_items{}}."""
     d, why = S._load("data.json")
@@ -129,7 +152,7 @@ def build():
         recs.append(rec)
     info = {"status": "OK" if not problems else "PARTIAL", "reason": None if not problems else "missing from the Weather reading: " + "; ".join(problems),
             "session": ses, "count": len(recs), "note": f"{sum(1 for r in recs if r['cadence'] == 'live')} checks are read live every 30 minutes, {sum(1 for r in recs if r['cadence'] == 'daily')} once a day from the build."}
-    return info, {"as_of": w.get("date") or ses, "word": w1.get("word"), "passed": w1.get("passed"), "known": w1.get("known"), "headline": w1.get("headline"),
+    return info, {"nums": numbers(d), "as_of": w.get("date") or ses, "word": w1.get("word"), "passed": w1.get("passed"), "known": w1.get("known"), "headline": w1.get("headline"),
                   "checks": recs, "at_build_items": items}
 
 
@@ -154,4 +177,7 @@ def evaluate_live(rec: dict, series: list[float] | None, live: bool, checked_at:
         ok = c < m20
         val = f"VIX {c:.2f} against its 20-day average {m20:.2f}"
     base = "Met" if ok else "Not met"
-    return {"state": "MET" if ok else "NOT_MET", "label": base if not live else base + " now (the close decides)", "value": val, "final": not live, "last_checked": checked_at}
+    out = {"state": "MET" if ok else "NOT_MET", "label": base if not live else base + " now (the close decides)", "value": val, "final": not live, "last_checked": checked_at}
+    if k == "vix":
+        out["nums"] = {"vix": round(c, 2), "vix_ma20": round(m20, 2)}
+    return out

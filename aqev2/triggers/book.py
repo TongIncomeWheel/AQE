@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check  # noqa: E402
 import sources as S  # noqa: E402
 import weather as W  # noqa: E402
+import flag as F  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
 DIST = S.DIST
@@ -169,6 +170,21 @@ def build(write: bool = True) -> dict:
         book["weather"] = wx
     else:
         book["weather"] = None
+    # the market flag card: the Market read's call + levels read against the build's numbers (S&P from FMP when reachable)
+    try:
+        hv = json.loads((DIST / "house_view.json").read_text(encoding="utf-8"))
+        closes = F.fmp_closes()
+        prev_flag = None
+        try:
+            prev_flag = json.loads((DIST / "triggers.json").read_text(encoding="utf-8")).get("flag")
+        except Exception:  # noqa: BLE001
+            pass
+        nums = (book["weather"] or {}).get("nums") or {}
+        book["flag"] = F.compute(hv["days"], closes, closes[-1][1] if closes else None, nums, baseline=(prev_flag or {}).get("baseline"), now_label=book["built_at"])
+        if not closes:
+            book["flag"]["sp_missing"] = "the S&P 500 price history could not be read at the build, so S&P levels and U-turns are not checked until the live monitor runs"
+    except Exception as exc:  # noqa: BLE001
+        book["flag"] = {"status": "MISSING", "reason": f"the market flag could not be built: {type(exc).__name__}: {exc}"}
     status = {"items": items_at_build}
     old_ref = sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
     book["at_build"] = {"note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here."

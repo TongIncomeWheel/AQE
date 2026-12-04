@@ -173,6 +173,9 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .trmodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.trmode{border:1px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:64px}.trmode.on{border-color:var(--g);background:rgba(36,170,90,.10)}.trmode input{margin-right:6px}
 .trsrcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2px 20px}
 .trmon td{padding:5px 8px}.trmon tr.grp td{background:var(--panel2);padding-top:9px}
+.flagcard{margin-bottom:12px;padding:16px 18px}.fc-big{font-size:34px;font-weight:800;line-height:1.1}.fc-flag{margin:8px 0 4px;font-size:15px}.fc-near{margin-top:4px;font-size:15px}.fc-hit{margin:8px 0;padding:8px 12px;border:1px solid var(--gold);border-radius:10px;background:var(--goldd);font-size:15px}
+.fc-blue{border-color:#2f6fb5;background:rgba(47,111,181,.12)}.fc-blue .fc-big{color:#5aa4ee}.fc-gold{border-color:var(--gold);background:var(--goldd)}.fc-gold .fc-big{color:var(--goldb)}.fc-red{border-color:var(--red);background:rgba(255,80,0,.10)}.fc-red .fc-big{color:var(--rfg)}
+.trp-fc-blue{background:#2f6fb5;color:#fff}.trp-fc-gold{background:var(--gold);color:#111}.trp-fc-red{background:var(--red);color:#fff}
 </style>
 </head>
 <body>
@@ -1617,6 +1620,20 @@ function trWeather(){const B=TRG(),W=B&&B.weather;
   const head=!watched.length?'Weather: switched off, so nothing is being read.':`Weather: ${E(W.word||'')} · ${met} of ${watched.length} checks met`;
   return`<div class="panel macro-band" style="margin-bottom:12px"><div style="font-size:19px;font-weight:800;margin-bottom:2px">${head}</div><div class="small mute" style="margin-bottom:6px">As of the ${E(W.as_of)} session. ${live} of these ${live===1?'is':'are'} re-read live every 30 minutes (index and VIX price tests); the other ${watched.length-live} are once-a-day numbers read from the build. Weather is information that sets the backdrop: it is never green and never an order cue.${TRS?'':' <b style="color:var(--o)">No live check yet, so the live ones show the build-time reading.</b>'}</div>
   <details open><summary class="small"><b>All 16 checks, with value and threshold</b></summary><div class="scroll"><table><thead><tr><th>Watch</th><th>Group</th><th>Check and rule</th><th>Value now</th><th>Threshold</th><th>Status</th><th>Read</th></tr></thead><tbody>${rows}</tbody></table></div></details></div>`}
+/* ---------- the market flag (PM 4 Dec): ONE card replaces the Weather band and the Macro band. Mechanical, no judgment text.
+   Big word = the Market read's call; one flag line; the nearest level to flipping; "Level hit" when a watched level crossed since the call
+   was written. Blue = bullish, gold = neutral, red = bearish: never green. The Market read session writes any new call. */
+function trFlagData(){const B=TRG();return(TRS&&TRS.flag&&TRS.flag.status==='OK')?{f:TRS.flag,live:true}:{f:B&&B.flag,live:false}}
+function trFlagCard(A){const B=TRG(),{f,live}=trFlagData();
+  if(!f||f.status!=='OK')return`<div class="panel" style="border-color:var(--red);margin-bottom:12px"><b>Market flag: not available.</b> ${E((f&&f.reason)||'the build holds no market flag')}. Nothing tells you whether the market call has changed.</div>`;
+  const hit=f.level_hit?`<div class="fc-hit"><b>Level hit: Market read to re-rate.</b> ${f.hits.map(h=>E(h.plain)+' ('+E(h.means)+')').join('; ')}.</div>`:'',
+    src=live?`Live read ${E(TRS.checked_at)}${TRS.phase==='open'?'':' (market closed: last close)'}.`:`<span style="color:var(--o)"><b>No live check:</b> read at the build (${E(B.built_at)}), against the last close. ${E(TRNOTE)}</span>`;
+  return`<div class="panel flagcard fc-${f.tone}"><div class="fc-top"><span class="fc-big">${E(f.word)}</span> <span class="small mute">the Market read's call, written for the ${E(f.call_for)} session</span></div>
+   <div class="fc-flag"><span class="trp trp-fc-${f.tone}">${E(f.flag)}</span> ${E(f.flag_line)}</div>${hit}
+   <div class="fc-near">${f.nearest?`<b>Nearest change:</b> ${E(f.nearest.text)}`:'<b>Nearest change:</b> not read: the numbers it needs are missing.'}</div>
+   ${f.sp_missing?`<div class="small" style="color:var(--o);margin-top:4px"><b>${E(f.sp_missing)}.</b></div>`:''}
+   <div class="small mute" style="margin-top:6px">${src} S&amp;P 500 ${f.sp_now!=null?trNum(f.sp_now):'not read'}. Readings and levels only: AQEv2 makes no decision.</div>
+   <details style="margin-top:8px"><summary class="small"><b>Show all checks</b> <span class="mute"> · the 16 Weather checks and every Macro watch line</span></summary><div style="margin-top:8px">${trWeather()}${trMacroBand(A)}</div></details></div>`}
 /* ---------- readings */
 function trItem(t){const B=TRG();return (TRS&&TRS.items&&TRS.items[t.id])||((B.at_build||{}).items||{})[t.id]||{state:'NO_QUOTE',label:'No price: not checked'}}
 const trLive=()=>!!TRS&&TRS.status!=='FAILED';
@@ -1727,7 +1744,7 @@ function trControl(){const el=$('v-trig-control'),B=TRG();
   const nw={};B.triggers.forEach(t=>{const w=trWatch(t);if(!w.on){const k=w.manual?'Not checkable by code':w.why.replace(/^not checkable by code.*/,'Not checkable by code');(nw[k]=nw[k]||[]).push(t)}});
   const nwRows=Object.entries(nw).sort((a,b)=>b[1].length-a[1].length).map(([why,L])=>{const tk=[...new Set(L.map(t=>t.scope==='market'?'macro: '+(t.effect||'').slice(0,40):t.ticker))];
     return`<tr><td class="small"><b>${E(why)}</b></td><td class="num">${L.length}</td><td class="small">${tk.slice(0,14).map(E).join(', ')}${tk.length>14?`<details><summary class="mute">and ${tk.length-14} more</summary>${tk.slice(14).map(E).join(', ')}</details>`:''}</td><td>${why.startsWith('muted')||why.startsWith('you ')?`<button class="tbtn" data-trun="${L.map(t=>E(t.id)).join(',')}">Turn these on</button>`:''}</td></tr>`}).join('');
-  el.innerHTML=`<h2>Control</h2>${trWeather()}${trMacroBand(A)}${trGreenStrip(A)}${trSource()}
+  el.innerHTML=`<h2>Control</h2>${trFlagCard(A)}${trGreenStrip(A)}${trSource()}
   <div class="panel" style="margin-bottom:12px"><div style="font-size:17px;font-weight:700;margin-bottom:6px">Being monitored today</div><p style="margin:0 0 6px"><b>${E(sent)}</b></p><div id="trc-sync" style="margin-bottom:8px"></div>
    ${stockRows||macRows||wxRowsMon?`<div class="scroll" style="max-height:520px;overflow:auto"><table class="trmon"><thead><tr><th>Watch</th><th>What</th><th class="num">Level</th><th class="num">Price now</th><th>Status</th><th>Asked by</th><th>Last check</th></tr></thead><tbody>${wxRowsMon?`<tr class="grp"><td colspan="7"><b>Weather</b> <span class="small mute">information only; never green</span></td></tr>`+wxRowsMon:''}${stockRows}${macRows?`<tr class="grp"><td colspan="7"><b>Macro levels</b> <span class="small mute">the weather the stock triggers live in</span></td></tr>`+macRows:''}</tbody></table></div>`:'<p class="small mute"><b>Nothing is switched on.</b> Change the coverage below.</p>'}</div>
   <div class="panel" style="margin-bottom:12px"><div style="font-size:17px;font-weight:700;margin-bottom:6px">Not being watched, and why</div>${nwRows?`<div class="scroll"><table><thead><tr><th>Reason</th><th class="num">Levels</th><th>Which</th><th></th></tr></thead><tbody>${nwRows}</tbody></table></div>`:'<p class="small mute">Everything the book holds is being watched.</p>'}</div>
@@ -1752,7 +1769,7 @@ function triggersTab(){const el=$('v-triggers'),B=TRG();
   if(!B){el.innerHTML='<h2>Trigger book</h2><div class="warn"><b>No trigger book.</b> triggers.js is missing: run aqev2/triggers/book.py (the build does it).</div>';return}
   const A=trAll(),F=TRF(),n=A.watched.length,tot=B.triggers.length;
   const srcs=Object.entries(B.sources).map(([k,v])=>`<tr><td><b>${E(k)}</b></td><td><span class="chip ${v.status==='OK'?'c-g':'c-r'}">${E(v.status)}</span></td><td class="num">${v.count??0}</td><td class="small">${E(v.reason||v.note||'')}</td></tr>`).join('');
-  el.innerHTML=`<h2>Trigger book</h2>${trWeather()}${trMacroBand(A)}${trGreenStrip(A)}${trSource()}
+  el.innerHTML=`<h2>Trigger book</h2>${trFlagCard(A)}${trGreenStrip(A)}${trSource()}
   <p class="lede" style="margin-bottom:6px">Watching ${n} of ${tot} triggers: ${A.met.length} met (stocks only; macro checks are counted in the band above). Only <b style="color:var(--g)">green</b> is for action; everything else is quiet.</p>
   <p class="small mute">Every level is one a source already wrote. "Near" means within ${B.near_pct}% of the level. A close-based level is only confirmed by the close. AQEv2 makes no decision and sets no size: the PM executes. <a href="#trig-control">Switches and the full list of what is watched →</a></p>
   <details class="panel" style="margin-bottom:12px"${B.status!=='OK'?' open':''}><summary><b>Where the triggers come from</b> ${B.status==='OK'?'<span class="small mute">all sources read</span>':`<span class="chip c-r">PARTIAL</span> <span class="small">${E(B.reason||'')}</span>`}</summary><div class="scroll"><table><thead><tr><th>Source</th><th>Status</th><th class="num">Stocks</th><th>Note</th></tr></thead><tbody>${srcs}</tbody></table></div></details>

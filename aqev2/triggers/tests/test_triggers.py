@@ -165,3 +165,57 @@ def test_weather_live_qqq_daily_follows_the_market_v2_rule():
 def test_weather_live_is_not_final_while_the_market_is_open():
     r = weather.evaluate_live({"key": "vix"}, [18.0] + [20.0] * 25, True, "t")
     assert r["state"] == "MET" and r["final"] is False and "close decides" in r["label"]
+
+
+# --- the market flag card (PM 4 Dec)
+import json as _json  # noqa: E402
+import flag  # noqa: E402
+
+DAYS = {"2026-11-30": {"outlook": "NEUTRAL"}, "2026-12-01": {"outlook": "NEUTRAL"}, "2026-12-02": {"outlook": "MILDLY BULLISH"}}
+NUMS = {"spread_bp": 351, "spread_chg_bp": -21, "y2_chg_bp": 21, "a50": 54.5, "vix": 18.38, "vix_ma20": 23.36, "qqq_week_close": 650.99, "qqq_ma30": 708.0}
+CL = [("2026-11-25", 7182.78), ("2026-11-27", 7297.49), ("2026-11-30", 7344.73), ("2026-12-01", 7404.2), ("2026-12-02", 7401.26), ("2026-12-03", 7405.98)]
+
+
+def test_flag_turned_bullish_with_date_and_nearest_level():
+    f = flag.compute(DAYS, CL, 7405.98, NUMS)
+    assert f["word"] == "Mildly bullish" and f["tone"] == "blue" and f["flag"] == "Turned bullish" and f["flag_since"] == "2026-12-02"
+    assert f["nearest"]["id"] == "sp7362" and f["nearest"]["dist_pct"] == 0.6 and not f["level_hit"]
+
+
+def test_flag_no_change_once_the_turn_is_old():
+    days = {f"2026-11-{i:02d}": {"outlook": "NEUTRAL"} for i in range(1, 20)}
+    days["2026-11-20"] = {"outlook": "BEARISH"}
+    assert flag.compute(days, None, None, {})["flag"] == "Turned bearish"  # a fresh change reads Turned bearish
+    days2 = {f"2026-10-{i:02d}": {"outlook": "NEUTRAL"} for i in range(1, 28)}
+    days2["2026-10-01"] = {"outlook": "BEARISH"}
+    assert flag.compute(days2, None, None, {})["flag"] == "No change"
+
+
+def test_flag_u_turn_needs_break_and_recovery_within_three_sessions():
+    broke = [("2026-12-01", 7400), ("2026-12-02", 7350), ("2026-12-03", 7380), ("2026-12-04", 7390)]
+    u = flag.u_turn(broke, [{"thr": 7362.0}])
+    assert u and "under 7,362" in u["text"] and "back above" in u["text"]
+    slow = [("2026-11-20", 7400), ("2026-11-23", 7350), ("2026-11-24", 7340), ("2026-11-25", 7345), ("2026-11-26", 7350), ("2026-11-27", 7380), ("2026-11-30", 7400)]
+    assert flag.u_turn(slow, [{"thr": 7362.0}]) is None  # recovery took more than 3 sessions
+
+
+def test_flag_level_hit_only_for_levels_crossed_since_the_call():
+    base = flag.compute(DAYS, CL, 7405.98, NUMS)["baseline"]
+    assert "y2jump" in base["hit_ids"] and "sp7354" in base["hit_ids"]  # already hit when the call was written: not a new hit
+    f = flag.compute(DAYS, CL, 7350.0, NUMS, baseline=base)
+    assert f["level_hit"] and any(h["id"] == "sp7362" for h in f["hits"])
+    assert flag.compute(DAYS, CL, 7405.98, NUMS, baseline=base)["level_hit"] is False
+
+
+def test_flag_missing_numbers_are_said_not_guessed():
+    f = flag.compute(DAYS, None, None, {})
+    assert f["status"] == "OK" and f["nearest"] is None
+    assert all(s["hit"] is None for s in f["levels"] if s["id"].startswith("sp"))
+
+
+def test_flag_thresholds_come_from_the_market_read_and_weather_checks():
+    """Tripwire: no level of our own. If the Market read changes its lines, this fails and LEVELS must be updated with it."""
+    hv = _json.loads((Path(__file__).resolve().parents[2] / "dist" / "house_view.json").read_text(encoding="utf-8"))
+    text = " ".join(x for d in list(hv["days"].values()) + list(hv["weeks"].values()) for x in d.get("wrong_if", []))
+    for needle in ("7,575", "7,362", "7,183", "7,000", "7,354", "360bp", "45%", "10bp"):
+        assert needle in text, f"{needle} is no longer in the Market read's wrong-if lines"

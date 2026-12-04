@@ -17,6 +17,9 @@ Control tab with switches and "Being monitored today"; green-only board (quiet r
 ## Weather first (3 Dec, PM: "deploy the ALERT module; we start with watching WEATHER today")
 Branch `claude/triggers-weather`: `weather.py` (16 checks), monitor reads QQQ/^VIX for the 3 live ones, Weather panel at the top of Trigger book + Control, source defaults Weather ON / others OFF. Never green.
 
+## Market flag card (4 Dec, PM: Alert module too heavy)
+Branch `claude/triggers-flag`: `flag.py`, one card (call word, flag line, nearest change, Level hit) replaces the Weather and Macro bands; everything else behind 'Show all checks'. Objective restated by the PM: a pre-trade check on shortlisted names; Weather/Macro is ONE flag.
+
 ## Facts worth keeping
 - FMP: `/quote?symbol=` and `/historical-price-eod/full` and `/historical-chart/30min|5min` work; **batch-quote, batch-quote-short, batch-index-quotes are 402**. `^GSPC` quote works (URL-encode the caret).
 - Winter (EST) US session = 22:30-05:00 SGT; the brief's 21:30-04:00 is summer.
@@ -36,3 +39,4 @@ Branch `claude/triggers-weather`: `weather.py` (16 checks), monitor reads QQQ/^V
 - 3 Dec 2026 (later): Control tab, green rule, Macro watch, scanner gate (a crossed buy point whose set-up rule is not met stays amber), '-100' indicator readings no longer read as prices, acts levels must be upward breaks.
 - 3 Dec 2026: design approved; package, monitor, workflow, desk section and tests built; dry run on the 2 Dec session (104 stocks, 569 triggers).
 - 3 Dec 2026 (evening): Weather source built (16 checks, 3 live, 13 daily); defaults Weather only. PR from `claude/triggers-weather`.
+- 4 Dec 2026: market flag card built (flag.py, 6 tests incl. a tripwire that the levels still come from the Market read / Weather checks).
