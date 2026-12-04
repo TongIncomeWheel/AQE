@@ -36,7 +36,7 @@ def _label(role: str, state: str) -> str:
     if state == "MET":
         return {"acts": "MET", "wrong": "INVALIDATED", "block": "ACTIVE: do not chase", "target": "REACHED", "market": "MET"}.get(role, "MET")
     return {"NOT_YET": "Not yet", "NEAR": "Near", "AWAITING_CLOSE": "Through it now: the close decides", "PARTIAL": "Price through, volume short",
-            "EXPIRED": "Expired", "MANUAL": "Manual check", "STATIC": "Noted", "NO_QUOTE": "No price: not checked"}[state]
+            "EXPIRED": "Expired", "MANUAL": "Manual check", "STATIC": "Noted", "NO_QUOTE": "No price: not checked", "SKIPPED": "Skip: it opened too high"}[state]
 
 
 def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> dict:
@@ -49,6 +49,21 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
         out["state"] = "STATIC"
     elif t.get("valid_until") and t["valid_until"] < ctx["session_date"]:
         out["state"] = "EXPIRED"
+    elif kind == "open_gap":
+        # the Daily Scan's "Open rebounds" lane, checked ONCE at the open: enter only if the open is under the scan's line (2% above the prior close).
+        # It is judged on the valid-until day only, from that day's open; once decided it stays decided for the day.
+        if prev and prev.get("state") in ("MET", "SKIPPED") and prev.get("decided_on") == ctx["session_date"]:
+            out.update({k: prev[k] for k in ("open", "gap_pct", "decided_on") if k in prev})
+            out["state"] = prev["state"]
+        else:
+            op, pc = (q or {}).get("open"), (q or {}).get("prev_close")
+            if ctx["session_date"] != t.get("valid_until") or (q or {}).get("date") != t.get("valid_until") or not op:   # only that day's own open counts, never a stale bar
+                out["state"] = "NOT_YET"
+            else:
+                out.update({"open": round(float(op), 2), "decided_on": ctx["session_date"], "price": round(float(q["price"]), 2) if q.get("price") is not None else None})
+                if pc:
+                    out["gap_pct"] = round((float(op) / float(pc) - 1) * 100, 1)
+                out["state"] = "MET" if float(op) < float(t["level"]) else "SKIPPED"
     elif kind == "relative_return":
         v = (q or {}).get("value")
         if v is None:
