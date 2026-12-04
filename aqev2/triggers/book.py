@@ -49,6 +49,8 @@ def build(write: bool = True) -> dict:
     srows = {r["ticker"]: r for r in (scan_d or {}).get("rows", [])}
     mem = FN.sq_members()
     info["Entry Scanner"], es, es_rows = FN.entry_scanner()
+    es_raw, _ = S._load("entry_scanner.json")
+    strong_group = ((es_raw or {}).get("strong_group") or {}).get("tickers")   # the Entry Scanner's one desk-wide list (when it publishes it); the page falls back to the gate's own flag
     info["AIC"], ai, aic_per = FN.aic()
     info["Daily Scan"], rb, rb_names, _ = FN.open_rebounds()
     info["TrendScan"], ts_ev = FN.trendscan_evidence(themes)
@@ -194,7 +196,7 @@ def build(write: bool = True) -> dict:
 
     book = {"status": "OK", "reason": None, "built_at": sgt_stamp(now), "built_at_iso": now.isoformat(timespec="seconds"),
             "session": max([v.get("session") or "" for v in info.values()] or [""]), "sources": info,
-            "market_note": None, "sections": sec, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
+            "market_note": None, "sections": sec, "strong_group": strong_group, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
             "triggers": sorted(trig, key=lambda t: (t["scope"] != "market", t["ticker"], t["role"], t["level"] or 0)),
             "near_pct": check.NEAR_PCT, "holidays": sorted(__import__("common").HOLIDAYS),
             "rules": ["Every level comes from a module that already wrote it: the Market read, the scans, the committee or TrendScan.",

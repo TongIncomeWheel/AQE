@@ -65,6 +65,7 @@ for (const [tk, rows] of Object.entries(by)) {
 const lane1 = lanes.find((l) => !l.ok) || lanes[0];   /* READY: not yet checked at the open */
 const lane2 = lanes.find((l) => l.ok && l !== lane1);   /* GO: opened inside the limit */
 used.add(lane1.tk); used.add(lane2.tk);
+const RDY_ALL = 3 + (adv ? 1 : 0) + 1;   /* READY in the mock: three near, the ADVANCE name, and one open check */
 let brk = null;
 for (const [tk, rows] of Object.entries(by)) {
   if (used.has(tk)) continue;
@@ -263,6 +264,82 @@ function mock(ageMin, tierChange) {
     await p2.waitForTimeout(1500);
     ok(await p2.$eval('#trb-refresh', (e) => e.disabled) && /Live refresh works when the desk is opened in Claude/.test(await p2.textContent('#trb-rnote')), 'tick: without the connector the button is greyed and says why in plain words');
     await c2.close();
+  }
+  // FILTERS on Monitor (PM, 4 Dec): read-only viewing filters with counts, remembered
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('aqe.tr-ctl', JSON.stringify({ mode: 'all', monitoring: true })); localStorage.removeItem('aqe.tr-view'); localStorage.removeItem('aqe.tr-tick'); sessionStorage.setItem('seeded', '1'); } });
+    const p = await ctx.newPage();
+    const cur = mock(5, false);
+    await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cur) }));
+    await p.goto('http://localhost:8765/index.html#triggers');
+    await p.waitForSelector('.tile', { timeout: 8000 });
+    await p.waitForTimeout(900);
+    const cnt = async (k) => +(await p.textContent(`.trv[data-trv="${k}"] b`));
+    const tilesOf = async () => p.$$eval('.tile', (e) => e.map((x) => x.dataset.tk));
+    const total = (await tilesOf()).length;
+    ok(total === 3 + RDY_ALL, `filters: with none on, the board shows the three tiers (${total} tiles)`);
+    ok((await cnt('status:go')) === 2 && (await cnt('status:ready')) === RDY_ALL && (await cnt('status:broken')) === 1 && (await cnt('status:waiting')) >= 1, 'filters: every status chip carries its count');
+    ok((await p.$$('.trv')).length >= 14 && !!(await p.$('#trv-q')), 'filters: status, source, committee, strong group, ticked, changed today and a search box are all there');
+    // status: one tier only
+    await p.click('.trv[data-trv="status:go"]');
+    await p.waitForTimeout(300);
+    ok((await tilesOf()).length === 2 && (await p.$$('.tier-ready')).length === 0, 'filters: the GO chip shows only the GO tier');
+    ok(/filtered: a view only/.test(await p.textContent('.tbd-head')), 'filters: the board says it is a view only');
+    await p.click('.trv[data-trv="status:go"]');
+    // waiting shows its own tier
+    await p.click('.trv[data-trv="status:waiting"]');
+    await p.waitForTimeout(300);
+    ok((await p.$$('.tier-waiting .tile')).length === (await cnt('status:waiting')) && (await p.$$('.tier-go')).length === 0, 'filters: the Waiting chip shows the waiting names');
+    await p.click('.trv[data-trv="status:waiting"]');
+    // committee verdict
+    if (adv) {
+      await p.click('.trv[data-trv="verdict:ADVANCE"]');
+      await p.waitForTimeout(300);
+      const shown = await tilesOf();
+      ok(shown.length >= 1 && shown.includes(adv.tk) && shown.length === (await cnt('verdict:ADVANCE')) , `filters: ADVANCE shows the committee's ADVANCE names (${shown.join(', ')})`);
+      await p.click('.trv[data-trv="verdict:ADVANCE"]');
+    }
+    // source
+    await p.click('.trv[data-trv="source:Entry Scanner"]');
+    await p.waitForTimeout(300);
+    const es = await tilesOf();
+    ok(es.length === (await cnt('source:Entry Scanner')) && es.length > 0 && es.length <= total, `filters: the Entry Scanner source chip filters by source (${es.length})`);
+    await p.click('.trv[data-trv="source:Entry Scanner"]');
+    // strong group (the book's own flag when the Entry Scanner list is not published)
+    await p.click('.trv[data-trv="toggle:strong"]');
+    await p.waitForTimeout(300);
+    ok((await tilesOf()).length <= total, 'filters: strong group only narrows the board');
+    await p.click('.trv[data-trv="toggle:strong"]');
+    // changed today: the GO name has a change in the mock
+    ok((await cnt('toggle:changed')) === 1, 'filters: Changed today counts the names that changed today');
+    await p.click('.trv[data-trv="toggle:changed"]');
+    await p.waitForTimeout(300);
+    ok(JSON.stringify(await tilesOf()) === JSON.stringify([go.tk]), 'filters: Changed today shows only the name that changed');
+    await p.click('.trv[data-trv="toggle:changed"]');
+    // ticked only
+    await p.check(`.tw:has(.tile[data-tk="${r2.tk}"]) input[data-trtick]`);
+    await p.click('.trv[data-trv="toggle:ticked"]');
+    await p.waitForTimeout(300);
+    ok(JSON.stringify(await tilesOf()) === JSON.stringify([r2.tk]), 'filters: Ticked only shows only the ticked name');
+    await p.click('.trv[data-trv="toggle:ticked"]');
+    // search
+    await p.fill('#trv-q', go.tk.slice(0, 3).toLowerCase());
+    await p.waitForTimeout(300);
+    const sr = await tilesOf();
+    ok(sr.includes(go.tk) && sr.every((x) => (x + ' ' + (book.stocks.find((s) => s.ticker === x) || {}).name).toLowerCase().includes(go.tk.slice(0, 3).toLowerCase())), `filters: the search box finds by ticker or name (${sr.join(', ')})`);
+    // remembered across a reload; the groups combine as AND
+    await p.click('.trv[data-trv="status:ready"]');
+    await p.waitForTimeout(300);
+    await p.reload();
+    await p.waitForSelector('#trv-chips .trv', { timeout: 8000 });   // (the saved filters may leave no tile at all)
+    await p.waitForTimeout(900);
+    ok((await p.$eval('#trv-q', (e) => e.value)) === go.tk.slice(0, 3).toLowerCase() && (await p.$eval('.trv[data-trv="status:ready"]', (e) => e.classList.contains('on'))), 'filters: the choice is remembered after a reload');
+    await p.click('.trv-clear');
+    await p.waitForTimeout(300);
+    ok((await tilesOf()).length === total && (await p.$eval('#trv-q', (e) => e.value)) === '', 'filters: Clear the filters puts everything back');
+    ok((await p.$$('.drw.on')).length === 0, 'filters: they only change the view');
+    await ctx.close();
   }
   // an empty shortlist says so in words instead of showing empty tiers
   {
