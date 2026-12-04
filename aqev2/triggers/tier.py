@@ -2,7 +2,7 @@
 
 The desk page runs the SAME rule in JavaScript (`trStock` in dist/index.html); `tests/ui_parity.js` feeds both the same book and status and compares the
 words, levels, stops and reasons name by name, so they cannot drift apart. The monitor uses this copy to remember WHEN each name changed tier and WHY
-(`names[ticker].changes` in triggers_status.json), because only the monitor sees every 30-minute check.
+(`names[ticker].changes` in triggers_status.json), because only the monitor sees every check.
 
 Defaults the monitor assumes (it has no access to the PM's switches): every module on except the Adhoc insights, every stock covered, no level muted.
 """

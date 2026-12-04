@@ -4,7 +4,7 @@
 
 Runs after the desk build (it reads the Daily Scan, Entry Scanner, TrendScan, AIC archive and house view). Then checks every
 trigger once against each stock's LAST CLOSE (PM 3 Dec: always re-check against the latest close, whatever the source's date),
-so the page shows a reading even before the 30-minute monitor has run. The monitor (monitor.py) refreshes it live.
+so the page shows a reading even before the monitor has run. The monitor (monitor.py) refreshes it live.
 AQE makes no decision and sets no size: these are readings and levels only.
 """
 from __future__ import annotations
@@ -117,7 +117,7 @@ def build(write: bool = True) -> dict:
         d = scan_ctx.get(tk, {})
         e = next((i for i in es if i["ticker"] == tk), None)
         s["name"] = c.get("name") or d.get("name") or (e or {}).get("name") or (sl_set.get(tk) or {}).get("name") or (ts_ev.get(tk) or {}).get("name")
-        s["gate"] = FN.gate_for(srows.get(tk), es_rows.get(tk), mem.get(tk), themes)
+        s["gate"] = FN.gate_for(srows.get(tk), es_rows.get(tk), mem.get(tk), themes, set(strong_group) if strong_group is not None else None, tk)
         s["evidence"] = FN.evidence_for(tk, srows.get(tk), aic_per, ts_ev)
         s["exempt"] = {"advance": (aic_per.get(tk) or {}).get("verdict") == "ADVANCE", "rebound": tk in rb_names}
         f_ = (aic_per.get(tk) or {}).get("flip") or {}

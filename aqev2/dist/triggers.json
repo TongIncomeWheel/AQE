@@ -1,8 +1,8 @@
 {
  "status": "PARTIAL",
  "reason": "Today's shortlist: Your shortlist has not been shared with the watch list yet, so only the other modules are covered.",
- "built_at": "Fri 04 Dec 21:33 SGT",
- "built_at_iso": "2026-12-04T21:33:02+08:00",
+ "built_at": "Fri 04 Dec 21:40 SGT",
+ "built_at_iso": "2026-12-04T21:40:12+08:00",
  "session": "2026-12-03",
  "sources": {
   "Entry Scanner": {
@@ -21,7 +21,7 @@
    "status": "OK",
    "reason": null,
    "session": "2026-12-03",
-   "count": 28
+   "count": 27
   },
   "TrendScan": {
    "status": "OK",
@@ -53,7 +53,7 @@
    "reason": null,
    "session": "2026-12-03",
    "count": 16,
-   "note": "3 checks are read live every 30 minutes, 13 once a day from the last data refresh."
+   "note": "3 checks are read live every 5 minutes, 13 once a day from the last data refresh."
   }
  },
  "market_note": null,
@@ -84,7 +84,7 @@
      "label": "RS leader",
      "detail": "RS rank in the top 20% (the Entry Scanner's leader layer when there is no RS rank)",
      "default": true,
-     "count": 7
+     "count": 9
     },
     {
      "id": "rebound",
@@ -136,6 +136,7 @@
      "name": "The Cheesecake Factory Incorporated",
      "via": [
       "group",
+      "rs",
       "rebound"
      ]
     },
@@ -145,13 +146,6 @@
      "via": [
       "rebound",
       "odds"
-     ]
-    },
-    {
-     "t": "CVX",
-     "name": "Chevron Corporation",
-     "via": [
-      "rs"
      ]
     },
     {
@@ -176,6 +170,7 @@
      "via": [
       "group",
       "theme",
+      "rs",
       "rebound",
       "odds"
      ]
@@ -262,6 +257,7 @@
      "name": "Pulse Biosciences, Inc.",
      "via": [
       "group",
+      "rs",
       "rebound"
      ]
     },
@@ -277,6 +273,13 @@
      "name": "SharkNinja, Inc.",
      "via": [
       "group",
+      "rs"
+     ]
+    },
+    {
+     "t": "TGLS",
+     "name": "Tecnoglass Inc.",
+     "via": [
       "rs"
      ]
     },
@@ -302,13 +305,6 @@
      ]
     },
     {
-     "t": "XOM",
-     "name": "Exxonmobil Holdings Corporation",
-     "via": [
-      "rs"
-     ]
-    },
-    {
      "t": "ZTS",
      "name": "Zoetis Inc.",
      "via": [
@@ -316,7 +312,7 @@
      ]
     }
    ],
-   "count": 28,
+   "count": 27,
    "validity": "The open check is valid for the next session only and is made once, at the open; the gate and the evidence are read from the latest scan.",
    "note": null
   },
@@ -686,13 +682,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.4,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.38,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "REIT - Retail"
    },
    "evidence": {
@@ -841,13 +838,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.21,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.54,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Aerospace & Defense"
    },
    "evidence": {
@@ -1006,13 +1004,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.33,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.46,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Insurance - Brokers"
    },
    "evidence": {
@@ -1156,13 +1155,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.23,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.27,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Airlines, Airports & Air Services"
    },
    "evidence": {
@@ -1311,13 +1311,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": 0.95,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.13,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Biotechnology"
    },
    "evidence": {
@@ -1466,13 +1467,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
-    "rs": false,
+    "rs": true,
     "industry_rank": 0.75,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.68,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.95,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Restaurants"
    },
    "evidence": {
@@ -1629,13 +1631,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.61,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.68,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Telecommunications Services"
    },
    "evidence": {
@@ -1782,13 +1785,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": 0.2,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.01,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Financial - Capital Markets"
    },
    "evidence": {
@@ -1937,13 +1941,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
-    "rs": true,
+    "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.82,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.7,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Oil & Gas Integrated"
    },
    "evidence": {
@@ -2096,13 +2101,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": true,
     "industry_rank": 0.77,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.85,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.96,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Marine Shipping"
    },
    "evidence": {
@@ -2266,13 +2272,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.07,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.14,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Insurance - Life"
    },
    "evidence": {
@@ -2416,13 +2423,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.1,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.17,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Insurance - Specialty"
    },
    "evidence": {
@@ -2566,13 +2574,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": 0.68,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.0,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Information Technology Services"
    },
    "evidence": {
@@ -2721,13 +2730,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.38,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.39,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Insurance - Diversified"
    },
    "evidence": {
@@ -2876,15 +2886,16 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": true,
-    "rs": false,
+    "rs": true,
     "industry_rank": 0.95,
     "es_group": true,
     "themes": [
      "Biotechnology"
     ],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.97,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Biotechnology"
    },
    "evidence": {
@@ -3038,13 +3049,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.73,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.63,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Drug Manufacturers - General"
    },
    "evidence": {
@@ -3193,13 +3205,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.27,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.26,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Telecommunications Services"
    },
    "evidence": {
@@ -3343,13 +3356,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": true,
     "industry_rank": 0.91,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.85,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.97,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Medical - Care Facilities"
    },
    "evidence": {
@@ -3506,6 +3520,7 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": true,
     "industry_rank": null,
@@ -3671,13 +3686,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.36,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.5,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Regulated Electric"
    },
    "evidence": {
@@ -3826,13 +3842,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.47,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.72,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Financial - Data & Stock Exchanges"
    },
    "evidence": {
@@ -3986,13 +4003,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.14,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.12,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "REIT - Residential"
    },
    "evidence": {
@@ -4136,13 +4154,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": 0.8,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.01,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Software - Application"
    },
    "evidence": {
@@ -4291,13 +4310,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.46,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.5,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Regulated Gas"
    },
    "evidence": {
@@ -4441,6 +4461,7 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": true,
     "rs": true,
     "industry_rank": 0.84,
@@ -4448,8 +4469,8 @@
     "themes": [
      "Cyber Security"
     ],
-    "rs_rank": 0.85,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.99,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Software - Infrastructure"
    },
    "evidence": {
@@ -4660,13 +4681,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.3,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.33,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Beverages - Non-Alcoholic"
    },
    "evidence": {
@@ -4819,13 +4841,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.45,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.64,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Medical - Devices"
    },
    "evidence": {
@@ -4974,13 +4997,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
-    "rs": false,
+    "rs": true,
     "industry_rank": 0.89,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.99,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Medical - Instruments & Supplies"
    },
    "evidence": {
@@ -5144,13 +5168,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.28,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.23,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Telecommunications Services"
    },
    "evidence": {
@@ -5304,13 +5329,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.05,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.12,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Specialty Business Services"
    },
    "evidence": {
@@ -5454,13 +5480,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.71,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.36,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Oil & Gas Drilling"
    },
    "evidence": {
@@ -5607,13 +5634,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.74,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.73,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Oil & Gas Integrated"
    },
    "evidence": {
@@ -5766,13 +5794,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": true,
     "industry_rank": 0.98,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.85,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.99,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Furnishings, Fixtures & Appliances"
    },
    "evidence": {
@@ -5923,13 +5952,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
-    "rs": false,
+    "rs": true,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.51,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.9,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Construction Materials"
    },
    "evidence": {
@@ -6083,13 +6113,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.16,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.17,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Telecommunications Services"
    },
    "evidence": {
@@ -6242,13 +6273,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.51,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.69,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Agricultural Farm Products"
    },
    "evidence": {
@@ -6402,13 +6434,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": 0.56,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.75,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Apparel - Retail"
    },
    "evidence": {
@@ -6562,13 +6595,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.34,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.27,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "REIT - Diversified"
    },
    "evidence": {
@@ -6712,13 +6746,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
-    "rs": true,
+    "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.8,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.65,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Oil & Gas Integrated"
    },
    "evidence": {
@@ -6876,13 +6911,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "industry rank or the Entry Scanner's groups layer",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.06,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.17,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Drug Manufacturers - Specialty & Generic"
    },
    "evidence": {
@@ -9979,7 +10015,7 @@
    ]
   },
   "sp_now": 7405.98,
-  "asof": "Fri 04 Dec 21:33 SGT",
+  "asof": "Fri 04 Dec 21:40 SGT",
   "mas": {
    "ma50": 7569.1274,
    "ma200": 7365.084150000001
@@ -10404,7 +10440,7 @@
   "items": {
    "04de65e263": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 24.97,
     "dist_pct": 1.52,
     "vol_ratio": null,
@@ -10413,7 +10449,7 @@
    },
    "cff4fc279a": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 24.97,
     "dist_pct": 5.65,
     "vol_ratio": null,
@@ -10422,7 +10458,7 @@
    },
    "c6d875b082": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 62.68,
     "dist_pct": 0.06,
     "vol_ratio": null,
@@ -10431,7 +10467,7 @@
    },
    "0bbee2d21f": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 62.68,
     "dist_pct": 2.41,
     "vol_ratio": null,
@@ -10440,7 +10476,7 @@
    },
    "e4611e81b2": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 44.81,
     "dist_pct": 0.36,
     "vol_ratio": null,
@@ -10449,7 +10485,7 @@
    },
    "aa3ba46725": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 44.81,
     "dist_pct": 1.25,
     "vol_ratio": null,
@@ -10458,7 +10494,7 @@
    },
    "a97c196ca8": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 29.72,
     "dist_pct": 0.3,
     "vol_ratio": null,
@@ -10467,7 +10503,7 @@
    },
    "206f8da251": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 29.72,
     "dist_pct": 1.11,
     "vol_ratio": null,
@@ -10476,7 +10512,7 @@
    },
    "bb7468fad3": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 79.79,
     "dist_pct": -0.45,
     "vol_ratio": null,
@@ -10485,7 +10521,7 @@
    },
    "9a35490f59": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 79.79,
     "dist_pct": 1.59,
     "vol_ratio": null,
@@ -10494,7 +10530,7 @@
    },
    "05fb1cc301": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 78.59,
     "dist_pct": 0.05,
     "vol_ratio": null,
@@ -10503,7 +10539,7 @@
    },
    "6ee4e0a083": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 78.59,
     "dist_pct": 2.79,
     "vol_ratio": null,
@@ -10512,7 +10548,7 @@
    },
    "76b98e345c": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 38.4,
     "dist_pct": 0.63,
     "vol_ratio": null,
@@ -10521,7 +10557,7 @@
    },
    "e3299b34e2": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 38.4,
     "dist_pct": 3.8,
     "vol_ratio": null,
@@ -10530,7 +10566,7 @@
    },
    "927d52fb3c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 461.91,
     "dist_pct": 2.68,
     "vol_ratio": null,
@@ -10539,7 +10575,7 @@
    },
    "83f1e282b2": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 461.91,
     "dist_pct": 3.68,
     "vol_ratio": null,
@@ -10548,7 +10584,7 @@
    },
    "b8c5c7ee67": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 264.38,
     "dist_pct": 5.86,
     "vol_ratio": 0.73,
@@ -10557,7 +10593,7 @@
    },
    "575ab0b53e": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 264.38,
     "dist_pct": 0.67,
     "vol_ratio": null,
@@ -10566,7 +10602,7 @@
    },
    "eef0aa0072": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 20.27,
     "dist_pct": -0.44,
     "vol_ratio": null,
@@ -10575,7 +10611,7 @@
    },
    "135b5cc2ea": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 20.27,
     "dist_pct": 1.53,
     "vol_ratio": null,
@@ -10584,7 +10620,7 @@
    },
    "e6f1560205": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 65.63,
     "dist_pct": 0.24,
     "vol_ratio": null,
@@ -10593,7 +10629,7 @@
    },
    "433b01498f": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 65.63,
     "dist_pct": 1.04,
     "vol_ratio": null,
@@ -10602,7 +10638,7 @@
    },
    "67a493f2c6": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 139.51,
     "dist_pct": 0.65,
     "vol_ratio": null,
@@ -10611,7 +10647,7 @@
    },
    "b3ac730757": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 139.51,
     "dist_pct": 0.51,
     "vol_ratio": null,
@@ -10620,7 +10656,7 @@
    },
    "0e1d1f5fd1": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 266.19,
     "dist_pct": 1.31,
     "vol_ratio": null,
@@ -10629,7 +10665,7 @@
    },
    "2ef74af59e": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 266.19,
     "dist_pct": 0.33,
     "vol_ratio": null,
@@ -10638,7 +10674,7 @@
    },
    "5a501754f7": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 25.11,
     "dist_pct": 1.27,
     "vol_ratio": null,
@@ -10647,7 +10683,7 @@
    },
    "028a6d0dbb": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 25.11,
     "dist_pct": 1.15,
     "vol_ratio": null,
@@ -10656,7 +10692,7 @@
    },
    "4f63c8af55": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 36.86,
     "dist_pct": 1.52,
     "vol_ratio": null,
@@ -10665,7 +10701,7 @@
    },
    "e20646614d": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 36.86,
     "dist_pct": 0.57,
     "vol_ratio": null,
@@ -10674,7 +10710,7 @@
    },
    "29d54f2adf": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 48.69,
     "dist_pct": -0.14,
     "vol_ratio": null,
@@ -10683,7 +10719,7 @@
    },
    "c40e6d12dd": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 48.69,
     "dist_pct": 0.74,
     "vol_ratio": null,
@@ -10692,7 +10728,7 @@
    },
    "1f76fdd5ce": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 56.09,
     "dist_pct": -3.46,
     "vol_ratio": null,
@@ -10701,7 +10737,7 @@
    },
    "f97e34d067": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 56.09,
     "dist_pct": 3.89,
     "vol_ratio": null,
@@ -10710,7 +10746,7 @@
    },
    "379a1e161d": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 233.42,
     "dist_pct": 3.29,
     "vol_ratio": 1.16,
@@ -10719,7 +10755,7 @@
    },
    "9274b05055": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 233.42,
     "dist_pct": 0.69,
     "vol_ratio": null,
@@ -10728,7 +10764,7 @@
    },
    "9f33edeb90": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 334.87,
     "dist_pct": -0.18,
     "vol_ratio": null,
@@ -10737,7 +10773,7 @@
    },
    "4d3f868e86": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 334.87,
     "dist_pct": 0.78,
     "vol_ratio": null,
@@ -10746,7 +10782,7 @@
    },
    "c87ec9087b": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 35.13,
     "dist_pct": -0.4,
     "vol_ratio": null,
@@ -10755,7 +10791,7 @@
    },
    "9e10913009": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 35.13,
     "dist_pct": 0.88,
     "vol_ratio": null,
@@ -10764,7 +10800,7 @@
    },
    "b1b106adb3": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 10.35,
     "dist_pct": 0.1,
     "vol_ratio": null,
@@ -10773,7 +10809,7 @@
    },
    "47b05496ea": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 10.35,
     "dist_pct": 2.71,
     "vol_ratio": null,
@@ -10782,7 +10818,7 @@
    },
    "9788a4eb76": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 212.33,
     "dist_pct": 2.59,
     "vol_ratio": 0.68,
@@ -10791,7 +10827,7 @@
    },
    "15bdb34e69": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 212.33,
     "dist_pct": 0.4,
     "vol_ratio": null,
@@ -10800,7 +10836,7 @@
    },
    "e24192e1c6": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 161.37,
     "dist_pct": 2.89,
     "vol_ratio": 0.93,
@@ -10809,7 +10845,7 @@
    },
    "1f6b7cb64c": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 161.37,
     "dist_pct": 0.21,
     "vol_ratio": null,
@@ -10818,7 +10854,7 @@
    },
    "9d45049af0": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 97.73,
     "dist_pct": 2.46,
     "vol_ratio": 0.85,
@@ -10827,7 +10863,7 @@
    },
    "912872e079": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 97.73,
     "dist_pct": 0.15,
     "vol_ratio": null,
@@ -10836,7 +10872,7 @@
    },
    "a7414b0fde": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 41.49,
     "dist_pct": 7.21,
     "vol_ratio": 0.76,
@@ -10845,7 +10881,7 @@
    },
    "9f8964bf4e": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 41.49,
     "dist_pct": 1.57,
     "vol_ratio": null,
@@ -10854,7 +10890,7 @@
    },
    "b9293f0d8a": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 134.15,
     "dist_pct": 0.74,
     "vol_ratio": null,
@@ -10863,7 +10899,7 @@
    },
    "aa4fb6674f": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 134.15,
     "dist_pct": 1.04,
     "vol_ratio": null,
@@ -10872,7 +10908,7 @@
    },
    "319fde4f7e": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 168.72,
     "dist_pct": 0.37,
     "vol_ratio": null,
@@ -10881,7 +10917,7 @@
    },
    "723220fae3": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 168.72,
     "dist_pct": 1.68,
     "vol_ratio": null,
@@ -10890,7 +10926,7 @@
    },
    "93d8c40c0c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 42.74,
     "dist_pct": 2.29,
     "vol_ratio": null,
@@ -10899,7 +10935,7 @@
    },
    "2ef1080314": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 42.74,
     "dist_pct": 0.56,
     "vol_ratio": null,
@@ -10908,7 +10944,7 @@
    },
    "d92f1e3542": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 22.07,
     "dist_pct": 1.63,
     "vol_ratio": null,
@@ -10917,7 +10953,7 @@
    },
    "f5473411c1": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 22.07,
     "dist_pct": 1.5,
     "vol_ratio": null,
@@ -10926,7 +10962,7 @@
    },
    "bc05433c2c": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 257.99,
     "dist_pct": 0.38,
     "vol_ratio": 0.76,
@@ -10935,7 +10971,7 @@
    },
    "f4bacac41e": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 257.99,
     "dist_pct": 4.81,
     "vol_ratio": null,
@@ -10944,7 +10980,7 @@
    },
    "2f2b7d5685": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -10952,7 +10988,7 @@
    },
    "14e84e2688": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -10960,7 +10996,7 @@
    },
    "6f11b73d97": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -10968,7 +11004,7 @@
    },
    "63d98b4502": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 70.96,
     "dist_pct": 14.02,
     "vol_ratio": null,
@@ -10977,7 +11013,7 @@
    },
    "7976a987d6": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -10985,7 +11021,7 @@
    },
    "490def9bc9": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 45.61,
     "dist_pct": 11.29,
     "vol_ratio": null,
@@ -10994,7 +11030,7 @@
    },
    "5047385370": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11002,7 +11038,7 @@
    },
    "905e7c62ec": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 7.19,
     "dist_pct": 7.51,
     "vol_ratio": null,
@@ -11011,7 +11047,7 @@
    },
    "35a949c714": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11019,7 +11055,7 @@
    },
    "35009afbb8": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 13.5,
     "dist_pct": 14.15,
     "vol_ratio": null,
@@ -11028,7 +11064,7 @@
    },
    "50bbdee6bc": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11036,7 +11072,7 @@
    },
    "d39796b09b": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 69.26,
     "dist_pct": 13.59,
     "vol_ratio": null,
@@ -11045,7 +11081,7 @@
    },
    "cddc1ab1b4": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11053,7 +11089,7 @@
    },
    "59b48c17d3": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 18.17,
     "dist_pct": 9.96,
     "vol_ratio": null,
@@ -11062,7 +11098,7 @@
    },
    "4f8f5a521e": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11070,7 +11106,7 @@
    },
    "2e002e6ee4": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 47.56,
     "dist_pct": 7.46,
     "vol_ratio": null,
@@ -11079,7 +11115,7 @@
    },
    "12d553242b": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11087,7 +11123,7 @@
    },
    "fce87ea83c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 13.78,
     "dist_pct": 7.33,
     "vol_ratio": null,
@@ -11096,7 +11132,7 @@
    },
    "21d26b7865": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11104,7 +11140,7 @@
    },
    "f1b5aaa27c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 79.99,
     "dist_pct": 5.26,
     "vol_ratio": null,
@@ -11113,7 +11149,7 @@
    },
    "500e593a81": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11121,7 +11157,7 @@
    },
    "d430533021": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": 106.89,
     "dist_pct": 4.98,
     "vol_ratio": null,
@@ -11130,7 +11166,7 @@
    },
    "11319086ab": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11138,7 +11174,7 @@
    },
    "3289b90b91": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11146,7 +11182,7 @@
    },
    "10c8baa734": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11154,7 +11190,7 @@
    },
    "a71a1ca0ba": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11162,7 +11198,7 @@
    },
    "5005b6e320": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11170,7 +11206,7 @@
    },
    "894ed3f671": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11178,7 +11214,7 @@
    },
    "8760a78c4f": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11186,7 +11222,7 @@
    },
    "a4f03593f7": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11194,7 +11230,7 @@
    },
    "ece1bdcf84": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11202,7 +11238,7 @@
    },
    "a759507cf4": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11210,7 +11246,7 @@
    },
    "55d629a5b0": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11218,7 +11254,7 @@
    },
    "c9eebb42fb": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11226,7 +11262,7 @@
    },
    "c4d31f977e": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11234,7 +11270,7 @@
    },
    "e5f3656f21": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:33 SGT",
+    "last_checked": "Fri 04 Dec 21:40 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,

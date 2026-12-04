@@ -115,7 +115,7 @@ function mock(ageMin, tierChange) {
     await p.waitForTimeout(800);
     // top strip
     const strip = (await p.textContent('#trb-strip')).replace(/\s+/g, ' ');
-    ok(/Price check \d\d:\d\d/.test(strip) && /next /.test(strip), `${name}: strip shows price check time and next check (${strip.slice(-60)})`);
+    ok(/Price check \d+ \w+ \d\d:\d\d/.test(strip) && /next \d+ \w+ \d\d:\d\d/.test(strip), `${name}: strip shows the price check and the next check with date and time (${strip.slice(-60)})`);
     ok(/Nearest change|Level hit/.test(strip), `${name}: strip shows the nearest change`);
     ok((await p.$$('#trb-strip .tb-dot.live')).length === 1, `${name}: pulsing dot when fresh`);
     ok((await p.$$('#trb-strip .flagcard, #trb-strip details')).length === 0, `${name}: strip is one line, no card`);
@@ -186,6 +186,18 @@ function mock(ageMin, tierChange) {
       await p.evaluate(() => AQE_TR.load(true));
       await p.waitForTimeout(600);
       ok((await p.$$('#trb-strip .tb-dot.live')).length === 0 && (await p.$$('#trb-strip .tb-dot')).length === 1, `${name}: grey dot when stale`);
+      // ONE cadence (5 minutes): the next check, the fresh dot and the late line all follow it
+      const nx = await p.evaluate(() => [AQE_TR.next(Date.parse('2026-12-04T14:31:00Z')), AQE_TR.next(Date.parse('2026-12-04T21:03:00Z')), AQE_TR.next(Date.parse('2026-12-04T21:50:00Z'))].map((d) => d && d.toISOString()));
+      ok(JSON.stringify(nx) === JSON.stringify(['2026-12-04T14:35:00.000Z', '2026-12-04T21:05:00.000Z', '2026-12-07T14:30:00.000Z']), `${name}: the next check is on the 5-minute mark inside New York hours (${nx.join(', ')})`);
+      current = mock(10, false);
+      await p.evaluate(() => AQE_TR.load(true));
+      await p.waitForTimeout(500);
+      ok((await p.$$('#trb-strip .tb-dot.live')).length === 1, `${name}: a 10-minute-old check is fresh`);
+      current = mock(16, false);
+      await p.evaluate(() => AQE_TR.load(true));
+      await p.waitForTimeout(500);
+      ok((await p.$$('#trb-strip .tb-dot.live')).length === 0, `${name}: a 16-minute-old check is not fresh`);
+      ok(!/every 30 min|30-minute/.test(await p.textContent('#v-triggers')), `${name}: no 30-minute wording is left on Monitor`);
       // open/closed from the clock, not from the last check
       const ph = await p.evaluate(() => [
         AQE_TR.phase(new Date('2026-12-04T12:15:00Z')), // Fri 20:15 SGT = 07:15 New York
@@ -235,19 +247,19 @@ function mock(ageMin, tierChange) {
     const calls = await p.evaluate(() => window.__calls);
     ok(calls[0].endsWith(`${t1},${t2}`) || calls[0].endsWith(`${t2},${t1}`), `refresh: the page tries the batch first (${calls[0]})`);
     ok(calls.slice(1).sort().join('|') === [`FMP:quote:${t1}`, `FMP:quote:${t2}`].sort().join('|'), `refresh: it then falls back to one call per name (${calls.slice(1).join(', ')})`);
-    ok(/Refreshed 2 of 2 at \d\d:\d\d SGT, by you/.test(await p.textContent('#trb-rnote')), `refresh: the note says what was refreshed (${await p.textContent('#trb-rnote')})`);
+    ok(/Refreshed 2 of 2 at \d+ \w+ \d\d:\d\d SGT, by you/.test(await p.textContent('#trb-rnote')), `refresh: the note says what was refreshed (${await p.textContent('#trb-rnote')})`);
     const ft1 = (await p.textContent(`.tile[data-tk="${t1}"]`)).replace(/\s+/g, ' ');
-    ok(/checked \d\d:\d\d SGT by you/.test(ft1), `refresh: the refreshed tile says it was checked by you (${ft1.slice(-60)})`);
-    const other = await p.$$eval('.tile', (els, skip) => els.filter((e) => !skip.includes(e.dataset.tk)).map((e) => /checked \d\d:\d\d SGT by the monitor/.test(e.textContent)), [t1, t2]);
+    ok(/checked \d+ \w+ \d\d:\d\d SGT by you/.test(ft1), `refresh: the refreshed tile says it was checked by you (${ft1.slice(-60)})`);
+    const other = await p.$$eval('.tile', (els, skip) => els.filter((e) => !skip.includes(e.dataset.tk)).map((e) => /checked \d+ \w+ \d\d:\d\d SGT by the monitor/.test(e.textContent)), [t1, t2]);
     ok(other.length > 0 && other.every(Boolean), 'refresh: every other tile still says it was checked by the monitor');
     const tierOf1 = await p.evaluate((tk) => { const w = document.querySelector(`.tile[data-tk="${tk}"]`).closest('.tier'); return w ? w.className : ''; }, t1);
     ok(/tier-(go|ready)/.test(tierOf1), `refresh: the refreshed name is re-ranked by the same rule (${tierOf1})`);
     ok(await p.evaluate(() => window.__calls.every((c) => c.startsWith('FMP:quote:'))), 'refresh: only the FMP quote tool is called');
     // the changes strip and the history
     const strip = (await p.textContent('#trb-changes')).replace(/\s+/g, ' ');
-    ok(strip.includes('Changes today') && strip.includes(t2) && /READY → GO at \d\d:\d\d SGT, 4 Dec: closed above 100.00, volume 1.7× normal/.test(strip), `changes: the strip has the line (${strip.slice(0, 160)})`);
+    ok(strip.includes('Changes today') && strip.includes(t2) && /READY → GO at 4 Dec 23:03 SGT: closed above 100.00, volume 1.7× normal/.test(strip), `changes: the strip has the line (${strip.slice(0, 160)})`);
     const lc = (await p.textContent(`.tile[data-tk="${t2}"] .tl-chg`)).replace(/\s+/g, ' ');
-    ok(/READY → GO at 23:03 SGT, 4 Dec: closed above 100.00/.test(lc), `changes: the tile carries its last change (${lc})`);
+    ok(/READY → GO at 4 Dec 23:03 SGT: closed above 100.00/.test(lc), `changes: the tile carries its last change (${lc})`);
     await p.click(`.chg[data-tk="${t2}"]`);
     await p.waitForTimeout(700);
     const hist = (await p.textContent('#drw')).replace(/\s+/g, ' ');

@@ -1735,7 +1735,7 @@ function trWatch(t){const B=TRG();
   return{on:true}}
 function trSetOn(id,on){if(TRC.allOff){TRC.exceptions=TRC.exceptions.filter(x=>x!==id);if(on)TRC.exceptions.push(id)}else{TRC.muted=TRC.muted.filter(x=>x!==id);if(!on)TRC.muted.push(id)}trcSave()}
 /* ---------- Weather (PM 3 Dec): the 16 checks of the ONE Weather reading, each a mechanical test with its value and threshold.
-   Information only: never green, never an order cue. Live checks (QQQ trend, VIX) are re-read every 30 minutes; the rest are once-a-day numbers from the build. */
+   Information only: never green, never an order cue. Live checks (QQQ trend, VIX) are re-read every 5 minutes; the rest are once-a-day numbers from the build. */
 function trWxWatch(r){if(!TRC.monitoring)return{on:false,why:'monitoring is switched off'};if(!trSrcOn('Weather'))return{on:false,why:'the Weather source is switched off'};
   if(TRC.allOff?!TRC.exceptions.includes(r.id):TRC.muted.includes(r.id))return{on:false,why:TRC.allOff?'you turned everything off':'muted by you'};return{on:true}}
 function trWxRows(){const B=TRG();return(B&&B.weather&&B.weather.checks)||[]}
@@ -1744,10 +1744,10 @@ function trWeather(){const B=TRG(),W=B&&B.weather;
   if(!W)return`<div class="panel" style="border-color:var(--red);margin-bottom:12px"><b>Weather: not available.</b> ${E((B&&B.sources&&B.sources.Weather&&B.sources.Weather.reason)||'the Weather reading is missing from the last data refresh')}. Nothing is being watched for the Weather.</div>`;
   const R=trWxRows(),rows=R.map(r=>{const it=trItem(r),w=trWxWatch(r),sw=trWxPill(r,it,w),live=r.cadence==='live';
     const val=it.value||r.value||'not read',buildOnly=live&&!TRS;
-    return`<tr style="${w.on?'':'opacity:.5'}"><td>${trSw(r.id,w.on,'')}</td><td class="small">${E(r.group)}</td><td><b>${E(r.label)}</b><div class="small mute">${E(r.rule)}</div></td><td class="small">${E(val)}${buildOnly?'<div class="mute">last data refresh: no price check yet</div>':''}${r.differs?`<div style="color:var(--o)">The check differs: ${E(r.differs)}.</div>`:''}</td><td class="small">${E(r.threshold)}</td><td>${trPill(sw)}${live&&TRS&&it.final===false?'<div class="small mute">the close decides</div>':''}</td><td class="small mute">${live?'every 30 minutes':'once a day'}<br>${live&&TRS?E(it.last_checked||''):'as of '+E(r.as_of||W.as_of)}</td></tr>`}).join('');
+    return`<tr style="${w.on?'':'opacity:.5'}"><td>${trSw(r.id,w.on,'')}</td><td class="small">${E(r.group)}</td><td><b>${E(r.label)}</b><div class="small mute">${E(r.rule)}</div></td><td class="small">${E(val)}${buildOnly?'<div class="mute">last data refresh: no price check yet</div>':''}${r.differs?`<div style="color:var(--o)">The check differs: ${E(r.differs)}.</div>`:''}</td><td class="small">${E(r.threshold)}</td><td>${trPill(sw)}${live&&TRS&&it.final===false?'<div class="small mute">the close decides</div>':''}</td><td class="small mute">${live?'every '+TR_CADENCE_MIN+' minutes':'once a day'}<br>${live&&TRS?E(it.last_checked||''):'as of '+E(r.as_of||W.as_of)}</td></tr>`}).join('');
   const watched=R.filter(r=>trWxWatch(r).on),met=watched.filter(r=>trItem(r).state==='MET').length,live=watched.filter(r=>r.cadence==='live').length;
   const head=!watched.length?'Weather: switched off, so nothing is being read.':`Weather: ${E(W.word||'')} · ${met} of ${watched.length} checks met`;
-  return`<div class="panel macro-band" style="margin-bottom:12px"><div style="font-size:19px;font-weight:800;margin-bottom:2px">${head}</div><div class="small mute" style="margin-bottom:6px">As of the ${E(W.as_of)} session. ${live} of these ${live===1?'is':'are'} re-read live every 30 minutes (index and VIX price tests); the other ${watched.length-live} are once-a-day numbers from the last data refresh. Weather is information that sets the backdrop: it is never green and never an order cue.${TRS?'':' <b style="color:var(--o)">No price check has run yet, so the three that need prices show the last data refresh.</b>'}</div>
+  return`<div class="panel macro-band" style="margin-bottom:12px"><div style="font-size:19px;font-weight:800;margin-bottom:2px">${head}</div><div class="small mute" style="margin-bottom:6px">As of the ${E(W.as_of)} session. ${live} of these ${live===1?'is':'are'} re-read live every ${TR_CADENCE_MIN} minutes (index and VIX price tests); the other ${watched.length-live} are once-a-day numbers from the last data refresh. Weather is information that sets the backdrop: it is never green and never an order cue.${TRS?'':' <b style="color:var(--o)">No price check has run yet, so the three that need prices show the last data refresh.</b>'}</div>
   <details open><summary class="small"><b>All 16 checks, with value and threshold</b></summary><div class="scroll"><table><thead><tr><th>Watch</th><th>Group</th><th>Check and rule</th><th>Value now</th><th>Threshold</th><th>Status</th><th>Read</th></tr></thead><tbody>${rows}</tbody></table></div></details></div>`}
 /* ---------- the market flag (PM 4 Dec): ONE card replaces the Weather band and the Macro band. Mechanical, no judgment text.
    Big word = the Market read's call; one flag line; the nearest level to flipping; "Level hit" when a watched level crossed since the call
@@ -1827,15 +1827,15 @@ function trAll(){const B=TRG(),by={};B.triggers.forEach(t=>{if(t.scope!=='market
   const mac=B.triggers.filter(t=>t.scope==='market'),watched=B.triggers.filter(t=>trWatch(t).on),
     met=watched.filter(t=>{const it=trItem(t);return it.state==='MET'&&t.role!=='wrong'&&t.role!=='block'&&t.role!=='target'&&t.cls!=='macro'});
   return{by,st,mac,watched,met,green:Object.values(st).filter(x=>x.res.cls==='green')}}
-/* next scheduled check: :03 and :33 UTC while New York is in 09:30-16:45 on a trading day */
-function trNext(){const B=TRG(),hol=new Set(B.holidays||[]);let t=new Date(Math.ceil((Date.now()+1000)/60000)*60000);
-  for(let i=0;i<60*24*5;i++,t=new Date(t.getTime()+60000)){const m=t.getUTCMinutes();if(m!==3&&m!==33)continue;
+/* next scheduled check: every TR_CADENCE_MIN minutes while New York is in 09:30-16:45 on a trading day */
+function trNext(now){const B=TRG(),hol=new Set(B.holidays||[]);let t=new Date(Math.ceil(((now||Date.now())+1000)/60000)*60000);
+  for(let i=0;i<60*24*5;i++,t=new Date(t.getTime()+60000)){const m=t.getUTCMinutes();if(m%TR_CADENCE_MIN!==0)continue;
     const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(t).map(x=>[x.type,x.value]));
     const mins=(+p.hour%24)*60+(+p.minute);if(['Sat','Sun'].includes(p.weekday)||hol.has(`${p.year}-${p.month}-${p.day}`))continue;if(mins>=570&&mins<1005)return t}return null}
 function trSource(){const B=TRG();
-  if(TRS){const a=trAge(),late=trPhaseNow()==='open'&&a!=null&&a>75;
+  if(TRS){const a=trAge(),late=trPhaseNow()==='open'&&a!=null&&a>TR_LATE_MIN;
     return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;${late||TRS.status!=='OK'?'border-color:var(--o)':''}"><div class="small"><b>Price check:</b> ${E(TRS.checked_at)} (${TRS.phase==='open'?'read while the US market was open':TRS.phase==='settle'?'read just after the close: the close settles every close-based level':'read with the market closed, against the last close'}) · prices for ${TRS.quotes_ok} of ${TRS.quotes_wanted} names${a!=null?` · ${a<90?a+' min ago':Math.round(a/60)+' hours ago'}`:''}.
-      ${TRS.status!=='OK'?`<br><b style="color:var(--o)">${E(TRS.status)}:</b> ${E(TRS.reason||'')}`:''}${late?'<br><b style="color:var(--o)">The last check is over 75 minutes old and the US market is open now: the monitor may be late or stopped.</b>':''}
+      ${TRS.status!=='OK'?`<br><b style="color:var(--o)">${E(TRS.status)}:</b> ${E(TRS.reason||'')}`:''}${late?'<br><b style="color:var(--o)">The last check is over '+TR_LATE_MIN+' minutes old and the US market is open now: the monitor may be late or stopped.</b>':''}
       ${TRS.book_built_at!==B.built_at?`<br><span style="color:var(--o)">The prices were checked against an older list than this page holds. New items show the last data refresh until the next check.</span>`:''}</div></div>`}
   return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;border-color:var(--o)"><div class="small"><b style="color:var(--o)">No price check yet, so nothing can be green.</b> ${E(TRNOTE)} Showing the reading from the last data refresh (${E(B.built_at)}), against each stock's last close.</div></div>`}
 /* ---------- top of the section: macro band, then the green strip */
@@ -1920,7 +1920,7 @@ function trSecCard(k){const S_=trSecs()[k],on=trSrcOn(k),nm=k==='AIC'?'AIC (the 
 document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('[data-trf]')){TRC.filters[x.dataset.trf]=x.checked;trcSave()}});
 function trModRow(k,A,m){const B=TRG(),on=trSrcOn(k);let cnt='',body='',big=false;
   if(k==='Weather'){const R=trWxRows(),W=R.filter(r=>trWxWatch(r).on);cnt=`${W.length} of ${R.length} on`;
-    body=`<table><tbody>${R.map(r=>{const it=trItem(r),w=trWxWatch(r),sw=trWxPill(r,it,w);return`<tr style="${w.on?'':'opacity:.5'}"><td>${trSw(r.id,!trWxMuted(r.id),'')}</td><td class="small">${E(r.label)}</td><td>${trPill(sw)}</td><td class="small mute">${r.cadence==='live'?'every 30 min':'once a day'}</td></tr>`}).join('')}</tbody></table>`}
+    body=`<table><tbody>${R.map(r=>{const it=trItem(r),w=trWxWatch(r),sw=trWxPill(r,it,w);return`<tr style="${w.on?'':'opacity:.5'}"><td>${trSw(r.id,!trWxMuted(r.id),'')}</td><td class="small">${E(r.label)}</td><td>${trPill(sw)}</td><td class="small mute">${r.cadence==='live'?'every '+TR_CADENCE_MIN+' min':'once a day'}</td></tr>`}).join('')}</tbody></table>`}
   else if(k==='Market read'){const{f}=trFlagData(),L=(f&&f.status==='OK'?f.levels:[]),nOn=L.filter(l=>!trLvMuted(l.id)).length;cnt=`${nOn} of ${L.length} on`;
     body=L.length?`<table><tbody>${L.map(l=>`<tr style="${trLvMuted(l.id)?'opacity:.5':''}"><td>${trSw('lv:'+l.id,!trLvMuted(l.id),'')}</td><td class="small">${E(l.plain)}</td><td>${trPill({cls:l.hit===true?'mc-conf':'mute',txt:l.hit===true?'Met':l.hit===false?'Not met':'Not read'})}</td><td class="small mute">${E(trLvVal(l))}</td></tr>`).join('')}</tbody></table>`:'<p class="small mute">The Market read levels are not available.</p>'}
   else if(k==='Adhoc insights'){const L=B.triggers.filter(t=>t.scope==='market'&&t.sources.some(s=>trTag(s)==='Adhoc insights')),nOn=L.filter(t=>trWatch(t).on).length;cnt=`${nOn} of ${L.length} on`;
@@ -1973,8 +1973,8 @@ function trWatchedLine(A){const wxW=trWxRows().filter(r=>trWxWatch(r).on),wxMet=
   if(C.ad)parts.push(`${C.ad} Adhoc insight line${C.ad===1?'':'s'}`);
   return(parts.length?`Watching ${parts.join(' · ')}`:'Nothing is switched on')+(next?`; next check ${trWhen(next.toISOString())}.`:'.')}
 function trSourceLine(){const B=TRG();
-  if(TRS){const a=trAge(),late=TRS.phase==='open'&&a!=null&&a>75;
-    return late?`<p class="small" style="color:var(--o);margin:2px 0">The last price check was ${a} minutes ago while the market is open; it should run every 30 minutes.</p>`:(TRS.status!=='OK'?`<p class="small" style="color:var(--o);margin:2px 0">The price check ran with a problem: ${E((TRS.reason||'').slice(0,160))}</p>`:'')}
+  if(TRS){const a=trAge(),late=trPhaseNow()==='open'&&a!=null&&a>TR_LATE_MIN;
+    return late?`<p class="small" style="color:var(--o);margin:2px 0">The last price check was ${a} minutes ago while the market is open; it should run every ${TR_CADENCE_MIN} minutes.</p>`:(TRS.status!=='OK'?`<p class="small" style="color:var(--o);margin:2px 0">The price check ran with a problem: ${E((TRS.reason||'').slice(0,160))}</p>`:'')}
   return`<p class="small" style="color:var(--o);margin:2px 0">No price check has run yet, so nothing can be green: showing the reading from the last data refresh.</p>`}
 function trGettingClose(A){const sl=Object.values(A.st).filter(x=>slHas(x.s.ticker)&&x.res.cls==='red'),
     near=Object.values(A.st).filter(x=>x.res.cls!=='green'&&x.res.cls!=='off'&&x.res.cls!=='red'&&x.res.word!=='Met, not clean'&&x.res.d!=null).sort((a,b)=>a.res.d-b.res.d).slice(0,5);
@@ -1984,11 +1984,12 @@ function trGettingClose(A){const sl=Object.values(A.st).filter(x=>slHas(x.s.tick
 /* ---------- LIVE BOARD (PM 4 Dec): a top strip, then three tiers of tiles. GO = every green rule met; READY = within 1.5% of an acts-when
    level or met but waiting for the close or volume; BROKEN = a wrong-if level hit on a watched name. Nothing else is shown here.
    Shares for 1R is arithmetic on the PM's own 1R ($620); AQEv2 sets no size and makes no decision. */
-const TR_1R=620,TR_FRESH_MIN=35;
+const TR_1R=620,TR_CADENCE_MIN=5,TR_LATE_MIN=15,TR_FRESH_MIN=TR_LATE_MIN;   /* ONE cadence: the monitor runs every 5 minutes; a check is late after 15 minutes without one while the market is open */
 let TR_TIER={},TRB_TIMER=null;
 function trSgtHM(iso){try{return new Date(iso).toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return''}}
 function trSgtDay(d){return new Date(d).toLocaleDateString('en-GB',{timeZone:'Asia/Singapore'})}
-function trSgtStamp(d){const hm=trSgtHM(d);return trSgtDay(d)===trSgtDay(new Date())?hm:new Date(d).toLocaleDateString('en-GB',{timeZone:'Asia/Singapore',weekday:'short'})+' '+hm}
+const trSgtDT=d=>{try{return new Date(d).toLocaleDateString('en-GB',{timeZone:'Asia/Singapore',day:'numeric',month:'short'})+' '+trSgtHM(d)}catch(e){return''}};   /* 4 Dec 22:33 */
+const trSgtStamp=trSgtDT;
 function trTierOf(x){const r=x.res;if(r.cls==='green')return'go';if(r.cls==='red')return'broken';
   if(r.cls==='near'||r.word==='Close decides'||r.word==='Volume short'||r.word==='Open check')return'ready';return null}  /* 'Met, not clean' names are not READY: they stay in Details > every stock */
 function trTiers(A){const T={go:[],ready:[],broken:[],waiting:[]};Object.values(A.st).forEach(x=>{if(x.res.cls==='off')return;const k=trTierOf(x)||'waiting';T[k].push(x)});
@@ -2035,8 +2036,8 @@ function trTopStrip(A){const{f}=trFlagData(),B=TRG(),a=trAge(),ph=trPhaseNow(),f
     near=!on?'Market read levels are switched off':V.hits.length&&on?`<b style="color:var(--o)">Level hit:</b> ${V.hits.map(h=>E(h.plain)).join('; ')}`:V.near?`<b>Nearest change:</b> ${E(V.near.plain)}, ${V.near.dist_pct}% away`:'<b>Nearest change:</b> not read'}
   else near='<b style="color:var(--red)">The market card is not available.</b>';
   const sp_warn=f&&f.sp_missing?`<span class="tb-warn">S&amp;P history missing</span>`:'';
-  const warn=sp_warn+(!TRS?'':(TRS.status!=='OK'?`<span class="tb-warn">price check problem</span>`:(ph==='open'&&a!=null&&a>75?`<span class="tb-warn">check late: ${a} min old</span>`:'')));
-  const pc=TRS?`<span class="tb-pc" title="${fresh?'Fresh: checked less than 35 minutes ago':'Not fresh'}"><i class="tb-dot${fresh?' live':''}"></i>Price check ${E(trSgtStamp(TRS.checked_at_iso))}${next?` · next ${E(trSgtStamp(next))}`:''}</span>`:`<span class="tb-pc"><i class="tb-dot"></i>No price check yet${next?` · next ${E(trSgtStamp(next))}`:''}</span>`;
+  const warn=sp_warn+(!TRS?'':(TRS.status!=='OK'?`<span class="tb-warn">price check problem</span>`:(ph==='open'&&a!=null&&a>TR_LATE_MIN?`<span class="tb-warn">check late: ${a} min old</span>`:'')));
+  const pc=TRS?`<span class="tb-pc" title="${fresh?'Fresh: checked less than '+TR_FRESH_MIN+' minutes ago':'Not fresh'}"><i class="tb-dot${fresh?' live':''}"></i>Price check ${E(trSgtStamp(TRS.checked_at_iso))}${next?` · next ${E(trSgtStamp(next))}`:''}</span>`:`<span class="tb-pc"><i class="tb-dot"></i>No price check yet${next?` · next ${E(trSgtStamp(next))}`:''}</span>`;
   return`<div class="panel tb-strip tb-${f&&f.status==='OK'?E(f.tone):'none'}">${call}<span class="tb-near">${near}</span>${warn}${pc}</div>`}
 function trBoardHtml(A){const T=trTiers(A),chg=trChangedSet();['go','ready','broken','waiting'].forEach(k=>{T[k]=T[k].filter(x=>trPassV({x,s:x.s,tier:k},TRV,null,chg))});
   const show=TRV.status.length?['go','ready','broken','waiting'].filter(k=>TRV.status.includes(k)):['go','ready','broken'],n=k=>T[k].length,
@@ -2152,7 +2153,7 @@ async function trRefreshTicked(){const B=TRG(),tk=[...TRTICK].filter(x=>B.stocks
     tk.forEach(x=>{const q=qs[x];if(!q){missing.push(x);return}
       B.triggers.filter(t=>t.scope!=='market'&&t.ticker===x).forEach(t=>{const prev=TRX.items[t.id]||(TRS&&TRS.items&&TRS.items[t.id])||null;TRX.items[t.id]=trEvaluate({...t},q,ctx,prev)});
       TRX.t[x]={iso,q}});
-    TRRNOTE=`Refreshed ${tk.length-missing.length} of ${tk.length} at ${trSgtHM(iso)} SGT, by you.`+(missing.length?` No quote for ${missing.join(', ')}.`:'')}
+    TRRNOTE=`Refreshed ${tk.length-missing.length} of ${tk.length} at ${trSgtDT(iso)} SGT, by you.`+(missing.length?` No quote for ${missing.join(', ')}.`:'')}
   catch(e){TRRNOTE=trMcpWords(e)}
   TRBUSY=false;trBoardUpdate()}
 function trToolsHtml(){const n=TRTICK.size,off=TRMCP===null,dis=off||!n||TRBUSY;
@@ -2164,7 +2165,7 @@ document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.match
 /* ---------- what changed, when and why (kept by the monitor in the status file, per name) */
 const TR_TIERW2={go:'GO',ready:'READY',broken:'BROKEN',waiting:'WAITING',off:'NOT WATCHED'};
 const trDayLabel=iso=>{try{return new Date(iso).toLocaleDateString('en-GB',{timeZone:'Asia/Singapore',day:'numeric',month:'short'})}catch(e){return''}};
-const trChangeLine=c=>`${TR_TIERW2[c.from]||c.from} → ${TR_TIERW2[c.to]||c.to} at ${trSgtHM(c.at_iso)} SGT, ${trDayLabel(c.at_iso)}: ${c.reason||c.word||''}`;
+const trChangeLine=c=>`${TR_TIERW2[c.from]||c.from} → ${TR_TIERW2[c.to]||c.to} at ${trSgtDT(c.at_iso)} SGT: ${c.reason||c.word||''}`;
 const trNamesOf=()=>(TRS&&TRS.names)||{};
 function trLastChange(tk){const c=((trNamesOf()[tk]||{}).changes||[]);return c.length?c[c.length-1]:null}
 function trChangesToday(){const out=[],sd=TRS&&TRS.session_date;Object.entries(trNamesOf()).forEach(([tk,v])=>(v.changes||[]).forEach(c=>{if(!sd||c.session_date===sd)out.push({tk,c})}));return out.sort((a,b)=>b.c.at_iso<a.c.at_iso?-1:1)}
@@ -2174,9 +2175,9 @@ function trChangesHtml(){if(!TRS||!TRS.names)return`<div class="panel trchg"><b>
 const TR_CHK_LABEL={level:'The level',volume:'Volume',extension:'Not stretched',stop:'The stop',market:'The market',live:'A live price',clean:'Source and blocks'};
 function trHistoryHtml(tk){const c=((trNamesOf()[tk]||{}).changes||[]).slice().reverse();
   if(!TRS||!TRS.names)return'';
-  return`<div class="panel" style="padding:8px 12px;margin:0 0 8px"><div class="small" style="margin-bottom:2px"><b>History</b> <span class="mute">· every change of tier, newest first</span></div>${c.length?c.map(x=>`<div class="small" style="margin:6px 0;border-top:1px solid var(--border);padding-top:6px"><b>${E(TR_TIERW2[x.from]||x.from)} → ${E(TR_TIERW2[x.to]||x.to)}</b> · ${E(trDayLabel(x.at_iso))} ${E(trSgtHM(x.at_iso))} SGT${x.price!=null?' · price '+trNum(x.price):''}<div>${E(x.reason||'')}</div>${Object.keys(x.checks||{}).length?`<div class="trchk">${Object.entries(x.checks).map(([k,v])=>`<div>${v.ok?'<span class="ok">✓</span>':'<span class="no">✗</span>'} <b>${E(TR_CHK_LABEL[k]||k)}:</b> ${E(v.text)}</div>`).join('')}</div>`:''}</div>`).join(''):'<div class="small mute">No change of tier has been recorded for this name yet.</div>'}</div>`}
+  return`<div class="panel" style="padding:8px 12px;margin:0 0 8px"><div class="small" style="margin-bottom:2px"><b>History</b> <span class="mute">· every change of tier, newest first</span></div>${c.length?c.map(x=>`<div class="small" style="margin:6px 0;border-top:1px solid var(--border);padding-top:6px"><b>${E(TR_TIERW2[x.from]||x.from)} → ${E(TR_TIERW2[x.to]||x.to)}</b> · ${E(trSgtDT(x.at_iso))} SGT${x.price!=null?' · price '+trNum(x.price):''}<div>${E(x.reason||'')}</div>${Object.keys(x.checks||{}).length?`<div class="trchk">${Object.entries(x.checks).map(([k,v])=>`<div>${v.ok?'<span class="ok">✓</span>':'<span class="no">✗</span>'} <b>${E(TR_CHK_LABEL[k]||k)}:</b> ${E(v.text)}</div>`).join('')}</div>`:''}</div>`).join(''):'<div class="small mute">No change of tier has been recorded for this name yet.</div>'}</div>`}
 function trFoot(s){const x=trOver(s.ticker),iso=x?x.iso:(TRS&&TRS.checked_at_iso),lc=trLastChange(s.ticker);
-  return(iso?`<div class="tl-n">checked ${trSgtHM(iso)} SGT ${x?'by you':'by the monitor'}</div>`:'<div class="tl-n">from the last data refresh</div>')+(lc?`<div class="tl-chg">${E(trChangeLine(lc))}</div>`:'')}
+  return(iso?`<div class="tl-n">checked ${trSgtDT(iso)} SGT ${x?'by you':'by the monitor'}</div>`:'<div class="tl-n">from the last data refresh</div>')+(lc?`<div class="tl-chg">${E(trChangeLine(lc))}</div>`:'')}
 function trTileWrap(x,k){const t=E(x.s.ticker);return`<div class="tw"><label class="tl-tick" title="Tick to refresh this name"><input type="checkbox" data-trtick="${t}"${TRTICK.has(x.s.ticker)?' checked':''} aria-label="Tick ${t} to refresh it"><span class="small">tick</span></label>${trTile(x,k)}</div>`}
 /* ---------- FILTERS on Monitor (PM, 4 Dec): viewing filters only. They never change what is watched (Control does that). Chips inside a group are OR, groups are AND.
    Saved in this browser and, when there is a database, in the artifact database (collection triggers_control, doc view). */
@@ -2247,7 +2248,7 @@ function trLogHtml(){const B=TRG();if(!B)return'';
   const L=(TRS&&TRS.log)||[];
   return`<h3>Log</h3><p class="lede"><b>${TRS?`${L.length} change${L.length===1?'':'s'} so far in the ${E(TRS.session_date)} session.`:'No log yet: the latest price check could not be loaded.'}</b></p>
   <div class="panel"><div class="scroll"><table><thead><tr><th>Checked (Singapore)</th><th>Stock</th><th>What changed</th><th class="num">Level</th><th class="num">Price</th><th>In words</th></tr></thead><tbody>${L.slice().reverse().map(e=>`<tr><td class="small">${E(e.at)}</td><td><b>${E(e.ticker==='^GSPC'||e.ticker==='SPY/RSP'?'Macro':e.ticker)}</b></td><td class="small">${E((TR_ROLE[e.role]||[e.role])[0])}: ${E(e.from)} → ${E(e.label)}</td><td class="num">${e.level!=null?trNum(e.level):'–'}</td><td class="num">${e.price!=null?trNum(e.price):'–'}</td><td class="small">${E(e.plain)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Nothing has changed state yet this session.</td></tr>'}</tbody></table></div></div>
-  <div class="panel" style="margin-top:12px"><b>How it runs</b><ul class="small"><li>The list of watches is rebuilt once a day with the data refresh. A job on GitHub then checks them every 30 minutes while the US market is open (22:30 to 05:00 Singapore in winter) and once more just after the close. It only reads prices and compares them with the levels: it decides nothing. This page applies your switches and decides what is green.</li><li>Prices are FMP quotes, one per stock; after the close the official end-of-day bar settles every close-based level. Volume tests compare the day's volume so far with a typical day's pattern, so they are approximate until the close.</li><li>A level met earlier in the session stays marked MET with the time it was first met; a close-based level met on a close stays met until it expires.</li>${(B.rules||[]).map(r=>`<li>${E(r)}</li>`).join('')}</ul></div>`}
+  <div class="panel" style="margin-top:12px"><b>How it runs</b><ul class="small"><li>The list of watches is rebuilt once a day with the data refresh. A job on GitHub then checks them every ${TR_CADENCE_MIN} minutes while the US market is open (22:30 to 05:00 Singapore in winter) and once more just after the close. It only reads prices and compares them with the levels: it decides nothing. This page applies your switches and decides what is green.</li><li>Prices are FMP quotes, one per stock; after the close the official end-of-day bar settles every close-based level. Volume tests compare the day's volume so far with a typical day's pattern, so they are approximate until the close.</li><li>A level met earlier in the session stays marked MET with the time it was first met; a close-based level met on a close stays met until it expires.</li>${(B.rules||[]).map(r=>`<li>${E(r)}</li>`).join('')}</ul></div>`}
 async function trLoad(quiet){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);let ok=false;
   try{const r=await fetch(TR_URL+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.items)throw new Error('no items in the status file');TRS=j;TRNOTE='';ok=true}
   catch(e){if(!quiet||!TRS){TRS=null;TRNOTE='The latest price check could not be loaded: it may not have run yet.'}}
@@ -2255,16 +2256,16 @@ async function trLoad(quiet){const ctl=new AbortController(),tm=setTimeout(()=>c
   if(quiet&&ok){TR_DRAWN_OTHER();trChipCount();if((location.hash||'').slice(1)==='triggers')trBoardUpdate()}else if(!quiet)trRedraw()}
 /* the other Trigger page redraws on its next visit; the Monitor board updates in place */
 function TR_DRAWN_OTHER(){drawn['trig-control']=0}
-window.AQE_TR={load:trLoad,phase:trPhaseNow,evaluate:trEvaluate,stock:tk=>trAll().st[tk].res,mcp:()=>TRMCP};  /* read by the browser check */
+window.AQE_TR={next:trNext,load:trLoad,phase:trPhaseNow,evaluate:trEvaluate,stock:tk=>trAll().st[tk].res,mcp:()=>TRMCP};  /* read by the browser check */
 setInterval(()=>{if(!document.hidden)trLoad(true)},60000);
 setInterval(()=>{if(!document.hidden&&(location.hash||'').slice(1)==='triggers'&&TRS)trBoardUpdate()},30000);
 /* the shortlist is mirrored to the artifact database (collection "shortlist") so the cloud can read it; the browser copy stays the fallback */
 let SLDB=null,SLSYNC='checking';
 const slId=t=>String(t).replace(/[\/\s]/g,'_');
 async function slDb(){if(SLDB!==null)return SLDB;try{SLDB=(window.claude&&await claude.use('db'))||false}catch(e){SLDB=false}return SLDB}
-async function slPush(t,on,rec){const db=await slDb();if(!db){SLSYNC='no database: this list is only in this browser, so the 30-minute monitor cannot see it';slCloudNote();return}
+async function slPush(t,on,rec){const db=await slDb();if(!db){SLSYNC='no database: this list is only in this browser, so the monitor cannot see it';slCloudNote();return}
   try{const d=db.collection('shortlist').doc(slId(t));if(on)await d.set(Object.assign({t},rec||{}));else await d.delete();SLSYNC='ok'}catch(e){SLSYNC='the database refused the write ('+(e.code||e.message)+'): this change is only in this browser'}slCloudNote()}
-async function slPull(){const db=await slDb();if(!db){SLSYNC='no database: this list is only in this browser, so the 30-minute monitor cannot see it';slCloudNote();return}
+async function slPull(){const db=await slDb();if(!db){SLSYNC='no database: this list is only in this browser, so the monitor cannot see it';slCloudNote();return}
   try{const snap=await db.collection('shortlist').get(),remote=[];snap.forEach(d=>remote.push(d.data()));const L=slAll();let ch=false;
     remote.forEach(r=>{if(r&&r.t&&!L.some(x=>x.t===r.t)){L.push({t:r.t,name:r.name,src:r.src,why:r.why,ses:r.ses,at:r.at});ch=true}});
     for(const x of L)if(!remote.some(r=>r.t===x.t))await db.collection('shortlist').doc(slId(x.t)).set(x);

@@ -1,4 +1,4 @@
-"""The 30-minute monitor: reads the trigger book, fetches a live quote for each name, marks every trigger and writes
+"""The monitor (every 5 minutes while the market is open): reads the trigger book, fetches a live quote for each name, marks every trigger and writes
 dist/triggers_status.json. Python only: no AI is involved, so it can run on a plain scheduler.
 
     python aqev2/triggers/monitor.py            # only acts when the US market is open (or in the 45 minutes after the close)

@@ -1,5 +1,5 @@
 """The checker: one trigger against one quote. Pure functions (no network), so the same code runs in the daily book
-(against the last close) and in the 30-minute monitor (against live quotes), and the tests can feed it made-up quotes.
+(against the last close) and in the monitor (against live quotes), and the tests can feed it made-up quotes.
 
 States: NOT_YET, NEAR (within 1.5% of the level), AWAITING_CLOSE (price is through a close-based level right now; only the
 close decides), PARTIAL (price is through but volume is short), MET, EXPIRED, MANUAL, STATIC, NO_QUOTE.

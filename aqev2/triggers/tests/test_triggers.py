@@ -385,3 +385,19 @@ def test_go_checks_say_why_a_name_is_not_clean():
     met = {"a1": {"state": "MET", "label": "MET", "price": 106.0, "dist_pct": -6.0}, "w1": {"state": "NOT_YET"}}
     r = tier.stock_state(book["stocks"][0], book["triggers"], met, False)
     assert r["word"] == "Met, not clean" and r["checks"]["extension"]["ok"] is False and r["checks"]["stop"]["ok"] is False and "over the 8% cap" in r["checks"]["stop"]["text"]
+
+
+def test_gate_uses_the_finest_desk_wide_measure_first():
+    scan = {"industry_rank": 0.2, "rs_rank": 0.25, "industry": "X"}                        # the scan's own rank is coarse and low
+    g = funnel.gate_for(scan, None, {"rs": 97}, TH)
+    assert g["rs"] and "sector table" in g["rs_src"]                                       # the sector table (desk-wide) wins over the scan's rs_rank
+    g = funnel.gate_for({**scan, "rs_pct": 0.5}, None, {"rs": 97}, TH)
+    assert not g["rs"] and "scan's RS percentile" in g["rs_src"]                           # when the Daily Scan publishes rs_pct it comes first
+    g = funnel.gate_for({**scan, "rs_leader": True, "rs_pct": 0.9}, None, {"rs": 10}, TH)
+    assert g["rs"] and "RS leader flag" in g["rs_src"]
+    g = funnel.gate_for(scan, None, None, TH)
+    assert not g["rs"] and "coarse" in g["rs_src"]                                         # the coarse scan rank is the last numeric source
+    es = {"layers": {"groups": {"ok": False}}}
+    assert funnel.gate_for(scan, es, None, TH, strong={"AAA"}, ticker="AAA")["group"]      # the Entry Scanner's desk-wide list decides when it is published
+    assert not funnel.gate_for({**scan, "industry_rank": 0.99}, {"layers": {"groups": {"ok": True}}}, None, TH, strong={"BBB"}, ticker="AAA")["group"]
+    assert funnel.gate_for({**scan, "strong_group": True}, None, None, TH)["group"]        # else the scan row's own flag
