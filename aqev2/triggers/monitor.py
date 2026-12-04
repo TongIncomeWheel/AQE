@@ -30,6 +30,8 @@ from common import NY, SGT, sgt_stamp  # noqa: E402
 DIST = Path(__file__).resolve().parents[1] / "dist"
 BASE = "https://financialmodelingprep.com/stable"
 SETTLE_MIN = 45  # one settling run is allowed this long after the close
+PREMARKET_FROM = (8, 0)  # ET: the first sync of the day reads the premarket (08:00 to 09:30)
+MAX_SPREAD_PCT = 2.0     # a premarket quote wider than this is not a reliable price
 
 
 def _get(path: str, tries: int = 3):
@@ -45,7 +47,7 @@ def _get(path: str, tries: int = 3):
 
 
 def market_phase(now: datetime, holidays: dict[str, dict]) -> dict:
-    """phase: open | settle | closed. holidays = {date: {closed: bool, close: 'HH:MM' or None}} (FMP holidays-by-exchange)."""
+    """phase: premarket | open | settle | closed. holidays = {date: {closed: bool, close: 'HH:MM' or None}} (FMP holidays-by-exchange)."""
     et = now.astimezone(NY)
     day = et.date().isoformat()
     h = holidays.get(day, {})
@@ -54,11 +56,72 @@ def market_phase(now: datetime, holidays: dict[str, dict]) -> dict:
     open_t = et.replace(hour=9, minute=30, second=0, microsecond=0)
     ch, cm = (int(x) for x in (h.get("close") or "16:00").split(":"))
     close_t = et.replace(hour=ch, minute=cm, second=0, microsecond=0)
+    pre_t = et.replace(hour=PREMARKET_FROM[0], minute=PREMARKET_FROM[1], second=0, microsecond=0)
+    if pre_t <= et < open_t:
+        return {"phase": "premarket", "session_date": day, "minutes": None}
     if open_t <= et < close_t:
         return {"phase": "open", "session_date": day, "minutes": (et - open_t).total_seconds() / 60, "close_minutes": (close_t - open_t).total_seconds() / 60}
     if close_t <= et < close_t + timedelta(minutes=SETTLE_MIN):
         return {"phase": "settle", "session_date": day, "minutes": None}
     return {"phase": "closed", "session_date": day, "minutes": None, "why": "outside US market hours"}
+
+
+def premarket_price(q: dict | None, now: datetime) -> dict:
+    """The premarket price from FMP's aftermarket-quote (bid and ask): the mid. Not reliable (and not used) when there is no bid or ask,
+    the spread is over MAX_SPREAD_PCT of the mid, or the quote is from before today's premarket (yesterday's after-hours)."""
+    q = q or {}
+    bid, ask = q.get("bidPrice"), q.get("askPrice")
+    if not bid or not ask or bid <= 0 or ask <= 0:
+        return {"reliable": False, "reason": "no reliable premarket price: no bid or ask"}
+    if ask < bid:
+        return {"reliable": False, "reason": "no reliable premarket price: the bid is above the ask"}
+    mid = (float(bid) + float(ask)) / 2
+    spread = (float(ask) - float(bid)) / mid * 100
+    if spread > MAX_SPREAD_PCT:
+        return {"reliable": False, "reason": f"no reliable premarket price: bid and ask are {spread:.1f}% apart (over {MAX_SPREAD_PCT:.0f}%)"}
+    ts = q.get("timestamp")
+    at = None
+    if ts:
+        ts = float(ts) / (1000.0 if float(ts) > 1e11 else 1.0)
+        at = datetime.fromtimestamp(ts, timezone.utc)
+        ny = at.astimezone(NY)
+        if ny.date() < now.astimezone(NY).date() or (ny.date() == now.astimezone(NY).date() and ny.hour < 4):
+            return {"reliable": False, "reason": "no reliable premarket price: the last quote is from before today's premarket"}
+    return {"reliable": True, "mid": round(mid, 2), "bid": round(float(bid), 2), "ask": round(float(ask), 2), "spread_pct": round(spread, 2), "volume": q.get("volume"),
+            "at_iso": at.isoformat(timespec="seconds") if at else None, "at": sgt_stamp(at) if at else None}
+
+
+def premarket_block(book: dict, quotes: dict, pm_q: dict, now: datetime) -> dict:
+    """Per name: premarket mid, gap against the last close, distance to each buy level, and for the open-rebounds lane whether it would skip at this price.
+    It never marks a level MET and never turns anything GO: the open and the close decide. summary feeds the page and the phone alert watcher."""
+    names: dict = {}
+    for tk in sorted({t["ticker"] for t in book["triggers"] if t["scope"] != "market" and t["kind"] not in ("manual", "static", "relative_return")}):
+        r = premarket_price(pm_q.get(tk), now)
+        lc = (quotes.get(tk) or {}).get("price")
+        rec = {**r, "last_close": lc}
+        if r["reliable"] and lc:
+            rec["gap_pct"] = round((r["mid"] / float(lc) - 1) * 100, 1)
+        lv = []
+        for t in book["triggers"]:
+            if t["ticker"] != tk or t["scope"] == "market" or t.get("level") is None:
+                continue
+            if t["kind"] == "open_gap":
+                lv.append({"id": t["id"], "kind": "open_gap", "level": t["level"], "would_skip": (r["mid"] >= float(t["level"])) if r["reliable"] else None})
+            elif t["role"] == "acts" and t["kind"] in ("close_above", "price_above"):
+                e = {"id": t["id"], "kind": t["kind"], "level": t["level"], "above": None, "dist_pct": None}
+                if r["reliable"]:
+                    e["above"] = r["mid"] > float(t["level"])
+                    e["dist_pct"] = round((float(t["level"]) / r["mid"] - 1) * 100, 1)   # + = still has to rise this far; - = already indicated above
+                lv.append(e)
+        rec["levels"] = lv
+        names[tk] = rec
+    good = {k: v for k, v in names.items() if v["reliable"] and v.get("gap_pct") is not None}
+    watched = {s["ticker"] for s in book["stocks"]}
+    summary = {"read": len(good), "of": len(names), "unreliable": sorted(k for k, v in names.items() if not v["reliable"]),
+               "gaps": [{"ticker": k, "gap_pct": v["gap_pct"], "mid": v["mid"]} for k, v in sorted(good.items(), key=lambda kv: -abs(kv[1]["gap_pct"])) if k in watched][:5],
+               "over_skip": sorted(k for k, v in good.items() if any(l["kind"] == "open_gap" and l.get("would_skip") for l in v["levels"])),
+               "above_buy": sorted(k for k, v in good.items() if any(l["kind"] != "open_gap" and l.get("above") for l in v["levels"]))}
+    return {"names": names, "summary": summary}
 
 
 def load_holidays() -> dict:
@@ -94,6 +157,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         print("skip: this session is already settled")
         return None
     live = ph["phase"] == "open"
+    pre = ph["phase"] == "premarket"
     frac = check.volume_fraction(ph["minutes"]) if live else 1.0
     if live and ph.get("close_minutes") and ph["close_minutes"] < 390:  # early close: stretch the curve
         frac = check.volume_fraction(ph["minutes"] * 390 / ph["close_minutes"])
@@ -126,6 +190,14 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
                          "prev_close": r[1]["close"] if len(r) > 1 else None}
             if ph["phase"] == "settle" and b["date"] != ph["session_date"]:
                 quotes[s]["stale"] = True  # the day's bar is not published yet: do not settle on it
+    pm_q: dict = {}
+    if pre:  # premarket: FMP's aftermarket-quote has bid and ask; the last close above is what the gap is measured against
+        for s in syms:
+            if s.startswith("^"):
+                continue
+            r = _get("aftermarket-quote?symbol=" + urllib.parse.quote(s))
+            time.sleep(0.25)
+            pm_q[s] = r[0] if isinstance(r, list) and r else None
     stale = [s for s, q in quotes.items() if q.get("stale")]
     for s in stale:
         quotes[s] = None
@@ -217,7 +289,12 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         status["status"] = "FAILED"
     status["summary"] = check.summarise(book, status)
     # when and why each name changed tier (the monitor is the only one that sees every check): carried from the previous status file
-    status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED")
+    if pre and prev.get("names"):
+        status["names"] = prev["names"]   # premarket is not a tier change: the history only records the open and the close
+    else:
+        status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED")
+    if pre:
+        status["premarket"] = premarket_block(book, quotes, pm_q, now)
     for k, v in wx_items.items():
         status["items"][k] = v
     if wx and any(v["state"] == "NO_QUOTE" for v in wx_items.values()):
