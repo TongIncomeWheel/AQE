@@ -20,6 +20,7 @@ import sources as S  # noqa: E402
 import weather as W  # noqa: E402
 import flag as F  # noqa: E402
 import funnel as FN  # noqa: E402
+import tier as T  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
 DIST = S.DIST
@@ -105,7 +106,12 @@ def build(write: bool = True) -> dict:
             continue
         tk = t["ticker"]
         ref = _chart_ref(charts.get(tk))
-        t["ref"] = {k: ref.get(k) for k in ("prev_vol", "avg20_vol")}
+        t["ref"] = {"prev_vol": ref.get("prev_vol"), "last_vol": ref.get("volume"), "close_date": ref.get("close_date"), "avg30_vol": ref.get("avg30_vol")}
+        # a buy point the stock had already CLOSED ABOVE at the build is not a fresh breakout (PM, 4 Dec): never GO, never an alert, until it closes back under.
+        # Undercut and rally levels are the exception: they are triggered by a live reclaim (check.evaluate).
+        if (t["role"] == "acts" and t["kind"] in ("close_above", "price_above") and t.get("level") is not None and t.get("setup_family") != "unr"
+                and ref.get("close") is not None and ref["close"] > t["level"]):
+            t["through_at_build"] = {"close": ref["close"], "date": ref.get("close_date")}
         s = stocks.setdefault(tk, {"ticker": tk, "name": None, "sector": None, "sources": [], "ref": ref})
         for src in t["sources"]:
             tag = src.split(" (")[0].split(":")[0]
@@ -148,9 +154,13 @@ def build(write: bool = True) -> dict:
     ds_f = [{"id": "group", "label": "Strong group", "detail": "industry rank in the top 30%, or the Entry Scanner's groups layer says strong", "default": True},
             {"id": "theme", "label": "Strong theme", "detail": "in one of the top 8 themes: " + ", ".join(themes), "default": True},
             {"id": "rs", "label": "RS leader", "detail": "RS rank in the top 20% (the Entry Scanner's leader layer when there is no RS rank)", "default": True},
-            {"id": "rebound", "label": "Open rebounds lane", "detail": "Flush or Retrace set-ups, checked once at the open: SKIP if it opens 2% or more above the prior close. Skips the gate.", "default": True},
+            {"id": "rebound", "label": "Open rebounds lane", "detail": "Flush or Retrace set-ups. The open check is a skip filter only, never a buy signal: if it opens 2% or more above the prior close it is skipped for the day. "
+             "A rebound name is GO only when it has a real buy level (an Entry Scanner set-up or a voice on ADVANCE) that is met and clean. Skips the gate.", "default": True},
+            {"id": "lane_gate", "label": "Rebound names need the committee and the odds", "detail": "A rebound name is never GO while the committee is on HOLD or PASS, or while the scan's odds lean down "
+             "(its chance of -10% is at least its chance of +15%). The tile says which.", "default": True},
             {"id": "odds", "label": "Evidence: odds leaning up", "detail": "the scan's chance of +15% beats its chance of -10%: one dot", "default": True}]
     ds_n = _names(lambda s: [x for x, ok in (("group", s["gate"]["group"]), ("theme", s["gate"]["theme"]), ("rs", s["gate"]["rs"]), ("rebound", s["exempt"]["rebound"]),
+                                              ("lane_gate", bool(T.lane_block(s))),
                                               ("odds", bool((s["evidence"]["odds"] or {}).get("up")))) if ok])
     ts_f = [{"id": "avwap", "label": "First test of an anchored VWAP", "detail": "evidence: one dot when the name is also in a top-8 theme", "default": True},
             {"id": "tri_w", "label": "Triangle or wedge (weekly)", "detail": "evidence: one dot, top-8 theme only", "default": True},
@@ -180,6 +190,20 @@ def build(write: bool = True) -> dict:
     }
     for k, v in sec.items():
         info[k]["count"] = v["count"]
+    # Undercut and rally (PM, 4 Dec: "you only need to watch those in the entry scanner and in strong sectors"): an Entry Scanner UnR set-up is watched only
+    # when its stock is in a strong group (the Entry Scanner's desk-wide list when published, else the gate's own flag). Those names skip the RS-leader
+    # requirement; the rest are kept in the book, marked "not watched", so Details can still list them with the reason.
+    sg_set = set(strong_group) if strong_group is not None else None
+    for tk in sorted({t["ticker"] for t in trig if t.get("setup_family") == "unr" and t["role"] == "acts"}):
+        st_ = stocks.get(tk) or {}
+        strong = (tk in sg_set) if sg_set is not None else bool((st_.get("gate") or {}).get("group"))
+        if strong:
+            st_.setdefault("exempt", {})["unr"] = True
+            continue
+        for t in trig:
+            if t["ticker"] == tk and t["scope"] != "market" and all(z.startswith("Entry Scanner") for z in t["sources"]):
+                t["unwatched"] = "Undercut and rally set-up not in a strong group: not watched"
+        st_["not_watched"] = "Undercut and rally set-up, but the stock is not in a strong group: not watched (PM, 4 Dec)"
     for tk, e in sl_set.items():  # a shortlisted name with no level in any source is named, loudly
         if tk not in stocks:
             stocks[tk] = {"ticker": tk, "name": e.get("name"), "sector": None, "sources": [], "shortlisted": True, "shortlist_why": e.get("why"),
@@ -212,7 +236,7 @@ def build(write: bool = True) -> dict:
     for tk, s in stocks.items():
         r = s.get("ref") or {}
         if r.get("close") is not None:
-            quotes[tk] = {"price": r["close"], "high": r["high"], "low": r["low"], "volume": r["volume"], "date": r.get("close_date")}
+            quotes[tk] = {"price": r["close"], "high": r["high"], "low": r["low"], "volume": r["volume"], "date": r.get("close_date"), "prev_close": r.get("prev_close")}
     ctx = {"phase": "closed", "session_date": book["session"], "frac": 1.0, "checked_at": book["built_at"]}
     # a trigger is valid through its own last date: judge against the date of the close it is read against
     items_at_build = {}

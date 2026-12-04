@@ -28,7 +28,7 @@ def _t(kind, level=100.0, role="acts", **kw):
 
 
 def eval_cases() -> list:
-    q = lambda price, **k: {"price": price, "high": k.get("high", price), "low": k.get("low", price), "volume": k.get("volume", 1_000_000), "date": k.get("date", "2026-12-04"),
+    q = lambda price, **k: {"price": price, "high": k.get("high", price), "low": k.get("low", min(price, k.get("open") or price)), "volume": k.get("volume", 1_000_000), "date": k.get("date", "2026-12-04"),
                             "open": k.get("open"), "prev_close": k.get("prev_close")}
     vol = {"vol_mult": 1.4, "vol_ref": "avg20", "ref": {"avg20_vol": 2_000_000, "prev_vol": 1_800_000}}
     C = []
@@ -62,12 +62,29 @@ def eval_cases() -> list:
          {"state": "MET", "decided_on": "2026-12-04", "open": 101.0, "gap_pct": 1.0}),
         ("open rebound with yesterday's bar", _t("open_gap", level=102.0, valid_until="2026-12-04"), q(101.5, open=101.0, prev_close=100.0, date="2026-12-03"), CTX_OPEN, None),
         ("open rebound before its day", _t("open_gap", level=102.0, valid_until="2026-12-07"), q(101.5, open=101.0, prev_close=100.0), CTX_OPEN, None),
+        ("open rebound decided earlier (old word MET), price read again", _t("open_gap", level=102.0, valid_until="2026-12-04"), q(100.4, open=101.0, prev_close=100.0), CTX_OPEN,
+         {"state": "MET", "decided_on": "2026-12-04", "open": 101.0, "gap_pct": 1.0}),
+        ("volume on the 30-day average", _t("close_above", vol_mult=1.4, vol_ref="avg30", ref={"avg30_vol": 2_000_000}), q(101.0, volume=1_000_000), CTX_OPEN, None),
+        ("volume not readable never reads short", _t("close_above", vol_mult=1.4, vol_ref="avg30", ref={}), q(101.0, volume=1_000_000), CTX_OPEN, None),
+        ("the day before = the book's last bar for a later quote", _t("close_above", vol_mult=1.0, vol_ref="prev", ref={"prev_vol": 1_000_000, "last_vol": 3_000_000, "close_date": "2026-12-03"}),
+         q(101.0, volume=900_000), CTX_OPEN, None),
+        ("undercut and rally reclaimed today", _t("close_above", setup_family="unr"), q(101.0, low=99.0, prev_close=100.5), CTX_OPEN, None),
+        ("undercut and rally reclaimed from yesterday's close", _t("close_above", setup_family="unr"), q(101.0, low=100.2, prev_close=99.5), CTX_CLOSED, None),
+        ("undercut and rally undercut now", _t("close_above", setup_family="unr"), q(99.5, low=99.0, prev_close=100.5), CTX_OPEN,
+         {"state": "AWAITING_CLOSE", "thru_session": "2026-12-04", "first_thru_at": "Fri 04 Dec 22:50 SGT"}),
+        ("undercut and rally never undercut", _t("close_above", setup_family="unr"), q(102.0, low=100.5, prev_close=101.0), CTX_OPEN, None),
+        ("already through at the build", _t("close_above", through_at_build={"close": 102.0, "date": "2026-12-03"}), q(101.0), CTX_OPEN,
+         {"state": "MET", "met_session": "2026-12-03", "first_met_at": "the close of 2026-12-03"}),
+        ("already through at the build re-arms after a close under", _t("close_above", through_at_build={"close": 102.0, "date": "2026-12-03"}), q(101.0, date="2026-12-07"),
+         {**CTX_OPEN, "session_date": "2026-12-07"}, {"state": "NEAR", "rearm_after": "2026-12-04"}),
+        ("a gap open above a breakout level", _t("close_above"), q(101.5, open=101.0, prev_close=99.0), CTX_OPEN, None),
+        ("through now, remembered when it falls back", _t("close_above"), q(99.6), CTX_OPEN, {"state": "AWAITING_CLOSE", "thru_session": "2026-12-04", "first_thru_at": "Fri 04 Dec 22:50 SGT"}),
     ]:
         C.append({"name": name, "t": t, "q": qq, "ctx": ctx, "prev": prev, "expected": check.evaluate(t, qq, ctx, prev)})
     return C
 
 
-def _stock_expect(book: dict, items: dict) -> dict:
+def _stock_expect(book: dict, items: dict, vols: dict | None = None) -> dict:
     by: dict = {}
     for t in book["triggers"]:
         if t["scope"] != "market":
@@ -75,14 +92,14 @@ def _stock_expect(book: dict, items: dict) -> dict:
     mac = tier.macro_contradicts([t for t in book["triggers"] if t["scope"] == "market"], items)
     out = {}
     for s in book["stocks"]:
-        r = tier.stock_state(s, by.get(s["ticker"], []), items, mac, True)
-        out[s["ticker"]] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px")}
+        r = tier.stock_state(s, by.get(s["ticker"], []), items, mac, True, (vols or {}).get(s["ticker"]))
+        out[s["ticker"]] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace")}
     return out
 
 
 def _cycle(book: dict, status: dict) -> dict:
     """Push every stock's levels through every state in turn (deterministic), with prices that make the numbers meaningful."""
-    cyc = ["MET", "NOT_YET", "NEAR", "AWAITING_CLOSE", "PARTIAL", "SKIPPED", "MET", "NOT_YET"]
+    cyc = ["MET", "NOT_YET", "NEAR", "AWAITING_CLOSE", "PARTIAL", "SKIPPED", "MET", "NOT_YET", "UNDERCUT", "ALREADY_THROUGH", "NEVER_UNDERCUT", "OPEN_OK"]
     items, i = {}, 0
     for t in book["triggers"]:
         if t["scope"] == "market":
@@ -94,10 +111,25 @@ def _cycle(book: dict, status: dict) -> dict:
             st = "MET" if i % 11 == 0 else "NOT_YET"
         lv = t.get("level") or 0
         px = round(lv * (1.012 if st == "MET" else 0.992 if st == "NEAR" else 1.004), 2) if lv else None
-        items[t["id"]] = {"state": st, "label": check._label(t["role"], st), "price": px, "dist_pct": 0.8 if st == "NEAR" else (-1.2 if st == "MET" else 3.0), "vol_ratio": 1.7, "gap_pct": 0.6}
-        if t["kind"] == "open_gap" and st not in ("MET", "SKIPPED", "NOT_YET"):
+        if st == "UNDERCUT" and lv:
+            px = round(lv * 0.995, 2)
+        items[t["id"]] = {"state": st, "label": check._label(t["role"], st), "price": px, "dist_pct": 0.8 if st == "NEAR" else (-1.2 if st == "MET" else 3.0), "vol_ratio": 1.7, "gap_pct": 0.6,
+                          "low": round(lv * 0.99, 2) if lv else None, "prev_close": round(lv * 1.01, 2) if lv else None}
+        if st == "ALREADY_THROUGH":
+            items[t["id"]]["through_at_build"] = {"close": round(lv * 1.02, 2), "date": "2026-12-03"}
+        if st in ("MET", "AWAITING_CLOSE") and i % 3 == 0:
+            items[t["id"]].update({"undercut": "today" if i % 2 else "prev_close", "first_thru_at": "Fri 04 Dec 23:26 SGT"})
+        if st == "MET" and i % 4 == 1:
+            items[t["id"]]["gap_open"] = {"open": round(lv * 1.005, 2), "gap_pct": 1.4}
+        if t["kind"] == "open_gap":
+            items[t["id"]]["state"] = "OPEN_OK" if st in ("MET", "OPEN_OK") else st if st in ("SKIPPED", "NOT_YET") else "NOT_YET"
+            items[t["id"]].update({"open": round(lv * 0.99, 2), "vs_open_pct": -0.36})
+        elif st == "OPEN_OK":
             items[t["id"]]["state"] = "NOT_YET"
-    return {**status, "items": items}
+    vols = {}
+    for k, s_ in enumerate(book["stocks"]):   # the volume line, in every phase
+        vols[s_["ticker"]] = {"phase": ["open", "premarket", "closed"][k % 3], "avg30": [1_348_761.1, 845_000.0, None][k % 4 % 3], "pace": [1.83, None, 0.4][k % 3], "volume": 1}
+    return {**status, "items": items, "vol": vols}
 
 
 def main(out_dir: str, status_path: str) -> None:
@@ -107,10 +139,10 @@ def main(out_dir: str, status_path: str) -> None:
     status = json.loads(Path(status_path).read_text(encoding="utf-8"))
     (out / "eval.json").write_text(json.dumps(eval_cases()), encoding="utf-8")
     (out / "status_real.json").write_text(json.dumps(status), encoding="utf-8")
-    (out / "expect_real.json").write_text(json.dumps(_stock_expect(book, status["items"])), encoding="utf-8")
+    (out / "expect_real.json").write_text(json.dumps(_stock_expect(book, status["items"], status.get("vol"))), encoding="utf-8")
     cyc = _cycle(book, status)
     (out / "status_cycle.json").write_text(json.dumps(cyc), encoding="utf-8")
-    (out / "expect_cycle.json").write_text(json.dumps(_stock_expect(book, cyc["items"])), encoding="utf-8")
+    (out / "expect_cycle.json").write_text(json.dumps(_stock_expect(book, cyc["items"], cyc.get("vol"))), encoding="utf-8")
 
 
 if __name__ == "__main__":

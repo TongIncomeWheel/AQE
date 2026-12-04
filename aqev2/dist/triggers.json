@@ -1,8 +1,8 @@
 {
  "status": "PARTIAL",
  "reason": "Today's shortlist: Your shortlist has not been shared with the watch list yet, so only the other modules are covered.",
- "built_at": "Fri 04 Dec 22:28 SGT",
- "built_at_iso": "2026-12-04T22:28:18+08:00",
+ "built_at": "Fri 04 Dec 23:55 SGT",
+ "built_at_iso": "2026-12-04T23:55:52+08:00",
  "session": "2026-12-03",
  "sources": {
   "Entry Scanner": {
@@ -89,7 +89,14 @@
     {
      "id": "rebound",
      "label": "Open rebounds lane",
-     "detail": "Flush or Retrace set-ups, checked once at the open: SKIP if it opens 2% or more above the prior close. Skips the gate.",
+     "detail": "Flush or Retrace set-ups. The open check is a skip filter only, never a buy signal: if it opens 2% or more above the prior close it is skipped for the day. A rebound name is GO only when it has a real buy level (an Entry Scanner set-up or a voice on ADVANCE) that is met and clean. Skips the gate.",
+     "default": true,
+     "count": 10
+    },
+    {
+     "id": "lane_gate",
+     "label": "Rebound names need the committee and the odds",
+     "detail": "A rebound name is never GO while the committee is on HOLD or PASS, or while the scan's odds lean down (its chance of -10% is at least its chance of +15%). The tile says which.",
      "default": true,
      "count": 10
     },
@@ -128,7 +135,8 @@
      "name": "Caris Life Sciences, Inc.",
      "via": [
       "group",
-      "rebound"
+      "rebound",
+      "lane_gate"
      ]
     },
     {
@@ -137,7 +145,8 @@
      "via": [
       "group",
       "rs",
-      "rebound"
+      "rebound",
+      "lane_gate"
      ]
     },
     {
@@ -145,6 +154,7 @@
      "name": "Circle Internet Group",
      "via": [
       "rebound",
+      "lane_gate",
       "odds"
      ]
     },
@@ -168,7 +178,8 @@
      "via": [
       "group",
       "rs",
-      "rebound"
+      "rebound",
+      "lane_gate"
      ]
     },
     {
@@ -176,7 +187,8 @@
      "name": "GDS Holdings Limited",
      "via": [
       "group",
-      "rebound"
+      "rebound",
+      "lane_gate"
      ]
     },
     {
@@ -187,6 +199,7 @@
       "theme",
       "rs",
       "rebound",
+      "lane_gate",
       "odds"
      ]
     },
@@ -217,7 +230,8 @@
      "via": [
       "group",
       "rs",
-      "rebound"
+      "rebound",
+      "lane_gate"
      ]
     },
     {
@@ -262,6 +276,7 @@
      "via": [
       "group",
       "rebound",
+      "lane_gate",
       "odds"
      ]
     },
@@ -301,7 +316,8 @@
      "via": [
       "group",
       "rs",
-      "rebound"
+      "rebound",
+      "lane_gate"
      ]
     },
     {
@@ -330,7 +346,8 @@
      "t": "VSXY",
      "name": "Victoria's Secret & Company",
      "via": [
-      "rebound"
+      "rebound",
+      "lane_gate"
      ]
     },
     {
@@ -1849,7 +1866,8 @@
     "low": 19.96,
     "volume": 976438,
     "prev_vol": 1297153,
-    "avg20_vol": 1526442.35
+    "avg30_vol": 1454552.2,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -1873,7 +1891,8 @@
    },
    "exempt": {
     "advance": false,
-    "rebound": false
+    "rebound": false,
+    "unr": true
    },
    "tags": {
     "Entry Scanner": [
@@ -2005,7 +2024,8 @@
     "low": 332.25,
     "volume": 1114800,
     "prev_vol": 1331500,
-    "avg20_vol": 1037250.7
+    "avg30_vol": 1302006.8,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -2029,7 +2049,8 @@
    },
    "exempt": {
     "advance": false,
-    "rebound": false
+    "rebound": false,
+    "unr": true
    },
    "tags": {
     "Entry Scanner": [
@@ -2156,7 +2177,8 @@
     "low": 265.3,
     "volume": 56300,
     "prev_vol": 36100,
-    "avg20_vol": 63727.6
+    "avg30_vol": 62266.0,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -2180,7 +2202,8 @@
    },
    "exempt": {
     "advance": false,
-    "rebound": false
+    "rebound": false,
+    "unr": true
    },
    "tags": {
     "Entry Scanner": [
@@ -2312,7 +2335,8 @@
     "low": 17.89,
     "volume": 3061044,
     "prev_vol": 3052883,
-    "avg20_vol": 4463028.9
+    "avg30_vol": 4003014.1,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -2468,7 +2492,8 @@
     "low": 102.58,
     "volume": 1456859,
     "prev_vol": 1347045,
-    "avg20_vol": 1348761.1
+    "avg30_vol": 1550366.5,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -2632,7 +2657,8 @@
     "low": 48.33,
     "volume": 200936,
     "prev_vol": 176600,
-    "avg20_vol": 190295.6
+    "avg30_vol": 172611.9,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": false,
@@ -2769,7 +2795,8 @@
    "shortlist_why": null,
    "has_chart": true,
    "chart_date": "2026-12-03",
-   "fatal_challenges": []
+   "fatal_challenges": [],
+   "not_watched": "Undercut and rally set-up, but the stock is not in a strong group: not watched (PM, 4 Dec)"
   },
   {
    "ticker": "CRCL",
@@ -2786,7 +2813,8 @@
     "low": 45.0,
     "volume": 24167646,
     "prev_vol": 7362900,
-    "avg20_vol": 10281074.7
+    "avg30_vol": 10563101.5,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": false,
@@ -2942,7 +2970,8 @@
     "low": 211.49,
     "volume": 5160241,
     "prev_vol": 7585200,
-    "avg20_vol": 8822299.45
+    "avg30_vol": 8309997.9,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": false,
@@ -3102,7 +3131,8 @@
     "low": 82.41,
     "volume": 3965988,
     "prev_vol": 3909992,
-    "avg20_vol": 5725202.8
+    "avg30_vol": 5711172.9,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -3165,7 +3195,8 @@
     "low": 225.86,
     "volume": 1671835,
     "prev_vol": 2615662,
-    "avg20_vol": 3359830.35
+    "avg30_vol": 3364621.8,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -3233,7 +3264,8 @@
     "low": 79.4,
     "volume": 541925,
     "prev_vol": 578754,
-    "avg20_vol": 844071.25
+    "avg30_vol": 818608.8,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -3404,7 +3436,8 @@
     "low": 21.74,
     "volume": 398040,
     "prev_vol": 403339,
-    "avg20_vol": 688209.5
+    "avg30_vol": 643179.5,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": false,
@@ -3538,7 +3571,8 @@
    "shortlist_why": null,
    "has_chart": true,
    "chart_date": "2026-12-03",
-   "fatal_challenges": []
+   "fatal_challenges": [],
+   "not_watched": "Undercut and rally set-up, but the stock is not in a strong group: not watched (PM, 4 Dec)"
   },
   {
    "ticker": "FNF",
@@ -3555,7 +3589,8 @@
     "low": 42.56,
     "volume": 2724287,
     "prev_vol": 3061800,
-    "avg20_vol": 3623051.1
+    "avg30_vol": 3321941.5,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": false,
@@ -3689,7 +3724,8 @@
    "shortlist_why": null,
    "has_chart": true,
    "chart_date": "2026-12-03",
-   "fatal_challenges": []
+   "fatal_challenges": [],
+   "not_watched": "Undercut and rally set-up, but the stock is not in a strong group: not watched (PM, 4 Dec)"
   },
   {
    "ticker": "GDS",
@@ -3706,7 +3742,8 @@
     "low": 12.69,
     "volume": 2844514,
     "prev_vol": 3194709,
-    "avg20_vol": 4930582.9
+    "avg30_vol": 3920332.3,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -3862,7 +3899,8 @@
     "low": 7.1,
     "volume": 5509455,
     "prev_vol": 7458972,
-    "avg20_vol": 11002989.6
+    "avg30_vol": 13189361.2,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -4025,7 +4063,8 @@
     "low": 262.61,
     "volume": 5774670,
     "prev_vol": 7928231,
-    "avg20_vol": 8573822.95
+    "avg30_vol": 8013645.2,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -4181,7 +4220,8 @@
     "low": 36.0,
     "volume": 1649309,
     "prev_vol": 1312440,
-    "avg20_vol": 1699590.0
+    "avg30_vol": 1896435.7,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -4249,7 +4289,8 @@
     "low": 10.07,
     "volume": 2521250,
     "prev_vol": 2665300,
-    "avg20_vol": 2427186.3
+    "avg30_vol": 2358201.2,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": false,
@@ -4383,7 +4424,8 @@
    "shortlist_why": null,
    "has_chart": true,
    "chart_date": "2026-12-03",
-   "fatal_challenges": []
+   "fatal_challenges": [],
+   "not_watched": "Undercut and rally set-up, but the stock is not in a strong group: not watched (PM, 4 Dec)"
   },
   {
    "ticker": "LECO",
@@ -4400,7 +4442,8 @@
     "low": 264.6,
     "volume": 352100,
     "prev_vol": 395724,
-    "avg20_vol": 307345.05
+    "avg30_vol": 353809.1,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -4463,7 +4506,8 @@
     "low": 12.54,
     "volume": 13242880,
     "prev_vol": 38537832,
-    "avg20_vol": 11717448.85
+    "avg30_vol": 9228758.5,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -4627,7 +4671,8 @@
     "low": 101.73,
     "volume": 595851,
     "prev_vol": 416500,
-    "avg20_vol": 901423.55
+    "avg30_vol": 874615.9,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -4690,7 +4735,8 @@
     "low": 23.41,
     "volume": 2896006,
     "prev_vol": 2348300,
-    "avg20_vol": 3105906.5
+    "avg30_vol": 2966842.0,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -4753,7 +4799,8 @@
     "low": 79.05,
     "volume": 143005,
     "prev_vol": 129200,
-    "avg20_vol": 201740.2
+    "avg30_vol": 187487.7,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -4777,7 +4824,8 @@
    },
    "exempt": {
     "advance": false,
-    "rebound": false
+    "rebound": false,
+    "unr": true
    },
    "tags": {
     "Entry Scanner": [
@@ -4909,7 +4957,8 @@
     "low": 231.82,
     "volume": 202200,
     "prev_vol": 174900,
-    "avg20_vol": 246953.8
+    "avg30_vol": 257933.3,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -5070,7 +5119,8 @@
     "low": 24.82,
     "volume": 1637832,
     "prev_vol": 1207800,
-    "avg20_vol": 1515784.9
+    "avg30_vol": 1881117.0,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -5094,7 +5144,8 @@
    },
    "exempt": {
     "advance": false,
-    "rebound": false
+    "rebound": false,
+    "unr": true
    },
    "tags": {
     "Entry Scanner": [
@@ -5221,7 +5272,8 @@
     "low": 69.31,
     "volume": 95829527,
     "prev_vol": 13429500,
-    "avg20_vol": 23028959.7
+    "avg30_vol": 23553323.7,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -5377,7 +5429,8 @@
     "low": 46.54,
     "volume": 1788341,
     "prev_vol": 1978100,
-    "avg20_vol": 2133380.55
+    "avg30_vol": 2179456.8,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -5440,7 +5493,8 @@
     "low": 444.91,
     "volume": 20055940,
     "prev_vol": 5731518,
-    "avg20_vol": 8391754.55
+    "avg30_vol": 8111563.1,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -5660,7 +5714,8 @@
     "low": 138.8,
     "volume": 7236097,
     "prev_vol": 6349357,
-    "avg20_vol": 9340566.75
+    "avg30_vol": 9189263.2,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -5684,7 +5739,8 @@
    },
    "exempt": {
     "advance": false,
-    "rebound": false
+    "rebound": false,
+    "unr": true
    },
    "tags": {
     "Entry Scanner": [
@@ -5820,7 +5876,8 @@
     "low": 29.53,
     "volume": 661627,
     "prev_vol": 820035,
-    "avg20_vol": 1500654.85
+    "avg30_vol": 1470452.1,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -5844,7 +5901,8 @@
    },
    "exempt": {
     "advance": false,
-    "rebound": false
+    "rebound": false,
+    "unr": true
    },
    "tags": {
     "Entry Scanner": [
@@ -5976,7 +6034,8 @@
     "low": 47.14,
     "volume": 327037,
     "prev_vol": 198600,
-    "avg20_vol": 386528.8
+    "avg30_vol": 375710.7,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -6147,7 +6206,8 @@
     "low": 34.82,
     "volume": 737100,
     "prev_vol": 894960,
-    "avg20_vol": 1354937.2
+    "avg30_vol": 1423781.0,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": false,
@@ -6291,7 +6351,8 @@
    "shortlist_why": null,
    "has_chart": true,
    "chart_date": "2026-12-03",
-   "fatal_challenges": []
+   "fatal_challenges": [],
+   "not_watched": "Undercut and rally set-up, but the stock is not in a strong group: not watched (PM, 4 Dec)"
   },
   {
    "ticker": "RNW",
@@ -6308,7 +6369,8 @@
     "low": 6.9,
     "volume": 1609000,
     "prev_vol": 808941,
-    "avg20_vol": 1665181.6
+    "avg30_vol": 1558573.7,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -6376,7 +6438,8 @@
     "low": 36.66,
     "volume": 4711519,
     "prev_vol": 4140211,
-    "avg20_vol": 5268452.6
+    "avg30_vol": 5996192.4,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -6400,7 +6463,8 @@
    },
    "exempt": {
     "advance": false,
-    "rebound": false
+    "rebound": false,
+    "unr": true
    },
    "tags": {
     "Entry Scanner": [
@@ -6527,7 +6591,8 @@
     "low": 97.58,
     "volume": 3484683,
     "prev_vol": 4098763,
-    "avg20_vol": 4711274.05
+    "avg30_vol": 4858008.7,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": false,
@@ -6687,7 +6752,8 @@
     "low": 250.82,
     "volume": 1901030,
     "prev_vol": 3078816,
-    "avg20_vol": 2499938.9
+    "avg30_vol": 2209354.5,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -6845,7 +6911,8 @@
     "low": 167.81,
     "volume": 3225018,
     "prev_vol": 4223395,
-    "avg20_vol": 5112822.3
+    "avg30_vol": 5835788.1,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": false,
@@ -6988,7 +7055,8 @@
    "shortlist_why": null,
    "has_chart": true,
    "chart_date": "2026-12-03",
-   "fatal_challenges": []
+   "fatal_challenges": [],
+   "not_watched": "Undercut and rally set-up, but the stock is not in a strong group: not watched (PM, 4 Dec)"
   },
   {
    "ticker": "VSXY",
@@ -7005,7 +7073,8 @@
     "low": 68.6,
     "volume": 13040019,
     "prev_vol": 3381000,
-    "avg20_vol": 1549964.0
+    "avg30_vol": 1910696.3,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": false,
@@ -7166,7 +7235,8 @@
     "low": 65.05,
     "volume": 1239800,
     "prev_vol": 1902366,
-    "avg20_vol": 1877998.55
+    "avg30_vol": 1876200.8,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -7190,7 +7260,8 @@
    },
    "exempt": {
     "advance": false,
-    "rebound": false
+    "rebound": false,
+    "unr": true
    },
    "tags": {
     "Entry Scanner": [
@@ -7317,7 +7388,8 @@
     "low": 161.03,
     "volume": 10189811,
     "prev_vol": 10954013,
-    "avg20_vol": 15438768.8
+    "avg30_vol": 14688714.2,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": false,
@@ -7482,7 +7554,8 @@
     "low": 76.4,
     "volume": 4842874,
     "prev_vol": 5390583,
-    "avg20_vol": 5009817.8
+    "avg30_vol": 4576137.0,
+    "avg30_to": "2026-12-03"
    },
    "gate": {
     "group": true,
@@ -7506,7 +7579,8 @@
    },
    "exempt": {
     "advance": false,
-    "rebound": false
+    "rebound": false,
+    "unr": true
    },
    "tags": {
     "Entry Scanner": [
@@ -8011,8 +8085,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Daily EMA21: a close above the buy point 20.18 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Daily EMA21",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.74,
    "stop_limit": 1.0,
@@ -8027,7 +8103,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1297153,
-    "avg20_vol": 1526442.35
+    "last_vol": 976438,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1454552.2
    },
    "note": "The last close 20.27 is already above 20.18, yet the Entry Scanner still reads this set-up as not triggered (its rule asks for more than the close, see its entry rule). Both are shown; check the chart."
   },
@@ -8052,7 +8130,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1297153,
-    "avg20_vol": 1526442.35
+    "last_vol": 976438,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1454552.2
    }
   },
   {
@@ -8067,8 +8147,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Daily EMA21: a close above the buy point 334.26 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Daily EMA21",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.34,
    "stop_limit": 1.0,
@@ -8083,7 +8165,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1331500,
-    "avg20_vol": 1037250.7
+    "last_vol": 1114800,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1302006.8
    },
    "note": "The last close 334.87 is already above 334.26, yet the Entry Scanner still reads this set-up as not triggered (its rule asks for more than the close, see its entry rule). Both are shown; check the chart."
   },
@@ -8108,7 +8192,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1331500,
-    "avg20_vol": 1037250.7
+    "last_vol": 1114800,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1302006.8
    }
   },
   {
@@ -8123,8 +8209,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Trendline: a close above the buy point 269.69 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Trendline",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.61,
    "stop_limit": 1.0,
@@ -8139,7 +8227,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 36100,
-    "avg20_vol": 63727.6
+    "last_vol": 56300,
+    "close_date": "2026-12-03",
+    "avg30_vol": 62266.0
    }
   },
   {
@@ -8163,7 +8253,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 36100,
-    "avg20_vol": 63727.6
+    "last_vol": 56300,
+    "close_date": "2026-12-03",
+    "avg30_vol": 62266.0
    }
   },
   {
@@ -8174,19 +8266,21 @@
    "kind": "open_gap",
    "level": 18.53,
    "valid_until": "2026-12-04",
-   "plain": "Open rebound (Flush Building): enter at the open only if it opens under 18.53, 2% above the prior close. Checked once at the open; over the line is a SKIP.",
+   "plain": "Open rebound (Flush Building): skip if it opens over 18.53, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE).",
    "scope": "stock",
    "id": "cddc1ab1b4",
    "sources": [
     "Daily Scan open rebound (Flush Building)"
    ],
    "texts": [
-    "Open rebound (Flush Building): enter at the open only if it opens under 18.53, 2% above the prior close. Checked once at the open; over the line is a SKIP."
+    "Open rebound (Flush Building): skip if it opens over 18.53, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE)."
    ],
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3052883,
-    "avg20_vol": 4463028.9
+    "last_vol": 3061044,
+    "close_date": "2026-12-03",
+    "avg30_vol": 4003014.1
    }
   },
   {
@@ -8209,7 +8303,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3052883,
-    "avg20_vol": 4463028.9
+    "last_vol": 3061044,
+    "close_date": "2026-12-03",
+    "avg30_vol": 4003014.1
    }
   },
   {
@@ -8220,19 +8316,21 @@
    "kind": "open_gap",
    "level": 109.03,
    "valid_until": "2026-12-04",
-   "plain": "Open rebound (Retrace Building): enter at the open only if it opens under 109.03, 2% above the prior close. Checked once at the open; over the line is a SKIP.",
+   "plain": "Open rebound (Retrace Building): skip if it opens over 109.03, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE).",
    "scope": "stock",
    "id": "500e593a81",
    "sources": [
     "Daily Scan open rebound (Retrace Building)"
    ],
    "texts": [
-    "Open rebound (Retrace Building): enter at the open only if it opens under 109.03, 2% above the prior close. Checked once at the open; over the line is a SKIP."
+    "Open rebound (Retrace Building): skip if it opens over 109.03, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE)."
    ],
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1347045,
-    "avg20_vol": 1348761.1
+    "last_vol": 1456859,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1550366.5
    }
   },
   {
@@ -8255,7 +8353,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1347045,
-    "avg20_vol": 1348761.1
+    "last_vol": 1456859,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1550366.5
    }
   },
   {
@@ -8270,8 +8370,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally: a close above the buy point 48.62 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.47,
    "stop_limit": 1.0,
@@ -8286,8 +8388,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 176600,
-    "avg20_vol": 190295.6
+    "last_vol": 200936,
+    "close_date": "2026-12-03",
+    "avg30_vol": 172611.9
    },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched",
    "note": "The last close 48.69 is already above 48.62, yet the Entry Scanner still reads this set-up as not triggered (its rule asks for more than the close, see its entry rule). Both are shown; check the chart."
   },
   {
@@ -8311,8 +8416,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 176600,
-    "avg20_vol": 190295.6
-   }
+    "last_vol": 200936,
+    "close_date": "2026-12-03",
+    "avg30_vol": 172611.9
+   },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched"
   },
   {
    "ticker": "CRCL",
@@ -8322,19 +8430,21 @@
    "kind": "open_gap",
    "level": 46.52,
    "valid_until": "2026-12-04",
-   "plain": "Open rebound (Flush Ready): enter at the open only if it opens under 46.52, 2% above the prior close. Checked once at the open; over the line is a SKIP.",
+   "plain": "Open rebound (Flush Ready): skip if it opens over 46.52, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE).",
    "scope": "stock",
    "id": "7976a987d6",
    "sources": [
     "Daily Scan open rebound (Flush Ready)"
    ],
    "texts": [
-    "Open rebound (Flush Ready): enter at the open only if it opens under 46.52, 2% above the prior close. Checked once at the open; over the line is a SKIP."
+    "Open rebound (Flush Ready): skip if it opens over 46.52, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE)."
    ],
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 7362900,
-    "avg20_vol": 10281074.7
+    "last_vol": 24167646,
+    "close_date": "2026-12-03",
+    "avg30_vol": 10563101.5
    }
   },
   {
@@ -8357,7 +8467,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 7362900,
-    "avg20_vol": 10281074.7
+    "last_vol": 24167646,
+    "close_date": "2026-12-03",
+    "avg30_vol": 10563101.5
    }
   },
   {
@@ -8372,8 +8484,10 @@
    "vol_mult": 1.0,
    "vol_ref": "prev",
    "plain": "VCP: a close above the buy point 217.83 (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)); volume above the day before, on the trigger day.",
+   "setup": "VCP",
+   "setup_family": "breakout",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 1.35,
    "stop_limit": null,
@@ -8388,7 +8502,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 7585200,
-    "avg20_vol": 8822299.45
+    "last_vol": 5160241,
+    "close_date": "2026-12-03",
+    "avg30_vol": 8309997.9
    }
   },
   {
@@ -8412,7 +8528,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 7585200,
-    "avg20_vol": 8822299.45
+    "last_vol": 5160241,
+    "close_date": "2026-12-03",
+    "avg30_vol": 8309997.9
    }
   },
   {
@@ -8427,6 +8545,8 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 83.12.",
+   "setup": "Lines bunched (weekly: 10-week / 21-week / 30-week)",
+   "setup_family": "other",
    "scanner_triggered": true,
    "gate": null,
    "scanner_status": "TRIGGERED",
@@ -8443,7 +8563,13 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3909992,
-    "avg20_vol": 5725202.8
+    "last_vol": 3965988,
+    "close_date": "2026-12-03",
+    "avg30_vol": 5711172.9
+   },
+   "through_at_build": {
+    "close": 84.0,
+    "date": "2026-12-03"
    }
   },
   {
@@ -8467,7 +8593,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3909992,
-    "avg20_vol": 5725202.8
+    "last_vol": 3965988,
+    "close_date": "2026-12-03",
+    "avg30_vol": 5711172.9
    }
   },
   {
@@ -8482,8 +8610,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Lines bunched (daily: 10-day / 20-day / 50-day): a close above the buy point 229.12.",
+   "setup": "Lines bunched (daily: 10-day / 20-day / 50-day)",
+   "setup_family": "other",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (its set-up rule) is not met",
+   "gate": null,
    "scanner_status": "READY",
    "stop_atr": 0.36,
    "stop_limit": null,
@@ -8498,7 +8628,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 2615662,
-    "avg20_vol": 3359830.35
+    "last_vol": 1671835,
+    "close_date": "2026-12-03",
+    "avg30_vol": 3364621.8
    }
   },
   {
@@ -8522,7 +8654,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 2615662,
-    "avg20_vol": 3359830.35
+    "last_vol": 1671835,
+    "close_date": "2026-12-03",
+    "avg30_vol": 3364621.8
    }
   },
   {
@@ -8533,19 +8667,21 @@
    "kind": "open_gap",
    "level": 81.59,
    "valid_until": "2026-12-04",
-   "plain": "Open rebound (Retrace Building): enter at the open only if it opens under 81.59, 2% above the prior close. Checked once at the open; over the line is a SKIP.",
+   "plain": "Open rebound (Retrace Building): skip if it opens over 81.59, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE).",
    "scope": "stock",
    "id": "21d26b7865",
    "sources": [
     "Daily Scan open rebound (Retrace Building)"
    ],
    "texts": [
-    "Open rebound (Retrace Building): enter at the open only if it opens under 81.59, 2% above the prior close. Checked once at the open; over the line is a SKIP."
+    "Open rebound (Retrace Building): skip if it opens over 81.59, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE)."
    ],
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 578754,
-    "avg20_vol": 844071.25
+    "last_vol": 541925,
+    "close_date": "2026-12-03",
+    "avg30_vol": 818608.8
    }
   },
   {
@@ -8568,7 +8704,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 578754,
-    "avg20_vol": 844071.25
+    "last_vol": 541925,
+    "close_date": "2026-12-03",
+    "avg30_vol": 818608.8
    }
   },
   {
@@ -8583,8 +8721,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Trendline: a close above the buy point 22.43 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Trendline",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.83,
    "stop_limit": 1.0,
@@ -8599,8 +8739,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 403339,
-    "avg20_vol": 688209.5
-   }
+    "last_vol": 398040,
+    "close_date": "2026-12-03",
+    "avg30_vol": 643179.5
+   },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched"
   },
   {
    "ticker": "FG",
@@ -8623,8 +8766,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 403339,
-    "avg20_vol": 688209.5
-   }
+    "last_vol": 398040,
+    "close_date": "2026-12-03",
+    "avg30_vol": 643179.5
+   },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched"
   },
   {
    "ticker": "FNF",
@@ -8638,8 +8784,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Daily EMA21: a close above the buy point 43.72 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Daily EMA21",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.95,
    "stop_limit": 1.0,
@@ -8654,8 +8802,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3061800,
-    "avg20_vol": 3623051.1
-   }
+    "last_vol": 2724287,
+    "close_date": "2026-12-03",
+    "avg30_vol": 3321941.5
+   },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched"
   },
   {
    "ticker": "FNF",
@@ -8678,8 +8829,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3061800,
-    "avg20_vol": 3623051.1
-   }
+    "last_vol": 2724287,
+    "close_date": "2026-12-03",
+    "avg30_vol": 3321941.5
+   },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched"
   },
   {
    "ticker": "GDS",
@@ -8689,19 +8843,21 @@
    "kind": "open_gap",
    "level": 13.77,
    "valid_until": "2026-12-04",
-   "plain": "Open rebound (Flush Building): enter at the open only if it opens under 13.77, 2% above the prior close. Checked once at the open; over the line is a SKIP.",
+   "plain": "Open rebound (Flush Building): skip if it opens over 13.77, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE).",
    "scope": "stock",
    "id": "35a949c714",
    "sources": [
     "Daily Scan open rebound (Flush Building)"
    ],
    "texts": [
-    "Open rebound (Flush Building): enter at the open only if it opens under 13.77, 2% above the prior close. Checked once at the open; over the line is a SKIP."
+    "Open rebound (Flush Building): skip if it opens over 13.77, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE)."
    ],
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3194709,
-    "avg20_vol": 4930582.9
+    "last_vol": 2844514,
+    "close_date": "2026-12-03",
+    "avg30_vol": 3920332.3
    }
   },
   {
@@ -8724,7 +8880,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3194709,
-    "avg20_vol": 4930582.9
+    "last_vol": 2844514,
+    "close_date": "2026-12-03",
+    "avg30_vol": 3920332.3
    }
   },
   {
@@ -8735,19 +8893,21 @@
    "kind": "open_gap",
    "level": 7.33,
    "valid_until": "2026-12-04",
-   "plain": "Open rebound (Retrace Ready oversold): enter at the open only if it opens under 7.33, 2% above the prior close. Checked once at the open; over the line is a SKIP.",
+   "plain": "Open rebound (Retrace Ready oversold): skip if it opens over 7.33, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE).",
    "scope": "stock",
    "id": "5047385370",
    "sources": [
     "Daily Scan open rebound (Retrace Ready oversold)"
    ],
    "texts": [
-    "Open rebound (Retrace Ready oversold): enter at the open only if it opens under 7.33, 2% above the prior close. Checked once at the open; over the line is a SKIP."
+    "Open rebound (Retrace Ready oversold): skip if it opens over 7.33, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE)."
    ],
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 7458972,
-    "avg20_vol": 11002989.6
+    "last_vol": 5509455,
+    "close_date": "2026-12-03",
+    "avg30_vol": 13189361.2
    }
   },
   {
@@ -8770,7 +8930,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 7458972,
-    "avg20_vol": 11002989.6
+    "last_vol": 5509455,
+    "close_date": "2026-12-03",
+    "avg30_vol": 13189361.2
    }
   },
   {
@@ -8785,8 +8947,10 @@
    "vol_mult": 1.0,
    "vol_ref": "prev",
    "plain": "VCP: a close above the buy point 279.88 (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)); volume above the day before, on the trigger day.",
+   "setup": "VCP",
+   "setup_family": "breakout",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 2.72,
    "stop_limit": null,
@@ -8801,7 +8965,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 7928231,
-    "avg20_vol": 8573822.95
+    "last_vol": 5774670,
+    "close_date": "2026-12-03",
+    "avg30_vol": 8013645.2
    }
   },
   {
@@ -8825,7 +8991,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 7928231,
-    "avg20_vol": 8573822.95
+    "last_vol": 5774670,
+    "close_date": "2026-12-03",
+    "avg30_vol": 8013645.2
    }
   },
   {
@@ -8840,6 +9008,8 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 36.12.",
+   "setup": "Lines bunched (weekly: 10-week / 21-week / 30-week)",
+   "setup_family": "other",
    "scanner_triggered": true,
    "gate": null,
    "scanner_status": "TRIGGERED",
@@ -8856,7 +9026,13 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1312440,
-    "avg20_vol": 1699590.0
+    "last_vol": 1649309,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1896435.7
+   },
+   "through_at_build": {
+    "close": 36.67,
+    "date": "2026-12-03"
    }
   },
   {
@@ -8880,7 +9056,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1312440,
-    "avg20_vol": 1699590.0
+    "last_vol": 1649309,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1896435.7
    }
   },
   {
@@ -8895,8 +9073,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Trendline: a close above the buy point 10.36 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Trendline",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.8,
    "stop_limit": 1.0,
@@ -8911,8 +9091,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 2665300,
-    "avg20_vol": 2427186.3
-   }
+    "last_vol": 2521250,
+    "close_date": "2026-12-03",
+    "avg30_vol": 2358201.2
+   },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched"
   },
   {
    "ticker": "LBTYK",
@@ -8935,8 +9118,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 2665300,
-    "avg20_vol": 2427186.3
-   }
+    "last_vol": 2521250,
+    "close_date": "2026-12-03",
+    "avg30_vol": 2358201.2
+   },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched"
   },
   {
    "ticker": "LECO",
@@ -8950,6 +9136,8 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 266.56.",
+   "setup": "Lines bunched (weekly: 10-week / 21-week / 30-week)",
+   "setup_family": "other",
    "scanner_triggered": true,
    "gate": null,
    "scanner_status": "TRIGGERED",
@@ -8966,7 +9154,13 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 395724,
-    "avg20_vol": 307345.05
+    "last_vol": 352100,
+    "close_date": "2026-12-03",
+    "avg30_vol": 353809.1
+   },
+   "through_at_build": {
+    "close": 269.08,
+    "date": "2026-12-03"
    }
   },
   {
@@ -8990,7 +9184,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 395724,
-    "avg20_vol": 307345.05
+    "last_vol": 352100,
+    "close_date": "2026-12-03",
+    "avg30_vol": 353809.1
    }
   },
   {
@@ -9001,19 +9197,21 @@
    "kind": "open_gap",
    "level": 14.06,
    "valid_until": "2026-12-04",
-   "plain": "Open rebound (Retrace Building): enter at the open only if it opens under 14.06, 2% above the prior close. Checked once at the open; over the line is a SKIP.",
+   "plain": "Open rebound (Retrace Building): skip if it opens over 14.06, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE).",
    "scope": "stock",
    "id": "12d553242b",
    "sources": [
     "Daily Scan open rebound (Retrace Building)"
    ],
    "texts": [
-    "Open rebound (Retrace Building): enter at the open only if it opens under 14.06, 2% above the prior close. Checked once at the open; over the line is a SKIP."
+    "Open rebound (Retrace Building): skip if it opens over 14.06, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE)."
    ],
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 38537832,
-    "avg20_vol": 11717448.85
+    "last_vol": 13242880,
+    "close_date": "2026-12-03",
+    "avg30_vol": 9228758.5
    }
   },
   {
@@ -9036,7 +9234,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 38537832,
-    "avg20_vol": 11717448.85
+    "last_vol": 13242880,
+    "close_date": "2026-12-03",
+    "avg30_vol": 9228758.5
    }
   },
   {
@@ -9051,6 +9251,8 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Lines bunched (daily: 10-day / 20-day / 50-day): a close above the buy point 102.06.",
+   "setup": "Lines bunched (daily: 10-day / 20-day / 50-day)",
+   "setup_family": "other",
    "scanner_triggered": true,
    "gate": null,
    "scanner_status": "TRIGGERED",
@@ -9067,7 +9269,13 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 416500,
-    "avg20_vol": 901423.55
+    "last_vol": 595851,
+    "close_date": "2026-12-03",
+    "avg30_vol": 874615.9
+   },
+   "through_at_build": {
+    "close": 102.33,
+    "date": "2026-12-03"
    }
   },
   {
@@ -9091,7 +9299,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 416500,
-    "avg20_vol": 901423.55
+    "last_vol": 595851,
+    "close_date": "2026-12-03",
+    "avg30_vol": 874615.9
    }
   },
   {
@@ -9106,6 +9316,8 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 23.98.",
+   "setup": "Lines bunched (weekly: 10-week / 21-week / 30-week)",
+   "setup_family": "other",
    "scanner_triggered": true,
    "gate": null,
    "scanner_status": "TRIGGERED",
@@ -9122,7 +9334,13 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 2348300,
-    "avg20_vol": 3105906.5
+    "last_vol": 2896006,
+    "close_date": "2026-12-03",
+    "avg30_vol": 2966842.0
+   },
+   "through_at_build": {
+    "close": 24.02,
+    "date": "2026-12-03"
    }
   },
   {
@@ -9146,7 +9364,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 2348300,
-    "avg20_vol": 3105906.5
+    "last_vol": 2896006,
+    "close_date": "2026-12-03",
+    "avg30_vol": 2966842.0
    }
   },
   {
@@ -9161,8 +9381,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Trendline: a close above the buy point 79.43 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Trendline",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.85,
    "stop_limit": 1.0,
@@ -9177,7 +9399,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 129200,
-    "avg20_vol": 201740.2
+    "last_vol": 143005,
+    "close_date": "2026-12-03",
+    "avg30_vol": 187487.7
    },
    "note": "The last close 79.79 is already above 79.43, yet the Entry Scanner still reads this set-up as not triggered (its rule asks for more than the close, see its entry rule). Both are shown; check the chart."
   },
@@ -9202,7 +9426,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 129200,
-    "avg20_vol": 201740.2
+    "last_vol": 143005,
+    "close_date": "2026-12-03",
+    "avg30_vol": 187487.7
    }
   },
   {
@@ -9217,8 +9443,10 @@
    "vol_mult": 1.0,
    "vol_ref": "prev",
    "plain": "VCP: a close above the buy point 241.11 (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)); volume above the day before, on the trigger day.",
+   "setup": "VCP",
+   "setup_family": "breakout",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 1.32,
    "stop_limit": null,
@@ -9233,7 +9461,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 174900,
-    "avg20_vol": 246953.8
+    "last_vol": 202200,
+    "close_date": "2026-12-03",
+    "avg30_vol": 257933.3
    }
   },
   {
@@ -9257,7 +9487,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 174900,
-    "avg20_vol": 246953.8
+    "last_vol": 202200,
+    "close_date": "2026-12-03",
+    "avg30_vol": 257933.3
    }
   },
   {
@@ -9272,8 +9504,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Trendline: a close above the buy point 25.43 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Trendline",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.87,
    "stop_limit": 1.0,
@@ -9288,7 +9522,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1207800,
-    "avg20_vol": 1515784.9
+    "last_vol": 1637832,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1881117.0
    }
   },
   {
@@ -9312,7 +9548,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1207800,
-    "avg20_vol": 1515784.9
+    "last_vol": 1637832,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1881117.0
    }
   },
   {
@@ -9323,19 +9561,21 @@
    "kind": "open_gap",
    "level": 72.38,
    "valid_until": "2026-12-04",
-   "plain": "Open rebound (Flush Ready): enter at the open only if it opens under 72.38, 2% above the prior close. Checked once at the open; over the line is a SKIP.",
+   "plain": "Open rebound (Flush Ready): skip if it opens over 72.38, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE).",
    "scope": "stock",
    "id": "6f11b73d97",
    "sources": [
     "Daily Scan open rebound (Flush Ready)"
    ],
    "texts": [
-    "Open rebound (Flush Ready): enter at the open only if it opens under 72.38, 2% above the prior close. Checked once at the open; over the line is a SKIP."
+    "Open rebound (Flush Ready): skip if it opens over 72.38, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE)."
    ],
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 13429500,
-    "avg20_vol": 23028959.7
+    "last_vol": 95829527,
+    "close_date": "2026-12-03",
+    "avg30_vol": 23553323.7
    }
   },
   {
@@ -9358,7 +9598,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 13429500,
-    "avg20_vol": 23028959.7
+    "last_vol": 95829527,
+    "close_date": "2026-12-03",
+    "avg30_vol": 23553323.7
    }
   },
   {
@@ -9373,6 +9615,8 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 47.12.",
+   "setup": "Lines bunched (weekly: 10-week / 21-week / 30-week)",
+   "setup_family": "other",
    "scanner_triggered": true,
    "gate": null,
    "scanner_status": "TRIGGERED",
@@ -9389,7 +9633,13 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1978100,
-    "avg20_vol": 2133380.55
+    "last_vol": 1788341,
+    "close_date": "2026-12-03",
+    "avg30_vol": 2179456.8
+   },
+   "through_at_build": {
+    "close": 47.56,
+    "date": "2026-12-03"
    }
   },
   {
@@ -9413,7 +9663,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1978100,
-    "avg20_vol": 2133380.55
+    "last_vol": 1788341,
+    "close_date": "2026-12-03",
+    "avg30_vol": 2179456.8
    }
   },
   {
@@ -9428,6 +9680,8 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Episodic pivot: a close above the buy point 474.29 (the gap day itself, or a later close above the gap-day high (delayed)); volume gap-day volume at least 3 times normal.",
+   "setup": "Episodic pivot",
+   "setup_family": "breakout",
    "scanner_triggered": true,
    "gate": null,
    "scanner_status": "TRIGGERED",
@@ -9444,7 +9698,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 5731518,
-    "avg20_vol": 8391754.55
+    "last_vol": 20055940,
+    "close_date": "2026-12-03",
+    "avg30_vol": 8111563.1
    }
   },
   {
@@ -9468,7 +9724,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 5731518,
-    "avg20_vol": 8391754.55
+    "last_vol": 20055940,
+    "close_date": "2026-12-03",
+    "avg30_vol": 8111563.1
    }
   },
   {
@@ -9483,8 +9741,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Trendline: a close above the buy point 140.41 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Trendline",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.53,
    "stop_limit": 1.0,
@@ -9499,7 +9759,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 6349357,
-    "avg20_vol": 9340566.75
+    "last_vol": 7236097,
+    "close_date": "2026-12-03",
+    "avg30_vol": 9189263.2
    }
   },
   {
@@ -9523,7 +9785,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 6349357,
-    "avg20_vol": 9340566.75
+    "last_vol": 7236097,
+    "close_date": "2026-12-03",
+    "avg30_vol": 9189263.2
    }
   },
   {
@@ -9538,8 +9802,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Trendline: a close above the buy point 29.81 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Trendline",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.79,
    "stop_limit": 1.0,
@@ -9554,7 +9820,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 820035,
-    "avg20_vol": 1500654.85
+    "last_vol": 661627,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1470452.1
    }
   },
   {
@@ -9578,7 +9846,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 820035,
-    "avg20_vol": 1500654.85
+    "last_vol": 661627,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1470452.1
    }
   },
   {
@@ -9589,19 +9859,21 @@
    "kind": "open_gap",
    "level": 48.51,
    "valid_until": "2026-12-04",
-   "plain": "Open rebound (Retrace Building): enter at the open only if it opens under 48.51, 2% above the prior close. Checked once at the open; over the line is a SKIP.",
+   "plain": "Open rebound (Retrace Building): skip if it opens over 48.51, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE).",
    "scope": "stock",
    "id": "4f8f5a521e",
    "sources": [
     "Daily Scan open rebound (Retrace Building)"
    ],
    "texts": [
-    "Open rebound (Retrace Building): enter at the open only if it opens under 48.51, 2% above the prior close. Checked once at the open; over the line is a SKIP."
+    "Open rebound (Retrace Building): skip if it opens over 48.51, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE)."
    ],
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 198600,
-    "avg20_vol": 386528.8
+    "last_vol": 327037,
+    "close_date": "2026-12-03",
+    "avg30_vol": 375710.7
    }
   },
   {
@@ -9624,7 +9896,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 198600,
-    "avg20_vol": 386528.8
+    "last_vol": 327037,
+    "close_date": "2026-12-03",
+    "avg30_vol": 375710.7
    }
   },
   {
@@ -9639,8 +9913,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Trendline: a close above the buy point 34.99 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Trendline",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.36,
    "stop_limit": 1.0,
@@ -9655,8 +9931,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 894960,
-    "avg20_vol": 1354937.2
+    "last_vol": 737100,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1423781.0
    },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched",
    "note": "The last close 35.13 is already above 34.99, yet the Entry Scanner still reads this set-up as not triggered (its rule asks for more than the close, see its entry rule). Both are shown; check the chart."
   },
   {
@@ -9680,8 +9959,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 894960,
-    "avg20_vol": 1354937.2
-   }
+    "last_vol": 737100,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1423781.0
+   },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched"
   },
   {
    "ticker": "RNW",
@@ -9695,8 +9977,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Lines bunched (daily: 10-day / 20-day / 50-day): a close above the buy point 6.93.",
+   "setup": "Lines bunched (daily: 10-day / 20-day / 50-day)",
+   "setup_family": "other",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (its set-up rule) is not met",
+   "gate": null,
    "scanner_status": "READY",
    "stop_atr": 1.15,
    "stop_limit": null,
@@ -9711,7 +9995,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 808941,
-    "avg20_vol": 1665181.6
+    "last_vol": 1609000,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1558573.7
    }
   },
   {
@@ -9735,7 +10021,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 808941,
-    "avg20_vol": 1665181.6
+    "last_vol": 1609000,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1558573.7
    }
   },
   {
@@ -9750,8 +10038,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Daily EMA21: a close above the buy point 37.42 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Daily EMA21",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.76,
    "stop_limit": 1.0,
@@ -9766,7 +10056,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 4140211,
-    "avg20_vol": 5268452.6
+    "last_vol": 4711519,
+    "close_date": "2026-12-03",
+    "avg30_vol": 5996192.4
    }
   },
   {
@@ -9790,7 +10082,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 4140211,
-    "avg20_vol": 5268452.6
+    "last_vol": 4711519,
+    "close_date": "2026-12-03",
+    "avg30_vol": 5996192.4
    }
   },
   {
@@ -9805,8 +10099,10 @@
    "vol_mult": 1.0,
    "vol_ref": "prev",
    "plain": "VCP: a close above the buy point 100.13 (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)); volume above the day before, on the trigger day.",
+   "setup": "VCP",
+   "setup_family": "breakout",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 1.41,
    "stop_limit": null,
@@ -9821,7 +10117,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 4098763,
-    "avg20_vol": 4711274.05
+    "last_vol": 3484683,
+    "close_date": "2026-12-03",
+    "avg30_vol": 4858008.7
    }
   },
   {
@@ -9845,7 +10143,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 4098763,
-    "avg20_vol": 4711274.05
+    "last_vol": 3484683,
+    "close_date": "2026-12-03",
+    "avg30_vol": 4858008.7
    }
   },
   {
@@ -9868,7 +10168,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3078816,
-    "avg20_vol": 2499938.9
+    "last_vol": 1901030,
+    "close_date": "2026-12-03",
+    "avg30_vol": 2209354.5
    }
   },
   {
@@ -9891,7 +10193,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3078816,
-    "avg20_vol": 2499938.9
+    "last_vol": 1901030,
+    "close_date": "2026-12-03",
+    "avg30_vol": 2209354.5
    }
   },
   {
@@ -9900,7 +10204,7 @@
    "kind": "close_above",
    "level": 258.98,
    "vol_mult": 1.4,
-   "vol_ref": "avg20",
+   "vol_ref": "avg30",
    "session": "2026-12-03",
    "valid_until": "2026-12-17",
    "plain": "Oneil: A close above 258.98 (the scan's check) with volume above 1.4 times normal; above 263.15 the scan calls it chasing.",
@@ -9918,7 +10222,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3078816,
-    "avg20_vol": 2499938.9
+    "last_vol": 1901030,
+    "close_date": "2026-12-03",
+    "avg30_vol": 2209354.5
    }
   },
   {
@@ -9949,7 +10255,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3078816,
-    "avg20_vol": 2499938.9
+    "last_vol": 1901030,
+    "close_date": "2026-12-03",
+    "avg30_vol": 2209354.5
    }
   },
   {
@@ -9964,8 +10272,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Trendline: a close above the buy point 169.34 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Trendline",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.7,
    "stop_limit": 1.0,
@@ -9980,8 +10290,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 4223395,
-    "avg20_vol": 5112822.3
-   }
+    "last_vol": 3225018,
+    "close_date": "2026-12-03",
+    "avg30_vol": 5835788.1
+   },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched"
   },
   {
    "ticker": "TMUS",
@@ -10004,8 +10317,11 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 4223395,
-    "avg20_vol": 5112822.3
-   }
+    "last_vol": 3225018,
+    "close_date": "2026-12-03",
+    "avg30_vol": 5835788.1
+   },
+   "unwatched": "Undercut and rally set-up not in a strong group: not watched"
   },
   {
    "ticker": "VSXY",
@@ -10015,19 +10331,21 @@
    "kind": "open_gap",
    "level": 70.65,
    "valid_until": "2026-12-04",
-   "plain": "Open rebound (Flush Building): enter at the open only if it opens under 70.65, 2% above the prior close. Checked once at the open; over the line is a SKIP.",
+   "plain": "Open rebound (Flush Building): skip if it opens over 70.65, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE).",
    "scope": "stock",
    "id": "50bbdee6bc",
    "sources": [
     "Daily Scan open rebound (Flush Building)"
    ],
    "texts": [
-    "Open rebound (Flush Building): enter at the open only if it opens under 70.65, 2% above the prior close. Checked once at the open; over the line is a SKIP."
+    "Open rebound (Flush Building): skip if it opens over 70.65, 2% above the prior close. Checked once at the open. This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE)."
    ],
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3381000,
-    "avg20_vol": 1549964.0
+    "last_vol": 13040019,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1910696.3
    }
   },
   {
@@ -10050,7 +10368,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 3381000,
-    "avg20_vol": 1549964.0
+    "last_vol": 13040019,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1910696.3
    }
   },
   {
@@ -10065,8 +10385,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally \u2014 Daily EMA9: a close above the buy point 65.79 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally \u2014 Daily EMA9",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.77,
    "stop_limit": 1.0,
@@ -10081,7 +10403,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1902366,
-    "avg20_vol": 1877998.55
+    "last_vol": 1239800,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1876200.8
    }
   },
   {
@@ -10105,7 +10429,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 1902366,
-    "avg20_vol": 1877998.55
+    "last_vol": 1239800,
+    "close_date": "2026-12-03",
+    "avg30_vol": 1876200.8
    }
   },
   {
@@ -10120,8 +10446,10 @@
    "vol_mult": 1.0,
    "vol_ref": "prev",
    "plain": "VCP: a close above the buy point 166.03 (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)); volume above the day before, on the trigger day.",
+   "setup": "VCP",
+   "setup_family": "breakout",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 1.33,
    "stop_limit": null,
@@ -10136,7 +10464,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 10954013,
-    "avg20_vol": 15438768.8
+    "last_vol": 10189811,
+    "close_date": "2026-12-03",
+    "avg30_vol": 14688714.2
    }
   },
   {
@@ -10160,7 +10490,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 10954013,
-    "avg20_vol": 15438768.8
+    "last_vol": 10189811,
+    "close_date": "2026-12-03",
+    "avg30_vol": 14688714.2
    }
   },
   {
@@ -10175,8 +10507,10 @@
    "vol_mult": null,
    "vol_ref": null,
    "plain": "Undercut and rally: a close above the buy point 78.63 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
+   "setup": "Undercut and rally",
+   "setup_family": "unr",
    "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
+   "gate": null,
    "scanner_status": "WATCH",
    "stop_atr": 0.88,
    "stop_limit": 1.0,
@@ -10191,7 +10525,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 5390583,
-    "avg20_vol": 5009817.8
+    "last_vol": 4842874,
+    "close_date": "2026-12-03",
+    "avg30_vol": 4576137.0
    }
   },
   {
@@ -10215,7 +10551,9 @@
    "active_from": "2026-12-04",
    "ref": {
     "prev_vol": 5390583,
-    "avg20_vol": 5009817.8
+    "last_vol": 4842874,
+    "close_date": "2026-12-03",
+    "avg30_vol": 4576137.0
    }
   }
  ],
@@ -10512,38 +10850,47 @@
   "word": "Mildly bullish",
   "tone": "blue",
   "call_for": "2026-12-03",
-  "flag": "Turned bullish",
-  "flag_since": "2026-12-02",
-  "flag_line": "on Wed 2 Dec the call moved from neutral to mildly bullish.",
-  "uturn": null,
-  "level_hit": false,
-  "hits": [],
+  "flag": "U-turn",
+  "flag_since": "2026-12-04",
+  "flag_line": "The S&P 500 closed above 7,367 on Tue 1 Dec and back under it on Fri 4 Dec.",
+  "uturn": {
+   "text": "the S&P 500 closed above 7,367 on Tue 1 Dec and back under it on Fri 4 Dec",
+   "date": "2026-12-04"
+  },
+  "level_hit": true,
+  "hits": [
+   {
+    "id": "sp200d",
+    "plain": "S&P 500 closes under 7,367, its 200-day average",
+    "means": "back to neutral"
+   }
+  ],
   "nearest": {
-   "id": "sp200d",
-   "plain": "S&P 500 closes under 7,365, its 200-day average",
-   "means": "back to neutral",
-   "dist_pct": 0.6,
-   "text": "S&P 500 closes under 7,365, its 200-day average: 0.6% away, which would mean back to neutral."
+   "id": "sp7183",
+   "plain": "S&P 500 closes under 7,183 with fewer than 45% of stocks above their 50-day",
+   "means": "bearish",
+   "dist_pct": 1.8,
+   "text": "S&P 500 closes under 7,183 with fewer than 45% of stocks above their 50-day: 1.8% away, which would mean bearish."
   },
   "levels": [
    {
     "id": "sp50d",
-    "plain": "S&P 500 closes above 7,569, its 50-day average",
+    "plain": "S&P 500 closes above 7,561, its 50-day average",
     "means": "more bullish",
     "hit": false,
-    "value": 7405.98,
-    "thr": 7569.1274,
-    "dist_pct": 2.2,
+    "value": 7313.56,
+    "thr": 7561.316,
+    "dist_pct": 3.3,
     "src": "Market read (the 50-day average, computed daily)"
    },
    {
     "id": "sp200d",
-    "plain": "S&P 500 closes under 7,365, its 200-day average",
+    "plain": "S&P 500 closes under 7,367, its 200-day average",
     "means": "back to neutral",
-    "hit": false,
-    "value": 7405.98,
-    "thr": 7365.084150000001,
-    "dist_pct": 0.6,
+    "hit": true,
+    "value": 7313.56,
+    "thr": 7367.34255,
+    "dist_pct": 0.7,
     "src": "Market read (the 200-day average, computed daily)"
    },
    {
@@ -10551,9 +10898,9 @@
     "plain": "S&P 500 closes under 7,183 with fewer than 45% of stocks above their 50-day",
     "means": "bearish",
     "hit": false,
-    "value": 7405.98,
+    "value": 7313.56,
     "thr": 7183.0,
-    "dist_pct": 3.1,
+    "dist_pct": 1.8,
     "src": "Market read, 2 Dec"
    },
    {
@@ -10561,9 +10908,9 @@
     "plain": "S&P 500 closes under 7,000 (the bounce has failed)",
     "means": "the bounce has failed",
     "hit": false,
-    "value": 7405.98,
+    "value": 7313.56,
     "thr": 7000.0,
-    "dist_pct": 5.8,
+    "dist_pct": 4.5,
     "src": "Market read, 2 Dec"
    },
    {
@@ -10628,7 +10975,7 @@
    }
   ],
   "readings": {
-   "sp": 7405.98,
+   "sp": 7313.56,
    "spread": 348.0,
    "spread_chg": -29.0,
    "y2_chg": 25.0,
@@ -10643,11 +10990,11 @@
     "y2jump"
    ]
   },
-  "sp_now": 7405.98,
-  "asof": "Fri 04 Dec 22:28 SGT",
+  "sp_now": 7313.56,
+  "asof": "Fri 04 Dec 23:55 SGT",
   "mas": {
-   "ma50": 7569.1274,
-   "ma200": 7365.084150000001
+   "ma50": 7561.316,
+   "ma200": 7367.34255
   },
   "sp_missing": null
  },
@@ -10655,8 +11002,8 @@
   "note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here.",
   "stale_ref": [],
   "summary": {
-   "headline": "0 of 43 acts-when triggers are met, on 0 of 41 stocks; 0 wrong-if levels are hit; 10 more are within 1.5% or waiting on the close or on volume; 10 are manual checks.",
-   "acts_total": 43,
+   "headline": "0 of 33 acts-when triggers are met, on 0 of 41 stocks; 0 wrong-if levels are hit; 10 more are within 1.5% or waiting on the close or on volume; 10 are manual checks.",
+   "acts_total": 33,
    "acts_met": 0,
    "wrong_hit": 0,
    "near": 10,
@@ -10695,7 +11042,7 @@
      "text": "within reach of an acts-when level"
     },
     "CAI": {
-     "acts": 1,
+     "acts": 0,
      "acts_met": 0,
      "wrong_hit": 0,
      "near": 0,
@@ -10705,7 +11052,7 @@
      "text": "no acts-when level met yet"
     },
     "CAKE": {
-     "acts": 1,
+     "acts": 0,
      "acts_met": 0,
      "wrong_hit": 0,
      "near": 0,
@@ -10725,7 +11072,7 @@
      "text": "no acts-when level met yet"
     },
     "CRCL": {
-     "acts": 1,
+     "acts": 0,
      "acts_met": 0,
      "wrong_hit": 0,
      "near": 0,
@@ -10765,7 +11112,7 @@
      "text": "within reach of an acts-when level"
     },
     "ECO": {
-     "acts": 1,
+     "acts": 0,
      "acts_met": 0,
      "wrong_hit": 0,
      "near": 0,
@@ -10795,7 +11142,7 @@
      "text": "no acts-when level met yet"
     },
     "GDS": {
-     "acts": 1,
+     "acts": 0,
      "acts_met": 0,
      "wrong_hit": 0,
      "near": 0,
@@ -10805,7 +11152,7 @@
      "text": "no acts-when level met yet"
     },
     "IOVA": {
-     "acts": 1,
+     "acts": 0,
      "acts_met": 0,
      "wrong_hit": 0,
      "near": 0,
@@ -10855,7 +11202,7 @@
      "text": "no acts-when level met yet"
     },
     "LFST": {
-     "acts": 1,
+     "acts": 0,
      "acts_met": 0,
      "wrong_hit": 0,
      "near": 0,
@@ -10915,7 +11262,7 @@
      "text": "within reach of an acts-when level"
     },
     "MSTR": {
-     "acts": 1,
+     "acts": 0,
      "acts_met": 0,
      "wrong_hit": 0,
      "near": 0,
@@ -10965,7 +11312,7 @@
      "text": "within reach of an acts-when level"
     },
     "PLSE": {
-     "acts": 1,
+     "acts": 0,
      "acts_met": 0,
      "wrong_hit": 0,
      "near": 0,
@@ -11035,7 +11382,7 @@
      "text": "within reach of an acts-when level"
     },
     "VSXY": {
-     "acts": 1,
+     "acts": 0,
      "acts_met": 0,
      "wrong_hit": 0,
      "near": 0,
@@ -11078,17 +11425,21 @@
   },
   "items": {
    "dfb0ef1895": {
-    "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "state": "ALREADY_THROUGH",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 102.33,
     "dist_pct": -0.26,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
+    "through_at_build": {
+     "close": 102.33,
+     "date": "2026-12-03"
+    },
+    "label": "Already above the buy point before today: not a fresh breakout"
    },
    "960087b29d": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 102.33,
     "dist_pct": 1.56,
     "vol_ratio": null,
@@ -11096,17 +11447,21 @@
     "label": "Applies from 2026-12-04"
    },
    "792e59e9f6": {
-    "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "state": "ALREADY_THROUGH",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 24.02,
     "dist_pct": -0.17,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
+    "through_at_build": {
+     "close": 24.02,
+     "date": "2026-12-03"
+    },
+    "label": "Already above the buy point before today: not a fresh breakout"
    },
    "8b778309f8": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 24.02,
     "dist_pct": 1.33,
     "vol_ratio": null,
@@ -11114,17 +11469,21 @@
     "label": "Applies from 2026-12-04"
    },
    "a6ea8dcaec": {
-    "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "state": "ALREADY_THROUGH",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 84.0,
     "dist_pct": -1.05,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
+    "through_at_build": {
+     "close": 84.0,
+     "date": "2026-12-03"
+    },
+    "label": "Already above the buy point before today: not a fresh breakout"
    },
    "7cc13848ec": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 84.0,
     "dist_pct": 2.4,
     "vol_ratio": null,
@@ -11132,17 +11491,21 @@
     "label": "Applies from 2026-12-04"
    },
    "1d52dd153a": {
-    "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "state": "ALREADY_THROUGH",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 269.08,
     "dist_pct": -0.94,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
+    "through_at_build": {
+     "close": 269.08,
+     "date": "2026-12-03"
+    },
+    "label": "Already above the buy point before today: not a fresh breakout"
    },
    "4d01574575": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 269.08,
     "dist_pct": 1.15,
     "vol_ratio": null,
@@ -11151,7 +11514,7 @@
    },
    "a97c196ca8": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 29.72,
     "dist_pct": 0.3,
     "vol_ratio": null,
@@ -11160,7 +11523,7 @@
    },
    "206f8da251": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 29.72,
     "dist_pct": 1.11,
     "vol_ratio": null,
@@ -11168,17 +11531,21 @@
     "label": "Applies from 2026-12-04"
    },
    "30768509fb": {
-    "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "state": "ALREADY_THROUGH",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 47.56,
     "dist_pct": -0.93,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
+    "through_at_build": {
+     "close": 47.56,
+     "date": "2026-12-03"
+    },
+    "label": "Already above the buy point before today: not a fresh breakout"
    },
    "b14d8cd225": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 47.56,
     "dist_pct": 2.29,
     "vol_ratio": null,
@@ -11187,7 +11554,7 @@
    },
    "f0dc0e6abf": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 228.38,
     "dist_pct": 0.32,
     "vol_ratio": null,
@@ -11196,7 +11563,7 @@
    },
    "625295bc50": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 228.38,
     "dist_pct": 0.62,
     "vol_ratio": null,
@@ -11205,7 +11572,7 @@
    },
    "bb7468fad3": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 79.79,
     "dist_pct": -0.45,
     "vol_ratio": null,
@@ -11214,7 +11581,7 @@
    },
    "9a35490f59": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 79.79,
     "dist_pct": 1.59,
     "vol_ratio": null,
@@ -11223,7 +11590,7 @@
    },
    "772b155cae": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 6.93,
     "dist_pct": 0.0,
     "vol_ratio": null,
@@ -11232,7 +11599,7 @@
    },
    "dcbc2a4e40": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 6.93,
     "dist_pct": 0.58,
     "vol_ratio": null,
@@ -11240,17 +11607,21 @@
     "label": "Applies from 2026-12-04"
    },
    "ed70ef99d7": {
-    "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "state": "ALREADY_THROUGH",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 36.67,
     "dist_pct": -1.5,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
+    "through_at_build": {
+     "close": 36.67,
+     "date": "2026-12-03"
+    },
+    "label": "Already above the buy point before today: not a fresh breakout"
    },
    "07facb2028": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 36.67,
     "dist_pct": 2.51,
     "vol_ratio": null,
@@ -11259,7 +11630,7 @@
    },
    "05fb1cc301": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 78.59,
     "dist_pct": 0.05,
     "vol_ratio": null,
@@ -11268,7 +11639,7 @@
    },
    "6ee4e0a083": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 78.59,
     "dist_pct": 2.79,
     "vol_ratio": null,
@@ -11277,7 +11648,7 @@
    },
    "927d52fb3c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 461.91,
     "dist_pct": 2.68,
     "vol_ratio": null,
@@ -11286,7 +11657,7 @@
    },
    "83f1e282b2": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 461.91,
     "dist_pct": 3.68,
     "vol_ratio": null,
@@ -11295,7 +11666,7 @@
    },
    "b8c5c7ee67": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 264.38,
     "dist_pct": 5.86,
     "vol_ratio": 0.73,
@@ -11304,7 +11675,7 @@
    },
    "575ab0b53e": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 264.38,
     "dist_pct": 0.67,
     "vol_ratio": null,
@@ -11313,7 +11684,7 @@
    },
    "eef0aa0072": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 20.27,
     "dist_pct": -0.44,
     "vol_ratio": null,
@@ -11322,7 +11693,7 @@
    },
    "135b5cc2ea": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 20.27,
     "dist_pct": 1.53,
     "vol_ratio": null,
@@ -11331,7 +11702,7 @@
    },
    "e6f1560205": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 65.63,
     "dist_pct": 0.24,
     "vol_ratio": null,
@@ -11340,7 +11711,7 @@
    },
    "433b01498f": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 65.63,
     "dist_pct": 1.04,
     "vol_ratio": null,
@@ -11349,7 +11720,7 @@
    },
    "67a493f2c6": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 139.51,
     "dist_pct": 0.65,
     "vol_ratio": null,
@@ -11358,7 +11729,7 @@
    },
    "b3ac730757": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 139.51,
     "dist_pct": 0.51,
     "vol_ratio": null,
@@ -11367,7 +11738,7 @@
    },
    "0e1d1f5fd1": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 266.19,
     "dist_pct": 1.31,
     "vol_ratio": null,
@@ -11376,7 +11747,7 @@
    },
    "2ef74af59e": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 266.19,
     "dist_pct": 0.33,
     "vol_ratio": null,
@@ -11385,7 +11756,7 @@
    },
    "5a501754f7": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 25.11,
     "dist_pct": 1.27,
     "vol_ratio": null,
@@ -11394,7 +11765,7 @@
    },
    "028a6d0dbb": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 25.11,
     "dist_pct": 1.15,
     "vol_ratio": null,
@@ -11403,7 +11774,7 @@
    },
    "4f63c8af55": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 36.86,
     "dist_pct": 1.52,
     "vol_ratio": null,
@@ -11412,7 +11783,7 @@
    },
    "e20646614d": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 36.86,
     "dist_pct": 0.57,
     "vol_ratio": null,
@@ -11421,7 +11792,7 @@
    },
    "29d54f2adf": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 48.69,
     "dist_pct": -0.14,
     "vol_ratio": null,
@@ -11430,7 +11801,7 @@
    },
    "c40e6d12dd": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 48.69,
     "dist_pct": 0.74,
     "vol_ratio": null,
@@ -11439,7 +11810,7 @@
    },
    "379a1e161d": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 233.42,
     "dist_pct": 3.29,
     "vol_ratio": 1.16,
@@ -11448,7 +11819,7 @@
    },
    "9274b05055": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 233.42,
     "dist_pct": 0.69,
     "vol_ratio": null,
@@ -11457,7 +11828,7 @@
    },
    "9f33edeb90": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 334.87,
     "dist_pct": -0.18,
     "vol_ratio": null,
@@ -11466,7 +11837,7 @@
    },
    "4d3f868e86": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 334.87,
     "dist_pct": 0.78,
     "vol_ratio": null,
@@ -11475,7 +11846,7 @@
    },
    "c87ec9087b": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 35.13,
     "dist_pct": -0.4,
     "vol_ratio": null,
@@ -11484,7 +11855,7 @@
    },
    "9e10913009": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 35.13,
     "dist_pct": 0.88,
     "vol_ratio": null,
@@ -11493,7 +11864,7 @@
    },
    "b1b106adb3": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 10.35,
     "dist_pct": 0.1,
     "vol_ratio": null,
@@ -11502,7 +11873,7 @@
    },
    "47b05496ea": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 10.35,
     "dist_pct": 2.71,
     "vol_ratio": null,
@@ -11511,7 +11882,7 @@
    },
    "9788a4eb76": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 212.33,
     "dist_pct": 2.59,
     "vol_ratio": 0.68,
@@ -11520,7 +11891,7 @@
    },
    "15bdb34e69": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 212.33,
     "dist_pct": 0.4,
     "vol_ratio": null,
@@ -11529,7 +11900,7 @@
    },
    "e24192e1c6": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 161.37,
     "dist_pct": 2.89,
     "vol_ratio": 0.93,
@@ -11538,7 +11909,7 @@
    },
    "1f6b7cb64c": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 161.37,
     "dist_pct": 0.21,
     "vol_ratio": null,
@@ -11547,7 +11918,7 @@
    },
    "9d45049af0": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 97.73,
     "dist_pct": 2.46,
     "vol_ratio": 0.85,
@@ -11556,7 +11927,7 @@
    },
    "912872e079": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 97.73,
     "dist_pct": 0.15,
     "vol_ratio": null,
@@ -11565,7 +11936,7 @@
    },
    "319fde4f7e": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 168.72,
     "dist_pct": 0.37,
     "vol_ratio": null,
@@ -11574,7 +11945,7 @@
    },
    "723220fae3": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 168.72,
     "dist_pct": 1.68,
     "vol_ratio": null,
@@ -11583,7 +11954,7 @@
    },
    "93d8c40c0c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 42.74,
     "dist_pct": 2.29,
     "vol_ratio": null,
@@ -11592,7 +11963,7 @@
    },
    "2ef1080314": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 42.74,
     "dist_pct": 0.56,
     "vol_ratio": null,
@@ -11601,7 +11972,7 @@
    },
    "d92f1e3542": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 22.07,
     "dist_pct": 1.63,
     "vol_ratio": null,
@@ -11610,7 +11981,7 @@
    },
    "f5473411c1": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 22.07,
     "dist_pct": 1.5,
     "vol_ratio": null,
@@ -11619,16 +11990,16 @@
    },
    "bc05433c2c": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 257.99,
     "dist_pct": 0.38,
-    "vol_ratio": 0.76,
+    "vol_ratio": 0.86,
     "pending_from": "2026-12-04",
     "label": "Applies from 2026-12-04"
    },
    "f4bacac41e": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 257.99,
     "dist_pct": 4.81,
     "vol_ratio": null,
@@ -11637,7 +12008,7 @@
    },
    "2f2b7d5685": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11645,7 +12016,7 @@
    },
    "14e84e2688": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11653,7 +12024,7 @@
    },
    "6f11b73d97": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11661,7 +12032,7 @@
    },
    "63d98b4502": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 70.96,
     "dist_pct": 14.02,
     "vol_ratio": null,
@@ -11670,7 +12041,7 @@
    },
    "7976a987d6": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11678,7 +12049,7 @@
    },
    "490def9bc9": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 45.61,
     "dist_pct": 11.29,
     "vol_ratio": null,
@@ -11687,7 +12058,7 @@
    },
    "5047385370": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11695,7 +12066,7 @@
    },
    "905e7c62ec": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 7.19,
     "dist_pct": 7.51,
     "vol_ratio": null,
@@ -11704,7 +12075,7 @@
    },
    "35a949c714": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11712,7 +12083,7 @@
    },
    "35009afbb8": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 13.5,
     "dist_pct": 14.15,
     "vol_ratio": null,
@@ -11721,7 +12092,7 @@
    },
    "50bbdee6bc": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11729,7 +12100,7 @@
    },
    "d39796b09b": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 69.26,
     "dist_pct": 13.59,
     "vol_ratio": null,
@@ -11738,7 +12109,7 @@
    },
    "cddc1ab1b4": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11746,7 +12117,7 @@
    },
    "59b48c17d3": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 18.17,
     "dist_pct": 9.96,
     "vol_ratio": null,
@@ -11755,7 +12126,7 @@
    },
    "4f8f5a521e": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11763,7 +12134,7 @@
    },
    "2e002e6ee4": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 47.56,
     "dist_pct": 7.46,
     "vol_ratio": null,
@@ -11772,7 +12143,7 @@
    },
    "12d553242b": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11780,7 +12151,7 @@
    },
    "fce87ea83c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 13.78,
     "dist_pct": 7.33,
     "vol_ratio": null,
@@ -11789,7 +12160,7 @@
    },
    "21d26b7865": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11797,7 +12168,7 @@
    },
    "f1b5aaa27c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 79.99,
     "dist_pct": 5.26,
     "vol_ratio": null,
@@ -11806,7 +12177,7 @@
    },
    "500e593a81": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11814,7 +12185,7 @@
    },
    "d430533021": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": 106.89,
     "dist_pct": 4.98,
     "vol_ratio": null,
@@ -11823,7 +12194,7 @@
    },
    "11319086ab": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11831,7 +12202,7 @@
    },
    "3289b90b91": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11839,7 +12210,7 @@
    },
    "10c8baa734": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11847,7 +12218,7 @@
    },
    "a71a1ca0ba": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11855,7 +12226,7 @@
    },
    "5005b6e320": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11863,7 +12234,7 @@
    },
    "894ed3f671": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11871,7 +12242,7 @@
    },
    "8760a78c4f": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11879,7 +12250,7 @@
    },
    "a4f03593f7": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11887,7 +12258,7 @@
    },
    "ece1bdcf84": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11895,7 +12266,7 @@
    },
    "a759507cf4": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11903,7 +12274,7 @@
    },
    "55d629a5b0": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11911,7 +12282,7 @@
    },
    "c9eebb42fb": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11919,7 +12290,7 @@
    },
    "c4d31f977e": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11927,7 +12298,7 @@
    },
    "e5f3656f21": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 22:28 SGT",
+    "last_checked": "Fri 04 Dec 23:55 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,

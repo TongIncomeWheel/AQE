@@ -1,5 +1,5 @@
 /* Parity check: the page's JavaScript must give the same answers as the monitor's Python.
-   Run (with `python3 -m http.server 8765` serving aqev2/dist):
+   Run (the page is served from disk by the test itself):
      NODE_PATH=$(npm root -g) node aqev2/triggers/tests/ui_parity.js <triggers_status.json>
    1) trEvaluate (the port of check.evaluate) against made-up quotes, 2) trStock (the tile rule) against tier.stock_state for every stock,
    on the real status file and on a status where every level is pushed through every state. */
@@ -27,8 +27,11 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
     const st = rd(`status_${scen}.json`);
+    const DIST = path.resolve(__dirname, '..', '..', 'dist');   /* the page and its data files are served straight from disk (no local server needed) */
+    await p.route('http://aqe.local/**', (r) => { const f = path.join(DIST, new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
+    await p.route('**/raw.githubusercontent.com/**', (r) => r.abort());
     await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
-    await p.goto('http://localhost:8765/index.html#triggers');
+    await p.goto('http://aqe.local/index.html#triggers');
     await p.waitForSelector('#trb-board', { timeout: 8000 });
     await p.waitForTimeout(1200);
     if (scen === 'real') {
@@ -41,7 +44,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
       });
     }
     const exp = rd(`expect_${scen}.json`);
-    const got = await p.evaluate((tks) => Object.fromEntries(tks.map((t) => { const r = AQE_TR.stock(t); return [t, { cls: r.cls, word: r.word, reason: r.reason, lvl: r.lvl, stop: r.stop, px: r.px }]; })), Object.keys(exp));
+    const got = await p.evaluate((tks) => Object.fromEntries(tks.map((t) => { const r = AQE_TR.stock(t); return [t, { cls: r.cls, word: r.word, reason: r.reason, lvl: r.lvl, stop: r.stop, px: r.px, level_text: r.level_text, pace: r.pace }]; })), Object.keys(exp));
     let n = 0; const words = {};
     for (const [tk, e] of Object.entries(exp)) {
       const a = norm(got[tk]);

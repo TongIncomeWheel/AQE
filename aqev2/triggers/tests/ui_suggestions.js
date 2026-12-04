@@ -1,5 +1,5 @@
 /* Browser check for the Monitor and Control pages.
-   Run (with `python3 -m http.server 8765` serving aqev2/dist):
+   Run (the test serves the page from disk itself):
      NODE_PATH=$(npm root -g) node aqev2/triggers/tests/ui_suggestions.js <triggers_status.json>
    Mocks the market flag for each call word and checks: the module rows, the Market read levels list, the fixed suggestion table, the small control
    card and its "Market read suggests N more watches: review" link, the checklist on the market card, and that no jargon reaches the PM. */
@@ -18,7 +18,7 @@ let bad = 0;
 const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.log('ok  ', m); };
 (async () => {
   const b = await chromium.launch();
-  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.clock.setFixedTime(new Date(NOWMS)); return c; }; }   /* the page's clock is pinned to 10:00 New York, so the tests do not depend on when they run */
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.clock.setFixedTime(new Date(NOWMS)); await c.route("http://localhost:8765/**", (r) => { const f = require("path").join(__dirname, "..", "..", "dist", new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: "" }); }); return c; }; }   /* the page is served from disk: no local server needed */   /* the page's clock is pinned to 10:00 New York, so the tests do not depend on when they run */
   for (const [call, word, tone, n, needles] of CASES) {
     const p = await b.newPage({ viewport: { width: 1200, height: 900 } });
     const errs = [];

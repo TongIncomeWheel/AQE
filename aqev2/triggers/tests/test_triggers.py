@@ -318,11 +318,11 @@ def test_open_gap_is_judged_once_at_the_open_from_that_days_own_bar():
     t = {"id": "g", "ticker": "X", "role": "acts", "kind": "open_gap", "level": 10.2, "valid_until": "2026-12-04"}
     ctx = {"phase": "open", "session_date": "2026-12-04", "frac": 0.1, "checked_at": "Fri 04 Dec 22:33 SGT"}
     ok = check.evaluate(t, {"price": 10.1, "open": 10.05, "prev_close": 10.0, "date": "2026-12-04"}, ctx)
-    assert ok["state"] == "MET" and ok["gap_pct"] == 0.5
+    assert ok["state"] == "OPEN_OK" and ok["gap_pct"] == 0.5 and ok["label"].startswith("Opened under the skip line")   # a skip filter: never "met"
     skip = check.evaluate(t, {"price": 10.5, "open": 10.4, "prev_close": 10.0, "date": "2026-12-04"}, ctx)
     assert skip["state"] == "SKIPPED" and skip["gap_pct"] == 4.0
     again = check.evaluate(t, {"price": 10.9, "open": 10.9, "prev_close": 10.0, "date": "2026-12-04"}, ctx, ok)
-    assert again["state"] == "MET"                                     # decided once; a later price does not change it
+    assert again["state"] == "OPEN_OK" and again["price"] == 10.9 and again["vs_open_pct"] == 8.46   # decided once; the price is still read every check
     stale = check.evaluate(t, {"price": 10.1, "open": 10.05, "prev_close": 10.0, "date": "2026-12-03"}, ctx)
     assert stale["state"] == "NOT_YET"                                 # yesterday's bar is not today's open
     before = check.evaluate(t, {"price": 10.1, "open": 10.05, "prev_close": 10.0, "date": "2026-12-04"}, {**ctx, "session_date": "2026-12-03"})

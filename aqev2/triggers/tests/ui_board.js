@@ -1,7 +1,7 @@
 /* Browser check for the live board on the Monitor page.
-   Run (with `python3 -m http.server 8765` serving aqev2/dist):
+   Run (the test serves the page from disk itself):
      NODE_PATH=$(npm root -g) node aqev2/triggers/tests/ui_board.js <triggers_status.json> [screenshot_dir]
-   Builds a mocked price check with exactly 1 GO, 3 READY and 1 BROKEN and checks: the top strip (call, nearest change, price check time,
+   Builds a mocked price check with 2 GO, 3-4 READY and 1 BROKEN (the open-rebound names are neither: the open check is a skip filter only) and checks: the top strip (call, nearest change, price check time,
    pulsing dot only when fresh), the three tiers and their counts, the GO tile's arithmetic, the drawer (chart, levels, sources, close),
    the 60-second re-read with a tier change, the open/closed test, and the phone layout (2-up tiles, full-screen drawer). */
 const { chromium } = require('playwright');
@@ -27,7 +27,7 @@ const findGo = () => {
     const s = S[tk];
     if (s.blocked_by && s.blocked_by.length) continue;
     if (s.entry && s.entry.stop_ok === false) continue;
-    const a = rows.find((t) => t.role === 'acts' && t.kind === 'close_above' && firm(t));
+    const a = rows.find((t) => t.role === 'acts' && t.kind === 'close_above' && firm(t) && !t.unwatched && !t.through_at_build);
     if (!a) continue;
     const w = rows.filter((t) => t.role === 'wrong' && t.level != null && t.level < a.level && (a.level - t.level) / a.level < 0.06);   /* the GO rule caps the stop at 8% of the price */
     if (!w.length || rows.some((t) => t.role === 'block' && t.level != null)) continue;
@@ -42,7 +42,7 @@ const pickActs = (n) => {
   const out = [];
   for (const [tk, rows] of Object.entries(by)) {
     if (used.has(tk)) continue;
-    const a = rows.find((t) => t.role === 'acts' && t.kind === 'close_above' && t.level != null);
+    const a = rows.find((t) => t.role === 'acts' && t.kind === 'close_above' && t.level != null && !t.unwatched && !t.through_at_build);   /* an Undercut-and-rally set-up outside a strong group is not watched */
     if (a) { out.push({ tk, a }); used.add(tk); }
     if (out.length === n) break;
   }
@@ -63,13 +63,14 @@ for (const [tk, rows] of Object.entries(by)) {
   const stop = Math.max(0, ...rows.filter((t) => t.role === 'wrong' && t.level != null && t.level < og.level * 0.99).map((t) => t.level));
   lanes.push({ tk, og, stop, ok: stop > 0 && (og.level * 0.99 - stop) / (og.level * 0.99) < 0.06 && !(S[tk].blocked_by || []).length });
 }
-const lane1 = lanes.find((l) => !l.ok) || lanes[0];   /* READY: not yet checked at the open */
-const lane2 = lanes.find((l) => l.ok && l !== lane1);   /* GO: opened inside the limit */
+const lane1 = lanes.find((l) => !l.ok) || lanes[0];   /* not yet checked at the open: no buy level, so not READY (the open check is a skip filter only) */
+const lane2 = lanes.find((l) => l.ok && l !== lane1);   /* opened under its skip line: not skipped, but never GO on that alone */
 used.add(lane1.tk); used.add(lane2.tk);
-const RDY_ALL = 3 + (adv ? 1 : 0) + 1;   /* READY in the mock: three near, the ADVANCE name, and one open check */
+const RDY_ALL = 3 + (adv ? 1 : 0);   /* READY in the mock: three near or through-short, and the ADVANCE name (the open check is never READY or GO) */
 let brk = null;
 for (const [tk, rows] of Object.entries(by)) {
   if (used.has(tk)) continue;
+  if (rows.some((t) => t.unwatched)) continue;   /* a name that is not watched never reaches a tier */
   const w = rows.find((t) => t.role === 'wrong' && t.level != null);
   if (w) { brk = { tk, w }; used.add(tk); break; }
 }
@@ -85,11 +86,11 @@ function mock(ageMin, tierChange) {
   st.items = {};
   book.triggers.forEach((t) => { st.items[t.id] = t.kind === 'open_gap' ? { state: 'SKIPPED', label: 'Skip: it opened too high', price: null, last_checked: 'now' } : { state: 'NOT_YET', label: 'Not yet', price: null, dist_pct: null, last_checked: 'now' }; });
   st.items[lane1.og.id] = { state: 'NOT_YET', label: 'Not yet', price: null, last_checked: 'now' };
-  st.items[lane2.og.id] = { state: 'MET', label: 'MET', price: +(lane2.og.level * 0.99).toFixed(2), open: +(lane2.og.level * 0.985).toFixed(2), gap_pct: 0.5, decided_on: st.session_date, last_checked: 'now' };
+  st.items[lane2.og.id] = { state: 'OPEN_OK', label: 'Opened under the skip line: not skipped', price: +(lane2.og.level * 0.99).toFixed(2), open: +(lane2.og.level * 0.985).toFixed(2), gap_pct: 0.5, vs_open_pct: 0.51, decided_on: st.session_date, last_checked: 'now' };
   st.items[go.a.id] = { state: 'MET', label: 'Met', price: +(go.a.level * 1.01).toFixed(2), dist_pct: -1, first_met_at: 'Fri 04 Dec 22:40 SGT', last_checked: 'now' };
   if (adv) st.items[adv.a.id] = { state: 'NEAR', label: 'Near', price: +(adv.a.level * 0.991).toFixed(2), dist_pct: 0.9, last_checked: 'now' };
   st.items[r1.a.id] = { state: 'NEAR', label: 'Near', price: +(r1.a.level * 0.992).toFixed(2), dist_pct: 0.8, last_checked: 'now' };
-  st.items[r2.a.id] = { state: 'AWAITING_CLOSE', label: 'Through, close decides', price: +(r2.a.level * 1.004).toFixed(2), dist_pct: -0.4, last_checked: 'now' };
+  st.items[r2.a.id] = { state: 'NEAR', label: 'Near', price: +(r2.a.level * 0.995).toFixed(2), dist_pct: 0.5, last_checked: 'now' };   /* a live trade through a level is GO now (PM 4 Dec), so the READY mock uses a near name */
   st.items[r3.a.id] = { state: 'PARTIAL', label: 'Through, volume short', price: +(r3.a.level * 1.006).toFixed(2), dist_pct: -0.6, last_checked: 'now' };
   st.items[brk.w.id] = { state: 'MET', label: 'Met', price: +(brk.w.level * 0.99).toFixed(2), dist_pct: -1, last_checked: 'now' };
   st.names = { [go.tk]: { tier: 'go', word: 'ACT', since: st.checked_at_iso, changes: [{ from: 'ready', to: 'go', at: 'Fri 04 Dec 23:03 SGT', at_iso: '2026-12-04T15:03:00+00:00', session_date: st.session_date, price: 101.2, level: 100, word: 'ACT',
@@ -102,7 +103,7 @@ function mock(ageMin, tierChange) {
 
 (async () => {
   const b = await chromium.launch();
-  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.clock.setFixedTime(new Date(NOWMS)); return c; }; }   /* the page's clock is pinned to 10:00 New York, so the tests do not depend on when they run */
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.clock.setFixedTime(new Date(NOWMS)); await c.route("http://localhost:8765/**", (r) => { const f = path.join(__dirname, "..", "..", "dist", new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: "" }); }); return c; }; }   /* the page is served from disk: no local server needed */   /* the page's clock is pinned to 10:00 New York, so the tests do not depend on when they run */
   const errs = [];
   for (const [name, w, h] of [['desk', 1280, 900], ['phone', 390, 844]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
@@ -123,14 +124,13 @@ function mock(ageMin, tierChange) {
     ok((await p.$$('#trb-strip .flagcard, #trb-strip details')).length === 0, `${name}: strip is one line, no card`);
     // tiers
     const sum = (await p.textContent('.tbd-sum')).trim();
-    const RDY = 3 + (adv ? 1 : 0) + 1;   /* + the lane's open check */
-    ok(sum === `GO 2 · READY ${RDY} · BROKEN 1`, `${name}: counts "${sum}"`);
-    ok((await p.$$('.tier-go .tile')).length === 2 && (await p.$$('.tier-ready .tile')).length === RDY && (await p.$$('.tier-broken .tile')).length === 1, `${name}: tile counts per tier`);
+    const RDY = RDY_ALL;
+    ok(sum === `GO 1 · READY ${RDY} · BROKEN 1`, `${name}: counts "${sum}"`);
+    ok((await p.$$('.tier-go .tile')).length === 1 && (await p.$$('.tier-ready .tile')).length === RDY && (await p.$$('.tier-broken .tile')).length === 1, `${name}: tile counts per tier`);
     const goTile = (await p.textContent(`.tier-go .tile[data-tk="${go.tk}"]`)).replace(/\s+/g, ' ');
-    const l1 = (await p.textContent(`.tier-ready .tile[data-tk="${lane1.tk}"]`)).replace(/\s+/g, ' ');
-    ok(/open check/.test(l1) && /skip if it opens over/.test(l1), `${name}: an unchecked open-rebound name is READY with its open check (${l1.slice(0, 80)})`);
-    const l2 = (await p.textContent(`.tier-go .tile[data-tk="${lane2.tk}"]`)).replace(/\s+/g, ' ');
-    ok(/inside the 2% limit/.test(l2) && /stop/.test(l2), `${name}: an open-rebound name that opened inside the limit is GO (${l2.slice(0, 80)})`);
+    for (const l of [lane1, lane2]) ok(!(await p.$(`.tier-go .tile[data-tk="${l.tk}"], .tier-ready .tile[data-tk="${l.tk}"]`)), `${name}: an open-rebound name with no buy level is neither GO nor READY (${l.tk}): the open check is a skip filter only`);
+    const lr = await p.evaluate((t) => AQE_TR.stock(t).reason, lane2.tk);
+    ok(/no buy level set/.test(lr) && /not skipped/.test(lr), `${name}: the open-rebound line says "no buy level set ... not skipped" (${lr})`);
     ok(goTile.includes(go.tk) && goTile.includes('above') && goTile.includes('✓'), `${name}: GO tile shows ticker and "above level ✓" (${goTile})`);
     const px = +(go.a.level * 1.01).toFixed(2), risk = px - go.stop, shares = Math.floor(620 / risk);
     ok(goTile.includes('stop') && goTile.includes('for 1R $620') && goTile.includes(String(shares)), `${name}: GO tile risk arithmetic ${shares} shares for 1R $620`);
@@ -141,7 +141,7 @@ function mock(ageMin, tierChange) {
     const page = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
     ok(/Watching \d+ names? · \d+ levels?/.test(page), `${name}: one muted watching line`);
     ok(!(await p.$(".gstrip")) && !/Getting close/.test(page), `${name}: no old green strip or getting-close table`);
-    ok((await p.$$('.tier-go .tile, .tier-ready .tile, .tier-broken .tile')).length === 3 + RDY, `${name}: only the three tiers carry tiles`);
+    ok((await p.$$('.tier-go .tile, .tier-ready .tile, .tier-broken .tile')).length === 2 + RDY, `${name}: only the three tiers carry tiles`);
     if (name === 'phone') {
       const cols = await p.evaluate(() => getComputedStyle(document.querySelector('.tier-ready .tiles')).gridTemplateColumns.split(' ').length);
       ok(cols === 2, `${name}: tiles 2-up on a phone`);
@@ -178,7 +178,7 @@ function mock(ageMin, tierChange) {
       await p.evaluate(() => AQE_TR.load(true));
       await p.waitForTimeout(800);
       const s2 = (await p.textContent('.tbd-sum')).trim();
-      ok(s2 === `GO 3 · READY ${RDY - 1} · BROKEN 0`, `${name}: board updates in place after a re-read: "${s2}"`);
+      ok(s2 === `GO 2 · READY ${RDY - 1} · BROKEN 0`, `${name}: board updates in place after a re-read: "${s2}"`);
       ok(!(await p.$$eval('.tile', (els) => els.map((e) => e.dataset.tk))).includes(brk.tk), `${name}: an expired level drops its tile off the board`);
       await p.evaluate(() => { document.querySelector('#tr-more').open = true; });
       ok(/dropped off the board/.test(await p.textContent('#tr-more')), `${name}: the Log carries the expiry line`);
@@ -314,7 +314,7 @@ function mock(ageMin, tierChange) {
     };
     {
       const { ctx, p } = await mk(true);
-      const first = await p.$eval('#v-triggers', (e) => [...e.children].map((c) => c.id || c.tagName).slice(0, 3).join(','));
+      const first = await p.$eval('#v-triggers', (e) => [...e.children].filter((c) => c.id !== 'trb-loud' || c.textContent.trim()).map((c) => c.id || c.tagName).slice(0, 3).join(','));   /* the LOUD band is empty when the status reads fine */
       ok(first === 'H2,trb-hl,trb-strip', `highlights: the card sits at the very top, above the market flag (${first})`);
       const hl = await p.textContent('#trb-hl');
       ok(/GO now/.test(hl) && hl.includes(go.tk) && /closed above 100\.00/.test(hl) && /4 Dec 23:03 SGT/.test(hl), `highlights: GO now names the name, why and when (${hl.slice(0, 120)})`);
@@ -396,7 +396,7 @@ function mock(ageMin, tierChange) {
     const t1 = await foot(r1.tk);
     ok(/premarket 4 Dec \d\d:\d\d SGT: [\d,.]+ \(\+1\.7% vs close\), above [\d,.]+, the open and close decide/.test(t1), `premarket: the tile says what the premarket mid is and that the open and close decide (${t1.slice(-120)})`);
     ok((await p.$$('.tw .tl-pm')).length >= 2, 'premarket: the line is muted (its own class)');
-    ok(/would skip at this price \(over [\d,.]+\)/.test(await foot(lane1.tk)), 'premarket: an open-rebound name over its skip line says "would skip at this price"');
+    ok(!(await p.$(`.tier-go .tile[data-tk="${lane1.tk}"], .tier-ready .tile[data-tk="${lane1.tk}"]`)), 'premarket: an open-rebound name over its skip line is no tile (no buy level); it is listed under "Over a skip line"');
     ok(/no reliable premarket price/.test(await foot(r2.tk)) && /last premarket trade 10\.20 at 4 Dec \d\d:\d\d SGT \(shown only, never used for the skip test\)/.test(await foot(r2.tk)), 'premarket: an unreliable quote says so, and a fresh last trade is shown labelled');
     const strip = await p.textContent('#trb-strip');
     ok(/Premarket 4 Dec \d\d:\d\d SGT: indicative only/.test(strip) && !/market (is )?closed/i.test(strip) && !/market (is )?closed/i.test(await p.textContent('#trb-hl')), `premarket: the strip (${strip.slice(0, 200)} / ${(await p.textContent('#trb-hl')).slice(0, 300)}) says Premarket, indicative only, and never reads as market closed`);
@@ -440,13 +440,13 @@ function mock(ageMin, tierChange) {
     const cnt = async (k) => +(await p.textContent(`.trv[data-trv="${k}"] b`));
     const tilesOf = async () => p.$$eval('.tile', (e) => e.map((x) => x.dataset.tk));
     const total = (await tilesOf()).length;
-    ok(total === 3 + RDY_ALL, `filters: with none on, the board shows the three tiers (${total} tiles)`);
-    ok((await cnt('status:go')) === 2 && (await cnt('status:ready')) === RDY_ALL && (await cnt('status:broken')) === 1 && (await cnt('status:waiting')) >= 1, 'filters: every status chip carries its count');
+    ok(total === 2 + RDY_ALL, `filters: with none on, the board shows the three tiers (${total} tiles)`);
+    ok((await cnt('status:go')) === 1 && (await cnt('status:ready')) === RDY_ALL && (await cnt('status:broken')) === 1 && (await cnt('status:waiting')) >= 1, 'filters: every status chip carries its count');
     ok((await p.$$('.trv')).length >= 14 && !!(await p.$('#trv-q')), 'filters: status, source, committee, strong group, ticked, changed today and a search box are all there');
     // status: one tier only
     await p.click('.trv[data-trv="status:go"]');
     await p.waitForTimeout(300);
-    ok((await tilesOf()).length === 2 && (await p.$$('.tier-ready')).length === 0, 'filters: the GO chip shows only the GO tier');
+    ok((await tilesOf()).length === 1 && (await p.$$('.tier-ready')).length === 0, 'filters: the GO chip shows only the GO tier');
     ok(/filtered: a view only/.test(await p.textContent('.tbd-head')), 'filters: the board says it is a view only');
     await p.click('.trv[data-trv="status:go"]');
     // waiting shows its own tier

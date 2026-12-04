@@ -8,6 +8,10 @@ Defaults the monitor assumes (it has no access to the PM's switches): every modu
 """
 from __future__ import annotations
 
+import math
+
+import check
+
 GO_STOP_CAP = 8.0       # percent of the price the nearest stop may be below (PM, 4 Dec night)
 EXTENDED_PCT = 3.0      # percent past the buy level before a name counts as extended
 DEFAULT_ON = {"Daily Scan", "TrendScan", "Entry Scanner", "AIC", "Weather", "Market read"}
@@ -27,7 +31,7 @@ def num(x, d: int = 2) -> str:
 
 def watched(t: dict, it: dict) -> bool:
     """Is this level being watched? (the same test as trWatch, with the monitor's defaults)"""
-    if t["kind"] in ("manual", "static"):
+    if t["kind"] in ("manual", "static") or t.get("unwatched"):   # (unwatched: an Undercut and rally set-up outside a strong group, PM 4 Dec)
         return False
     if t.get("scope") != "market" and it.get("state") == "EXPIRED":   # (the page drops expired stock levels, not the macro lines)
         return False
@@ -39,33 +43,94 @@ def macro_contradicts(book_triggers: list, items: dict) -> bool:
                for t in book_triggers)
 
 
-def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True) -> dict:
-    """-> {cls, rank, word, reason, lvl, kind, stop, px, d, until, gap, checks}. Mirrors trStock line by line."""
+def lane_block(s: dict) -> list:
+    """Why a name on the Open rebounds lane may not be GO (PM, 4 Dec): the committee is on HOLD or PASS, or the scan's odds lean down
+    (its chance of -10% is at least its chance of +15%). [] = nothing holds it back. The page's switch "Rebound names need the committee and the odds"."""
+    if not (s.get("exempt") or {}).get("rebound"):
+        return []
+    out = []
+    a = s.get("aic") or {}
+    if a.get("verdict") in ("HOLD", "PASS"):
+        n = (a.get("counts") or {}).get("ADVANCE")
+        out.append(f"committee {'on hold' if a['verdict'] == 'HOLD' else 'passed'}" + (f" ({n} of {a.get('voters') or 7} advance)" if n is not None else ""))
+    o = (s.get("evidence") or {}).get("odds") or {}
+    if o.get("rise15") is not None and o.get("drop10") is not None and o["drop10"] >= o["rise15"]:
+        out.append(f"odds lean down ({o['rise15']}% chance of +15% against {o['drop10']}% of -10%)")
+    return out
+
+
+_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def day_short(iso) -> str:
+    """2026-12-03 -> 3 Dec (the page's trDayS)."""
+    return f"{int(iso[8:10])} {_MON[int(iso[5:7]) - 1]}" if iso and len(iso) >= 10 else (iso or "")
+
+
+def _pct1(v) -> str:
+    return ("+" if v > 0 else "\u2212" if v < 0 else "") + f"{math.floor(abs(v) * 10 + 0.5) / 10:.1f}%"   # (rounded the way the page rounds)
+
+
+def open_line(t: dict, it: dict) -> str:
+    """The open check in words. It is a skip filter only: never a buy signal (PM, 4 Dec)."""
+    g = it.get("gap_pct")
+    if it.get("state") == "SKIPPED":
+        return f"opened {_pct1(g) if g is not None else 'too far'} over the prior close (2% or more): skipped for the day"
+    if it.get("state") == "OPEN_OK":
+        line = f"opened {_pct1(g)} (not skipped)" if g is not None else "opened under the skip line (not skipped)"
+        if it.get("vs_open_pct") is not None and it.get("open"):
+            line += f"; now {_pct1(it['vs_open_pct'])} vs today's open {num(it['open'])}"
+        return line
+    return f"skip if it opens over {num(t['level'])}"
+
+
+def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, vol: dict | None = None, lane_gate: bool = True) -> dict:
+    """-> {cls, rank, word, reason, lvl, kind, stop, px, d, until, checks, pace}. Mirrors trStock line by line."""
+    r = _stock_state(s, rows, items, mac, live, vol, lane_gate)
+    r["pace"] = check.pace_text(vol)
+    return r
+
+
+def thru_now(t: dict, it: dict) -> bool:
+    """Is the price through this buy level RIGHT NOW? (PM, 4 Dec: "breakouts need watching": a live trade through the level is GO the moment it happens;
+    the close confirms, it is not a condition. A level met earlier but with the price back under it is not through now.)"""
+    if it.get("state") not in ("MET", "AWAITING_CLOSE"):
+        return False
+    px, lv = it.get("price"), t.get("level")
+    if px is None or lv is None:
+        return it.get("state") == "MET"
+    return px > lv if t["kind"].endswith("above") else px < lv
+
+
+def _stock_state(s, rows, items, mac, live, vol, lane_gate):
     W = [(t, items.get(t["id"]) or {"state": "NO_QUOTE", "label": "No price: not checked"}) for t in rows]
     on = [(t, it) for t, it in W if watched(t, it)]
     if not on:
-        return {"cls": "off", "rank": 5, "word": "Not watched", "reason": "no level in any source", "acts": 0}
-    A = [(t, it) for t, it in on if t["role"] == "acts"]
+        return {"cls": "off", "rank": 5, "word": "Not watched", "reason": (rows[0].get("unwatched") if rows else None) or "no level in any source", "acts": 0}
+    OG = [(t, it) for t, it in on if t["kind"] == "open_gap"]          # the open check: a skip filter, never a buy level
+    A = [(t, it) for t, it in on if t["role"] == "acts" and t["kind"] != "open_gap"]
     inv = [(t, it) for t, it in on if t["role"] == "wrong" and it["state"] == "MET"]
-    metA = [(t, it) for t, it in A if it["state"] == "MET"]
+    metA = [(t, it) for t, it in A if thru_now(t, it)]
+    back = [(t, it) for t, it in A if (it["state"] in ("MET", "AWAITING_CLOSE") and not thru_now(t, it)) or it.get("was_thru")]
     chase = [(t, it) for t, it in on if t["role"] == "block" and it["state"] == "MET"]
     near = [(t, it) for t, it in A if it["state"] == "NEAR"]
-    aw = [(t, it) for t, it in A if it["state"] == "AWAITING_CLOSE"]
     pa = [(t, it) for t, it in A if it["state"] == "PARTIAL"]
+    und = [(t, it) for t, it in A if it["state"] == "UNDERCUT"]
+    already = [(t, it) for t, it in A if it["state"] == "ALREADY_THROUGH"]
+    never = [(t, it) for t, it in A if it["state"] == "NEVER_UNDERCUT"]
     nextA = sorted([(t, it) for t, it in A if it.get("dist_pct") is not None and it["dist_pct"] > 0], key=lambda x: x[1]["dist_pct"])
     nextA = nextA[0] if nextA else None
+    open_only = bool(OG) and not metA        # a rebound name whose only "met" thing could be the open check: the open check is not a buy signal
     if inv:
         t, it = inv[0]
-        return {"cls": "red", "rank": 4, "word": "Invalidated", "reason": f"price hit {num(t['level'])}, a wrong-if level", "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until")}
-    og = [(t, it) for t, it in A if t["kind"] == "open_gap" and it["state"] != "MET"]
-    oa = [(t, it) for t, it in A if t["kind"] != "open_gap"]
-    if not metA and og:
-        t, it = og[0]
-        if it["state"] == "SKIPPED" and not oa:
-            return {"cls": "grey", "rank": 5, "word": "Skipped", "reason": f"opened {str(it['gap_pct']) + '%' if it.get('gap_pct') is not None else 'too far'} above the prior close: skip"}
-        if it["state"] == "NOT_YET":
-            return {"cls": "amber", "rank": 1, "word": "Open check", "reason": f"checked once at the open: skip if it opens over {num(t['level'])}", "d": 0, "lvl": t["level"], "kind": "open_gap",
-                    "px": (s.get("ref") or {}).get("close"), "until": t.get("valid_until")}
+        return {"cls": "red", "rank": 4, "word": "Invalidated", "reason": f"price hit {num(t['level'])}, a wrong-if level", "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
+    if OG and OG[0][1]["state"] == "SKIPPED":
+        t, it = OG[0]
+        return {"cls": "grey", "rank": 5, "word": "Skipped", "reason": open_line(t, it), "lvl": t["level"], "kind": "open_gap", "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
+    if OG and not A:
+        t, it = OG[0]
+        return {"cls": "grey", "rank": 3, "word": "No buy level", "reason": "open rebound candidate: no buy level set; " + open_line(t, it), "lvl": t["level"], "kind": "open_gap",
+                "px": it.get("price") if it.get("price") is not None else (s.get("ref") or {}).get("close"), "until": t.get("valid_until"), "open_only": True}
     if metA:
         why = []
         px = metA[0][1].get("price") if metA[0][1].get("price") is not None else (s.get("ref") or {}).get("close")
@@ -78,18 +143,36 @@ def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True) 
         pref = [(t, it) for t, it in cands if any(z.startswith(FIRM) for z in t["sources"])]
         pool = pref or cands
         stop = max(t["level"] for t, _ in pool) if pool else None
-        risk = (px - stop) / px * 100 if stop is not None and px else None
+        risk = (px - stop) / px * 100 if stop is not None and px else None      # at the CURRENT price, on every check
         checks: dict = {}
         closing = best_t["kind"].startswith("close_")
         side = "above" if best_t["kind"].endswith("above") else "under"
-        if best_t["kind"] == "open_gap":
-            checks["level"] = {"ok": True, "text": f"opened {'+' if (best_it.get('gap_pct') or 0) > 0 else ''}{best_it.get('gap_pct')}% inside the 2% limit"}
+        live_thru = best_it.get("state") == "AWAITING_CLOSE" or (live and not closing)
+        crossed = best_it.get("first_thru_at") or (best_it.get("first_met_at") if best_it.get("state") == "MET" else None)
+        conf = "; the close confirms" if best_it.get("state") == "AWAITING_CLOSE" else ""
+        seen = f" (first seen {crossed})" if crossed and live_thru else ""
+        if best_it.get("undercut") == "today":   # Undercut and rally: the reclaim happened inside today's session
+            checks["level"] = {"ok": True, "text": f"reclaimed {num(best_t['level'])} today: the low {num(best_it.get('low'))} was under it, now {num(px)}{seen}{conf}"}
+        elif best_it.get("undercut") == "prev_close":
+            checks["level"] = {"ok": True, "text": f"reclaimed {num(best_t['level'])} from under yesterday's close {num(best_it.get('prev_close'))}: now {num(px)}{seen}{conf}"}
+        elif best_it.get("gap_open"):            # it opened above the level: a gap, not a cross
+            g = best_it["gap_open"]
+            checks["level"] = {"ok": True, "text": f"opened above {num(best_t['level'])} at {num(g['open'])}" + (f" (gap {_pct1(g['gap_pct'])})" if g.get("gap_pct") is not None else "") + f"; now {num(px)}{conf}"}
+        elif best_it.get("state") == "AWAITING_CLOSE":
+            checks["level"] = {"ok": True, "text": f"THROUGH {num(best_t['level'])} now: {num(px)}{seen}; the close confirms"}
+        elif closing:
+            checks["level"] = {"ok": True, "text": f"closed {side} {num(best_t['level'])}"}
         else:
-            checks["level"] = {"ok": True, "text": f"{'closed' if closing else 'traded'} {side} {num(best_t['level'])}"}
-        if best_t.get("vol_mult"):
-            checks["volume"] = {"ok": True, "text": f"volume {best_it.get('vol_ratio')}× normal (needs {best_t['vol_mult']}×)" if best_it.get("vol_ratio") is not None else "volume test passed"}
+            checks["level"] = {"ok": True, "text": f"THROUGH {num(best_t['level'])} now: {num(px)}{seen}"}
+        if OG:
+            checks["open"] = {"ok": True, "text": open_line(*OG[0])}
+        pt = check.pace_text(vol)
+        if best_t.get("vol_mult") and best_it.get("vol_unknown"):
+            checks["volume"] = {"ok": None, "text": f"volume not readable (the source asks {best_t['vol_mult']}×): it neither passes nor blocks"}
+        elif best_t.get("vol_mult"):
+            checks["volume"] = {"ok": True, "text": f"volume {best_it.get('vol_ratio')}× {'the day before' if best_t.get('vol_ref') == 'prev' else 'its 30-day pace'} (the source asks {best_t['vol_mult']}×)" if best_it.get("vol_ratio") is not None else "volume test passed"}
         else:
-            checks["volume"] = {"ok": True, "text": "no volume test on this level"}
+            checks["volume"] = {"ok": True, "text": "no volume test on this level" + (f"; {pt}" if pt else "")}
         if not live:
             why.append("met at the last close; waiting for the first price check")
         firm = any(any(z.startswith(FIRM) or (z.startswith("AIC") and "(advance)" in z) for z in t["sources"]) for t, _ in metA)
@@ -120,31 +203,56 @@ def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True) 
             why.append("no stop level under the price")
             checks["stop"] = {"ok": False, "text": "no stop level under the price"}
         elif risk > GO_STOP_CAP:
-            why.append(f"nearest stop {num(stop)} is {risk:.0f}% below: too wide (the cap is 8%)")
-            checks["stop"] = {"ok": False, "text": f"stop {risk:.1f}% away: over the 8% cap"}
+            why.append(f"stop {num(stop)} now {risk:.1f}% away, over the 8% cap")
+            checks["stop"] = {"ok": False, "text": f"stop {num(stop)} now {risk:.1f}% away, over the 8% cap"}
         else:
             checks["stop"] = {"ok": stop_bad is None, "text": f"stop {risk:.1f}% away" + (f"; {stop_bad}" if stop_bad else "")}
+        lb = lane_block(s) if lane_gate else []
+        if lb:
+            why.append("; ".join(lb))
+        if (s.get("exempt") or {}).get("rebound"):
+            checks["committee"] = {"ok": not lb, "text": "; ".join(lb) if lb else ("the committee and the odds do not hold it back" if lane_gate else "switched off on Control")}
         if mac:
             why.append("the macro backdrop contradicts the view")
         checks["market"] = {"ok": not mac, "text": "the macro backdrop contradicts the view" if mac else "the macro backdrop does not contradict the view"}
         checks["live"] = {"ok": bool(live), "text": "read from a live price check" if live else "the last close only: no price check yet"}
         checks["clean"] = {"ok": not clean, "text": "; ".join(clean) if clean else "a scanner or advancing voice named the level; nothing blocks it"}
         base = {"acts": len(metA), "lvl": best_t["level"], "kind": best_t["kind"], "stop": stop, "px": px, "until": best_t.get("valid_until"), "checks": checks,
-                "closing": closing, "vol_ratio": best_it.get("vol_ratio"), "ext": best_ext, "risk": risk}
+                "closing": closing, "live_thru": live_thru, "vol_ratio": best_it.get("vol_ratio"), "vol_unknown": bool(best_t.get("vol_mult") and best_it.get("vol_unknown")), "ext": best_ext, "risk": risk, "open_only": False,
+                "crossed_at": crossed, "undercut": best_it.get("undercut"), "gap_open": best_it.get("gap_open"), "level_text": checks["level"]["text"]}
         if why:
             return {"cls": "amber", "rank": 1, "word": "Met, not clean", "reason": why[0], "d": 0, **base}
-        return {"cls": "green", "rank": 0, "word": "ACT", "reason": "every condition is met", "gap": best_it.get("gap_pct"), **base}
-    if aw:
-        t, it = aw[0]
-        return {"cls": "amber", "rank": 1, "word": "Close decides", "reason": f"through {num(t['level'])} now; the close decides", "d": 0, "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until")}
+        return {"cls": "green", "rank": 0, "word": "ACT", "reason": "every condition is met", **base}
     if pa:
         t, it = pa[0]
-        return {"cls": "amber", "rank": 1, "word": "Volume short", "reason": f"through {num(t['level'])}; volume is short", "d": 0, "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until")}
+        if it.get("gated"):   # the price is through, but the Entry Scanner's own entry test is not met (this is NOT a volume problem)
+            return {"cls": "amber", "rank": 1, "word": "Entry test not met", "reason": f"through {num(t['level'])} now, but {it['gated']}", "d": 0, "lvl": t["level"], "kind": t["kind"], "px": it.get("price"),
+                    "until": t.get("valid_until"), "open_only": open_only}
+        need = f"volume {it.get('vol_ratio')}× {'the day before' if t.get('vol_ref') == 'prev' else 'its 30-day pace'}, the source asks {t.get('vol_mult')}×" if t.get("vol_mult") and it.get("vol_ratio") is not None else "volume is short"
+        return {"cls": "amber", "rank": 1, "word": "Volume short", "reason": f"through {num(t['level'])} now; {need}", "d": 0, "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
+    if back:
+        t, it = back[0]
+        return {"cls": "near", "rank": 2, "word": "Back under", "reason": f"back under {num(t['level'])}: now {num(it.get('price'))}", "d": it.get("dist_pct"), "lvl": t["level"], "kind": t["kind"], "px": it.get("price"),
+                "until": t.get("valid_until"), "open_only": open_only}
+    if und:   # Undercut and rally: under the level now; a trade back above it is the reclaim
+        t, it = und[0]
+        return {"cls": "near", "rank": 2, "word": "Undercut", "reason": f"undercut now, reclaim pending: {num(it.get('price'))} under {num(t['level'])}", "d": it.get("dist_pct"), "lvl": t["level"], "kind": t["kind"],
+                "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
     if near:
         t, it = near[0]
-        return {"cls": "near", "rank": 2, "word": "Near", "reason": f"{it['dist_pct']:.1f}% under {num(t['level'])}", "d": it["dist_pct"], "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until")}
+        return {"cls": "near", "rank": 2, "word": "Near", "reason": f"{it['dist_pct']:.1f}% under {num(t['level'])}", "d": it["dist_pct"], "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
+    if already:   # closed above the buy point at the build: not a fresh breakout, never GO, never an alert
+        t, it = already[0]
+        tb = t.get("through_at_build") or it.get("through_at_build") or {}
+        return {"cls": "grey", "rank": 3, "word": "Already through", "reason": f"already above its {num(t['level'])} buy point at the {day_short(tb.get('date'))} close ({num(tb.get('close'))}): not a fresh breakout",
+                "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
+    if never:     # Undercut and rally with no undercut: no set-up today
+        t, it = never[0]
+        pc = it.get("prev_close")
+        return {"cls": "grey", "rank": 3, "word": "Never undercut", "reason": f"never undercut: the low {num(it.get('low'))} stayed above {num(t['level'])}" + (f" and yesterday's close {num(pc)} was above it" if pc is not None else "") + ": no set-up today",
+                "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
     return {"cls": "grey", "rank": 3, "word": "Not yet", "reason": (f"next level {num(nextA[0]['level'])}, {nextA[1]['dist_pct']:.1f}% away" if nextA else "no acts-when level near"),
-            "d": nextA[1]["dist_pct"] if nextA else None}
+            "d": nextA[1]["dist_pct"] if nextA else None, "open_only": open_only}
 
 
 def tier_of(res: dict) -> str:
@@ -153,7 +261,7 @@ def tier_of(res: dict) -> str:
         return "go"
     if res["cls"] == "red":
         return "broken"
-    if res["cls"] == "near" or res["word"] in ("Close decides", "Volume short", "Open check"):
+    if res["cls"] == "near" or res["word"] in ("Volume short", "Entry test not met"):
         return "ready"
     return "waiting"
 
@@ -165,6 +273,8 @@ def why_line(res: dict, tier: str) -> str:
         bits = [(c.get("level") or {}).get("text")]
         if res.get("vol_ratio") is not None:
             bits.append(f"volume {res['vol_ratio']}× normal")
+        elif res.get("pace"):
+            bits.append(res["pace"])
         if res.get("ext") is not None:
             bits.append(f"{res['ext']:.1f}% past the level")
         if res.get("risk") is not None:
@@ -173,7 +283,7 @@ def why_line(res: dict, tier: str) -> str:
     return res.get("reason") or ""
 
 
-def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_iso: str, session_date: str, live: bool = True) -> dict:
+def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_iso: str, session_date: str, live: bool = True, vols: dict | None = None) -> dict:
     """names[ticker] = {tier, word, since, changes:[{from,to,at,at_iso,session_date,price,reason,checks}]}. History is carried across runs (newest last, 30 kept)."""
     by: dict[str, list] = {}
     for t in book["triggers"]:
@@ -183,14 +293,17 @@ def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_i
     out = {}
     for s in book["stocks"]:
         tk = s["ticker"]
-        res = stock_state(s, by.get(tk, []), items, mac, live)
+        res = stock_state(s, by.get(tk, []), items, mac, live, (vols or {}).get(tk))
         tier = tier_of(res) if res["cls"] != "off" else "off"
         prev = (prev_names or {}).get(tk) or {}
         changes = list(prev.get("changes") or [])
-        rec = {"tier": tier, "word": res["word"], "since": prev.get("since") or now_iso}
+        rec = {"tier": tier, "word": res["word"], "reason": res.get("reason"), "since": prev.get("since") or now_iso}
         if prev.get("tier") and prev["tier"] != tier and tier != "off" and prev["tier"] != "off":
+            why = why_line(res, tier)
+            if prev["tier"] == "go" and res.get("open_only"):   # a GO that only the open check made (before the fix of 4 Dec): say so
+                why = "the open check is not a buy signal; " + why
             changes.append({"from": prev["tier"], "to": tier, "at": checked, "at_iso": now_iso, "session_date": session_date, "price": res.get("px"),
-                            "level": res.get("lvl"), "reason": why_line(res, tier), "word": res["word"], "checks": res.get("checks") or {}})
+                            "level": res.get("lvl"), "reason": why, "word": res["word"], "checks": res.get("checks") or {}})
             rec["since"] = now_iso
         rec["changes"] = changes[-30:]
         out[tk] = rec
