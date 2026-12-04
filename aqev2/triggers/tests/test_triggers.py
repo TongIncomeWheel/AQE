@@ -176,10 +176,39 @@ NUMS = {"spread_bp": 351, "spread_chg_bp": -21, "y2_chg_bp": 21, "a50": 54.5, "v
 CL = [("2026-11-25", 7182.78), ("2026-11-27", 7297.49), ("2026-11-30", 7344.73), ("2026-12-01", 7404.2), ("2026-12-02", 7401.26), ("2026-12-03", 7405.98)]
 
 
-def test_flag_turned_bullish_with_date_and_nearest_level():
+# 200 sessions of S&P history: 150 at 7,291, 44 at 7,575, then the last six closes; the 200-day average lands near 7,355 and the 50-day near 7,547
+LONG = [(f"2026-{i // 28 + 1:02d}-{i % 28 + 1:02d}", 7291.0) for i in range(150)] + [(f"2026-{i // 28 + 7:02d}-{i % 28 + 1:02d}", 7575.0) for i in range(44)] + CL
+
+
+def test_flag_moving_average_levels_are_computed_from_the_closes_not_typed():
+    mas = flag.ma_levels(LONG)
+    assert mas["ma200"] == sum(c for _, c in LONG[-200:]) / 200 and mas["ma50"] == sum(c for _, c in LONG[-50:]) / 50
+    f = flag.compute(DAYS, LONG, 7405.98, NUMS)
+    lv = {x["id"]: x for x in f["levels"]}
+    assert lv["sp200d"]["thr"] == mas["ma200"] and lv["sp50d"]["thr"] == mas["ma50"]
+    assert f"{mas['ma200']:,.0f}" in lv["sp200d"]["plain"] and f"{mas['ma50']:,.0f}" in lv["sp50d"]["plain"]
+    assert "708" in lv["qqqwk"]["plain"]  # the QQQ average comes from the weather numbers, not the wording
+    longer = LONG + [("2027-03-01", 7600.0)] * 5
+    assert flag.compute(DAYS, longer, 7600.0, NUMS)["levels"][1]["thr"] != mas["ma200"]  # the line moves as sessions are added
+
+
+def test_flag_short_history_says_so_instead_of_guessing():
     f = flag.compute(DAYS, CL, 7405.98, NUMS)
+    lv = {x["id"]: x for x in f["levels"]}
+    assert lv["sp200d"]["hit"] is None and lv["sp200d"]["thr"] is None and lv["sp50d"]["hit"] is None
+    assert "200-day" in f["sp_missing"]
+    g = flag.compute(DAYS, None, 7405.98, NUMS, fallback_mas={"ma50": 7569.0, "ma200": 7365.0})  # closes unreadable: the last build's lines are used
+    lg = {x["id"]: x for x in g["levels"]}
+    assert lg["sp200d"]["thr"] == 7365.0 and lg["sp50d"]["thr"] == 7569.0 and "7,365" in lg["sp200d"]["plain"]
+
+
+LOW = [(f"2026-{i // 28 + 1:02d}-{i % 28 + 1:02d}", 7100.0) for i in range(194)] + CL  # a quiet history with no crossings, so no U-turn
+
+
+def test_flag_turned_bullish_with_date_and_nearest_level():
+    f = flag.compute(DAYS, LOW, 7405.98, NUMS)
     assert f["word"] == "Mildly bullish" and f["tone"] == "blue" and f["flag"] == "Turned bullish" and f["flag_since"] == "2026-12-02"
-    assert f["nearest"]["id"] == "sp7362" and f["nearest"]["dist_pct"] == 0.6 and not f["level_hit"]
+    assert f["nearest"]["id"] == "spread360" and f["nearest"]["dist_pct"] == 2.5 and not f["level_hit"]
 
 
 def test_flag_no_change_once_the_turn_is_old():
@@ -200,11 +229,11 @@ def test_flag_u_turn_needs_break_and_recovery_within_three_sessions():
 
 
 def test_flag_level_hit_only_for_levels_crossed_since_the_call():
-    base = flag.compute(DAYS, CL, 7405.98, NUMS)["baseline"]
-    assert "y2jump" in base["hit_ids"] and "sp7354" in base["hit_ids"]  # already hit when the call was written: not a new hit
-    f = flag.compute(DAYS, CL, 7350.0, NUMS, baseline=base)
-    assert f["level_hit"] and any(h["id"] == "sp7362" for h in f["hits"])
-    assert flag.compute(DAYS, CL, 7405.98, NUMS, baseline=base)["level_hit"] is False
+    base = flag.compute(DAYS, LONG, 7405.98, NUMS)["baseline"]
+    assert "y2jump" in base["hit_ids"] and "sp7354" not in {l["id"] for l in flag.LEVELS}  # already hit when the call was written: not a new hit
+    f = flag.compute(DAYS, LONG, 7350.0, NUMS, baseline=base)
+    assert f["level_hit"] and any(h["id"] == "sp200d" for h in f["hits"])
+    assert flag.compute(DAYS, LONG, 7405.98, NUMS, baseline=base)["level_hit"] is False
 
 
 def test_flag_missing_numbers_are_said_not_guessed():
@@ -217,5 +246,97 @@ def test_flag_thresholds_come_from_the_market_read_and_weather_checks():
     """Tripwire: no level of our own. If the Market read changes its lines, this fails and LEVELS must be updated with it."""
     hv = _json.loads((Path(__file__).resolve().parents[2] / "dist" / "house_view.json").read_text(encoding="utf-8"))
     text = " ".join(x for d in list(hv["days"].values()) + list(hv["weeks"].values()) for x in d.get("wrong_if", []))
-    for needle in ("7,575", "7,362", "7,183", "7,000", "7,354", "360bp", "45%", "10bp"):
+    # the 50-day and 200-day lines are computed daily (test above); these are the fixed numbers the Market read wrote
+    for needle in ("7,183", "7,000", "360bp", "45%", "10bp"):
         assert needle in text, f"{needle} is no longer in the Market read's wrong-if lines"
+
+
+# --- the funnel (PM, 4 Dec evening): four sections bring names in; the levels come from the files' own numbers
+import funnel  # noqa: E402
+
+
+def test_funnel_trend_template_levels_flip_role_with_the_side_of_the_line():
+    ch = {"c": [100.0, 110.0], "s50": [None, 105.0], "s200": [None, 120.0]}
+    items, miss = funnel._tt_items("ABC", ch, {"from_high": -10.0}, "2026-12-03", "Abc")
+    by = {("hi" if "75%" in i["plain"] else "50" if "50-day" in i["plain"] else "200"): i for i in items}
+    assert miss is None
+    assert by["50"]["role"] == "wrong" and by["50"]["kind"] == "close_below" and by["50"]["level"] == 105.0
+    assert by["200"]["role"] == "acts" and by["200"]["kind"] == "close_above"   # below the line: acts when it gets back above
+    hi = by["hi"]
+    assert abs(hi["level"] - round(0.75 * 110 / 0.9, 2)) < 0.01 and hi["role"] == "wrong"
+    assert funnel._tt_items("ABC", None, None, "2026-12-03", "Abc")[1]  # no chart: said, not guessed
+
+
+def test_funnel_drawn_levels_read_levels_lines_and_the_30_week_average():
+    assert funnel._drawn_levels({"draw": {"levels": [{"t": "VWAP", "p": 467.98}]}}) == [("VWAP", 467.98)]
+    assert funnel._drawn_levels({"draw": {"lines": [{"t": "Upper", "p1": 156.64}, {"t": "Lower", "p1": 132.76}]}}) == [("Upper", 156.64), ("Lower", 132.76)]
+    assert funnel._drawn_levels({"draw": {"series": [{"t": "30-week", "v": [1.0, None, 1.6]}]}}) == [("30-week average", 1.6)]
+    assert funnel._drawn_levels({"draw": {}}) == []
+
+
+def test_funnel_verdict_flip_uses_each_voices_own_levels_nearest_first():
+    n = {"ticker": "X", "verdict": "HOLD", "close": 30.0, "counts": {"ADVANCE": 2},
+         "stances": {"a": {"stance": "ADVANCE", "acts_when": "close above 29"}, "b": {"stance": "ADVANCE", "acts_when": "close above 28"},
+                     "livermore": {"stance": "HOLD", "acts_when": "A close above 31.34 on volume."}, "c": {"stance": "PASS", "acts_when": "A close above 36."}}}
+    f = funnel._flip(n, "2026-12-03")
+    assert f["dir"] == "up" and f["need"] == 1 and f["level"] == 31.34 and f["voices"][0]["voice"] == "livermore"   # 2 of 7 on ADVANCE: one more voice is needed
+    n["counts"]["ADVANCE"] = 0
+    g0 = funnel._flip(n, "2026-12-03")
+    assert g0["need"] == 3 and g0["level"] is None   # three voices are needed but only two non-ADVANCE voices gave a level: no level is invented
+    up = {"ticker": "S", "verdict": "ADVANCE", "close": 258.0, "counts": {"ADVANCE": 4},
+          "stances": {"o": {"stance": "ADVANCE", "wrong_if": "A close under 245.58."}, "m": {"stance": "ADVANCE", "wrong_if": "A close under 250."}, "h": {"stance": "HOLD", "wrong_if": "close under 240"}}}
+    g = funnel._flip(up, "2026-12-03")
+    assert g["dir"] == "down" and g["need"] == 2 and [v["voice"] for v in g["voices"]] == ["m", "o"] and g["level"] == 245.58   # 4 of 7 drops to HOLD when 2 backers go
+
+
+def test_funnel_top_industries_are_ranked_by_the_scans_own_industry_rank():
+    rows = [{"industry": "A", "industry_rank": 0.5}, {"industry": "B", "industry_rank": 0.9}, {"industry": "B", "industry_rank": 0.9}, {"industry": "C", "industry_rank": 0.7}]
+    assert funnel.top_industries(rows, 2) == ["B", "C"]
+
+
+def test_funnel_book_sections_match_the_filters_on_the_3_dec_data():
+    b = _json.loads((Path(__file__).resolve().parents[2] / "dist" / "triggers.json").read_text(encoding="utf-8"))
+    sec, stocks = b["sections"], {s["ticker"]: s for s in b["stocks"]}
+    assert list(sec) == ["Daily Scan", "TrendScan", "Entry Scanner", "AIC"] and all(v["status"] == "OK" for v in sec.values())
+    top = sec["Daily Scan"]["top"]
+    assert len(top["themes"]) == 8 and len(top["industries"]) == 8 and len(top["sectors"]) == 5
+    for n in sec["TrendScan"]["names"]:   # TrendScan only brings a name in a top-8 theme
+        assert n["themes"] and set(n["themes"]) <= set(top["themes"])
+    for n in sec["Entry Scanner"]["names"]:
+        assert n["via"] == ["setup_strong"]
+    for k, v in sec.items():   # every listed name has at least one level on the board and carries its section tag
+        for n in v["names"]:
+            assert n["t"] in stocks and stocks[n["t"]]["tags"][k] == n["via"]
+    for n in sec["AIC"]["names"]:
+        if n["verdict"] == "PASS":
+            assert set(n["via"]) <= {"any_adv", "conv45"}   # a PASS name is on the board only for a voice that voted ADVANCE or is 4-5 sure
+
+
+# --- valid-until and expiry (PM, 4 Dec): a level whose date has passed drops off the board and leaves one Log line per stock
+import monitor  # noqa: E402
+
+
+def test_expired_levels_leave_one_log_line_per_stock():
+    trig = [{"id": "a", "ticker": "AAA", "scope": "stock", "role": "acts", "level": 10.0, "valid_until": "2026-12-03"},
+            {"id": "b", "ticker": "AAA", "scope": "stock", "role": "wrong", "level": 9.0, "valid_until": "2026-12-03"},
+            {"id": "c", "ticker": "BBB", "scope": "stock", "role": "acts", "level": 5.0, "valid_until": "2026-12-03"},
+            {"id": "d", "ticker": "CCC", "scope": "stock", "role": "acts", "level": 7.0, "valid_until": "2026-12-20"},
+            {"id": "e", "ticker": "DDD", "scope": "stock", "role": "acts", "level": 3.0, "valid_until": "2026-12-03"}]
+    prev = {"a": {"state": "NEAR"}, "b": {"state": "NOT_YET"}, "c": {"state": "MET"}, "d": {"state": "NOT_YET"}, "e": {"state": "EXPIRED"}}
+    now = {"a": {"state": "EXPIRED"}, "b": {"state": "EXPIRED"}, "c": {"state": "EXPIRED"}, "d": {"state": "NOT_YET"}, "e": {"state": "EXPIRED"}}
+    out = monitor.expired_log(trig, prev, now, "2026-12-04", "Fri 04 Dec 22:33 SGT")
+    assert [e["ticker"] for e in out] == ["AAA", "BBB"]                      # DDD was already expired, CCC is still valid
+    assert "2 levels passed their valid-until date and dropped off the board" in out[0]["plain"] and out[0]["role"] == "expired"
+    assert monitor.expired_log(trig, {}, now, "2026-12-04", "x") == []      # no earlier check to compare with: nothing is claimed
+
+
+def test_aic_conviction_filter_ignores_a_pass_vote():
+    import json as j
+    b = j.loads((Path(__file__).resolve().parents[2] / "dist" / "triggers.json").read_text(encoding="utf-8"))
+    aic_names = {n["t"]: n for n in b["sections"]["AIC"]["names"]}
+    for s in b["stocks"]:
+        a = s.get("aic")
+        if not a or s["ticker"] not in aic_names or "conv45" not in aic_names[s["ticker"]]["via"]:
+            continue
+        v = a["voices"]
+        assert any((x.get("conviction") or 0) >= 4 and x["stance"] in ("ADVANCE", "HOLD") for x in v), s["ticker"]

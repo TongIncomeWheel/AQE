@@ -19,6 +19,7 @@ import check  # noqa: E402
 import sources as S  # noqa: E402
 import weather as W  # noqa: E402
 import flag as F  # noqa: E402
+import funnel as FN  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
 DIST = S.DIST
@@ -42,15 +43,20 @@ def build(write: bool = True) -> dict:
     items: list[dict] = []
     ctx_aic: dict = {}
 
-    info["Entry Scanner"], es = S.entry_scanner()
-    info["Daily Scan"], ds = S.daily_scan()
-    info["AIC"], ai = S.aic()
-    if ai and "_ctx" in ai[-1]:
-        ctx_aic = ai.pop()["_ctx"]
+    # the four sections (PM, 4 Dec evening): each brings names in through filters, and each name carries the section's levels
+    themes = FN.top_themes()
+    sec: dict[str, dict] = {}
+    scan_rows, _ = S._load("scan.json")
+    srows = (scan_rows or {}).get("rows", [])
+    sec["Daily Scan"], ds = FN.daily_scan(themes, FN.top_industries(srows), FN.top_sectors())
+    sec["TrendScan"], ts = FN.trendscan(themes)
+    sec["Entry Scanner"], es = FN.entry_scanner()
+    sec["AIC"], ai = FN.aic()
+    ctx_aic = sec["AIC"].pop("_ctx", {})
+    for k, v in sec.items():
+        info[k] = {"status": v["status"], "reason": v["reason"], "session": v.get("session"), "count": v["count"], "note": v.get("note")}
     info["Today's shortlist"], sl = S.shortlist()
     base = es + ds + ai
-    focus = {i["ticker"] for i in base} | {s["t"] for s in sl if s.get("t")}
-    info["TrendScan"], ts = S.trendscan(focus)
     info["Market read"], mk = S.market_read()
     info["Adhoc insights"], ins = S.insights()
     info["Weather"], wx = W.build()
@@ -110,9 +116,13 @@ def build(write: bool = True) -> dict:
         c = ctx_aic.get(tk, {})
         d = scan_ctx.get(tk, {})
         e = next((i for i in es if i["ticker"] == tk), None)
-        s["name"] = c.get("name") or d.get("name") or (e or {}).get("name") or (sl_set.get(tk) or {}).get("name")
+        s["name"] = c.get("name") or d.get("name") or (e or {}).get("name") or (sl_set.get(tk) or {}).get("name") or next((n.get("name") for v in sec.values() for n in v["names"] if n["t"] == tk and n.get("name")), None)
+        s["tags"] = {k: n["via"] for k, v in sec.items() for n in v["names"] if n["t"] == tk}
+        s["tt"] = next((n.get("tt") for n in sec["Daily Scan"]["names"] if n["t"] == tk and n.get("tt")), None)
+        s["why_in"] = {k: {x: n[x] for x in n if x not in ("t", "name", "via")} for k, v in sec.items() for n in v["names"] if n["t"] == tk}
         s["sector"] = c.get("sector") or d.get("sector") or (e or {}).get("sector")
-        s["aic"] = {"verdict": c["verdict"], "strength": c.get("strength"), "counts": c.get("counts"), "voters": c.get("voters")} if c else None
+        s["aic"] = {"verdict": c["verdict"], "strength": c.get("strength"), "counts": c.get("counts"), "voters": c.get("voters"),
+                    "flip": c.get("flip"), "voices": c.get("voices")} if c else None
         s["scan"] = d or None
         s["entry"] = {"setup": e.get("plain", "").split(":")[0], "triggered": e.get("scanner_triggered"), "status": e.get("scanner_status"),
                       "stop_atr": e.get("stop_atr"), "stop_limit": e.get("stop_limit"),
@@ -123,6 +133,15 @@ def build(write: bool = True) -> dict:
         s["has_chart"] = tk in charts
         s["chart_date"] = (charts.get(tk) or {}).get("d", [None])[-1]
         s["fatal_challenges"] = [x for x in (c.get("challenges") or []) if str(x.get("severity", "")).lower() == "fatal"] if c else []
+    # a section's name list keeps only names that ended up with at least one level to watch; the rest are counted, not hidden
+    for k, v in sec.items():
+        kept = [n for n in v["names"] if n["t"] in stocks]
+        v["no_level"] = [n["t"] for n in v["names"] if n["t"] not in stocks]
+        v["names"] = kept
+        v["count"] = len(kept)
+        for f in v["filters"]:
+            f["count"] = sum(1 for n in kept if f["id"] in n["via"])
+        info[k]["count"] = len(kept)
     for tk, e in sl_set.items():  # a shortlisted name with no level in any source is named, loudly
         if tk not in stocks:
             stocks[tk] = {"ticker": tk, "name": e.get("name"), "sector": None, "sources": [], "shortlisted": True, "shortlist_why": e.get("why"),
@@ -139,7 +158,7 @@ def build(write: bool = True) -> dict:
 
     book = {"status": "OK", "reason": None, "built_at": sgt_stamp(now), "built_at_iso": now.isoformat(timespec="seconds"),
             "session": max([v.get("session") or "" for v in info.values()] or [""]), "sources": info,
-            "market_note": None, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
+            "market_note": None, "sections": sec, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
             "triggers": sorted(trig, key=lambda t: (t["scope"] != "market", t["ticker"], t["role"], t["level"] or 0)),
             "near_pct": check.NEAR_PCT, "holidays": sorted(__import__("common").HOLIDAYS),
             "rules": ["Every level comes from a module that already wrote it: the Market read, the scans, the committee or TrendScan.",
