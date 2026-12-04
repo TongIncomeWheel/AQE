@@ -232,15 +232,21 @@ CHART_BARS = 100
 
 
 def charts(ind: pd.DataFrame, tickers, day) -> dict:
-    """Last 100 sessions per name for the page's charts: OHLC, volume and the 20/50/200-day averages the rules use."""
+    """Last 100 sessions per name for the page's charts: OHLC, volume and the 20/50/200-day averages the rules use, plus the
+    150-day average and the 52-week low and high (latest values; the Triggers module's trend-template levels)."""
     sub = ind[ind["ticker"].isin(set(tickers)) & (ind["date"] <= day)]
     out = {}
     for t, g in sub.groupby("ticker", sort=False):
-        g = g.sort_values("date").tail(CHART_BARS)
+        full = g.sort_values("date")
+        s150 = full["close"].astype(float).rolling(150).mean().tail(CHART_BARS)   # PM 4 Dec: the Triggers trend-template levels
+        lo52, hi52 = full["low"].astype(float).tail(252).min(), full["high"].astype(float).tail(252).max()
+        g = full.tail(CHART_BARS)
         r2 = lambda col: [None if pd.isna(x) else round(float(x), 2) for x in g[col]]
         out[t] = {"d": [str(x.date()) for x in g["date"]], "o": r2("open"), "h": r2("high"), "l": r2("low"),
                   "c": r2("close"), "v": [None if pd.isna(x) else int(x) for x in g["volume"]],
-                  "s20": r2("sma20"), "s50": r2("sma50"), "s200": r2("sma200")}
+                  "s20": r2("sma20"), "s50": r2("sma50"), "s200": r2("sma200"),
+                  "s150": [None if pd.isna(x) else round(float(x), 2) for x in s150],
+                  "lo52": None if pd.isna(lo52) else round(float(lo52), 2), "hi52": None if pd.isna(hi52) else round(float(hi52), 2)}
     return out
 
 

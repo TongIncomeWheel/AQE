@@ -105,7 +105,8 @@ STATUS_WORDS = {"TRIGGERED": "triggered today", "READY": "ready, waiting for the
 LAYERS = [("weather", "Macro and Weather", "Is the market paying for buys?"),
           ("groups", "Sectors and themes", "Is it in one of the strongest sectors or themes?"),
           ("leader", "Leaders", "Is it a leader: above both its 50- and 150-day lines?"),
-          ("catalyst", "Catalyst", "Is there a fresh reason for buyers: a 10%+ gap or a 4%+ earnings day in the last 10 sessions?"),
+          ("catalyst", "Catalyst (a bonus)", "Is there a fresh reason for buyers: a 10%+ gap or a 4%+ earnings day in the last 10 sessions? "
+                                             "A bonus, not a gate (PM 4 Dec): it ranks a name higher but a name without one still passes."),
           ("setup", "Set-up", "Is it in a tight coil, high tight flag, undercut and rally, episodic pivot, or a moving-average set-up "
                               "(lines bunched, 10-week crossing soon, undercut and rally on a weekly line)?"),
           ("entry", "Entry and risk", "Has the set-up triggered today, with its volume test passed, its own stop inside its own limit, and nothing on the no-buy list?")]
@@ -127,6 +128,9 @@ VOL_RULE.update(WM.VOL_RULE)
 ENTRY_RULES.update(WM.ENTRY_RULES)
 PATTERNS.update(WM.PATTERNS)
 STRONG_IND_PCT = 70.0   # desk-wide strong group: industry in the top 30% by mean 6-month gain (PM 4 Dec)
+
+
+GATES = ("weather", "groups", "leader", "setup", "entry")   # the catalyst is a bonus, not a gate (PM 4 Dec 2026)
 
 
 def family(s: str) -> str:
@@ -371,8 +375,9 @@ def run(day: str | None = None) -> dict:
             why += " | Also note: " + "; ".join(warn_txt)
         e_ok = trig_ok and vol_ok and stop_ok and not nob
         G["entry"] = {"ok": e_ok, "why": why}
-        n = sum(1 for k, *_ in LAYERS if G[k]["ok"])
-        failed = [lbl for k, lbl, _ in LAYERS if not G[k]["ok"]]
+        n = sum(1 for k, *_ in LAYERS if G[k]["ok"])            # of the 6 layers, the catalyst bonus included
+        n_g = sum(1 for k in GATES if G[k]["ok"])               # of the 5 gates
+        failed = [lbl for k, lbl, _ in LAYERS if k in GATES and not G[k]["ok"]]
         # one sentence: why it is here
         sent = f"{tk} is in {_origin_words(o)}"
         sent += ". It is a leader (above its 50- and 150-day lines)" if lead else ". It is not a leader"
@@ -387,6 +392,7 @@ def run(day: str | None = None) -> dict:
                      "strong_any": bool(strong) or info.get("industry") in strong_ind,
                      "ticker": tk, "name": info.get("name"), "sector": info.get("gics_sector_name"), "industry": info.get("industry"),
                      "close": round(close, 2), "origin": o, "side": "strong" if strong else "weak", "cleared": n, "failed": failed,
+                     "gates_cleared": n_g, "catalyst": cat is not None,
                      "layers": G, "why": sent, "setup": best["setup"] if best else None,
                      "setup_status": best["status"] if best else None, "pivot": best.get("pivot") if best else None,
                      "checks": best.get("checks") if best else None, "note": best.get("note") if best else None,
@@ -402,7 +408,7 @@ def run(day: str | None = None) -> dict:
             # set-ups draw their own weekly (or 10/20/50-day) chart from entry_scanner_ma.js; their daily chart is kept only when
             # triggered or ready (the shortlist and the Triggers book read it)
             charts[tk] = _chart(df)
-    rows.sort(key=lambda r: (-r["cleared"], r["side"] != "strong", -(r["rs_rank"] or 0)))
+    rows.sort(key=lambda r: (-r["gates_cleared"], not r["catalyst"], r["side"] != "strong", -(r["rs_rank"] or 0)))
     # set-up counts by type (every live set-up a stock has, not only its best one), and the moving-average ones by status
     fams = list(ENTRY_RULES)
     ma_counts = {f: {"stocks": sum(1 for r in rows if any(x["family"] == f for x in r["setups_all"])),
@@ -419,28 +425,29 @@ def run(day: str | None = None) -> dict:
                     "tickers": sorted(st_tk)}
     # the funnel, in the Playbook's order
     steps = [{"label": "Stocks in the 5 strongest and 5 weakest sectors and themes", "count": len(rows)}]
+    # the funnel runs through the five gates; the catalyst is a bonus shown on each step (PM 4 Dec 2026)
     alive = rows
-    for k, lbl in (("groups", "...in a strong sector or theme"), ("leader", "...that are leaders"),
-                   ("catalyst", "...with a fresh catalyst"), ("setup", "...in a set-up"),
+    for k, lbl in (("groups", "...in a strong sector or theme"), ("leader", "...that are leaders"), ("setup", "...in a set-up"),
                    ("entry", "...triggered today with volume, a stop that fits the set-up, and nothing on the no-buy list")):
         alive = [r for r in alive if r["layers"][k]["ok"]]
-        steps.append({"label": lbl, "count": len(alive)})
+        steps.append({"label": lbl, "count": len(alive), "catalyst": sum(1 for r in alive if r["catalyst"])})
     five = len(alive)
     alive = [r for r in alive if r["layers"]["weather"]["ok"]]
-    steps.append({"label": f"...that the Weather allows ({(word or 'not read').title()})", "count": len(alive)})
-    short = [r["ticker"] for r in rows if r["cleared"] == 6]
-    near = [r for r in rows if r["cleared"] == 5]
+    steps.append({"label": f"...that the Weather allows ({(word or 'not read').title()})", "count": len(alive),
+                  "catalyst": sum(1 for r in alive if r["catalyst"])})
+    short = [r["ticker"] for r in rows if r["gates_cleared"] == len(GATES)]
+    near = [r for r in rows if r["gates_cleared"] == len(GATES) - 1]
     setups_n = sum(1 for r in rows if r["setup"])
-    head = (f"{len(short)} stock{'s clear' if len(short) > 1 else ' clears'} all six layers today: {', '.join(short)}. " if short
-            else "No stock clears all six layers today. ")
+    head = (f"{len(short)} stock{'s clear' if len(short) > 1 else ' clears'} all five gates today: {', '.join(short)}. " if short
+            else "No stock clears all five gates today. ")
     if near:
         by = {}
         for r in near:
             by.setdefault(r["failed"][0], []).append(r["ticker"])
-        head += "One layer short: " + "; ".join(f"{len(v)} held back by {k.lower()} ({', '.join(v[:12])}{', ...' if len(v) > 12 else ''})" for k, v in by.items()) + ". "
+        head += "One gate short: " + "; ".join(f"{len(v)} held back by {k.lower()} ({', '.join(v[:12])}{', ...' if len(v) > 12 else ''})" for k, v in by.items()) + ". "
     head += (f"The Weather reads {(word or 'not read').title()} ({wo.get('passed', '?')} of {wo.get('known', '?')} market signals good). "
              f"{setups_n} of the {len(rows):,} stocks in the strongest and weakest groups show a set-up.")
-    layers = [{"key": k, "name": lbl, "asks": ask,
+    layers = [{"key": k, "name": lbl, "asks": ask, "gate": k in GATES,
                "answer": ({"RISK ON": "Risk on: the market is paying for buys", "NEUTRAL": "Neutral: be choosy; only the best set-ups",
                            "RISK OFF": "Risk off: no new buys"}.get(word, "Weather not read") if k == "weather" else
                           f"{sum(1 for r in rows if r['layers'][k]['ok']):,} of {len(rows):,} stocks clear it")} for k, lbl, ask in LAYERS]
@@ -459,7 +466,8 @@ def run(day: str | None = None) -> dict:
                      "earnings_sessions": EARN_SESSIONS, "catalyst_window": CATALYST_WINDOW},
            "inputs": {"earnings": earn_st, "weather": {"status": "OK" if word else "UNAVAILABLE"}},
            "limits": ["The six layers and the entry rules are the archived Playbook's, run on the AQEv2 price file; thresholds are not tuned.",
-                      "Catalyst reads prices and the earnings calendar only (no news feed): a 10%+ gap, or a 4%+ day on an earnings date.",
+                      "Catalyst reads prices and the earnings calendar only (no news feed): a 10%+ gap, or a 4%+ day on an earnings date. "
+                      "It is a bonus, not a gate (PM 4 Dec): it ranks a name higher.",
                       "Strongest and weakest groups use the desk's own rankings: sectors by the share of members above their 50-day, "
                       "themes by the 1-month strength rank. Stocks from the weakest groups are shown and labelled; they do not clear layer 2.",
                       "Shares at your 1R are arithmetic on your own $%s, never a size." % f"{one_r:,.0f}"]}
@@ -472,7 +480,8 @@ def run(day: str | None = None) -> dict:
                                                      separators=(",", ":")).replace("</", "<\\/") + ";\n", encoding="utf-8")
     ARCH.mkdir(parents=True, exist_ok=True)
     rec = {k: v for k, v in doc.items() if k not in ("charts", "strong_group")}
-    rec["rows"] = [{k: r[k] for k in ("ticker", "cleared", "failed", "setup", "setup_status", "side", "setups_all", "strong_any")} for r in rows]
+    rec["rows"] = [{k: r[k] for k in ("ticker", "cleared", "gates_cleared", "catalyst", "failed", "setup", "setup_status", "side",
+                                      "setups_all", "strong_any")} for r in rows]
     (ARCH / f"{doc['session']}.json").write_text(json.dumps(rec, separators=(",", ":"), default=str), encoding="utf-8")
     return doc
 
