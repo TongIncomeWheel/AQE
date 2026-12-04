@@ -66,10 +66,10 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     ok(/Monitoring (ON|OFF)/.test(mini) && /of 7 modules on/.test(mini) && mini.includes('More control'), `${call}: small control card`);
     ok(/Market read suggests \d+ more watch/.test(mini), `${call}: suggestion link wording`);
     // MONITOR IS READ-ONLY (PM 4 Dec): the market card is the call word, the flag line and the nearest change; what is watched lives on Control only.
-    const card = (await p.textContent('.flagcard')).replace(/\s+/g, ' ');
-    ok(card.includes(word) && card.includes('Nearest change'), `${call}: market card has the call word and the nearest change`);
-    ok((await p.$$('.flagcard .lvlist, .flagcard details, .flagcard li')).length === 0, `${call}: market card carries no checklist`);
-    ok(!/Levels being watched|\d+ met, \d+ not met/.test(card), `${call}: market card does not list the levels`);
+    const card = (await p.textContent('#trb-strip')).replace(/\s+/g, ' ');
+    ok(card.includes(word) && /Nearest change|Level hit/.test(card), `${call}: top strip has the call word and the nearest change`);
+    ok((await p.$$('#trb-strip .lvlist, #trb-strip details, #trb-strip li')).length === 0, `${call}: top strip carries no checklist`);
+    ok(!/Levels being watched|\d+ met, \d+ not met/.test(card), `${call}: top strip does not list the levels`);
     const monAll = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
     ['Being monitored today', 'Where the watches come from', 'Not being watched', 'QQQ daily trend up', 'Macro watch', '7,575'].forEach((x) => ok(!monAll.includes(x), `${call}: Monitor does not list "${x}"`));
     ok((await p.$$('#v-triggers input[data-trm]')).length === 0, `${call}: no per-level switches on Monitor`);
@@ -92,7 +92,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     await p.waitForTimeout(600);
     await p.goto('http://localhost:8765/index.html#triggers');
     await p.waitForTimeout(1200);
-    const near2 = (await p.textContent('.fc-near')) || '';
+    const near2 = (await p.textContent('.tb-near')) || '';
     ok(!near2.includes('7,362'), `${call}: muting the 7,362 level takes it out of the nearest change (${near2.slice(0, 80)})`);
     if (call === 'BULLISH') {
       await p.setViewportSize({ width: 390, height: 800 });

@@ -181,6 +181,28 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .trsug{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}.trsug:first-of-type{border-top:0}
 .lvlist{list-style:none;margin:6px 0 0;padding:0;columns:2;column-gap:22px;font-size:13px}.lvlist li{break-inside:avoid;padding:2px 0;line-height:1.4}.lvlist .lv-met b{color:#5aa4ee}
 @media (max-width:760px){.lvlist{columns:1}}
+/* live board (PM 4 Dec): top strip, three tiers of tiles, drawer */
+.tb-strip{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin-bottom:10px;border-left:6px solid var(--border)}
+.tb-strip.tb-blue{border-left-color:#2f6fb5}.tb-strip.tb-gold{border-left-color:var(--gold)}.tb-strip.tb-red{border-left-color:var(--red)}
+.tb-call{font-size:24px;font-weight:800;line-height:1}.tb-blue .tb-call{color:#5aa4ee}.tb-gold .tb-call{color:var(--gold)}.tb-red .tb-call{color:var(--red)}
+.tb-near{flex:1 1 260px;min-width:0;font-size:13px}.tb-pc{display:flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap;margin-left:auto}
+.tb-dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}.tb-dot.live{background:var(--g);box-shadow:0 0 0 0 rgba(36,170,90,.7);animation:tbpulse 1.8s infinite}
+@keyframes tbpulse{0%{box-shadow:0 0 0 0 rgba(36,170,90,.7)}70%{box-shadow:0 0 0 9px rgba(36,170,90,0)}100%{box-shadow:0 0 0 0 rgba(36,170,90,0)}}
+.tb-warn{color:var(--o);font-weight:600;font-size:13px}
+.tbd-head{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;margin:14px 0 4px}.tbd-head h3{margin:0}.tbd-sum{font-weight:800;font-size:15px;letter-spacing:.04em}
+.tier{margin:0 0 14px}.tier-h{font-weight:800;letter-spacing:.06em;font-size:14px;margin:0 0 6px}.tier-go .tier-h{color:var(--g)}.tier-ready .tier-h{color:var(--y)}.tier-broken .tier-h{color:var(--red)}
+.tier-none{color:var(--mute);font-size:13px;margin:0 0 10px}.tier-none b{letter-spacing:.06em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tile{display:block;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--border);border-radius:12px;padding:12px 14px;border-left-width:7px;background:var(--panel2)}
+.tile:focus-visible{outline:2px solid var(--gold)}.tile .tl-t{font-size:26px;font-weight:800;line-height:1.05}.tile .tl-a{font-weight:700;margin-top:4px}
+.tile .tl-r{font-size:12.5px;margin-top:3px}.tile .tl-r b{font-size:15px}.tile .tl-c{font-size:12.5px;margin-top:4px;color:var(--o)}.tile .tl-n{font-size:11.5px;color:var(--mute)}
+.t-go{border-color:var(--g);background:rgba(36,170,90,.14)}.t-go .tl-t{color:var(--g)}
+.t-ready{border-color:var(--y);background:rgba(224,170,40,.12)}.t-broken{border-color:var(--red);background:rgba(220,70,70,.14)}.t-broken .tl-t{color:var(--red)}
+.tile.tl-flip{animation:tlflip .9s ease-out}@keyframes tlflip{0%{transform:scale(.88);box-shadow:0 0 0 0 rgba(255,255,255,.7)}50%{transform:scale(1.04);box-shadow:0 0 0 10px rgba(255,255,255,0)}100%{transform:scale(1)}}
+.drw-back{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:80}.drw-back.on{opacity:1;pointer-events:auto}
+.drw{position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);background:var(--panel);border-left:1px solid var(--border);transform:translateX(105%);transition:transform .25s ease;z-index:81;overflow:auto;padding:14px 16px 28px}.drw.on{transform:none}
+.drw-top{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}.drw-top h3{margin:0;font-size:22px}.drw-x{font:inherit;font-size:22px;line-height:1;cursor:pointer;border:1px solid var(--border);background:var(--panel2);color:var(--ink);border-radius:8px;padding:4px 12px}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{padding:10px 11px}.tile .tl-t{font-size:22px}.drw{width:100vw;border-left:0}.drw .scroll{overflow:visible}.drw span[style*="nowrap"]{white-space:normal!important}.drw{overflow-x:hidden}.drw thead{display:none}.drw table,.drw tbody{display:block;width:100%}.drw tr{display:flex;flex-wrap:wrap;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--border)}.drw td{display:block;border:0;padding:0;max-width:100%}.drw td:nth-child(5){flex:1 1 100%;order:9}.tb-pc{margin-left:0;white-space:normal}}
 .trmods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.trmod{border:1px solid var(--border);border-radius:12px;background:var(--panel2);min-width:0}.trmod-w{grid-column:1/-1}.trmod>header{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border)}.trmod.off .trmn,.trmod.off .trbody{opacity:.55}.trmod .trmn{font-size:16px}.trmod .trcnt{margin-left:auto;white-space:nowrap}.trmod>.trbody{padding:6px 14px 12px}.trsw-big{width:60px;height:34px}.trsw-big span:before{width:28px;height:28px}.trsw-big input:checked+span:before{transform:translateX(26px)}.trscroll{max-height:340px;overflow:auto}.trstocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px}.trstk{display:flex;gap:10px;align-items:center;padding:4px 0;cursor:pointer}.trstk.off{opacity:.5}.trstk .trt{min-width:52px}.trstk .trn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:760px){.trmods{grid-template-columns:1fr}.trmod tr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}.trmod td{display:block;border:0;padding:0}.trmod td.small:nth-child(2){flex:1 1 140px}.trmod .trcnt{white-space:normal}}
 </style>
 </head>
@@ -1723,6 +1745,12 @@ function trFlagCard(A){const B=TRG(),{f,live}=trFlagData();
 /* ---------- readings */
 function trItem(t){const B=TRG();return (TRS&&TRS.items&&TRS.items[t.id])||((B.at_build||{}).items||{})[t.id]||{state:'NO_QUOTE',label:'No price: not checked'}}
 const trLive=()=>!!TRS&&TRS.status!=='FAILED';
+/* US market phase NOW, from the clock: New York 09:30-16:00 on a trading day = open, 16:00-16:45 = settling, else closed.
+   (The old test used the phase written in the last price check, which stays 'open' all weekend.) */
+function trPhaseNow(now){const B=TRG(),hol=new Set((B&&B.holidays)||[]),t=now||new Date();
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(t).map(x=>[x.type,x.value]));
+  const mins=(+p.hour%24)*60+(+p.minute);if(['Sat','Sun'].includes(p.weekday)||hol.has(`${p.year}-${p.month}-${p.day}`))return'closed';
+  return mins>=570&&mins<960?'open':mins>=960&&mins<1005?'settle':'closed'}
 function trAge(){if(!TRS||!TRS.checked_at_iso)return null;return Math.round((Date.now()-Date.parse(TRS.checked_at_iso))/60000)}
 function trStatusWord(t,it,w){if(!w.on)return{cls:'mute',txt:w.manual?'Manual check':'Muted'};
   if(t.cls==='macro')return{cls:it.state==='MET'?(t.dir==='confirms'?'mc-conf':'mc-contra'):'mute',txt:it.label};
@@ -1738,7 +1766,7 @@ function trStock(s,rows){const W=rows.map(t=>({t,it:trItem(t),w:trWatch(t)})),on
     chase=on.filter(x=>x.t.role==='block'&&x.it.state==='MET'),B=TRG(),mac=B.triggers.filter(t=>t.cls==='macro'&&t.dir==='contradicts'&&trItem(t).state==='MET'&&trWatch(t).on);
   const near=A.filter(x=>x.it.state==='NEAR'),aw=A.filter(x=>x.it.state==='AWAITING_CLOSE'),pa=A.filter(x=>x.it.state==='PARTIAL');
   const nextA=A.filter(x=>x.it.dist_pct!=null&&x.it.dist_pct>0).sort((a,b)=>a.it.dist_pct-b.it.dist_pct)[0];
-  if(inv.length)return{cls:'red',rank:4,word:'Invalidated',reason:`price hit ${trNum(inv[0].t.level)}, a wrong-if level`,acts:metA};
+  if(inv.length)return{cls:'red',rank:4,word:'Invalidated',reason:`price hit ${trNum(inv[0].t.level)}, a wrong-if level`,acts:metA,lvl:inv[0].t.level,kind:inv[0].t.kind,px:inv[0].it.price};
   if(metA.length){const why=[],px=metA[0].it.price!=null?metA[0].it.price:(s.ref||{}).close,
       best=metA.map(a=>({a,ext:px&&a.t.level?(px-a.t.level)/a.t.level*100:null})).sort((p,q)=>(p.ext??99)-(q.ext??99))[0],
       cands=on.filter(x=>x.t.role==='wrong'&&x.t.level!=null&&(px==null||x.t.level<px)),pref=cands.filter(x=>x.t.sources.some(z=>z.startsWith('Entry Scanner')||z.startsWith('Daily Scan'))),
@@ -1752,11 +1780,11 @@ function trStock(s,rows){const W=rows.map(t=>({t,it:trItem(t),w:trWatch(t)})),on
     if(s.entry&&s.entry.stop_ok===false)why.push(`stop is ${s.entry.stop_atr} daily ranges away, over the ${s.entry.stop_limit} limit`);
     if(stop==null)why.push('no stop level under the price');else if(risk>10)why.push(`nearest stop ${trNum(stop)} is ${risk.toFixed(0)}% below: too wide`);
     if(mac.length)why.push('the macro backdrop contradicts the view');
-    if(why.length)return{cls:'amber',rank:1,word:'Met, not clean',reason:why[0],acts:metA,lvl:best.a.t.level,stop,d:0};
-    return{cls:'green',rank:0,word:'ACT',reason:'every condition is met',acts:metA,lvl:best.a.t.level,stop}}
-  if(aw.length)return{cls:'amber',rank:1,word:'Close decides',reason:`through ${trNum(aw[0].t.level)} now; the close decides`,acts:[],d:0};
-  if(pa.length)return{cls:'amber',rank:1,word:'Volume short',reason:`through ${trNum(pa[0].t.level)}; volume is short`,acts:[],d:0};
-  if(near.length)return{cls:'near',rank:2,word:'Near',reason:`${near[0].it.dist_pct.toFixed(1)}% under ${trNum(near[0].t.level)}`,acts:[],d:near[0].it.dist_pct};
+    if(why.length)return{cls:'amber',rank:1,word:'Met, not clean',reason:why[0],acts:metA,lvl:best.a.t.level,kind:best.a.t.kind,stop,px,d:0};
+    return{cls:'green',rank:0,word:'ACT',reason:'every condition is met',acts:metA,lvl:best.a.t.level,kind:best.a.t.kind,stop,px}}
+  if(aw.length)return{cls:'amber',rank:1,word:'Close decides',reason:`through ${trNum(aw[0].t.level)} now; the close decides`,acts:[],d:0,lvl:aw[0].t.level,kind:aw[0].t.kind,px:aw[0].it.price};
+  if(pa.length)return{cls:'amber',rank:1,word:'Volume short',reason:`through ${trNum(pa[0].t.level)}; volume is short`,acts:[],d:0,lvl:pa[0].t.level,kind:pa[0].t.kind,px:pa[0].it.price};
+  if(near.length)return{cls:'near',rank:2,word:'Near',reason:`${near[0].it.dist_pct.toFixed(1)}% under ${trNum(near[0].t.level)}`,acts:[],d:near[0].it.dist_pct,lvl:near[0].t.level,kind:near[0].t.kind,px:near[0].it.price};
   return{cls:'grey',rank:3,word:'Not yet',reason:nextA?`next level ${trNum(nextA.t.level)}, ${nextA.it.dist_pct.toFixed(1)}% away`:'no acts-when level near',acts:[],d:nextA?nextA.it.dist_pct:null}}
 function trStops(s,rows,price){const w=rows.filter(t=>t.role==='wrong'&&t.level!=null&&trWatch(t).on&&(price==null||t.level<price)).map(t=>t.level);return w.length?Math.max(...w):null}
 function trAll(){const B=TRG(),by={};B.triggers.forEach(t=>{if(t.scope!=='market')(by[t.ticker]=by[t.ticker]||[]).push(t)});
@@ -1770,9 +1798,9 @@ function trNext(){const B=TRG(),hol=new Set(B.holidays||[]);let t=new Date(Math.
     const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(t).map(x=>[x.type,x.value]));
     const mins=(+p.hour%24)*60+(+p.minute);if(['Sat','Sun'].includes(p.weekday)||hol.has(`${p.year}-${p.month}-${p.day}`))continue;if(mins>=570&&mins<1005)return t}return null}
 function trSource(){const B=TRG();
-  if(TRS){const a=trAge(),late=TRS.phase==='open'&&a!=null&&a>75;
-    return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;${late||TRS.status!=='OK'?'border-color:var(--o)':''}"><div class="small"><b>Price check:</b> ${E(TRS.checked_at)} (${TRS.phase==='open'?'US market open':TRS.phase==='settle'?'just after the close: the close settles every close-based level':'market closed: read against the last close'}) · prices for ${TRS.quotes_ok} of ${TRS.quotes_wanted} names${a!=null?` · ${a<90?a+' min ago':Math.round(a/60)+' hours ago'}`:''}.
-      ${TRS.status!=='OK'?`<br><b style="color:var(--o)">${E(TRS.status)}:</b> ${E(TRS.reason||'')}`:''}${late?'<br><b style="color:var(--o)">The last check is over 75 minutes old while the market is open: the monitor may be late or stopped.</b>':''}
+  if(TRS){const a=trAge(),late=trPhaseNow()==='open'&&a!=null&&a>75;
+    return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;${late||TRS.status!=='OK'?'border-color:var(--o)':''}"><div class="small"><b>Price check:</b> ${E(TRS.checked_at)} (${TRS.phase==='open'?'read while the US market was open':TRS.phase==='settle'?'read just after the close: the close settles every close-based level':'read with the market closed, against the last close'}) · prices for ${TRS.quotes_ok} of ${TRS.quotes_wanted} names${a!=null?` · ${a<90?a+' min ago':Math.round(a/60)+' hours ago'}`:''}.
+      ${TRS.status!=='OK'?`<br><b style="color:var(--o)">${E(TRS.status)}:</b> ${E(TRS.reason||'')}`:''}${late?'<br><b style="color:var(--o)">The last check is over 75 minutes old and the US market is open now: the monitor may be late or stopped.</b>':''}
       ${TRS.book_built_at!==B.built_at?`<br><span style="color:var(--o)">The prices were checked against an older list than this page holds. New items show the last data refresh until the next check.</span>`:''}</div></div>`}
   return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;border-color:var(--o)"><div class="small"><b style="color:var(--o)">No price check yet, so nothing can be green.</b> ${E(TRNOTE)} Showing the reading from the last data refresh (${E(B.built_at)}), against each stock's last close.</div></div>`}
 /* ---------- top of the section: macro band, then the green strip */
@@ -1906,19 +1934,80 @@ function trGettingClose(A){const sl=Object.values(A.st).filter(x=>slHas(x.s.tick
   const row=x=>`<tr><td><b>${E(x.s.ticker)}</b> <span class="small mute">${E((x.s.name||'').slice(0,28))}</span></td><td class="small">${E(x.res.reason)}</td><td>${trPill({cls:x.res.cls==='red'?'red':x.res.cls==='grey'?'mute':'amber',txt:x.res.word})}</td></tr>`;
   const rows=sl.map(row).join('')+near.map(row).join('');
   return`<div class="panel" style="margin-bottom:10px;padding:10px 14px"><div style="font-weight:700;margin-bottom:4px">Getting close</div>${rows?`<table><tbody>${rows}</tbody></table>`:'<div class="small mute">No stock is near a level.</div>'}</div>`}
+/* ---------- LIVE BOARD (PM 4 Dec): a top strip, then three tiers of tiles. GO = every green rule met; READY = within 1.5% of an acts-when
+   level or met but waiting for the close or volume; BROKEN = a wrong-if level hit on a watched name. Nothing else is shown here.
+   Shares for 1R is arithmetic on the PM's own 1R ($620); AQEv2 sets no size and makes no decision. */
+const TR_1R=620,TR_FRESH_MIN=35;
+let TR_TIER={},TRB_TIMER=null;
+function trSgtHM(iso){try{return new Date(iso).toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return''}}
+function trSgtDay(d){return new Date(d).toLocaleDateString('en-GB',{timeZone:'Asia/Singapore'})}
+function trSgtStamp(d){const hm=trSgtHM(d);return trSgtDay(d)===trSgtDay(new Date())?hm:new Date(d).toLocaleDateString('en-GB',{timeZone:'Asia/Singapore',weekday:'short'})+' '+hm}
+function trTierOf(x){const r=x.res;if(r.cls==='green')return'go';if(r.cls==='red')return'broken';
+  if(r.cls==='near'||r.word==='Close decides'||r.word==='Volume short')return'ready';return null}  /* 'Met, not clean' names are not READY: they stay in Details > every stock */
+function trTiers(A){const T={go:[],ready:[],broken:[]};Object.values(A.st).forEach(x=>{const k=trTierOf(x);if(k)T[k].push(x)});
+  const sl=x=>slHas(x.s.ticker)?0:1,tk=(a,b)=>a.s.ticker.localeCompare(b.s.ticker);
+  T.go.sort((a,b)=>sl(a)-sl(b)||tk(a,b));T.broken.sort((a,b)=>sl(a)-sl(b)||tk(a,b));
+  T.ready.sort((a,b)=>(a.res.d??99)-(b.res.d??99)||sl(a)-sl(b)||tk(a,b));return T}
+const trKindWord=k=>k==='price_above'||k==='price_below'?'a trade':'a close';
+function trTile(x,tier){const{s,rows,res}=x,tk=E(s.ticker),px=res.px!=null?res.px:(s.ref||{}).close,star=slHas(s.ticker)?'<span style="color:var(--gold)"> ★</span>':'';
+  const head=`<button type="button" class="tile t-${tier}" data-tk="${tk}" aria-label="${tk}: open its chart and levels"><div class="tl-t">${tk}${star}</div>`;
+  if(tier==='go'){const stop=res.stop,risk=stop!=null&&px?px-stop:null,sh=risk>0?Math.floor(TR_1R/risk):null,
+      ch=rows.filter(t=>t.role==='block'&&t.level!=null&&trWatch(t).on&&(px==null||t.level>px)).map(t=>t.level).sort((a,b)=>a-b)[0];
+    return head+`<div class="tl-a">above ${trNum(res.lvl)} ✓</div><div class="tl-r">price now <b>${trNum(px)}</b></div><div class="tl-r">stop <b>${stop!=null?trNum(stop):'–'}</b>${risk>0?` · risk <b>${trNum(risk)}</b> a share`:''}</div>${sh!=null?`<div class="tl-r"><b>${sh}</b> shares <span class="tl-n">for 1R $${TR_1R}</span></div>`:''}${ch!=null?`<div class="tl-c">don't chase above ${trNum(ch)}</div>`:''}</button>`}
+  if(tier==='broken'){const stop=trStops(s,rows,px);
+    return head+`<div class="tl-a">${res.kind==='price_below'?'traded under':'closed under'} ${trNum(res.lvl)}</div><div class="tl-r">price now <b>${trNum(px)}</b></div></button>`}
+  const stop=trStops(s,rows,px),w=res.word;
+  const line=w==='Near'?`${res.d.toFixed(1)}% to ${trNum(res.lvl)}`:`through ${trNum(res.lvl)}`;
+  const need=w==='Near'?`needs ${trKindWord(res.kind)} above`:w==='Close decides'?'the close decides':'needs more volume';
+  return head+`<div class="tl-a">${line}</div><div class="tl-r">${E(need)}</div><div class="tl-r">price now <b>${trNum(px)}</b> · stop <b>${stop!=null?trNum(stop):'–'}</b></div></button>`}
+function trTopStrip(A){const{f}=trFlagData(),B=TRG(),a=trAge(),ph=trPhaseNow(),fresh=!!TRS&&a!=null&&a<TR_FRESH_MIN,next=trNext();
+  let call='<span class="tb-call">No call</span>',near='';
+  if(f&&f.status==='OK'){const V=trFlagView(f),on=trSrcOn('Market read')&&TRC.monitoring;
+    call=`<span class="tb-call">${E(f.word)}</span><span class="trp trp-fc-${E(f.tone)}">${E(f.flag)}</span>`;
+    near=!on?'Market read levels are switched off':V.hits.length&&on?`<b style="color:var(--o)">Level hit:</b> ${V.hits.map(h=>E(h.plain)).join('; ')}`:V.near?`<b>Nearest change:</b> ${E(V.near.plain)}, ${V.near.dist_pct}% away`:'<b>Nearest change:</b> not read'}
+  else near='<b style="color:var(--red)">The market card is not available.</b>';
+  const warn=!TRS?'':(TRS.status!=='OK'?`<span class="tb-warn">price check problem</span>`:(ph==='open'&&a!=null&&a>75?`<span class="tb-warn">check late: ${a} min old</span>`:''));
+  const pc=TRS?`<span class="tb-pc" title="${fresh?'Fresh: checked less than 35 minutes ago':'Not fresh'}"><i class="tb-dot${fresh?' live':''}"></i>Price check ${E(trSgtStamp(TRS.checked_at_iso))}${next?` · next ${E(trSgtStamp(next))}`:''}</span>`:`<span class="tb-pc"><i class="tb-dot"></i>No price check yet${next?` · next ${E(trSgtStamp(next))}`:''}</span>`;
+  return`<div class="panel tb-strip tb-${f&&f.status==='OK'?E(f.tone):'none'}">${call}<span class="tb-near">${near}</span>${warn}${pc}</div>`}
+function trBoardHtml(A){const T=trTiers(A),n=k=>T[k].length,
+    tier=(k,name)=>n(k)?`<div class="tier tier-${k}"><div class="tier-h">${name} ${n(k)}</div><div class="tiles">${T[k].map(x=>trTile(x,k)).join('')}</div></div>`:`<div class="tier-none"><b>${name}</b> none</div>`;
+  if(!TRC.monitoring)return'<div class="tier-none"><b>Monitoring is switched off.</b> Nothing is being watched.</div>';
+  if(!A.watched.some(t=>t.scope!=='market'))return`<div class="tier-none"><b>No stock is being watched.</b> ${trStockSrcOn()&&trModeEff()==='shortlist'?'Your shortlist is empty: choose Everything above, or send names to the shortlist.':'Switch a stock module on in Control.'}</div>`;
+  return`<div class="tbd-head"><span class="tbd-sum">GO ${n('go')} · READY ${n('ready')} · BROKEN ${n('broken')}</span></div>${tier('go','GO')}${tier('ready','READY')}${tier('broken','BROKEN')}`}
+function trWatchingMuted(A){const w=A.watched.filter(t=>t.scope!=='market'),names=new Set(w.map(t=>t.ticker)).size;return`Watching ${names} name${names===1?'':'s'} · ${w.length} level${w.length===1?'':'s'}`}
+/* redraw the strip and tiles in place (no page reload); a tile whose tier changed since the last draw flips */
+function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=document.getElementById('trb-board');if(!sEl||!bEl||!TRG())return;
+  const A=trAll(),prev=TR_TIER,now={};Object.values(A.st).forEach(x=>{const k=trTierOf(x);if(k)now[x.s.ticker]=k});
+  sEl.innerHTML=trTopStrip(A);bEl.innerHTML=trBoardHtml(A);
+  const w=document.getElementById('trb-watch');if(w)w.textContent=trWatchedMutedText(A);
+  if(Object.keys(prev).length||TR_TIER_SEEN)Object.keys(now).forEach(t=>{if(prev[t]!==now[t]){const el=bEl.querySelector(`.tile[data-tk="${CSS.escape(t)}"]`);if(el)el.classList.add('tl-flip')}});
+  TR_TIER=now;TR_TIER_SEEN=true}
+let TR_TIER_SEEN=false;
+const trWatchedMutedText=trWatchingMuted;
+/* the drawer: the stock's chart, every level and who asked for it */
+function trDrawer(tk){const A=trAll(),x=A.st[tk];if(!x)return;let back=document.getElementById('drw-back'),d=document.getElementById('drw');
+  if(!d){document.body.insertAdjacentHTML('beforeend','<div class="drw-back" id="drw-back"></div><aside class="drw" id="drw" role="dialog" aria-label="Stock detail"></aside>');back=document.getElementById('drw-back');d=document.getElementById('drw');back.onclick=trDrawerClose}
+  const CQ=[];CATQ=CQ;
+  d.innerHTML=`<div class="drw-top"><h3>${E(x.s.ticker)} <span class="small mute" style="font-weight:400">${E(x.s.name||'')}</span></h3><button type="button" class="drw-x" id="drw-x" aria-label="Close">×</button></div>`+
+    `<p class="small" style="margin:0 0 6px"><span class="trp trp-${x.res.cls==='near'?'amber':x.res.cls==='grey'||x.res.cls==='off'?'mute':x.res.cls}">${E(x.res.word)}</span> ${E(x.res.reason)}</p>`+trCard(x,CQ);
+  document.getElementById('drw-x').onclick=trDrawerClose;requestAnimationFrame(()=>{back.classList.add('on');d.classList.add('on');d.scrollTop=0;catDraw(d)})}
+function trDrawerClose(){const b=document.getElementById('drw-back'),d=document.getElementById('drw');if(b)b.classList.remove('on');if(d)d.classList.remove('on')}
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('.tile[data-tk]');if(t)trDrawer(t.dataset.tk)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')trDrawerClose()});
+addEventListener('hashchange',trDrawerClose);
 /* ---------- Monitor page (PM 4 Dec): everything you read. The flag, then green, then getting close, one watching line; all else behind ONE click */
 function triggersTab(){const el=$('v-triggers'),B=TRG();
   if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>The watch list could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
   const A=trAll(),F=TRF();
-  el.innerHTML=`<h2>Monitor</h2>${trFlagCard(A)}${trMiniControl()}${trGreenStrip(A)}${trGettingClose(A)}<p style="margin:6px 0 2px">${E(trWatchedLine(A))}${B.status!=='OK'?' <span class="small" style="color:var(--o)">Some modules have no data: see Control.</span>':''}</p>${trSourceLine()}
-  <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the price check, the log, and every stock with its chart and levels. What is watched is on the Control page.</span></summary><div style="margin-top:10px">
+  el.innerHTML=`<h2>Monitor</h2><div id="trb-strip"></div>${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-board"></div>
+  <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the price check, the log, and every stock. What is watched is on the Control page.</span></summary><div style="margin-top:10px">
    ${trSource()}<div style="margin-top:16px">${trLogHtml()}</div>
    <h3 style="margin-top:16px">Every stock, with its chart and levels</h3>
    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px" class="small">
     <label>Show <select id="trf-state"><option value="">every stock</option><option value="green">green: act</option><option value="amber">amber: met but not clean, or waiting</option><option value="near">near</option><option value="grey">not yet</option><option value="red">invalidated</option><option value="off">not watched</option></select></label>
     <label>Source <select id="trf-src"><option value="">any</option>${['Entry Scanner','Daily Scan','AIC','TrendScan'].map(x=>`<option>${x}</option>`).join('')}</select></label>
     <label><input type="checkbox" id="trf-sl"> On my shortlist only</label><input id="trf-q" placeholder="Search ticker or name" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"><span id="trf-n" class="mute"></span></div><div id="tr-list"></div></div></details>`;
-  trcNote();trMiniWire(el);
+  trcNote();trMiniWire(el);trBoardUpdate();
   $('trf-state').value=F.state;$('trf-src').value=F.src;$('trf-sl').checked=F.sl;$('trf-q').value=F.q;
   const draw=()=>{const f={state:$('trf-state').value,src:$('trf-src').value,sl:$('trf-sl').checked,q:$('trf-q').value.trim().toLowerCase()};store.set('tr-f',f);
     let L=Object.values(A.st).filter(x=>(x.rows.length||x.s.no_levels)&&(!f.state||x.res.cls===f.state)&&(!f.src||x.s.sources.includes(f.src))&&(!f.sl||slHas(x.s.ticker))&&(!f.q||(x.s.ticker+' '+(x.s.name||'')).toLowerCase().includes(f.q)));
@@ -1942,10 +2031,16 @@ function trLogHtml(){const B=TRG();if(!B)return'';
   return`<h3>Log</h3><p class="lede"><b>${TRS?`${L.length} change${L.length===1?'':'s'} so far in the ${E(TRS.session_date)} session.`:'No log yet: the latest price check could not be loaded.'}</b></p>
   <div class="panel"><div class="scroll"><table><thead><tr><th>Checked (Singapore)</th><th>Stock</th><th>What changed</th><th class="num">Level</th><th class="num">Price</th><th>In words</th></tr></thead><tbody>${L.slice().reverse().map(e=>`<tr><td class="small">${E(e.at)}</td><td><b>${E(e.ticker==='^GSPC'||e.ticker==='SPY/RSP'?'Macro':e.ticker)}</b></td><td class="small">${E((TR_ROLE[e.role]||[e.role])[0])}: ${E(e.from)} → ${E(e.label)}</td><td class="num">${e.level!=null?trNum(e.level):'–'}</td><td class="num">${e.price!=null?trNum(e.price):'–'}</td><td class="small">${E(e.plain)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Nothing has changed state yet this session.</td></tr>'}</tbody></table></div></div>
   <div class="panel" style="margin-top:12px"><b>How it runs</b><ul class="small"><li>The list of watches is rebuilt once a day with the data refresh. A job on GitHub then checks them every 30 minutes while the US market is open (22:30 to 05:00 Singapore in winter) and once more just after the close. It only reads prices and compares them with the levels: it decides nothing. This page applies your switches and decides what is green.</li><li>Prices are FMP quotes, one per stock; after the close the official end-of-day bar settles every close-based level. Volume tests compare the day's volume so far with a typical day's pattern, so they are approximate until the close.</li><li>A level met earlier in the session stays marked MET with the time it was first met; a close-based level met on a close stays met until it expires.</li>${(B.rules||[]).map(r=>`<li>${E(r)}</li>`).join('')}</ul></div>`}
-async function trLoad(){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
-  try{const r=await fetch(TR_URL+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.items)throw new Error('no items in the status file');TRS=j;TRNOTE=''}
-  catch(e){TRS=null;TRNOTE='The latest price check could not be loaded: it may not have run yet.'}
-  finally{clearTimeout(tm)}trRedraw()}
+async function trLoad(quiet){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);let ok=false;
+  try{const r=await fetch(TR_URL+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.items)throw new Error('no items in the status file');TRS=j;TRNOTE='';ok=true}
+  catch(e){if(!quiet||!TRS){TRS=null;TRNOTE='The latest price check could not be loaded: it may not have run yet.'}}
+  finally{clearTimeout(tm)}
+  if(quiet&&ok){TR_DRAWN_OTHER();trChipCount();if((location.hash||'').slice(1)==='triggers')trBoardUpdate()}else if(!quiet)trRedraw()}
+/* the other Trigger page redraws on its next visit; the Monitor board updates in place */
+function TR_DRAWN_OTHER(){drawn['trig-control']=0}
+window.AQE_TR={load:trLoad,phase:trPhaseNow};  /* read by the browser check */
+setInterval(()=>{if(!document.hidden)trLoad(true)},60000);
+setInterval(()=>{if(!document.hidden&&(location.hash||'').slice(1)==='triggers'&&TRS)trBoardUpdate()},30000);
 /* the shortlist is mirrored to the artifact database (collection "shortlist") so the cloud can read it; the browser copy stays the fallback */
 let SLDB=null,SLSYNC='checking';
 const slId=t=>String(t).replace(/[\/\s]/g,'_');

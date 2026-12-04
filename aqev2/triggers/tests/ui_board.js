@@ -1,0 +1,177 @@
+/* Browser check for the live board on the Monitor page.
+   Run (with `python3 -m http.server 8765` serving aqev2/dist):
+     NODE_PATH=$(npm root -g) node aqev2/triggers/tests/ui_board.js <triggers_status.json> [screenshot_dir]
+   Builds a mocked price check with exactly 1 GO, 3 READY and 1 BROKEN and checks: the top strip (call, nearest change, price check time,
+   pulsing dot only when fresh), the three tiers and their counts, the GO tile's arithmetic, the drawer (chart, levels, sources, close),
+   the 60-second re-read with a tier change, the open/closed test, and the phone layout (2-up tiles, full-screen drawer). */
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const base = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const shots = process.argv[3] || '';
+const book = JSON.parse(fs.readFileSync(path.join(__dirname, '../../dist/triggers.json'), 'utf8'));
+let bad = 0;
+const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.log('ok  ', m); };
+
+/* pick stocks from the book */
+const by = {};
+book.triggers.filter((t) => t.scope !== 'market').forEach((t) => (by[t.ticker] = by[t.ticker] || []).push(t));
+const S = Object.fromEntries(book.stocks.map((s) => [s.ticker, s]));
+const firm = (t) => t.sources.some((x) => /^(Entry Scanner|Daily Scan)/.test(x));
+const used = new Set();
+/* a stock that would be GO once its acts-when level is met (firm source, a stop within 8%, nothing blocking it) */
+const findGo = () => {
+  for (const [tk, rows] of Object.entries(by)) {
+    if (used.has(tk)) continue;
+    const s = S[tk];
+    if (s.blocked_by && s.blocked_by.length) continue;
+    if (s.entry && s.entry.stop_ok === false) continue;
+    const a = rows.find((t) => t.role === 'acts' && t.kind === 'close_above' && firm(t));
+    if (!a) continue;
+    const w = rows.filter((t) => t.role === 'wrong' && t.level != null && t.level < a.level && (a.level - t.level) / a.level < 0.08);
+    if (!w.length || rows.some((t) => t.role === 'block' && t.level != null)) continue;
+    used.add(tk);
+    return { tk, a, stop: Math.max(...w.map((t) => t.level)) };
+  }
+  return null;
+};
+const go = findGo();
+const r1 = findGo(); /* READY now (near); the re-read turns it into GO */
+const pickActs = (n) => {
+  const out = [];
+  for (const [tk, rows] of Object.entries(by)) {
+    if (used.has(tk)) continue;
+    const a = rows.find((t) => t.role === 'acts' && t.kind === 'close_above' && t.level != null);
+    if (a) { out.push({ tk, a }); used.add(tk); }
+    if (out.length === n) break;
+  }
+  return out;
+};
+const [r2, r3] = pickActs(2);
+let brk = null;
+for (const [tk, rows] of Object.entries(by)) {
+  if (used.has(tk)) continue;
+  const w = rows.find((t) => t.role === 'wrong' && t.level != null && t.kind === 'close_below');
+  if (w) { brk = { tk, w }; used.add(tk); break; }
+}
+
+function mock(ageMin, tierChange) {
+  const st = JSON.parse(JSON.stringify(base));
+  const now = Date.now();
+  st.checked_at_iso = new Date(now - ageMin * 60000).toISOString();
+  st.status = 'OK';
+  st.reason = '';
+  st.phase = 'open';
+  st.book_built_at = book.built_at;
+  st.items = {};
+  book.triggers.forEach((t) => { st.items[t.id] = { state: 'NOT_YET', label: 'Not yet', price: null, dist_pct: null, last_checked: 'now' }; });
+  st.items[go.a.id] = { state: 'MET', label: 'Met', price: +(go.a.level * 1.01).toFixed(2), dist_pct: -1, first_met_at: 'Fri 04 Dec 22:40 SGT', last_checked: 'now' };
+  st.items[r1.a.id] = { state: 'NEAR', label: 'Near', price: +(r1.a.level * 0.992).toFixed(2), dist_pct: 0.8, last_checked: 'now' };
+  st.items[r2.a.id] = { state: 'AWAITING_CLOSE', label: 'Through, close decides', price: +(r2.a.level * 1.004).toFixed(2), dist_pct: -0.4, last_checked: 'now' };
+  st.items[r3.a.id] = { state: 'PARTIAL', label: 'Through, volume short', price: +(r3.a.level * 1.006).toFixed(2), dist_pct: -0.6, last_checked: 'now' };
+  st.items[brk.w.id] = { state: 'MET', label: 'Met', price: +(brk.w.level * 0.99).toFixed(2), dist_pct: -1, last_checked: 'now' };
+  if (tierChange) st.items[r1.a.id] = { state: 'MET', label: 'Met', price: +(r1.a.level * 1.01).toFixed(2), dist_pct: -1, last_checked: 'now' };
+  return st;
+}
+
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  for (const [name, w, h] of [['desk', 1280, 900], ['phone', 390, 844]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    await ctx.addInitScript(() => { localStorage.setItem('aqe.tr-ctl', JSON.stringify({ mode: 'all', monitoring: true })); });
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
+    p.on('console', (m) => { if (m.type() === 'error' && !/404|ERR_|Failed to load resource/.test(m.text())) errs.push(name + ': ' + m.text()); });
+    let current = mock(5, false);
+    await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(current) }));
+    await p.goto('http://localhost:8765/index.html#triggers');
+    await p.waitForSelector('.tile', { timeout: 8000 });
+    await p.waitForTimeout(800);
+    // top strip
+    const strip = (await p.textContent('#trb-strip')).replace(/\s+/g, ' ');
+    ok(/Price check \d\d:\d\d/.test(strip) && /next /.test(strip), `${name}: strip shows price check time and next check (${strip.slice(-60)})`);
+    ok(/Nearest change|Level hit/.test(strip), `${name}: strip shows the nearest change`);
+    ok((await p.$$('#trb-strip .tb-dot.live')).length === 1, `${name}: pulsing dot when fresh`);
+    ok((await p.$$('#trb-strip .flagcard, #trb-strip details')).length === 0, `${name}: strip is one line, no card`);
+    // tiers
+    const sum = (await p.textContent('.tbd-sum')).trim();
+    ok(sum === 'GO 1 · READY 3 · BROKEN 1', `${name}: counts "${sum}"`);
+    ok((await p.$$('.tier-go .tile')).length === 1 && (await p.$$('.tier-ready .tile')).length === 3 && (await p.$$('.tier-broken .tile')).length === 1, `${name}: tile counts per tier`);
+    const goTile = (await p.textContent('.tier-go .tile')).replace(/\s+/g, ' ');
+    ok(goTile.includes(go.tk) && goTile.includes('above') && goTile.includes('✓'), `${name}: GO tile shows ticker and "above level ✓" (${goTile})`);
+    const px = +(go.a.level * 1.01).toFixed(2), risk = px - go.stop, shares = Math.floor(620 / risk);
+    ok(goTile.includes('stop') && goTile.includes('for 1R $620') && goTile.includes(String(shares)), `${name}: GO tile risk arithmetic ${shares} shares for 1R $620`);
+    const rd = (await p.textContent('.tier-ready')).replace(/\s+/g, ' ');
+    ok(/% to /.test(rd) && /needs a close above/.test(rd) && /through/.test(rd) && /volume/.test(rd), `${name}: READY tiles say what they wait for`);
+    const bk = (await p.textContent('.tier-broken .tile')).replace(/\s+/g, ' ');
+    ok(bk.includes(brk.tk) && /closed under/.test(bk), `${name}: BROKEN tile says closed under (${bk})`);
+    const page = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
+    ok(/Watching \d+ names? · \d+ levels?/.test(page), `${name}: one muted watching line`);
+    ok(!/Getting close|Nothing to act on|to act on:/.test(page), `${name}: no old green strip or getting-close table`);
+    ok((await p.$$('.tier-go .tile, .tier-ready .tile, .tier-broken .tile')).length === 5, `${name}: only the three tiers carry tiles`);
+    if (name === 'phone') {
+      const cols = await p.evaluate(() => getComputedStyle(document.querySelector('.tier-ready .tiles')).gridTemplateColumns.split(' ').length);
+      ok(cols === 2, `${name}: tiles 2-up on a phone`);
+      ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)), `${name}: no sideways scroll`);
+    }
+    if (shots) await p.screenshot({ path: path.join(shots, `board-${name}.png`), fullPage: false });
+    // drawer
+    await p.click('.tier-go .tile');
+    await p.waitForTimeout(700);
+    ok(await p.evaluate(() => document.getElementById('drw').classList.contains('on')), `${name}: drawer opens on tap`);
+    const dtxt = (await p.textContent('#drw')).replace(/\s+/g, ' ');
+    ok(dtxt.includes(go.tk) && /Acts when/.test(dtxt) && /Source/.test(dtxt), `${name}: drawer shows levels and who asked`);
+    ok((await p.$$('#drw svg')).length >= 1, `${name}: drawer has a chart`);
+    if (name === 'phone') {
+      const wd = await p.evaluate(() => document.getElementById('drw').getBoundingClientRect().width);
+      ok(wd >= 388, `${name}: drawer is full screen (${wd}px)`);
+      ok(await p.evaluate(() => { const d = document.getElementById('drw'); return d.scrollWidth <= d.clientWidth + 2; }), `${name}: drawer does not scroll sideways`);
+    }
+    if (shots) await p.screenshot({ path: path.join(shots, `board-drawer-${name}.png`) });
+    await p.click('#drw-x');
+    await p.waitForTimeout(500);
+    ok(!(await p.evaluate(() => document.getElementById('drw').classList.contains('on'))), `${name}: drawer closes with X`);
+    if (name === 'desk') {
+      // 60-second re-read: change one READY name to GO without reloading; the tile flips
+      current = mock(1, true);
+      await p.evaluate(() => AQE_TR.load(true));
+      await p.waitForTimeout(800);
+      const s2 = (await p.textContent('.tbd-sum')).trim();
+      ok(s2 === 'GO 2 · READY 2 · BROKEN 1', `${name}: board updates in place after a re-read: "${s2}"`);
+      ok((await p.$$('.tile.tl-flip')).length >= 1, `${name}: the tile that changed tier animates`);
+      // stale: a check from 3 hours ago -> grey dot
+      current = mock(180, false);
+      await p.evaluate(() => AQE_TR.load(true));
+      await p.waitForTimeout(600);
+      ok((await p.$$('#trb-strip .tb-dot.live')).length === 0 && (await p.$$('#trb-strip .tb-dot')).length === 1, `${name}: grey dot when stale`);
+      // open/closed from the clock, not from the last check
+      const ph = await p.evaluate(() => [
+        AQE_TR.phase(new Date('2026-12-04T12:15:00Z')), // Fri 20:15 SGT = 07:15 New York
+        AQE_TR.phase(new Date('2026-12-04T15:00:00Z')), // 10:00 New York
+        AQE_TR.phase(new Date('2026-12-04T21:10:00Z')), // 16:10 New York
+        AQE_TR.phase(new Date('2026-12-05T15:00:00Z')), // Saturday
+        AQE_TR.phase(new Date('2026-12-25T15:00:00Z')), // Christmas
+      ]);
+      ok(JSON.stringify(ph) === JSON.stringify(['closed', 'open', 'settle', 'closed', 'closed']), `${name}: open/closed test ${ph.join(',')}`);
+    }
+    await ctx.close();
+  }
+  // an empty shortlist says so in words instead of showing empty tiers
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.addInitScript(() => { localStorage.setItem('aqe.tr-ctl', JSON.stringify({ mode: 'shortlist' })); localStorage.removeItem('aqe.shortlist'); });
+    const p = await ctx.newPage();
+    const cur = mock(5, false);
+    await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cur) }));
+    await p.goto('http://localhost:8765/index.html#triggers');
+    await p.waitForSelector('#trb-board', { timeout: 8000 });
+    await p.waitForTimeout(900);
+    const t = (await p.textContent('#trb-board')).replace(/\s+/g, ' ');
+    ok(/No stock is being watched/.test(t) && /shortlist is empty/.test(t) && (await p.$$('.tile')).length === 0, `empty shortlist: says so in words (${t.slice(0, 90)})`);
+    await ctx.close();
+  }
+  await b.close();
+  ok(errs.length === 0, `no page errors ${errs.join(' | ')}`);
+  process.exit(bad ? 1 : 0);
+})();
