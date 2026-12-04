@@ -5,6 +5,7 @@
    pulsing dot only when fresh), the three tiers and their counts, the GO tile's arithmetic, the drawer (chart, levels, sources, close),
    the 60-second re-read with a tier change, the open/closed test, and the phone layout (2-up tiles, full-screen drawer). */
 const { chromium } = require('playwright');
+const NOWMS = Date.parse('2026-12-04T15:00:00Z');
 const fs = require('fs');
 const path = require('path');
 const base = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
@@ -75,7 +76,7 @@ for (const [tk, rows] of Object.entries(by)) {
 
 function mock(ageMin, tierChange) {
   const st = JSON.parse(JSON.stringify(base));
-  const now = Date.now();
+  const now = NOWMS;
   st.checked_at_iso = new Date(now - ageMin * 60000).toISOString();
   st.status = 'OK';
   st.reason = '';
@@ -101,6 +102,7 @@ function mock(ageMin, tierChange) {
 
 (async () => {
   const b = await chromium.launch();
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.clock.setFixedTime(new Date(NOWMS)); return c; }; }   /* the page's clock is pinned to 10:00 New York, so the tests do not depend on when they run */
   const errs = [];
   for (const [name, w, h] of [['desk', 1280, 900], ['phone', 390, 844]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
@@ -188,7 +190,7 @@ function mock(ageMin, tierChange) {
       ok((await p.$$('#trb-strip .tb-dot.live')).length === 0 && (await p.$$('#trb-strip .tb-dot')).length === 1, `${name}: grey dot when stale`);
       // ONE cadence (5 minutes): the next check, the fresh dot and the late line all follow it
       const nx = await p.evaluate(() => [AQE_TR.next(Date.parse('2026-12-04T14:31:00Z')), AQE_TR.next(Date.parse('2026-12-04T21:03:00Z')), AQE_TR.next(Date.parse('2026-12-04T21:50:00Z'))].map((d) => d && d.toISOString()));
-      ok(JSON.stringify(nx) === JSON.stringify(['2026-12-04T14:35:00.000Z', '2026-12-04T21:05:00.000Z', '2026-12-07T14:30:00.000Z']), `${name}: the next check is on the 5-minute mark inside New York hours (${nx.join(', ')})`);
+      ok(JSON.stringify(nx) === JSON.stringify(['2026-12-04T14:35:00.000Z', '2026-12-04T21:05:00.000Z', '2026-12-07T13:00:00.000Z']), `${name}: the next check is on the 5-minute mark from the 08:00 New York premarket to the close (${nx.join(', ')})`);
       current = mock(10, false);
       await p.evaluate(() => AQE_TR.load(true));
       await p.waitForTimeout(500);
@@ -207,6 +209,7 @@ function mock(ageMin, tierChange) {
         AQE_TR.phase(new Date('2026-12-25T15:00:00Z')), // Christmas
       ]);
       ok(JSON.stringify(ph) === JSON.stringify(['closed', 'open', 'settle', 'closed', 'closed']), `${name}: open/closed test ${ph.join(',')}`);
+      ok(await p.evaluate(() => AQE_TR.phase(new Date('2026-12-04T13:30:00Z')) + ',' + AQE_TR.phase(new Date('2026-12-04T14:29:00Z')) + ',' + AQE_TR.phase(new Date('2026-12-04T12:59:00Z'))) === 'premarket,premarket,closed', `${name}: premarket is 08:00 to 09:30 New York`);
     }
     await ctx.close();
   }
@@ -319,11 +322,12 @@ function mock(ageMin, tierChange) {
       const nl = (await p.$$('#trb-hl .hl-l')).length;
       ok(nl >= 4 && nl <= 6, `highlights: a few short lines (${nl})`);
       await p.click(`#trb-hl .chg[data-tk="${go.tk}"]`);
+      await p.waitForTimeout(500);
       ok(await p.evaluate(() => document.getElementById('drw').classList.contains('on')), 'highlights: tapping a name opens it');
       await p.evaluate(() => { document.getElementById('drw').classList.remove('on'); document.getElementById('drw-back').classList.remove('on'); });
       const mt = await p.textContent('#trb-money');
       ok(/Where the money is, today/.test(mt) && /Money is moving into Utilities and Lidar/.test(mt), 'money: the card carries the headline');
-      ok(/Since the open/.test(mt) && /Since last close/.test(mt) && /Since last week's close/.test(mt) && /Rank now vs at the build/.test(mt), 'money: the four columns are labelled');
+      ok(/Since the open/.test(mt) && /Since last close/.test(mt) && /Since last week's close/.test(mt) && /Rank now vs at the last close/.test(mt), 'money: the four columns are labelled');
       ok(/Utilities[\s\S]*\+1\.10%/.test(mt) && /3rd, was 1st/.test(mt) && /9th, was 2nd/.test(mt), 'money: numbers and "rank now, was" are shown');
       const order = await p.$$eval('#trb-money tbody tr td:first-child b', (e) => e.map((x) => x.textContent));
       ok(order.indexOf('Utilities') < order.indexOf('Technology'), `money: sorted by today's move (${order.join(', ')})`);
@@ -356,6 +360,70 @@ function mock(ageMin, tierChange) {
       ok((await p.$$('.tile')).length > 0, 'money: the board still works without the file');
       await ctx.close();
     }
+  }
+  // PREMARKET (PM, 4 Dec night): the first sync of the day reads bid and ask; nothing is marked met
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.clock.setFixedTime(new Date('2026-12-04T13:20:00Z'));   // 08:20 New York, 21:20 Singapore
+    await ctx.addInitScript(() => {
+      localStorage.setItem('aqe.tr-ctl', JSON.stringify({ mode: 'all', monitoring: true })); localStorage.removeItem('aqe.tr-tick');
+      window.__calls = [];
+      window.claude = { use: async (n) => n !== 'mcp' ? null : { callTool: async (srv, tool, input) => {
+        window.__calls.push(srv + ':' + tool + ':' + input.symbol);
+        const ts = Math.floor(Date.now() / 1000) - 300;
+        return { payload: [{ symbol: input.symbol, bidPrice: 99.9, askPrice: 100.1, volume: 1000, timestamp: ts }] };
+      } } };
+    });
+    const p = await ctx.newPage();
+    const cur = mock(2, false);
+    cur.phase = 'premarket'; cur.checked_at_iso = '2026-12-04T13:18:00.000Z';
+    const at = '2026-12-04T13:15:00+00:00';
+    const lvl = (tk) => book.triggers.filter((t) => t.ticker === tk && t.role === 'acts' && ['close_above', 'price_above'].includes(t.kind))[0];
+    const a1 = lvl(r1.tk), ogT = book.triggers.find((t) => t.id === lane1.og.id);
+    cur.premarket = { names: {
+      [r1.tk]: { reliable: true, mid: +(a1.level * 1.007).toFixed(2), bid: 1, ask: 1, spread_pct: 0.1, volume: 4042, at_iso: at, last_close: +(a1.level * 0.99).toFixed(2), gap_pct: 1.7, levels: [{ id: a1.id, kind: a1.kind, level: a1.level, above: true, dist_pct: -0.7 }] },
+      [lane1.tk]: { reliable: true, mid: +(ogT.level * 1.01).toFixed(2), at_iso: at, last_close: 50, gap_pct: 3.0, levels: [{ id: ogT.id, kind: 'open_gap', level: ogT.level, would_skip: true }] },
+      [r2.tk]: { reliable: false, reason: 'no reliable premarket price: no bid or ask', last_close: 10, levels: [] } },
+      summary: {} };
+    await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cur) }));
+    await p.route('**/money_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'OK', premarket: true, phase: 'premarket', headline: 'Money is going into Utilities in the premarket.', checked_at: 'Fri 04 Dec 21:15 SGT', checked_at_iso: at,
+      groups: [{ kind: 'sector', name: 'Utilities', symbol: 'XLU', members: [], priced: 1, of: 1, vs_open_pct: null, vs_prev_close_pct: 0.9, vs_week_pct: 2.0, build_rank: 1, build_side: 'strong', live_rank: 1, rank_move: 0 }], into: ['Utilities'], out_of: [], changes: [] }) }));
+    await p.goto('http://localhost:8765/index.html#triggers');
+    await p.waitForSelector('.tile', { timeout: 8000 });
+    await p.waitForTimeout(1500);
+    const tile = async (tk) => p.textContent(`.tile[data-tk="${tk}"]`).catch(() => '');
+    const foot = async (tk) => p.$eval(`.tw:has(.tile[data-tk="${tk}"])`, (e) => e.textContent).catch(() => '');
+    const t1 = await foot(r1.tk);
+    ok(/premarket 4 Dec \d\d:\d\d SGT: [\d,.]+ \(\+1\.7% vs close\), above [\d,.]+, the open and close decide/.test(t1), `premarket: the tile says what the premarket mid is and that the open and close decide (${t1.slice(-120)})`);
+    ok((await p.$$('.tw .tl-pm')).length >= 2, 'premarket: the line is muted (its own class)');
+    ok(/would skip at this price \(over [\d,.]+\)/.test(await foot(lane1.tk)), 'premarket: an open-rebound name over its skip line says "would skip at this price"');
+    ok(/no reliable premarket price/.test(await foot(r2.tk)), 'premarket: an unreliable quote says so');
+    const hl = await p.textContent('#trb-hl');
+    ok(/Premarket\s*biggest gaps/.test(hl) && /Over a skip line:/.test(hl) && hl.indexOf('Premarket') < hl.indexOf('Market '), `premarket: the Highlights card has a Premarket line before the Market line (${hl.slice(0, 200)})`);
+    ok(new RegExp(lane1.tk).test(hl.slice(hl.indexOf('Over a skip line'))) && new RegExp(r1.tk).test(hl.slice(hl.indexOf('Indicated above'))), 'premarket: skip-line names and names indicated above a buy level are listed');
+    const mt = await p.textContent('#trb-money');
+    ok(/Premarket \(vs last close\)/.test(mt) && !/Since the open/.test(mt) && /Premarket numbers are the bid and ask mid/.test(mt), 'premarket: the money card says Premarket (vs last close) instead of Since the open');
+    ok(/read in the premarket/.test(await p.textContent('#tr-more')), 'premarket: the price check line says it was read in the premarket');
+    const goBefore = (await p.$$('.tier-go .tile')).length;
+    await p.click('#trb-refreshnow');
+    await p.waitForFunction(() => /Refreshed \d+ of \d+ premarket prices/.test(document.getElementById('trb-rnote').textContent), null, { timeout: 20000 });
+    const calls = await p.evaluate(() => window.__calls), names = await p.evaluate(() => AQE_TR.watchedNames());
+    ok(calls.length === names + 15 && calls.every((c) => /^FMP:aftermarket-quote:[^,]+$/.test(c)) && !calls.some((c) => c.startsWith('FMP:quote:')), `premarket: Refresh now reads the aftermarket quote, one symbol per call (${calls.length} = ${names}+15)`);
+    ok((await p.$$('.tier-go .tile')).length === goBefore, 'premarket: Refresh now never turns a name GO');
+    ok(/by you \(bid and ask mid; nothing is marked met before the open\)/.test(await p.textContent('#trb-rnote')), 'premarket: the note says nothing is marked met');
+    ok(/premarket 4 Dec \d\d:\d\d SGT: 100\.00/.test(await foot(r1.tk)) || /premarket 4 Dec \d\d:\d\d SGT: 100/.test(await foot(r1.tk)), `premarket: the refreshed name shows the new mid (${(await foot(r1.tk)).slice(-100)})`);
+    ok(/Premarket \(vs last close\)/.test(await p.textContent('#trb-money')), 'premarket: the money card stays in premarket mode after Refresh now');
+    // parity with the monitor's premarket_price (test_premarket.py uses the same cases)
+    const nowMs = Date.parse('2026-12-04T13:20:00Z'), ts = Math.floor(Date.parse('2026-12-04T13:10:00Z') / 1000), old = Math.floor(Date.parse('2026-12-03T23:00:00Z') / 1000);
+    const cases = await p.evaluate(({ nowMs, ts, old }) => [
+      AQE_TR.pmPrice({ bidPrice: 259.67, askPrice: 260.8, volume: 4042, timestamp: ts }, nowMs), AQE_TR.pmPrice({ bidPrice: 0, askPrice: 260.8, timestamp: ts }, nowMs), AQE_TR.pmPrice({ askPrice: 260.8, timestamp: ts }, nowMs),
+      AQE_TR.pmPrice({ bidPrice: 100, askPrice: 103, timestamp: ts }, nowMs), AQE_TR.pmPrice({ bidPrice: 100, askPrice: 102, timestamp: ts }, nowMs), AQE_TR.pmPrice({ bidPrice: 100, askPrice: 100.5, timestamp: old }, nowMs),
+      AQE_TR.pmPrice({ bidPrice: 100, askPrice: 100.5, timestamp: ts * 1000 }, nowMs), AQE_TR.pmPrice(null, nowMs)], { nowMs, ts, old });
+    ok(cases[0].reliable && cases[0].mid === 260.24 && cases[0].volume === 4042, 'premarket parity: the mid of 259.67 / 260.80 is 260.24');
+    ok(!cases[1].reliable && !cases[2].reliable && /no bid or ask/.test(cases[2].reason), 'premarket parity: no bid or ask is not used');
+    ok(!cases[3].reliable && /3\.0% apart/.test(cases[3].reason) && cases[4].reliable, 'premarket parity: a spread over 2% is not used, 2% is the limit');
+    ok(!cases[5].reliable && /before today's premarket/.test(cases[5].reason) && cases[6].reliable && !cases[7].reliable, "premarket parity: yesterday's after-hours quote is not used; milliseconds are accepted");
+    await ctx.close();
   }
   // FILTERS on Monitor (PM, 4 Dec): read-only viewing filters with counts, remembered
   {

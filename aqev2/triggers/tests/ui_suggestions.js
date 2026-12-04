@@ -4,6 +4,7 @@
    Mocks the market flag for each call word and checks: the module rows, the Market read levels list, the fixed suggestion table, the small control
    card and its "Market read suggests N more watches: review" link, the checklist on the market card, and that no jargon reaches the PM. */
 const { chromium } = require('playwright');
+const NOWMS = Date.parse('2026-12-04T15:00:00Z');
 const fs = require('fs');
 const status = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const CASES = [
@@ -17,6 +18,7 @@ let bad = 0;
 const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.log('ok  ', m); };
 (async () => {
   const b = await chromium.launch();
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.clock.setFixedTime(new Date(NOWMS)); return c; }; }   /* the page's clock is pinned to 10:00 New York, so the tests do not depend on when they run */
   for (const [call, word, tone, n, needles] of CASES) {
     const p = await b.newPage({ viewport: { width: 1200, height: 900 } });
     const errs = [];

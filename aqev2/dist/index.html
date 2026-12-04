@@ -210,6 +210,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .tier-waiting .tier-h{color:var(--mute)}.t-waiting{border-color:var(--border);background:var(--panel2)}
 .tw{position:relative}.tl-tick{position:absolute;top:8px;right:10px;z-index:2;display:flex;gap:4px;align-items:center;cursor:pointer;color:var(--mute)}.tl-tick input{width:18px;height:18px;margin:0;cursor:pointer}
 .trtools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}.trtools .tbtn[disabled]{opacity:.45;cursor:not-allowed}
+.tl-pm{font-size:11px;color:var(--mute);margin-top:2px;font-style:italic}.trhl .hl-pm{color:var(--mute)}
 .trhl{padding:10px 14px;margin:0 0 10px}.trhl .hl-l{font-size:14px;margin:3px 0;line-height:1.45}.trhl .hl-l:first-child{margin-top:0}.trhl .hl-k{display:inline-block;min-width:112px;font-weight:700}
 .trhl button.hl-t,.trhl button.chg{font:inherit;font-size:14px;color:inherit;background:transparent;border:0;border-bottom:1px dotted var(--mute);padding:0;cursor:pointer;display:inline;text-align:left}
 .trm{padding:8px 12px;margin:0 0 10px}.trm summary{cursor:pointer}.trm table{margin:6px 0}.trm .trm-chips{margin:6px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -1787,7 +1788,8 @@ const trLive=()=>!!TRS&&TRS.status!=='FAILED';
 function trPhaseNow(now){const B=TRG(),hol=new Set((B&&B.holidays)||[]),t=now||new Date();
   const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(t).map(x=>[x.type,x.value]));
   const mins=(+p.hour%24)*60+(+p.minute);if(['Sat','Sun'].includes(p.weekday)||hol.has(`${p.year}-${p.month}-${p.day}`))return'closed';
-  return mins>=570&&mins<960?'open':mins>=960&&mins<1005?'settle':'closed'}
+  return mins>=480&&mins<570?'premarket':mins>=570&&mins<960?'open':mins>=960&&mins<1005?'settle':'closed'}
+const trLiveHours=()=>['open','premarket'].includes(trPhaseNow());
 function trAge(){if(!TRS||!TRS.checked_at_iso)return null;return Math.round((Date.now()-Date.parse(TRS.checked_at_iso))/60000)}
 function trStatusWord(t,it,w){if(!w.on)return{cls:'mute',txt:w.manual?'Manual check':'Muted'};
   if(t.cls==='macro')return{cls:it.state==='MET'?(t.dir==='confirms'?'mc-conf':'mc-contra'):'mute',txt:it.label};
@@ -1838,10 +1840,10 @@ function trAll(){const B=TRG(),by={};B.triggers.forEach(t=>{if(t.scope!=='market
 function trNext(now){const B=TRG(),hol=new Set(B.holidays||[]);let t=new Date(Math.ceil(((now||Date.now())+1000)/60000)*60000);
   for(let i=0;i<60*24*5;i++,t=new Date(t.getTime()+60000)){const m=t.getUTCMinutes();if(m%TR_CADENCE_MIN!==0)continue;
     const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(t).map(x=>[x.type,x.value]));
-    const mins=(+p.hour%24)*60+(+p.minute);if(['Sat','Sun'].includes(p.weekday)||hol.has(`${p.year}-${p.month}-${p.day}`))continue;if(mins>=570&&mins<1005)return t}return null}
+    const mins=(+p.hour%24)*60+(+p.minute);if(['Sat','Sun'].includes(p.weekday)||hol.has(`${p.year}-${p.month}-${p.day}`))continue;if(mins>=480&&mins<1005)return t}return null}
 function trSource(){const B=TRG();
-  if(TRS){const a=trAge(),late=trPhaseNow()==='open'&&a!=null&&a>TR_LATE_MIN;
-    return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;${late||TRS.status!=='OK'?'border-color:var(--o)':''}"><div class="small"><b>Price check:</b> ${E(TRS.checked_at)} (${TRS.phase==='open'?'read while the US market was open':TRS.phase==='settle'?'read just after the close: the close settles every close-based level':'read with the market closed, against the last close'}) · prices for ${TRS.quotes_ok} of ${TRS.quotes_wanted} names${a!=null?` · ${a<90?a+' min ago':Math.round(a/60)+' hours ago'}`:''}.
+  if(TRS){const a=trAge(),late=trLiveHours()&&a!=null&&a>TR_LATE_MIN;
+    return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;${late||TRS.status!=='OK'?'border-color:var(--o)':''}"><div class="small"><b>Price check:</b> ${E(TRS.checked_at)} (${TRS.phase==='premarket'?'read in the premarket (08:00 to 09:30 New York): bid and ask mid prices, which never mark a level met':TRS.phase==='open'?'read while the US market was open':TRS.phase==='settle'?'read just after the close: the close settles every close-based level':'read with the market closed, against the last close'}) · prices for ${TRS.quotes_ok} of ${TRS.quotes_wanted} names${a!=null?` · ${a<90?a+' min ago':Math.round(a/60)+' hours ago'}`:''}.
       ${TRS.status!=='OK'?`<br><b style="color:var(--o)">${E(TRS.status)}:</b> ${E(TRS.reason||'')}`:''}${late?'<br><b style="color:var(--o)">The last check is over '+TR_LATE_MIN+' minutes old and the US market is open now: the monitor may be late or stopped.</b>':''}
       ${TRS.book_built_at!==B.built_at?`<br><span style="color:var(--o)">The prices were checked against an older list than this page holds. New items show the last data refresh until the next check.</span>`:''}</div></div>`}
   return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;border-color:var(--o)"><div class="small"><b style="color:var(--o)">No price check yet, so nothing can be green.</b> ${E(TRNOTE)} Showing the reading from the last data refresh (${E(B.built_at)}), against each stock's last close.</div></div>`}
@@ -1980,7 +1982,7 @@ function trWatchedLine(A){const wxW=trWxRows().filter(r=>trWxWatch(r).on),wxMet=
   if(C.ad)parts.push(`${C.ad} Adhoc insight line${C.ad===1?'':'s'}`);
   return(parts.length?`Watching ${parts.join(' · ')}`:'Nothing is switched on')+(next?`; next check ${trWhen(next.toISOString())}.`:'.')}
 function trSourceLine(){const B=TRG();
-  if(TRS){const a=trAge(),late=trPhaseNow()==='open'&&a!=null&&a>TR_LATE_MIN;
+  if(TRS){const a=trAge(),late=trLiveHours()&&a!=null&&a>TR_LATE_MIN;
     return late?`<p class="small" style="color:var(--o);margin:2px 0">The last price check was ${a} minutes ago while the market is open; it should run every ${TR_CADENCE_MIN} minutes.</p>`:(TRS.status!=='OK'?`<p class="small" style="color:var(--o);margin:2px 0">The price check ran with a problem: ${E((TRS.reason||'').slice(0,160))}</p>`:'')}
   return`<p class="small" style="color:var(--o);margin:2px 0">No price check has run yet, so nothing can be green: showing the reading from the last data refresh.</p>`}
 function trGettingClose(A){const sl=Object.values(A.st).filter(x=>slHas(x.s.ticker)&&x.res.cls==='red'),
@@ -2043,7 +2045,7 @@ function trTopStrip(A){const{f}=trFlagData(),B=TRG(),a=trAge(),ph=trPhaseNow(),f
     near=!on?'Market read levels are switched off':V.hits.length&&on?`<b style="color:var(--o)">Level hit:</b> ${V.hits.map(h=>E(h.plain)).join('; ')}`:V.near?`<b>Nearest change:</b> ${E(V.near.plain)}, ${V.near.dist_pct}% away`:'<b>Nearest change:</b> not read'}
   else near='<b style="color:var(--red)">The market card is not available.</b>';
   const sp_warn=f&&f.sp_missing?`<span class="tb-warn">S&amp;P history missing</span>`:'';
-  const warn=sp_warn+(!TRS?'':(TRS.status!=='OK'?`<span class="tb-warn">price check problem</span>`:(ph==='open'&&a!=null&&a>TR_LATE_MIN?`<span class="tb-warn">check late: ${a} min old</span>`:'')));
+  const warn=sp_warn+(!TRS?'':(TRS.status!=='OK'?`<span class="tb-warn">price check problem</span>`:((ph==='open'||ph==='premarket')&&a!=null&&a>TR_LATE_MIN?`<span class="tb-warn">check late: ${a} min old</span>`:'')));
   const pc=TRS?`<span class="tb-pc" title="${fresh?'Fresh: checked less than '+TR_FRESH_MIN+' minutes ago':'Not fresh'}"><i class="tb-dot${fresh?' live':''}"></i>Price check ${E(trSgtStamp(TRS.checked_at_iso))}${next?` · next ${E(trSgtStamp(next))}`:''}</span>`:`<span class="tb-pc"><i class="tb-dot"></i>No price check yet${next?` · next ${E(trSgtStamp(next))}`:''}</span>`;
   return`<div class="panel tb-strip tb-${f&&f.status==='OK'?E(f.tone):'none'}">${call}<span class="tb-near">${near}</span>${warn}${pc}</div>`}
 function trBoardHtml(A){const T=trTiers(A),chg=trChangedSet();['go','ready','broken','waiting'].forEach(k=>{T[k]=T[k].filter(x=>trPassV({x,s:x.s,tier:k},TRV,null,chg))});
@@ -2134,7 +2136,7 @@ function trEvaluate(t,q,ctx,prev){const out={state:'NOT_YET',last_checked:ctx.ch
   if(out.gated&&out.state==='PARTIAL')out.label="Price through; the scanner's own entry test is not met";
   if(out.pending_from&&['NOT_YET','NEAR'].includes(out.state))out.label=`Applies from ${out.pending_from}`;
   return out}
-let TRX={t:{},items:{}},TRMCP,TRBUSY=false,TRRNOTE='',TRBATCHFAIL=false,TRTICK=new Set(store.get('tr-tick',[]));
+let TRX={t:{},items:{},pm:{}},TRMCP,TRBUSY=false,TRRNOTE='',TRBATCHFAIL=false,TRTICK=new Set(store.get('tr-tick',[]));
 const trOver=tk=>{const x=TRX.t[tk];return x&&(!TRS||!TRS.checked_at_iso||x.iso>TRS.checked_at_iso)?x:null};
 async function trMcp(){if(TRMCP!==undefined)return TRMCP;try{TRMCP=(window.claude&&await claude.use('mcp'))||null}catch(e){TRMCP=null}return TRMCP}
 const trNYDate=ts=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date(ts*1000));
@@ -2160,6 +2162,10 @@ function trApplyQuotes(tk,qs,ctx,iso,missing){const B=TRG();
     TRX.t[x]={iso,q}})}
 async function trRefreshTicked(){const B=TRG(),tk=[...TRTICK].filter(x=>B.stocks.some(s=>s.ticker===x));if(!tk.length||TRBUSY)return;
   const mcp=await trMcp();if(!mcp){TRRNOTE='Live refresh works when the desk is opened in Claude.';trToolsUpdate();return}
+  if(trPreNow()){TRBUSY=true;const R=await trPremarketRefresh(mcp,tk,[]);
+    if(R.fatal&&!Object.keys(R.qs).length){TRRNOTE=trMcpWords(R.fatal);TRBUSY=false;trBoardUpdate();return}
+    const iso=new Date().toISOString();tk.forEach(x=>{if(R.qs[x]){const b=TRS&&TRS.premarket&&TRS.premarket.names&&TRS.premarket.names[x],st=B.stocks.find(y=>y.ticker===x);TRX.pm[x]=trPmRec(x,R.qs[x],b&&b.last_close!=null?b.last_close:(st&&st.ref&&st.ref.close!=null?st.ref.close:null),iso)}});
+    TRRNOTE=`Refreshed ${tk.length-R.missing.length} of ${tk.length} premarket prices at ${trSgtDT(iso)} SGT, by you (nothing is marked met before the open).`+(R.missing.length?` No quote for ${R.missing.join(', ')}.`:'');TRBUSY=false;trBoardUpdate();return}
   TRBUSY=true;TRRNOTE=`Refreshing ${tk.length} name${tk.length===1?'':'s'}…`;trToolsUpdate();
   try{const qs=await trFetchQuotes(mcp,tk),ctx=trCtxNow(),iso=new Date().toISOString(),missing=[];
     trApplyQuotes(tk,qs,ctx,iso,missing);
@@ -2186,8 +2192,8 @@ const TR_CHK_LABEL={level:'The level',volume:'Volume',extension:'Not stretched',
 function trHistoryHtml(tk){const c=((trNamesOf()[tk]||{}).changes||[]).slice().reverse();
   if(!TRS||!TRS.names)return'';
   return`<div class="panel" style="padding:8px 12px;margin:0 0 8px"><div class="small" style="margin-bottom:2px"><b>History</b> <span class="mute">· every change of tier, newest first</span></div>${c.length?c.map(x=>`<div class="small" style="margin:6px 0;border-top:1px solid var(--border);padding-top:6px"><b>${E(TR_TIERW2[x.from]||x.from)} → ${E(TR_TIERW2[x.to]||x.to)}</b> · ${E(trSgtDT(x.at_iso))} SGT${x.price!=null?' · price '+trNum(x.price):''}<div>${E(x.reason||'')}</div>${Object.keys(x.checks||{}).length?`<div class="trchk">${Object.entries(x.checks).map(([k,v])=>`<div>${v.ok?'<span class="ok">✓</span>':'<span class="no">✗</span>'} <b>${E(TR_CHK_LABEL[k]||k)}:</b> ${E(v.text)}</div>`).join('')}</div>`:''}</div>`).join(''):'<div class="small mute">No change of tier has been recorded for this name yet.</div>'}</div>`}
-function trFoot(s){const x=trOver(s.ticker),iso=x?x.iso:(TRS&&TRS.checked_at_iso),lc=trLastChange(s.ticker);
-  return(iso?`<div class="tl-n">checked ${trSgtDT(iso)} SGT ${x?'by you':'by the monitor'}</div>`:'<div class="tl-n">from the last data refresh</div>')+(lc?`<div class="tl-chg">${E(trChangeLine(lc))}</div>`:'')}
+function trFoot(s){const x=trOver(s.ticker),iso=x?x.iso:(TRS&&TRS.checked_at_iso),lc=trLastChange(s.ticker),pm=trPmLine(s);
+  return(iso?`<div class="tl-n">checked ${trSgtDT(iso)} SGT ${x?'by you':'by the monitor'}</div>`:'<div class="tl-n">from the last data refresh</div>')+pm+(lc?`<div class="tl-chg">${E(trChangeLine(lc))}</div>`:'')}
 function trTileWrap(x,k){const t=E(x.s.ticker);return`<div class="tw"><label class="tl-tick" title="Tick to refresh this name"><input type="checkbox" data-trtick="${t}"${TRTICK.has(x.s.ticker)?' checked':''} aria-label="Tick ${t} to refresh it"><span class="small">tick</span></label>${trTile(x,k)}</div>`}
 /* ---------- FILTERS on Monitor (PM, 4 Dec): viewing filters only. They never change what is watched (Control does that). Chips inside a group are OR, groups are AND.
    Saved in this browser and, when there is a database, in the artifact database (collection triggers_control, doc view). */
@@ -2241,17 +2247,18 @@ function trRefFor(sym){const R=trMoneyRef()||{},o=(R.symbols&&R.symbols[sym])||(
 function trSymsOf(kind,dflt){const R=trMoneyRef(),g=(R&&R.groups)||[],L=g.filter(x=>x.kind===kind&&x.symbol).map(x=>x.symbol);return[...new Set([...dflt,...L])]}
 const TR_SECT_DEF=['XLK','XLF','XLV','XLY','XLP','XLE','XLI','XLB','XLU','XLRE','XLC'],TR_MKT_DEF=['SPY','QQQ','IWM','^VIX'];
 /* the rows shown: GitHub's last reading, with sectors and indexes recomputed from the quotes the page read itself */
-function trMoneyGroups(){const R=trMoneyRef(),live=TRMX.iso?TRMX.q:{};let g=((TRM&&TRM.groups)||[]).map(x=>({...x}));
-  if(!g.length&&TRMX.iso&&R&&Array.isArray(R.groups))g=R.groups.filter(x=>x.kind!=='theme').map(x=>({kind:x.kind,name:x.name,symbol:x.symbol,build_rank:x.build_rank,build_side:x.build_side}));
+const trMxLive=()=>TRMX.iso&&(!TRMX.pre||trPreNow())?TRMX:null;
+function trMoneyGroups(){const R=trMoneyRef(),live=trMxLive()?TRMX.q:{};let g=((TRM&&TRM.groups)||[]).map(x=>({...x}));
+  if(!g.length&&trMxLive()&&R&&Array.isArray(R.groups))g=R.groups.filter(x=>x.kind!=='theme').map(x=>({kind:x.kind,name:x.name,symbol:x.symbol,build_rank:x.build_rank,build_side:x.build_side}));
   g.forEach(x=>{if(!x.symbol||x.kind==='theme'||!live[x.symbol])return;const q=live[x.symbol],r=trRefFor(x.symbol),pc=r.prev_close!=null?r.prev_close:q.prev_close;
-    x.vs_open_pct=q.open?(q.price/q.open-1)*100:x.vs_open_pct;x.vs_prev_close_pct=pc?(q.price/pc-1)*100:x.vs_prev_close_pct;x.vs_week_pct=r.week_close?(q.price/r.week_close-1)*100:x.vs_week_pct;x.live=true});
+    x.vs_open_pct=q.open?(q.price/q.open-1)*100:(TRMX.pre?null:x.vs_open_pct);x.vs_prev_close_pct=pc?(q.price/pc-1)*100:x.vs_prev_close_pct;x.vs_week_pct=r.week_close?(q.price/r.week_close-1)*100:x.vs_week_pct;x.live=true});
   const sec=g.filter(x=>x.kind==='sector'&&x.vs_prev_close_pct!=null).sort((a,b)=>b.vs_prev_close_pct-a.vs_prev_close_pct);
   if(sec.some(x=>x.live))sec.forEach((x,i)=>{x.live_rank=i+1;x.live_of=sec.length;const br=trBuildRank(x);x.rank_move=br!=null?br-(i+1):null});
   return g}
-function trMoneyTable(title,rows,rank){if(!rows.length)return'';rows=rows.slice().sort((a,b)=>(b.vs_prev_close_pct==null?-1e9:b.vs_prev_close_pct)-(a.vs_prev_close_pct==null?-1e9:a.vs_prev_close_pct));
-  return`<div class="small" style="margin-top:8px"><b>${E(title)}</b></div><div class="scroll"><table><thead><tr><th>${E(title==='Themes'?'Theme':'Name')}</th><th class="num">Since the open</th><th class="num">Since last close</th><th class="num">Since last week's close</th>${rank?'<th>Rank now vs at the build</th>':''}</tr></thead><tbody>`+
-   rows.map(x=>`<tr><td><b>${E(x.name)}</b>${x.symbol?` <span class="small mute">${E(x.symbol)}</span>`:''}${x.live?' <span class="small" title="read by you just now">●</span>':''}${x.of&&x.priced!=null&&x.priced<x.of?` <span class="small mute">${x.priced} of ${x.of} priced</span>`:''}</td><td class="num">${trPctC(x.vs_open_pct)}</td><td class="num">${trPctC(x.vs_prev_close_pct)}</td><td class="num">${trPctC(x.vs_week_pct)}</td>${rank?`<td class="small">${x.live_rank!=null?trOrd(x.live_rank)+((x.live_of||x.build_of)?' of '+(x.live_of||x.build_of):'')+(trBuildRank(x)!=null?', was '+trOrd(trBuildRank(x)):''):(trBuildRank(x)!=null?'was '+trOrd(trBuildRank(x)):'–')}</td>`:''}</tr>`).join('')+`</tbody></table></div>`}
-function trMoneyHtml(){const g=trMoneyGroups(),R=trMoneyRef(),T=TRM,live=!!TRMX.iso;
+function trMoneyTable(title,rows,rank,pre){if(!rows.length)return'';rows=rows.slice().sort((a,b)=>(b.vs_prev_close_pct==null?-1e9:b.vs_prev_close_pct)-(a.vs_prev_close_pct==null?-1e9:a.vs_prev_close_pct));
+  return`<div class="small" style="margin-top:8px"><b>${E(title)}</b></div><div class="scroll"><table><thead><tr><th>${E(title==='Themes'?'Theme':'Name')}</th>${pre?'':`<th class="num">Since the open</th>`}<th class="num">${pre?'Premarket (vs last close)':'Since last close'}</th><th class="num">Since last week's close</th>${rank?'<th>Rank now vs at the last close</th>':''}</tr></thead><tbody>`+
+   rows.map(x=>`<tr><td><b>${E(x.name)}</b>${x.symbol?` <span class="small mute">${E(x.symbol)}</span>`:''}${x.live?' <span class="small" title="read by you just now">●</span>':''}${x.of&&x.priced!=null&&x.priced<x.of?` <span class="small mute">${x.priced} of ${x.of} priced</span>`:''}</td>${pre?'':`<td class="num">${trPctC(x.vs_open_pct)}</td>`}<td class="num">${trPctC(x.vs_prev_close_pct)}</td><td class="num">${trPctC(x.vs_week_pct)}</td>${rank?`<td class="small">${x.live_rank!=null?trOrd(x.live_rank)+((x.live_of||x.build_of)?' of '+(x.live_of||x.build_of):'')+(trBuildRank(x)!=null?', was '+trOrd(trBuildRank(x)):''):(trBuildRank(x)!=null?'was '+trOrd(trBuildRank(x)):'–')}</td>`:''}</tr>`).join('')+`</tbody></table></div>`}
+function trMoneyHtml(){const g=trMoneyGroups(),R=trMoneyRef(),T=TRM,live=!!trMxLive(),pre=!!(T&&T.premarket)||(live&&!!TRMX.pre);
   const missing=!T||T.status==='MISSING',summ=T&&T.headline?T.headline:(live?'Sector funds re-priced by you just now.':'No intraday money read yet.');
   let body='';
   if(missing&&!g.length)body=`<div class="trm-miss"><b>No intraday money read yet:</b> it starts with the first check after the open.${T&&T.reason?' '+E(T.reason):''} Refresh now reads the sector funds from this page when the desk is open in Claude.</div>`;
@@ -2259,8 +2266,8 @@ function trMoneyHtml(){const g=trMoneyGroups(),R=trMoneyRef(),T=TRM,live=!!TRMX.
     if(T&&T.status==='PARTIAL')body+=`<div class="trm-miss small"><b>Partial read:</b> ${E(T.reason||'some prices were missing')}.</div>`;
     const into=(T&&T.into)||[],out=(T&&T.out_of)||[];
     if(into.length||out.length)body+=`<div class="trm-chips small">${into.length?'<b>Into</b> '+into.map(n=>`<span class="trm-chip up">${E(n)}</span>`).join(''):''}${out.length?' <b>Out of</b> '+out.map(n=>`<span class="trm-chip dn">${E(n)}</span>`).join(''):''}</div>`;
-    body+=trMoneyTable('Market',g.filter(x=>x.kind==='market'),false)+trMoneyTable('Sectors',g.filter(x=>x.kind==='sector'),true)+trMoneyTable('Themes',g.filter(x=>x.kind==='theme'),true);
-    body+=`<div class="small mute" style="margin:4px 0"><span class="up">Green</span> is up, <span class="dn">red</span> is down. "Since last close" and "since last week's close" use closing prices; rank is among the 11 sectors (or the themes) now, against the build.${live?' <b>●</b> marks rows read by you just now; ':' '}${live?'themes stay as of the last GitHub check':''}${T&&T.checked_at?'. GitHub check: '+E(T.checked_at_iso?trSgtDT(T.checked_at_iso)+' SGT':T.checked_at):''}${live?'. Your read: '+E(trSgtDT(TRMX.iso))+' SGT':''}.</div>`;
+    body+=trMoneyTable('Market',g.filter(x=>x.kind==='market'),false,pre)+trMoneyTable('Sectors',g.filter(x=>x.kind==='sector'),true,pre)+trMoneyTable('Themes',g.filter(x=>x.kind==='theme'),true,pre);
+    body+=`<div class="small mute" style="margin:4px 0"><span class="up">Green</span> is up, <span class="dn">red</span> is down. ${[`"Since last close" and "since last week's close" use closing prices; rank is among the 11 sectors (or the themes) now, against the last close.`,pre?'Premarket numbers are the bid and ask mid against the last close; there is no open yet.':'',live?'<b>●</b> marks rows read by you just now; themes stay as of the last GitHub check.':'',T&&T.checked_at?'GitHub check: '+E(T.checked_at_iso?trSgtDT(T.checked_at_iso)+' SGT':T.checked_at)+'.':'',live?'Your read: '+E(trSgtDT(TRMX.iso))+' SGT.':''].filter(Boolean).join(' ')}</div>`;
     const ch=(T&&T.changes)||[];if(ch.length)body+=`<details class="small"><summary>What changed in the money read (${ch.length})</summary>${ch.slice().reverse().map(c=>`<div style="margin:3px 0"><b>${E(c.name)}</b> ${E(c.from||'')} → ${E(c.to||'')} <span class="mute">${E(c.at?trSgtDT(c.at)+' SGT':'')}</span> ${E(c.why||'')}</div>`).join('')}</details>`}
   return`<details class="panel trm" id="trm-d"${TRMOPEN?' open':''}><summary><b>Where the money is, today</b> ${missing&&!g.length?'':`<span class="small mute">· ${E(summ)}</span>`}</summary>${body}</details>`}
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='trm-d')TRMOPEN=e.target.open},true);
@@ -2275,6 +2282,7 @@ function trHighlights(A){const T=trTiers(A),{f}=trFlagData(),L=[],name=tk=>`<but
     if(fresh.length)L.push(['Newly READY',`in the last hour: ${fresh.map(x=>name(x.s.ticker)).join(', ')}`]);
     if(T.broken.length)L.push(['BROKEN',T.broken.length>4?T.broken.map(x=>name(x.s.ticker)).join(', '):T.broken.map(x=>name(x.s.ticker)+(x.res&&x.res.reason?` (${E(x.res.reason)})`:'')).join('; ')]);
   }
+  const pmh=trPmHighlight(A,name);if(pmh!=null)L.splice(Math.min(1,L.length),0,['Premarket',pmh]);
   if(f&&f.status==='OK'){const V=trFlagView(f),hit=trSrcOn('Market read')&&TRC.monitoring&&V.hits.length;
     L.push(['Market',`<button type="button" class="hl-t" data-hl="strip">${E(f.word)}</button>${hit?`; <b style="color:var(--o)">level hit:</b> ${V.hits.map(h=>E(h.plain)).join('; ')}`:', no level that would re-rate it has been hit.'}`])}
   else L.push(['Market','the market card is not available.']);
@@ -2285,11 +2293,61 @@ function trHighlights(A){const T=trTiers(A),{f}=trFlagData(),L=[],name=tk=>`<but
   return`<div class="panel trhl">${L.map(([k,v])=>`<div class="hl-l"><span class="hl-k">${E(k)}</span> ${v}</div>`).join('')}</div>`}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-hl]');if(!b)return;const k=b.dataset.hl,id=k==='money'?'trm-d':k==='changes'?'trb-changes':'trb-strip',el=document.getElementById(id);if(!el)return;
   if(k==='money'){TRMOPEN=true;el.open=true}el.scrollIntoView({behavior:'smooth',block:'start'})});
+
+/* ---------- Premarket (PM, 4 Dec night): the first sync of the day reads bid and ask. It never marks a level MET and never turns GO: the open and the close decide. */
+const TR_PM_MAX_SPREAD=2.0;
+function trPmPrice(q,nowMs){q=q||{};const bid=q.bidPrice,ask=q.askPrice;
+  if(!bid||!ask||bid<=0||ask<=0)return{reliable:false,reason:'no reliable premarket price: no bid or ask'};
+  if(ask<bid)return{reliable:false,reason:'no reliable premarket price: the bid is above the ask'};
+  const mid=(+bid+ +ask)/2,sp=(ask-bid)/mid*100;
+  if(sp>TR_PM_MAX_SPREAD)return{reliable:false,reason:`no reliable premarket price: bid and ask are ${sp.toFixed(1)}% apart (over ${TR_PM_MAX_SPREAD.toFixed(0)}%)`};
+  let at=null;
+  if(q.timestamp){let t=+q.timestamp;t=t>1e11?t/1000:t;at=new Date(t*1000);const nowD=trNYDate((nowMs||Date.now())/1000),d=trNYDate(t),h=+new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',hour12:false}).format(at)%24;
+    if(d<nowD||(d===nowD&&h<4))return{reliable:false,reason:"no reliable premarket price: the last quote is from before today's premarket"}}
+  return{reliable:true,mid:Math.round(mid*100)/100,bid:Math.round(bid*100)/100,ask:Math.round(ask*100)/100,spread_pct:Math.round(sp*100)/100,volume:q.volume==null?null:q.volume,at_iso:at?at.toISOString():null}}
+function trPmRec(tk,q,lc,iso){const r=trPmPrice(q),rec={...r,last_close:lc==null?null:lc};if(r.reliable){if(!rec.at_iso)rec.at_iso=iso;if(lc)rec.gap_pct=Math.round((r.mid/lc-1)*1000)/10}
+  rec.levels=TRG().triggers.filter(t=>t.scope!=='market'&&t.ticker===tk&&t.level!=null).flatMap(t=>{
+    if(t.kind==='open_gap')return[{id:t.id,kind:'open_gap',level:t.level,would_skip:r.reliable?r.mid>=+t.level:null}];
+    if(t.role==='acts'&&(t.kind==='close_above'||t.kind==='price_above'))return[{id:t.id,kind:t.kind,level:t.level,above:r.reliable?r.mid>+t.level:null,dist_pct:r.reliable?Math.round((+t.level/r.mid-1)*1000)/10:null}];return[]});
+  return rec}
+function trPmOf(tk){const b=TRS&&TRS.premarket&&TRS.premarket.names&&TRS.premarket.names[tk],x=TRX.pm[tk];
+  if(x&&(!b||!b.at_iso||!x.at_iso||x.at_iso>=b.at_iso))return x;return trPreNow()||(TRS&&TRS.phase==='premarket')?b||null:null}
+const trPreNow=()=>trPhaseNow()==='premarket';
+function trPmLine(s){const r=trPmOf(s.ticker);if(!r)return'';
+  if(!r.reliable)return`<div class="tl-pm">premarket: ${E(r.reason||'no reliable premarket price')}</div>`;
+  const lv=(r.levels||[]).find(l=>l.kind!=='open_gap'),og=(r.levels||[]).find(l=>l.kind==='open_gap');
+  let t=`premarket ${r.at_iso?trSgtDT(r.at_iso)+' SGT':''}: ${trNum(r.mid)}${r.gap_pct!=null?` (${r.gap_pct>0?'+':''}${r.gap_pct.toFixed(1)}% vs close)`:''}`;
+  if(lv)t+=lv.above?`, above ${trNum(lv.level)}, the open and close decide`:`, ${Math.abs(lv.dist_pct).toFixed(1)}% under ${trNum(lv.level)}`;
+  if(og)t+=og.would_skip?`; would skip at this price (over ${trNum(og.level)})`:`; inside the ${trNum(og.level)} skip line`;
+  return`<div class="tl-pm">${E(t)}</div>`}
+/* the Premarket line of the Highlights card: biggest gaps among watched names, names over a skip line, names indicated above a buy level */
+function trPmHighlight(A,name){if(!trPreNow()&&!(TRS&&TRS.phase==='premarket'))return null;
+  const names=[...new Set(A.watched.filter(t=>t.scope!=='market').map(t=>t.ticker))],R=names.map(tk=>({tk,r:trPmOf(tk)})).filter(x=>x.r&&x.r.reliable);
+  if(!R.length)return'no premarket prices yet; the first check after 08:00 New York time reads them.';
+  const gaps=R.filter(x=>x.r.gap_pct!=null).sort((a,b)=>Math.abs(b.r.gap_pct)-Math.abs(a.r.gap_pct)).slice(0,5),
+    skip=R.filter(x=>(x.r.levels||[]).some(l=>l.kind==='open_gap'&&l.would_skip)),above=R.filter(x=>(x.r.levels||[]).some(l=>l.kind!=='open_gap'&&l.above));
+  return`biggest gaps ${gaps.length?gaps.map(x=>name(x.tk)+' '+(x.r.gap_pct>0?'+':'')+x.r.gap_pct.toFixed(1)+'%').join(', '):'none'}`+
+    `. Over a skip line: ${skip.length?skip.map(x=>name(x.tk)).join(', '):'none'}. Indicated above a buy level (the close decides): ${above.length?above.map(x=>name(x.tk)).join(', '):'none'}.`}
+async function trPremarketRefresh(mcp,names,extra){const B=TRG(),all=[...names,...extra],qs={};let fatal=null;const missing=[];
+  const read=res=>{const p=res&&res.payload;return Array.isArray(p)?p:(p&&Array.isArray(p.data)?p.data:[])};
+  for(let i=0;i<all.length;i++){TRRNOTE=`Refreshing ${i+1} of ${all.length}…`;trToolsUpdate();
+    try{const arr=read(await mcp.callTool('FMP','aftermarket-quote',{endpoint:'aftermarket-quote',symbol:all[i]}));if(arr[0])qs[all[i]]=arr[0];else missing.push(all[i])}
+    catch(e){if(e&&e.code==='rate_limited'){await trSleep(1200);try{const arr=read(await mcp.callTool('FMP','aftermarket-quote',{endpoint:'aftermarket-quote',symbol:all[i]}));if(arr[0])qs[all[i]]=arr[0];else missing.push(all[i])}catch(e2){fatal=e2;break}}else{fatal=e;break}}
+    await trSleep(60)}
+  return{qs,missing,fatal,all}}
 /* Refresh now: every name on the board, the indexes and the 11 sector funds, one symbol per call, paced */
 const trSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function trRefreshNow(){if(TRBUSY)return;const B=TRG(),mcp=await trMcp();if(!mcp){TRRNOTE='Live refresh works when the desk is opened in Claude.';trToolsUpdate();return}
   const A=trAll(),names=[...new Set(A.watched.filter(t=>t.scope!=='market').map(t=>t.ticker))].filter(x=>B.stocks.some(s=>s.ticker===x)),
     mk=trSymsOf('market',TR_MKT_DEF),sc=trSymsOf('sector',TR_SECT_DEF),extra=[...new Set([...mk,...sc])].filter(x=>!names.includes(x)),all=[...names,...extra];
+  if(trPreNow()){TRBUSY=true;const R=await trPremarketRefresh(mcp,names,extra);
+    if(R.fatal&&!Object.keys(R.qs).length){TRRNOTE=trMcpWords(R.fatal);TRBUSY=false;trBoardUpdate();return}
+    const iso=new Date().toISOString(),lcOf=tk=>{const b=TRS&&TRS.premarket&&TRS.premarket.names&&TRS.premarket.names[tk];const st=B.stocks.find(x=>x.ticker===tk);return b&&b.last_close!=null?b.last_close:(st&&st.ref&&st.ref.close!=null?st.ref.close:null)};
+    names.forEach(tk=>{if(R.qs[tk])TRX.pm[tk]=trPmRec(tk,R.qs[tk],lcOf(tk),iso)});
+    extra.forEach(x=>{const r=R.qs[x]?trPmPrice(R.qs[x]):null;if(r&&r.reliable)TRMX.q[x]={price:r.mid,open:null,prev_close:null}});TRMX.iso=iso;TRMX.pre=true;TRMX.missing=R.missing;
+    const got=R.all.filter(x=>R.qs[x]).length,nq=R.all.filter(x=>!R.qs[x]);
+    TRRNOTE=`Refreshed ${got} of ${R.all.length} premarket prices at ${trSgtDT(iso)} SGT, by you (bid and ask mid; nothing is marked met before the open). The sector rows of the money card are recomputed; themes stay as of the last GitHub check.`+(nq.length?` No quote for ${nq.join(', ')}.`:'')+(R.fatal?' '+trMcpWords(R.fatal):'');
+    TRBUSY=false;trBoardUpdate();return}
   TRBUSY=true;const qs={},missing=[];let fatal=null;
   for(let i=0;i<all.length;i++){TRRNOTE=`Refreshing ${i+1} of ${all.length}…`;trToolsUpdate();
     try{Object.assign(qs,await trFetchQuotes(mcp,[all[i]]));if(!qs[all[i]])missing.push(all[i])}
@@ -2345,7 +2403,7 @@ async function trLoad(quiet){trMoneyLoad();const ctl=new AbortController(),tm=se
   if(quiet&&ok){TR_DRAWN_OTHER();trChipCount();if((location.hash||'').slice(1)==='triggers')trBoardUpdate()}else if(!quiet)trRedraw()}
 /* the other Trigger page redraws on its next visit; the Monitor board updates in place */
 function TR_DRAWN_OTHER(){drawn['trig-control']=0}
-window.AQE_TR={watchedNames:()=>new Set(trAll().watched.filter(t=>t.scope!=='market').map(t=>t.ticker)).size,next:trNext,load:trLoad,phase:trPhaseNow,evaluate:trEvaluate,stock:tk=>trAll().st[tk].res,mcp:()=>TRMCP};  /* read by the browser check */
+window.AQE_TR={pmPrice:trPmPrice,pmRec:trPmRec,pmLine:tk=>trPmLine({ticker:tk}),watchedNames:()=>new Set(trAll().watched.filter(t=>t.scope!=='market').map(t=>t.ticker)).size,next:trNext,load:trLoad,phase:trPhaseNow,evaluate:trEvaluate,stock:tk=>trAll().st[tk].res,mcp:()=>TRMCP};  /* read by the browser check */
 setInterval(()=>{if(!document.hidden)trLoad(true)},60000);
 setInterval(()=>{if(!document.hidden&&(location.hash||'').slice(1)==='triggers'&&TRS)trBoardUpdate()},30000);
 /* the shortlist is mirrored to the artifact database (collection "shortlist") so the cloud can read it; the browser copy stays the fallback */

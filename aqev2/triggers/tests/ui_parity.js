@@ -4,6 +4,7 @@
    1) trEvaluate (the port of check.evaluate) against made-up quotes, 2) trStock (the tile rule) against tier.stock_state for every stock,
    on the real status file and on a status where every level is pushed through every state. */
 const { chromium } = require('playwright');
+const NOWMS = Date.parse('2026-12-04T15:00:00Z');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -17,6 +18,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
 
 (async () => {
   const b = await chromium.launch();
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.clock.setFixedTime(new Date(NOWMS)); return c; }; }   /* the page's clock is pinned to 10:00 New York, so the tests do not depend on when they run */
   const evalCases = rd('eval.json');
   for (const scen of ['real', 'cycle']) {
     const ctx = await b.newContext({ viewport: { width: 1200, height: 900 } });
