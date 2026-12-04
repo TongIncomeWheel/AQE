@@ -248,8 +248,18 @@ def build():
     held_rows = []
     for t in sorted(held):
         x = info(t) if t in uni else None
-        held_rows.append(row(t, x) if x else {"ticker": t, "missing": True,
-                                               "reason": "not on the AQEv2 stock list (under $2B, an ETF, or no recent price)"})
+        if x:
+            hr = row(t, x)
+            rd_, cf_, wc_ = st[t]
+            ma_ = wc_.rolling(30).mean()
+            k = min(CHART_WEEKS, len(wc_))
+            hr["chart"] = {"d": [str(v.date()) for v in wc_.index[-k:]], "c": [_r(v, 2) for v in wc_.to_numpy(float)[-k:]],
+                           "ma30": [_r(v, 2) for v in ma_.to_numpy(float)[-k:]],
+                           "stage": [None if np.isnan(v) else int(v) for v in cf_[-k:]]}
+            held_rows.append(hr)
+        else:
+            held_rows.append({"ticker": t, "missing": True,
+                              "reason": "not on the AQEv2 stock list (under $2B, an ETF, or no recent price)"})
 
     od = _load(AQ / "chart_scans" / "odds.json") or {}
     rec = {k: (od.get("scans") or {}).get(k) for k in ("stage2_reentry", "stage4_breakdown")}
