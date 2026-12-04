@@ -125,13 +125,16 @@ def build_themes(panel, held):
         return _unavail(tb.get("reason"))
     members = sorted({m for b in tb["baskets"] for m in b.get("members") or []})
     stats = _member_stats(panel, members)
+    from engine import stage_overlay as SO  # stage overlay (Where the money is): stock stage + trend template, theme stage
+    stg = SO.stocks(panel, members)
+    SO.themes(panel, tb["baskets"], stg)
     for b in tb["baskets"]:
         rows = []
         for m in b.get("members") or []:
             s = stats.get(m)
             if not s:
                 continue
-            rows.append({"ticker": m, **s, "held": m in held})
+            rows.append({"ticker": m, **s, **stg.get(m, {}), "held": m in held})
         rows.sort(key=lambda r: (r["ret_1m"] is None, -(r["ret_1m"] or 0)))
         b["leaders"] = rows
     return {"status": "OK", "as_of": tb.get("as_of"), "summary": tb.get("summary"),
@@ -151,6 +154,10 @@ def build_industry(panel):
         s = stats.get(g["ticker"]) or {}
         g["off_high"] = s.get("off_high")
         g["dot"] = s.get("dot")
+    from engine import stage_overlay as SO  # stage overlay (Where the money is): each group fund's own stage
+    gst = SO.groups(panel, [g["ticker"] for g in gb["groups"]])
+    for g in gb["groups"]:
+        g.update(gst.get(g["ticker"]) or {})
     return {"status": "OK", "as_of": gb.get("as_of"), "n": gb.get("n"), "groups": gb["groups"],
             "leading": gb.get("leading"), "fresh_surge": gb.get("fresh_surge"),
             "cooling": gb.get("cooling"), "definitions": gb.get("definitions")}
@@ -327,6 +334,11 @@ def main():
                        capture_output=True, text=True, timeout=30 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
     print(f"  entry_scan  {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last Entry Scanner): '}{tail[:300]}")
+    # Triggers (aqev2/triggers/): the trigger book from the six sources, read once against the last close. Last, so it
+    # sees this build's scan, Entry Scanner and TrendScan. The 30-minute monitor (GitHub job) refreshes it live.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "triggers", "book.py")], capture_output=True, text=True, timeout=5 * 60)
+    tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
+    print(f"  triggers    {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last book): '}{tail[:300]}")
     import bundle  # aqev2/bundle.py: the one-file desk for the Claude app
     print(f"wrote {bundle.bundle()} (the whole desk in one file)")
 

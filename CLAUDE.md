@@ -17,12 +17,13 @@ This repo also holds the **Aegis PMA desk** (`aegis/`). AQEv2 and Aegis are one 
 |---|---|
 | `aqev2/` | The desk: `dist/index.html` (the page), `build.py` + `market_v2.py brief.py week.py weather_one.py cockpit.py house_view.py` (builders), `engine/` (theme + group ranking), `server.py` (laptop button), `data/theme_baskets.json`, `dist/archive/` (one snapshot per session), `dist/house_view.json` (Claude's notes). Details: `aqev2/README.md` |
 | `aqev2/daily_scan/` | The Daily Scan module: scan, frozen odds ladder, Top picks, review pack, archive. Runs inside the Build button; `aqev2/run_daily_scan.bat` reruns it. Details: `aqev2/daily_scan/README.md` |
-| `aqev2/chart_scans/` | Chart scans (weekly): 15 chart, strength and valuation scans with drawn levels, each with its measured past record (`odds.json`), filters by sector/theme/industry. Runs inside the Build button when due (Friday's close); `aqev2/run_weekly_scan.bat` reruns it. Details: `aqev2/chart_scans/README.md` |
+| `aqev2/chart_scans/` | **TrendScan** (PM 3 Dec: renamed from "Chart scans" because it holds weekly and daily scans; folder and data names unchanged). Chart scans (weekly): 15 chart, strength and valuation scans with drawn levels, each with its measured past record (`odds.json`), filters by sector/theme/industry. Runs inside the Build button when due (Friday's close); `aqev2/run_weekly_scan.bat` reruns it. Details: `aqev2/chart_scans/README.md` |
 | `aqev2/sector_query.py` | Sector drill-down (Where the money is): every stock in each SPDR sector fund, what drives it (largest weights), week's movers, industries inside it, each name's trend and its 8 trend-template checks (the Daily Scan's trend-template filter reads these). Runs every build |
 | `aqev2/stage_weather.py` | Stage weather (Market read): v1's stage analysis rebuilt on v2. Market (SPY/QQQ/IWM stage, change in progress, strength vs S&P, distribution days 4-in-25 line), stage breadth across ~1,950 stocks now vs 1 and 4 weeks (Confirms / Narrowing / Improving underneath), 11 sectors, this week's stage changes, held names. ONE stage rule for the desk: `market_v2.stage_arrays`. Runs every build |
 | `.claude/skills/market-brief/` | Writes the daily/weekly house view + money write-up into `dist/house_view.json` |
 | `.claude/skills/adhoc-insight/` | Turns a guru update the PM drops in chat into an Adhoc insights entry (`dist/insights.json`) |
 | `aqev2/aic/` | The AIC module: packet, voice cards, contracts, tally, run helper, archive. Details: `aqev2/aic/README.md` |
+| `aqev2/triggers/` | **Triggers** (PM 3 Dec): trigger book from six sources (`book.py`), 30-minute monitor (`monitor.py`, run by `.github/workflows/triggers-monitor.yml`, results to branch `triggers-data`), tests, README. Details: `aqev2/triggers/README.md` |
 | `aegis/` | Aegis PMA desk (committee, journal, fund config). Not AQEv2 code |
 
 ## Section agents (PM, 30 Nov 2026)
@@ -31,8 +32,9 @@ Each desk section has its own agent and durable memory. Read `aqev2/agents/SHARE
 |---|---|---|
 | Market read | `aqev2-market-read` | `aqev2/agents/market_read/MEMORY.md` |
 | Where the money is | `aqev2-where-the-money-is` | `aqev2/agents/where_the_money_is/MEMORY.md` |
-| Daily Scan (scan, reason lines, Top picks, Playbook funnel, Entry Scanner, Chart scans weekly) | `aqev2-daily-scan` | `aqev2/agents/daily_scan/MEMORY.md` |
+| Daily Scan (scan, reason lines, Top picks, Playbook funnel, Entry Scanner, TrendScan, Today's shortlist) | `aqev2-daily-scan` | `aqev2/agents/daily_scan/MEMORY.md` |
 | AIC (AI Committee: 7 voices + QA review the Daily Scan Main/Watch and Entry Scanner set-up names; tally by code; CIO write-up; on demand, "run the AIC") | `aqev2-aic` (skill `.claude/skills/aic`) | `aqev2/agents/aic/MEMORY.md` |
+| Triggers (levels from the Daily Scan, Entry Scanner, today's shortlist, TrendScan, Market read and AIC; 30-minute monitor on GitHub; Trigger book / Market triggers / Log) | `aqev2-triggers` | `aqev2/agents/triggers/MEMORY.md` |
 | EV Finder (independent) | `aqev2-ev-finder` (own session, branch `claude/ev-finder`) | `aqev2/agents/ev_finder/MEMORY.md` |
 Update the section memory at the end of every piece of work.
 

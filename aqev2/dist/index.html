@@ -152,6 +152,36 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .wgi{display:grid;grid-template-columns:18px minmax(0,1fr);gap:4px;font-size:13.5px;line-height:1.4;padding:2px 0}
 .macro3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}.macro3>.panel{min-width:0}@media (max-width:640px){.macro3{grid-template-columns:1fr}}
 .idx4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}@media (max-width:760px){.idx4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Triggers (PM 3 Dec 2026): quiet board, only green gets attention; big tap-friendly switches */
+.trp{display:inline-block;font:600 12px var(--font);padding:2px 9px;border-radius:999px;white-space:nowrap}
+.trp-green{background:var(--g);color:#06210f}.trp-amber{background:transparent;border:1px solid var(--y);color:var(--y)}
+.trp-mute{color:var(--mute);border:1px solid transparent}.trp-red{background:transparent;border:1px solid var(--red);color:var(--red);font-size:11px;padding:1px 7px}
+.trp-mc-conf{background:#2f6fb5;color:#fff}.trp-mc-contra{background:#c8872b;color:#111}
+.macro-band{border-color:#2f6fb5;margin-bottom:12px;padding:12px 16px}.macro-band .mrow{padding:3px 0;line-height:1.6}.macro-band .mrow>*{margin-right:8px}
+.gstrip{margin-bottom:12px;padding:14px 18px}.gs-big{font-size:22px;font-weight:800;line-height:1.3;margin-bottom:4px}
+.gs-on{background:rgba(36,170,90,.16);border-color:var(--g)}.gs-on .gs-big a{color:var(--g);text-decoration:none}.gs-none .gs-big{color:var(--ink);font-weight:700}.gs-off .gs-big{color:var(--mute)}
+.trrow{border:1px solid var(--border);border-radius:10px;margin:0 0 6px;background:var(--panel)}.trrow>summary{display:grid;grid-template-columns:72px minmax(120px,1.2fr) auto auto 1.6fr;gap:10px;align-items:center;padding:8px 12px;cursor:pointer;list-style:none}
+.trrow>summary::-webkit-details-marker{display:none}.trrow .trt{font-size:15px}.trrow .trn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trr-green{border-color:var(--g);background:rgba(36,170,90,.10)}.trr-grey>summary,.trr-off>summary{opacity:.75}.trr-off>summary{opacity:.5}
+.trbody{padding:4px 14px 14px}
+@media (max-width:640px){.trrow>summary{grid-template-columns:60px 1fr auto}.trrow .trn,.trrow .trw{grid-column:1/-1}}
+.trsw{position:relative;display:inline-block;width:52px;height:30px;flex:none;vertical-align:middle}.trsw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.trsw span{position:absolute;inset:0;background:var(--hi);border-radius:999px;transition:background .15s}.trsw span:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.trsw input:checked+span{background:var(--g)}.trsw input:checked+span:before{transform:translateX(22px)}.trsw input:focus-visible+span{outline:2px solid var(--gold)}
+.trbig{display:flex;gap:12px;align-items:center;padding:8px 0;cursor:pointer}
+.trmodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.trmode{border:1px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:64px}.trmode.on{border-color:var(--g);background:rgba(36,170,90,.10)}.trmode input{margin-right:6px}
+.trsrcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2px 20px}
+.trmon td{padding:5px 8px}.trmon tr.grp td{background:var(--panel2);padding-top:9px}
+.flagcard{margin-bottom:12px;padding:16px 18px}.fc-big{font-size:34px;font-weight:800;line-height:1.1}.fc-flag{margin:8px 0 4px;font-size:15px}.fc-near{margin-top:4px;font-size:15px}.fc-hit{margin:8px 0;padding:8px 12px;border:1px solid var(--gold);border-radius:10px;background:var(--goldd);font-size:15px}
+.fc-blue{border-color:#2f6fb5;background:rgba(47,111,181,.12)}.fc-blue .fc-big{color:#5aa4ee}.fc-gold{border-color:var(--gold);background:var(--goldd)}.fc-gold .fc-big{color:var(--goldb)}.fc-red{border-color:var(--red);background:rgba(255,80,0,.10)}.fc-red .fc-big{color:var(--rfg)}
+.trp-fc-blue{background:#2f6fb5;color:#fff}.trp-fc-gold{background:var(--gold);color:#111}.trp-fc-red{background:var(--red);color:#fff}
+.trmini{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin-bottom:10px}.trmini .trbig{padding:0}.trseg label{margin-right:14px;cursor:pointer;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.trblock{margin-bottom:14px}.trblock h3{margin:0 0 6px;font-size:17px}.trblock .num-tag{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--hi);margin-right:8px;font-size:13px}
+.trsug{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}.trsug:first-of-type{border-top:0}
+.lvlist{list-style:none;margin:6px 0 0;padding:0;columns:2;column-gap:22px;font-size:13px}.lvlist li{break-inside:avoid;padding:2px 0;line-height:1.4}.lvlist .lv-met b{color:#5aa4ee}
+@media (max-width:760px){.lvlist{columns:1}}
+.trmods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.trmod{border:1px solid var(--border);border-radius:12px;background:var(--panel2);min-width:0}.trmod-w{grid-column:1/-1}.trmod>header{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border)}.trmod.off .trmn,.trmod.off .trbody{opacity:.55}.trmod .trmn{font-size:16px}.trmod .trcnt{margin-left:auto;white-space:nowrap}.trmod>.trbody{padding:6px 14px 12px}.trsw-big{width:60px;height:34px}.trsw-big span:before{width:28px;height:28px}.trsw-big input:checked+span:before{transform:translateX(26px)}.trscroll{max-height:340px;overflow:auto}.trstocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px}.trstk{display:flex;gap:10px;align-items:center;padding:4px 0;cursor:pointer}.trstk.off{opacity:.5}.trstk .trt{min-width:52px}.trstk .trn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:760px){.trmods{grid-template-columns:1fr}.trmod tr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}.trmod td{display:block;border:0;padding:0}.trmod td.small:nth-child(2){flex:1 1 140px}.trmod .trcnt{white-space:normal}}
 </style>
 </head>
 <body>
@@ -180,13 +210,17 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#sector-q"><span class="ic">&#9783;</span>Sector drill-down</a>
     <div class="lab">Daily Scan (AQEv2)</div>
     <a href="#scan"><span class="ic">&#9678;</span>Daily Scan</a>
-    <a href="#chart-scans"><span class="ic">&#9651;</span>Chart scans (weekly)</a>
+    <a href="#chart-scans"><span class="ic">&#9651;</span>TrendScan</a>
     <div class="lab">Entry Scanner</div>
     <a href="#entry-scanner"><span class="ic">&#9634;</span>Entry Scanner</a>
+    <a href="#shortlist"><span class="ic">&#9733;</span>Today's shortlist <span class="chip c-n" id="slcount" style="margin-left:4px">0</span></a>
     <div class="lab">AIC (AI Committee)</div>
     <a href="#aic"><span class="ic">&#9733;</span>CIO write-up</a>
     <a href="#aic-verdicts"><span class="ic">&#9776;</span>Verdicts</a>
     <a href="#aic-voices"><span class="ic">&#9786;</span>Voices</a>
+    <div class="lab">Triggers</div>
+    <a href="#trig-control"><span class="ic">&#9881;</span>Control</a>
+    <a href="#triggers"><span class="ic">&#9873;</span>Monitor <span class="chip c-n" id="trcount" style="margin-left:4px">–</span></a>
     <div class="lab">EV Finder</div>
     <a href="#ev-finder"><span class="ic">&#8721;</span>EV Finder</a>
     <!-- Journal hidden by PM request (2026-11-30) until he asks for it back: restore these two lines and 'journal' in VIEWS.
@@ -211,9 +245,12 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-ev-finder"></section>
 <section class="view" id="v-scan"></section>
 <section class="view" id="v-chart-scans"></section>
+<section class="view" id="v-shortlist"></section>
 <section class="view" id="v-sector-q"></section>
 <section class="view" id="v-stages"></section>
 <section class="view" id="v-entry-scanner"></section>
+<section class="view" id="v-trig-control"></section>
+<section class="view" id="v-triggers"></section>
 <section class="view" id="v-aic"></section>
 <section class="view" id="v-aic-verdicts"></section>
 <section class="view" id="v-aic-voices"></section>
@@ -232,7 +269,9 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <script src="sector_query.js" onerror="this.remove()"></script>
 <script src="stage_weather.js" onerror="this.remove()"></script>
 <script src="entry_scanner.js" onerror="this.remove()"></script>
+<script src="entry_scanner_ma.js" onerror="this.remove()"></script>
 <script src="aic.js" onerror="this.remove()"></script>
+<script src="triggers.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -280,9 +319,14 @@ function weatherDetail(wo){
 }
 
 /* ---------------- Theme leaders ---------------- */
+/* Stage overlay (Where the money is, PM 30 Nov): one stage rule for the desk (aqev2/market_v2.py: weekly close vs the
+   30-week average). Rising trend green, falling trend orange-red, basing / topping neutral; not read = a dash with the reason. */
+const STG_C={1:'var(--mute)',2:'var(--gfg)',3:'var(--y)',4:'var(--rfg)'};
+const stgCell=x=>x&&x.stage?`<span style="color:${STG_C[x.stage]};white-space:nowrap" title="${E(x.stage_name)}, ${E(x.weeks_in_stage)} week${x.weeks_in_stage===1?'':'s'} in${x.stage_changing?'; this week reads differently, a change may be starting':''}">${E(x.stage_name)} · ${E(x.weeks_in_stage)}w${x.stage_changing?' *':''}</span>`:`<span class="na" title="${E((x&&x.stage_reason)||'not read')}">—</span>`;
+const STG_NOTE='Stage = weekly close against its 30-week average: rising trend (above a rising average), falling trend (below a falling one), topping or basing when the average is flat. The number is weeks in that stage; * means this week already reads differently.';
 const TCOLS=[{h:'Theme',k:'name',v:b=>b.display_name},{h:'Sector',k:'sector',v:b=>b.sector},{h:'Flag',k:'bull',v:b=>b.bullish?1:0},{h:'Days',k:'son',v:b=>b.sessions_on,num:1},
 {h:'1D',k:'1d',v:b=>b.ret_pct['1d'],num:1},{h:'1W',k:'1w',v:b=>b.ret_pct['1w'],num:1},{h:'1M',k:'1m',v:b=>b.ret_pct['1m'],num:1},{h:'3M',k:'3m',v:b=>b.ret_pct['3m'],num:1},
-{h:'RS 1M',k:'rs',v:b=>b.rs_1m,num:1},{h:'Thrust',k:'th',v:b=>b.thrust,num:1},{h:'% > 50d',k:'a50',v:b=>b.share_above?.sma50,num:1},{h:'Names',k:'n',v:b=>b.n_names,num:1}];
+{h:'RS 1M',k:'rs',v:b=>b.rs_1m,num:1},{h:'Thrust',k:'th',v:b=>b.thrust,num:1},{h:'% > 50d',k:'a50',v:b=>b.share_above?.sma50,num:1},{h:'Stage',k:'stg',v:b=>b.stage},{h:'% rising',k:'s2',v:b=>b.stage2_pct,num:1},{h:'% falling',k:'s4',v:b=>b.stage4_pct,num:1},{h:'Names',k:'n',v:b=>b.n_names,num:1}];
 let tOpen=new Set(),tQ='',tSec='',tLead=false;
 function themes(){
   const t=D.themes,el=$('v-themes');if(t.status!=='OK'){el.innerHTML=unavail(t,'Theme leaders');return}
@@ -301,8 +345,8 @@ function themes(){
     const open=tOpen.has(b.name);
     return `<tr class="click" data-theme="${E(b.name)}"><td><b>${open?'▾':'▸'} ${E(b.display_name)}</b>${b.leading?' <span class="tag" style="color:var(--in)">leading</span>':''}</td><td class="small">${E(b.sector||'')}</td><td>${b.bullish?'<span class="dot d-strong"></span>on':'<span class="dot d-weak"></span>off'}</td><td class="num">${N(b.sessions_on,0)}</td>
     ${['1d','1w','1m','3m'].map((k,i)=>`<td class="num" style="${heat(b.ret_pct[k],[3,8,20,35][i])}">${P(b.ret_pct[k])}</td>`).join('')}
-    <td class="num" style="${pctl(b.rs_1m)}">${N(b.rs_1m,0)}</td><td class="num" style="${pctl(b.thrust)}">${N(b.thrust,0)}</td><td class="num">${N(b.share_above?.sma50,0)}%</td><td class="num">${b.n_names}</td></tr>`+(open?`<tr class="sub"><td colspan="${TCOLS.length}">${leaders(b)}</td></tr>`:'')}).join('')}</tbody></table></div>
-  <p class="small mute"><span class="dot d-strong"></span>Strong: above the 50- and 150-day <span class="dot d-mediocre"></span>Mediocre: between them <span class="dot d-weak"></span>Weak: below both. $M = 20-day average dollar volume; the line at $500M separates liquid leaders.</p>`;
+    <td class="num" style="${pctl(b.rs_1m)}">${N(b.rs_1m,0)}</td><td class="num" style="${pctl(b.thrust)}">${N(b.thrust,0)}</td><td class="num">${N(b.share_above?.sma50,0)}%</td><td class="small">${stgCell(b)}</td><td class="num" title="share of the theme's members in a rising trend">${b.stage2_pct==null?'<span class="na">—</span>':N(b.stage2_pct,0)+'%'}</td><td class="num" title="share of the theme's members in a falling trend">${b.stage4_pct==null?'<span class="na">—</span>':N(b.stage4_pct,0)+'%'}</td><td class="num">${b.n_names}</td></tr>`+(open?`<tr class="sub"><td colspan="${TCOLS.length}">${leaders(b)}</td></tr>`:'')}).join('')}</tbody></table></div>
+  <p class="small mute"><span class="dot d-strong"></span>Strong: above the 50- and 150-day <span class="dot d-mediocre"></span>Mediocre: between them <span class="dot d-weak"></span>Weak: below both. $M = 20-day average dollar volume; the line at $500M separates liquid leaders. ${STG_NOTE} % rising / % falling = share of the theme's members in each trend. Template = how many of the eight trend-template checks the stock passes (hover for what it misses).</p>`;
   $('tq').oninput=e=>{tQ=e.target.value.toLowerCase();themes();const q=$('tq');q.focus();q.setSelectionRange(q.value.length,q.value.length)};
   $('tsec').onchange=e=>{tSec=e.target.value;themes()};
   $('tlead').onclick=()=>{tLead=!tLead;themes()};
@@ -311,14 +355,14 @@ function themes(){
 function leaders(b){
   const L=b.leaders||[];if(!L.length)return'<span class="mute">No member prices on the panel.</span>';
   const big=L.filter(r=>(r.dv_m||0)>=500),small=L.filter(r=>(r.dv_m||0)<500);
-  const tb=(rows,cap)=>rows.length?`<div class="small mute" style="margin:6px 0 2px;font-weight:600">${cap}</div><table><thead><tr><th>Name</th><th class="num">Last</th><th class="num">1D</th><th class="num">1W</th><th class="num">1M</th><th class="num">3M</th><th class="num">Off high</th><th class="num">$M</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="dot d-${E(r.dot)}"></span><b>${E(r.ticker)}</b></td><td class="num">${N(r.close,2)}</td>${['ret_1d','ret_1w','ret_1m','ret_3m'].map((k,i)=>`<td class="num" style="${heat(r[k],[4,10,25,45][i])}">${P(r[k])}</td>`).join('')}<td class="num">${P(r.off_high)}</td><td class="num">${N(r.dv_m,0)}</td><td>${r.held?'<span class="tag" style="color:var(--red)">held</span>':''}</td></tr>`).join('')}</tbody></table>`:'';
+  const tb=(rows,cap)=>rows.length?`<div class="small mute" style="margin:6px 0 2px;font-weight:600">${cap}</div><table><thead><tr><th>Name</th><th class="num">Last</th><th class="num">1D</th><th class="num">1W</th><th class="num">1M</th><th class="num">3M</th><th class="num">Off high</th><th class="num">$M</th><th>Stage</th><th class="num" title="trend-template checks passed, of 8">Template</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="dot d-${E(r.dot)}"></span><b>${E(r.ticker)}</b></td><td class="num">${N(r.close,2)}</td>${['ret_1d','ret_1w','ret_1m','ret_3m'].map((k,i)=>`<td class="num" style="${heat(r[k],[4,10,25,45][i])}">${P(r[k])}</td>`).join('')}<td class="num">${P(r.off_high)}</td><td class="num">${N(r.dv_m,0)}</td><td class="small">${stgCell(r)}</td><td class="num" title="${E(r.tt_pass?'passes all eight checks':(r.tt_miss||[]).join('; ')||'not read')}">${r.tt_n==null?'<span class="na">—</span>':r.tt_pass?'<b style="color:var(--gfg)">8/8</b>':E(r.tt_n)+'/8'}</td><td>${r.held?'<span class="tag" style="color:var(--red)">held</span>':''}</td></tr>`).join('')}</tbody></table>`:'';
   return `<div class="scroll">${tb(big,'Over $500M a day')}${tb(small,'Under $500M a day')}</div>`;
 }
 
 /* ---------------- Industry rank ---------------- */
 const IG_SEC=Object.assign({},...['XLK','XLF','XLI','XLV','XLY','XLB','XLE','XLRE','XLP','XLC','XLU'].map(t=>({[t]:t})),{RSPT:'XLK',RSPF:'XLF',RSPN:'XLI',RSPH:'XLV',RSPD:'XLY',RSPM:'XLB',RSPG:'XLE',RSPR:'XLRE',RSPS:'XLP',RSPC:'XLC',RSPU:'XLU'});
 const ICOLS=[{h:'#',k:'rk',v:g=>g._rk,num:1},{h:'Ticker',k:'tk',v:g=>g.ticker},{h:'Group',k:'nm',v:g=>g.name},{h:'Thrust %',k:'th',v:g=>g.thrust,num:1},{h:'1M RS %',k:'rs',v:g=>g.rs_1m,num:1},
-{h:'1D %',k:'1d',v:g=>g.ret_pct['1d'],num:1},{h:'1W %',k:'1w',v:g=>g.ret_pct['1w'],num:1},{h:'1M %',k:'1m',v:g=>g.ret_pct['1m'],num:1},{h:'3M %',k:'3m',v:g=>g.ret_pct['3m'],num:1},{h:'Off 52W %',k:'off',v:g=>g.off_high,num:1},{h:'Days 80+',k:'d80',v:g=>g.days_rs_80,num:1},{h:'State',k:'st',v:g=>g._state}];
+{h:'1D %',k:'1d',v:g=>g.ret_pct['1d'],num:1},{h:'1W %',k:'1w',v:g=>g.ret_pct['1w'],num:1},{h:'1M %',k:'1m',v:g=>g.ret_pct['1m'],num:1},{h:'3M %',k:'3m',v:g=>g.ret_pct['3m'],num:1},{h:'Off 52W %',k:'off',v:g=>g.off_high,num:1},{h:'Days 80+',k:'d80',v:g=>g.days_rs_80,num:1},{h:'Stage',k:'stg',v:g=>g.stage},{h:'State',k:'st',v:g=>g._state}];
 let iUni='',iPreset='all';
 /* Reference-style rank table: Thrust / RS cells are green fills that deepen with the value, Off 52W is an
    orange-red tint that deepens the further below the high, returns are green / orange-red text. */
@@ -343,8 +387,8 @@ function industry(){
   <div class="tiles">${[['Leading + accelerating',cnt('lead'),'var(--g)'],['Fresh week surge',cnt('fresh'),'var(--y)'],['Strong month, cool week',cnt('cool'),'#ff7a1a'],['Groups ranked',base.length,'var(--ink)']].map(([h,v,c])=>`<div class="tile"><div class="v" style="color:${c}">${v}</div><div class="small mute">${h}</div></div>`).join('')}</div>
   <div class="tools">${['',...unis].map(u=>`<button data-uni="${E(u)}" aria-pressed="${u===iUni}">${u?E(u):'All funds'}</button>`).join('')}</div>
   <div class="tools"><span class="small mute">Show</span>${[['all',`All (${base.length})`],['lead',`<span class="dot" style="background:var(--g)"></span>Leading + accelerating (${cnt('lead')})`],['fresh',`<span class="dot" style="background:var(--y)"></span>Fresh week surge (${cnt('fresh')})`],['cool',`<span class="dot" style="background:#ff7a1a"></span>Strong month, cool week (${cnt('cool')})`]].map(([k,h])=>`<button data-pre="${k}" aria-pressed="${k===iPreset}">${h}</button>`).join('')}<span class="small mute">${rows.length} shown · prices to ${E(I.as_of)}</span></div>
-  <div class="panel scroll" style="padding:6px 10px"><table>${thead('ig',ICOLS)}<tbody>${rows.map(g=>`<tr><td class="num mute">${g._rk}</td><td style="${L.has(g.ticker)?'background:var(--goldd)':''}"><b style="${L.has(g.ticker)?'color:var(--goldb)':''}">${E(g.ticker)}</b></td><td>${E(g.name)}${IG_SEC[g.ticker]?` <a href="#sector-q" data-ig-sec="${IG_SEC[g.ticker]}" class="small" style="white-space:nowrap">what is inside →</a>`:''}</td><td class="num" style="${gfill(g.thrust)}">${N(g.thrust,0)}</td><td class="num" style="${gfill(g.rs_1m)}">${N(g.rs_1m,0)}</td>${['1d','1w','1m','3m'].map(k=>`<td class="num">${pc(g.ret_pct[k])}</td>`).join('')}<td class="num" style="${rfill(g.off_high)}">${g.off_high==null?'—':N(g.off_high,1)+'%'}</td><td class="num">${g.days_rs_80?N(g.days_rs_80,0):'<span class="na">—</span>'}</td><td class="small">${g._st.length?g._st.map(k=>`<span title="${IST[k][0]}" style="white-space:nowrap"><span class="dot" style="background:${IST[k][1]}"></span>${IST[k][2]}</span>`).join(' '):'<span class="na">—</span>'}</td></tr>`).join('')}</tbody></table></div>
-  <p class="small mute">Days 80+ = sessions in a row the 1M RS has stayed at 80 or above. Ticker on gold = leading. Click a column to sort.</p>`;
+  <div class="panel scroll" style="padding:6px 10px"><table>${thead('ig',ICOLS)}<tbody>${rows.map(g=>`<tr><td class="num mute">${g._rk}</td><td style="${L.has(g.ticker)?'background:var(--goldd)':''}"><b style="${L.has(g.ticker)?'color:var(--goldb)':''}">${E(g.ticker)}</b></td><td>${E(g.name)}${IG_SEC[g.ticker]?` <a href="#sector-q" data-ig-sec="${IG_SEC[g.ticker]}" class="small" style="white-space:nowrap">what is inside →</a>`:''}</td><td class="num" style="${gfill(g.thrust)}">${N(g.thrust,0)}</td><td class="num" style="${gfill(g.rs_1m)}">${N(g.rs_1m,0)}</td>${['1d','1w','1m','3m'].map(k=>`<td class="num">${pc(g.ret_pct[k])}</td>`).join('')}<td class="num" style="${rfill(g.off_high)}">${g.off_high==null?'—':N(g.off_high,1)+'%'}</td><td class="num">${g.days_rs_80?N(g.days_rs_80,0):'<span class="na">—</span>'}</td><td class="small">${stgCell(g)}</td><td class="small">${g._st.length?g._st.map(k=>`<span title="${IST[k][0]}" style="white-space:nowrap"><span class="dot" style="background:${IST[k][1]}"></span>${IST[k][2]}</span>`).join(' '):'<span class="na">—</span>'}</td></tr>`).join('')}</tbody></table></div>
+  <p class="small mute">Days 80+ = sessions in a row the 1M RS has stayed at 80 or above. Ticker on gold = leading. ${STG_NOTE} Click a column to sort.</p>`;
   el.querySelectorAll('[data-uni]').forEach(b=>b.onclick=()=>{iUni=b.dataset.uni;industry()});
   el.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{iPreset=b.dataset.pre;industry()});
   el.querySelectorAll('[data-ig-sec]').forEach(a=>a.onclick=()=>{const q=sqF();q.etf=a.dataset.igSec;q.ind='';store.set('sq-f',SQF);drawn['sector-q']=0});
@@ -751,9 +795,9 @@ function evTable(items,top){const rows=items.map(x=>`<tr data-q="${E((x.ticker+'
   return`<div class="panel scroll" style="padding:6px 10px${top?'':';max-height:640px;overflow-y:auto'}"><table><thead><tr><th class="num">Slot</th><th class="num">Raw rank</th><th>Ticker</th><th>Sector</th><th class="num">Prob-weighted 3y return</th><th class="num">Bear 3y total</th><th class="num">Next-FY revenue growth</th><th>Valuation method</th><th>Label</th></tr></thead><tbody>${rows}</tbody></table></div>`}
 function evBlock(run,who){if(!run||!(run.items||[]).length)return`<div class="warn" style="margin-top:12px">${E(who)}: ${E((run&&run.reason)||'not available')}</div>`;
   const it=run.items||[],top=it.filter(x=>x.slot).sort((a,b)=>a.slot-b.slot),n={};it.forEach(x=>{const k=String(x.label||'').replace(/\s*\+.*/,'');n[k]=(n[k]||0)+1});
-  const f=run.funnel;let h=`<p class="small mute" style="margin:8px 0 0">${it.length} names ranked${run.price_date?` · prices ${E(dShort(run.price_date))} close`:''}${run.run_at?` · run ${E(run.run_at)}`:''}${run.run_date?` · run ${E(dShort(run.run_date))}`:''}. Clears ${n.CLEARS||0} · Marginal ${n.MARGINAL||0} · Below hurdle ${n['BELOW HURDLE']||0}.</p>`;
+  const f=run.funnel;let h=`<div class="panel" style="margin:8px 0 0;padding:10px 14px"><b>Last rebuilt: ${E(run.run_at||(run.run_date?dShort(run.run_date):'unknown'))}</b>${run.price_date?` · prices to the ${E(dShort(run.price_date))} close`:''}. <span class="mute">It only rebuilds when you ask in chat (a full pull takes about 40 minutes to 2 hours). Nothing runs on a timer.</span></div><p class="small mute" style="margin:8px 0 0">${it.length} names ranked${run.price_date?` · prices ${E(dShort(run.price_date))} close`:''}${run.run_at?` · run ${E(run.run_at)}`:''}${run.run_date?` · run ${E(dShort(run.run_date))}`:''}. Clears ${n.CLEARS||0} · Marginal ${n.MARGINAL||0} · Below hurdle ${n['BELOW HURDLE']||0}.</p>`;
   if(f)h+=`<p class="small mute" style="margin:4px 0 0">Funnel: ${E(f.universe)} in the universe → ${E(f.passed_filters)} pass the quality filters → ${E(f.after_routing)} after dropping non-growth sectors → ${E(f.growth_pass)} show real growth → ${E(f.ranked)} ranked.</p>`;
-  if((run.checks_not_run||[]).length)h+=`<div class="warn" style="margin-top:8px"><b>Checks not run in this build (never counted as passed):</b><ul style="margin:4px 0 0;padding-left:18px">${run.checks_not_run.map(c=>typeof c==='string'?`<li>${E(c)}</li>`:`<li><b>${E(c.check)}.</b> ${E(c.why||'')}</li>`).join('')}</ul></div>`;
+  if((run.checks_not_run||[]).length)h+=`<div class="warn" style="margin-top:8px"><b>Two of his safeguards do not apply to our data, so they were not run (they are not counted as passed):</b><ul style="margin:4px 0 0;padding-left:18px">${run.checks_not_run.map(c=>typeof c==='string'?`<li>${E(c)}</li>`:`<li><b>${E(c.check)}.</b> ${E(c.why||'')}</li>`).join('')}</ul></div>`;
   if(run.status&&run.status!=='OK'&&run.reason)h+=`<div class="warn" style="margin-top:8px">${E(run.reason)}</div>`;
   h+=`<h3 style="margin:16px 0 6px">Top 10 (at most two per sector)</h3>${evTable(top,true)}`;
   h+=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin:18px 0 6px"><h3 style="margin:0">Full ranked list (${it.length})</h3><input class="evq" placeholder="Filter: ticker, sector or label" style="min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink);font-size:15px"></div>${evTable(it,false)}`;
@@ -782,7 +826,7 @@ function evFinder(){
    the Playbook on top. Readings and recommendations, never a size. */
 const SCN=()=>window.AQE_SCAN||null;
 const n1=x=>x==null?'–':Number(x).toFixed(1);
-function scanTable(rows){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th class="num">Rank</th><th>Set-up</th><th>Ticker</th><th>Recent days on the scan</th><th>Industry</th><th class="num">Close</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th class="num">Typical worst dip</th><th class="num">ATR % of price</th><th class="num">RSI</th><th class="num">12-month gain</th><th class="num">From 52-week high</th><th class="num">Pullback (ATRs)</th><th class="num">Bullish divergences</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num mute">${r.rank}</td><td class="small" style="min-width:16em">${E(r.setup)}${r.reason?`<div class="mute" style="margin-top:3px">${E(r.reason)}</div>`:''}</td><td style="white-space:nowrap"><b>${E(r.ticker)}</b><div class="small mute" style="white-space:normal;min-width:10em">${E(r.name||'')}</div>${(()=>{const p=PBmap()[r.ticker];return p?`<div style="margin-top:3px">${strChip(p.strength)}</div><div class="small mute" style="white-space:normal;min-width:12em">${E([p.sector_read,p.theme_read].filter(Boolean).join('; '))}</div>`:''})()}${r.notes?` <span class="small" style="color:var(--o)">⚠ ${E(r.notes)}</span>`:''}</td><td class="small" style="min-width:12em">${lookback(PBmap()[r.ticker])}</td><td class="small" style="min-width:11em">${E(r.industry||'')}</td><td class="num">${N(r.close,2)}</td><td class="num">${r.rise15}%</td><td class="num">${r.drop10}%</td><td class="num">+${n1(r.best)}%</td><td class="num">${n1(r.worst)}%</td><td class="num">${n1(r.atr_pct)}</td><td class="num">${n1(r.rsi)}</td><td class="num">${pc(r.gain_12m_pct)}</td><td class="num">${pc(r.from_52wk_high_pct)}</td><td class="num">${n1(r.pullback_atr)}</td><td class="num">${r.bull_div_count==null?'<span style="color:var(--o)">not read</span>':r.bull_div_count}</td></tr>`).join('')}</tbody></table></div>`}
+function scanTable(rows){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th class="num">Rank</th><th>Set-up</th><th>Ticker</th><th>Recent days on the scan</th><th>Industry</th><th class="num">Close</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th class="num">Typical worst dip</th><th class="num">ATR % of price</th><th class="num">RSI</th><th class="num">12-month gain</th><th class="num">From 52-week high</th><th class="num">Pullback (ATRs)</th><th class="num">Bullish divergences</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num mute">${r.rank}</td><td class="small" style="min-width:16em">${E(r.setup)}${r.reason?`<div class="mute" style="margin-top:3px">${E(r.reason)}</div>`:''}</td><td style="white-space:nowrap"><b>${E(r.ticker)}</b><div class="small mute" style="white-space:normal;min-width:10em">${E(r.name||'')}</div><div style="margin-top:4px">${slBox(r.ticker,r.name,'Daily Scan, '+r.list+' list, rank '+r.rank,r.setup+(r.reason?': '+r.reason:''))}</div>${(()=>{const p=PBmap()[r.ticker];return p?`<div style="margin-top:3px">${strChip(p.strength)}</div><div class="small mute" style="white-space:normal;min-width:12em">${E([p.sector_read,p.theme_read].filter(Boolean).join('; '))}</div>`:''})()}${r.notes?` <span class="small" style="color:var(--o)">⚠ ${E(r.notes)}</span>`:''}</td><td class="small" style="min-width:12em">${lookback(PBmap()[r.ticker])}</td><td class="small" style="min-width:11em">${E(r.industry||'')}</td><td class="num">${N(r.close,2)}</td><td class="num">${r.rise15}%</td><td class="num">${r.drop10}%</td><td class="num">+${n1(r.best)}%</td><td class="num">${n1(r.worst)}%</td><td class="num">${n1(r.atr_pct)}</td><td class="num">${n1(r.rsi)}</td><td class="num">${pc(r.gain_12m_pct)}</td><td class="num">${pc(r.from_52wk_high_pct)}</td><td class="num">${n1(r.pullback_atr)}</td><td class="num">${r.bull_div_count==null?'<span style="color:var(--o)">not read</span>':r.bull_div_count}</td></tr>`).join('')}</tbody></table></div>`}
 function pickRows(L,why){return`<div class="scroll"><table style="margin-top:8px"><thead><tr><th>Ticker</th><th>Set-up</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th>Market effect</th><th>Theme</th><th>EV Finder</th><th>Last session</th></tr></thead><tbody>${L.map(x=>{
   const eff=(x.backdrop_applied?`<span>${x.rise15-x.ladder_rise15>=0?'+':''}${x.rise15-x.ladder_rise15} / ${x.drop10-x.ladder_drop10>=0?'+':''}${x.drop10-x.ladder_drop10} pts</span>`:`<span class="mute">none dependable</span>`)+(x.backdrop_read?`<div class="small mute" style="min-width:14em">${E(x.backdrop_read)}</div>`:'');
   const th=(x.themes||[]).length?x.themes.map(t=>`<span style="white-space:nowrap">${t.bullish?'<span style="color:var(--g)">●</span>':'<span class="mute">○</span>'} ${E(t.name)}</span>`).join('<br>'):'<span class="mute">–</span>';
@@ -886,6 +930,7 @@ function scanCard(r,big){
   const lv=big?[{t:'+15%',p:r.close*1.15,col:'var(--g)'},{t:'−10%',p:r.close*0.90,col:'var(--red)'}]:[];  /* the scan's own two marks from the close (PM 2 Dec); entry levels live on the Entry Scanner */
   return`<div class="panel" style="padding:12px 14px">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><span class="chip c-n">Rank ${r.rank}</span> <b style="font-size:17px">${E(r.ticker)}</b> <span class="small mute">${E(r.name||'')}</span></div><div>${p?strChip(p.strength):''}</div></div>
+    <div style="margin:4px 0">${slBox(r.ticker,r.name,'Daily Scan, '+r.list+' list, rank '+r.rank,r.setup+(r.reason?': '+r.reason:''))}</div>
     <div class="small" style="margin:4px 0 2px"><b>${E(r.setup)}</b> · <span>chance within 20 trading days of +15%: <b>${r.rise15}%</b>, of −10%: <b>${r.drop10}%</b></span> · ${E(r.industry||'')}</div>
     ${candleSVG(c,lv,big?560:380,big?250:170)}
     ${c?candleLegend(lv):''}
@@ -893,7 +938,7 @@ function scanCard(r,big){
     ${p&&p.path?`<div class="small" style="margin-top:4px">${lookback(p)}</div>`:''}
     ${(()=>{const S=SWD(),x=S&&S.by_ticker&&S.by_ticker[r.ticker];return x?`<div class="small" style="margin-top:4px">Weekly stage: <b>${SWN[x[0]]}</b>, ${x[1]} week${x[1]!==1?'s':''}${x[2]!==x[0]?` <span style="color:var(--o)">(this week reads ${SWN[x[2]].toLowerCase()})</span>`:''}</div>`:''})()}
     ${(()=>{const m=sqTTmap(),x=m&&m[r.ticker];return x&&x.tt_checks!=null?`<div class="small" style="margin-top:4px">Trend template: <b>${x.tt_checks} of 8</b> checks pass${x.tt_pass?' <span class="chip c-g" style="font-size:11px;padding:1px 7px">passes</span>':`<span class="mute"> (misses: ${E((x.tt_missing||[]).join('; '))})</span>`}</div>`:''})()}
-    ${(csAlso()[r.ticker]||[]).length?`<div class="small" style="margin-top:4px"><a href="#chart-scans">Also on this week's chart scans</a>: ${E(csAlso()[r.ticker].join(', '))}</div>`:''}
+    ${(csAlso()[r.ticker]||[]).length?`<div class="small" style="margin-top:4px"><a href="#chart-scans">Also on this week's TrendScan</a>: ${E(csAlso()[r.ticker].join(', '))}</div>`:''}
     ${big?`<p class="small mute" style="margin:4px 0 0">The scan's +15% / −10% marks from the close: ${N(r.close*1.15,2)} / ${N(r.close*0.90,2)}. ${esHas(r.ticker)?'Its entry levels are on the <a href="#entry-scanner">Entry Scanner</a>.':''}</p>`:''}
   </div>`}
 function scanCards(rows,big){return`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${big?460:330}px,1fr));gap:12px">${rows.map(r=>scanCard(r,big)).join('')}</div>`}
@@ -1057,13 +1102,14 @@ function csFlags(h,key){const al=(csAlso()[h.ticker]||[]).filter(t=>t!==csShort(
   return[h.held?'<span class="chip c-o">You hold this</span>':'',csOnScan().has(h.ticker)?'<span class="chip c-n">On today’s Daily Scan</span>':'',h.status?`<span class="chip ${h.status==='broke up'?'c-g':h.status==='broke down'?'c-r':'c-n'}">${E(h.kind?h.kind+', '+h.status:h.status)}</span>`:'',al.length?`<span class="small mute">also: ${E(al.join(', '))}</span>`:''].filter(Boolean).join(' ')}
 const csThemes=h=>(h.themes||[]).length||h.industry?`<p class="small mute" style="margin:4px 0 0">${E(h.industry||'')}${(h.themes||[]).length?` · Themes: ${h.theme_lead?'<span style="color:var(--gfg)">●</span> ':''}${E(h.themes.join(', '))}`:''}</p>`:'';
 function csCard(h,key){const C=CSD(),c=(C.charts||{})[h.chart];
-  return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(h.ticker)}</b> <span class="small mute">${E(h.name||'')}</span></div><div class="small mute">${E(h.sector||'')}</div></div>
+  return`<div class="panel" style="padding:12px 14px;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(h.ticker)}</b> <span class="small mute">${E(h.name||'')}</span></div><div class="small mute">${E(h.sector||'')}</div></div>
+    <div style="margin:4px 0">${slBox(h.ticker,h.name,'TrendScan, '+key.replace(/_/g,' '),h.reason)}</div>
     <div style="margin:4px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${csFlags(h,key)}</div>
     <div class="cs-lazy" data-ci="${CSQ.push([c,h.draw,240+(h.draw&&h.draw.pe?74:0)+(h.draw&&h.draw.rev?94:0)])-1}" style="min-height:${(240+(h.draw&&h.draw.pe?74:0)+(h.draw&&h.draw.rev?94:0))*0.78}px"></div>
     <p class="small" style="margin:6px 0 0">${E(h.reason)}</p>
     ${csThemes(h)}
     <p class="small mute" style="margin:4px 0 0">${Object.entries(h.detail||{}).map(([k,v])=>`${E(k)}: <b>${E(v)}</b>`).join(' · ')}</p></div>`}
-function csTable(rows,key){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th>Ticker</th><th>Name</th><th>Sector</th><th>Industry and themes</th><th class="num">Close</th><th class="num">3-month gain</th><th class="num">12-month strength (percentile)</th><th>Why it is on the list</th><th></th></tr></thead><tbody>${rows.map(h=>`<tr><td><b>${E(h.ticker)}</b></td><td class="small">${E(h.name||'')}</td><td class="small">${E(h.sector||'')}</td><td class="small" style="min-width:12em">${E(h.industry||'')}${(h.themes||[]).length?`<div class="mute">${h.theme_lead?'<span style="color:var(--gfg)">●</span> ':''}${E(h.themes.join(', '))}</div>`:''}</td><td class="num">${N(h.close,2)}</td><td class="num">${h.gain_3m==null?'–':P(h.gain_3m)}</td><td class="num">${h.rs==null?'–':h.rs}</td><td class="small" style="min-width:22em">${E(h.reason)}</td><td class="small">${csFlags(h,key)}</td></tr>`).join('')}</tbody></table></div>`}
+function csTable(rows,key){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th></th><th>Ticker</th><th>Name</th><th>Sector</th><th>Industry and themes</th><th class="num">Close</th><th class="num">3-month gain</th><th class="num">12-month strength (percentile)</th><th>Why it is on the list</th><th></th></tr></thead><tbody>${rows.map(h=>`<tr><td>${slBox(h.ticker,h.name,'TrendScan, '+key.replace(/_/g,' '),h.reason)}</td><td><b>${E(h.ticker)}</b></td><td class="small">${E(h.name||'')}</td><td class="small">${E(h.sector||'')}</td><td class="small" style="min-width:12em">${E(h.industry||'')}${(h.themes||[]).length?`<div class="mute">${h.theme_lead?'<span style="color:var(--gfg)">●</span> ':''}${E(h.themes.join(', '))}</div>`:''}</td><td class="num">${N(h.close,2)}</td><td class="num">${h.gain_3m==null?'–':P(h.gain_3m)}</td><td class="num">${h.rs==null?'–':h.rs}</td><td class="small" style="min-width:22em">${E(h.reason)}</td><td class="small">${csFlags(h,key)}</td></tr>`).join('')}</tbody></table></div>`}
 let CF=null,CSQ=[],CSO=null;
 function csDraw(root){if(CSO)CSO.disconnect();const go=el=>{const q=CSQ[+el.dataset.ci];if(q){el.innerHTML=csSVG(q[0],q[1],560,q[2]);el.style.minHeight=''}el.classList.remove('cs-lazy')};
   const els=root.querySelectorAll('.cs-lazy');if(!('IntersectionObserver' in window)){els.forEach(go);return}
@@ -1096,7 +1142,7 @@ function csHeld(C){const hb=C.held_book||{},L=hb.names||[];if(hb.status!=='OK')r
 function csBody(){const C=CSD(),box=$('cs-body');if(!box||!C)return;const f=csF();let h='',shown=0;CSQ=[];
   let lastTf='';csOrd(C.scans).forEach(s=>{if(f.v&&s.verdict!==f.v)return;if(f.fam&&s.family!==f.fam)return;if(f.tf&&s.tf!==f.tf)return;
     const rows=csRows(s);shown+=rows.length;const anyF=f.held||f.ds||f.q||f.sec||f.theme||f.ind||f.lead||f.pat||f.stat||f.rs||f.tch;if(anyF&&!rows.length)return;const lo=['trend_template','quarter_top10','rs_new_high'].includes(s.key);
-    if(s.tf!==lastTf){lastTf=s.tf;h+=`<h2 style="margin:34px 0 0">${s.tf==='Weekly'?'Weekly chart scans':'Daily chart scans'}</h2>`}
+    if(s.tf!==lastTf){lastTf=s.tf;h+=`<h2 style="margin:34px 0 0">${s.tf==='Weekly'?'Weekly TrendScan':'Daily TrendScan'}</h2>`}
     h+=`<div id="cs-${s.key}" style="margin-top:26px;scroll-margin-top:70px"><h3 style="margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">${E(s.title)} <span class="mute" style="font-weight:400">(${rows.length}${rows.length!==s.count?` of ${s.count}`:''})</span> ${csChip(s.verdict)} <span class="small mute" style="font-weight:400">${E(s.tf)} chart</span></h3>
       <p class="small" style="margin:0 0 2px;max-width:90ch">${E(s.what)}</p>${csOddsLine(s,C)}
       ${s.status!=='OK'?`<div class="warn">${E(s.reason||'Partial')}</div>`:''}
@@ -1104,8 +1150,8 @@ function csBody(){const C=CSD(),box=$('cs-body');if(!box||!C)return;const f=csF(
   box.innerHTML=h||'<p class="small mute" style="margin-top:16px">No scan matches these filters.</p>';csDraw(box);const cnt=$('cs-count');if(cnt)cnt.textContent=`Showing ${shown} names.`}
 function chartScans(){
   const el=$('v-chart-scans'),C=CSD();
-  let html=`<h2>Chart scans</h2><p class="lede">Run once a week on Friday's close: fifteen chart, strength and valuation scans across the stock list, each with its levels drawn on the chart and its own past record.</p>`;
-  if(!C){el.innerHTML=html+`<div class="warn" style="margin-top:16px">The chart scans file did not load (dist/chart_scans.js). The Build button runs it on Friday's close; double-click aqev2\\run_weekly_scan.bat to run it now.</div>`;return}
+  let html=`<h2>TrendScan</h2><p class="lede">Fifteen chart, strength and valuation scans, weekly and daily, refreshed on Friday's close: across the stock list, each with its levels drawn on the chart and its own past record.</p>`;
+  if(!C){el.innerHTML=html+`<div class="warn" style="margin-top:16px">The TrendScan file did not load (dist/chart_scans.js). The Build button runs it on Friday's close; double-click aqev2\\run_weekly_scan.bat to run it now.</div>`;return}
   const b=C.base||{},M=C.measured||{};
   html+=`<p style="margin:12px 0 0;font-size:16px"><b>${E(C.headline)}</b> ${E(C.held_line||'')}</p>`;
   html+=`<p class="small mute" style="margin:6px 0 0">Week to ${E(dShort(C.session))} · run ${E(C.run_at)} · ${E(C.universe)}. Past records cover ${C.odds_status==='OK'?`${Number(M.cases||0).toLocaleString()} stock-weeks, ${E(M.window||'')}`:'nothing yet'}.</p>`;
@@ -1114,7 +1160,7 @@ function chartScans(){
   const hb=C.held_book||{};if(hb.status!=='OK')html+=`<div class="warn">Held book not read (${E(hb.reason||'')}): the "You hold this" flags and the floor check on held names are off this run.</div>`;
   html+=csHeld(C);
   const trow=s=>{const o=s.odds||{};return`<tr><td><a href="#cs-${s.key}" data-cs-jump="${s.key}">${E(s.title)}</a></td><td class="num">${s.count}</td><td class="num">${o.up_first==null?'–':N(o.up_first,0)}</td><td class="num">${o.down_first==null?'–':N(o.down_first,0)}</td><td class="num"><b>${csNet(o.edge_pts)}</b></td><td>${csChip(s.verdict)}</td><td class="num small mute">${o.n60?Number(o.n60).toLocaleString():'–'}</td></tr>`};
-  const grp=tf=>`<tr><td colspan="7" style="padding-top:12px"><b style="color:var(--goldb)">${tf==='Weekly'?'Weekly chart scans':'Daily chart scans'}</b></td></tr>`+(C.scans||[]).filter(s=>s.tf===tf).map(trow).join('');
+  const grp=tf=>`<tr><td colspan="7" style="padding-top:12px"><b style="color:var(--goldb)">${tf==='Weekly'?'Weekly TrendScan':'Daily TrendScan'}</b></td></tr>`+(C.scans||[]).filter(s=>s.tf===tf).map(trow).join('');
   html+=`<div class="panel scroll" style="margin-top:14px;padding:6px 10px"><h3 style="margin:6px 0 2px">Which scans have earned your attention</h3><p class="small" style="margin:0 0 6px;max-width:110ch">Each past pick is treated as a trade bought at the next open with a +15% target and a −10% stop, held up to ${C.horizon} trading days (about three months). For every 100 past picks: how many hit the target first, how many hit the stop first. A random stock on the same dates: <b>${N(b.up_first,0)}</b> hit the target first and <b>${N(b.down_first,0)}</b> the stop first. "Net vs random" is the scan's (target-first minus stop-first) less the random stock's: positive means more winners per 100 than picking at random.</p>
     <table><thead><tr><th>Scan</th><th class="num">Names this week</th><th class="num">Hit +15% first (of 100)</th><th class="num">Hit −10% first (of 100)</th><th class="num">Net vs random</th><th>Record</th><th class="num">Past picks</th></tr></thead><tbody>${grp('Weekly')}${grp('Daily')}</tbody></table></div>`;
   const ALL=(C.scans||[]).flatMap(s=>s.hits||[]),AH=k=>[...new Set(ALL.map(h=>h[k]).filter(Boolean))].sort().map(x=>[x,x]);
@@ -1297,6 +1343,44 @@ function esBody(){const M=ESD(),box=$('es-body');if(!box)return;const rows=esRow
 /* Entry Scanner layer drill-down (PM 2 Dec): click a layer's numbered card and the stocks that clear it open right
    underneath, with filters (strong/weak group, sector, industry, theme, search) and, on every stock, what made it
    pass: its own reason for that layer and the sector or theme it came in through. Same data as the funnel. */
+/* Today's shortlist (PM 3 Dec 2026): a tick box on any stock in the Entry Scanner, the Daily Scan or TrendScan sends it
+   to one list, shown on the Entry Scanner section's "Today's shortlist" tab. Kept in this browser only (store key
+   'shortlist'): each entry remembers where it came from, why it was there and the session it was added. */
+const SLK='shortlist';
+const slAll=()=>store.get(SLK,[]);
+const slSes=()=>(((window.AQE_DATA||{}).meta||{}).session)||'';
+const slHas=t=>slAll().some(x=>x.t===t);
+function slBox(t,name,src,why){const on=slHas(t);
+  return`<label class="sl-box small" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap;border:1px solid var(--border);border-radius:8px;padding:2px 8px"><input type="checkbox" data-sl="${E(t)}" data-sl-name="${E(name||'')}" data-sl-src="${E(src||'')}" data-sl-why="${E(String(why||'').slice(0,400))}"${on?' checked':''}> <span data-sl-txt>${on?'On today\'s shortlist':'Send to today\'s shortlist'}</span></label>`}
+function slCount(){const n=slAll().length,c=document.getElementById('slcount');if(c)c.textContent=n}
+function slSync(t){document.querySelectorAll('[data-sl]').forEach(x=>{if(x.dataset.sl!==t)return;const on=slHas(t);x.checked=on;const s=x.parentElement.querySelector('[data-sl-txt]');if(s)s.textContent=on?'On today\'s shortlist':'Send to today\'s shortlist'})}
+function slToggle(x){const t=x.dataset.sl,L=slAll();
+  if(x.checked){if(!L.some(r=>r.t===t))L.push({t,name:x.dataset.slName,src:x.dataset.slSrc,why:x.dataset.slWhy,ses:slSes(),at:new Date().toISOString().slice(0,16).replace('T',' ')})}
+  else{const i=L.findIndex(r=>r.t===t);if(i>=0)L.splice(i,1)}
+  store.set(SLK,L);slSync(t);slCount();drawn.shortlist=0;drawn.triggers=0;slPush(t,x.checked,L.find(r=>r.t===t));if(location.hash==='#shortlist')route()}
+document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('[data-sl]'))slToggle(x)});
+function shortlistTab(){const el=$('v-shortlist'),L=slAll(),ses=slSes();
+  const M=window.AQE_ES||{},S=SCN()||{},A=AICD()||{},esR=t=>(M.rows||[]).find(r=>r.ticker===t),dsR=t=>(S.rows||[]).find(r=>r.ticker===t),ai=t=>(A.names||[]).find(n=>n.ticker===t);
+  let h=`<h2>Today's shortlist</h2><p class="lede">${L.length?`${L.length} stock${L.length===1?'':'s'} you sent here from the Entry Scanner, the Daily Scan or TrendScan.`:'Nothing here yet.'} Tick <b>Send to today's shortlist</b> on any stock in those tabs and it lands on this page with its chart and the reason it was there. The list is saved so the Monitor can watch these stocks.</p><div id="sl-cloud" style="margin:0 0 10px"></div>`;slPull();
+  if(!L.length){el.innerHTML=h+`<div class="panel"><p class="small mute" style="margin:0">Go to the Entry Scanner, click a layer, and tick the box on any stock. Daily Scan and TrendScan stocks have the same box.</p></div>`;return}
+  const old=L.filter(r=>r.ses&&r.ses!==ses).length;
+  h+=`<div class="panel" style="padding:10px 14px;margin-bottom:12px"><div class="small"><b>Tickers:</b> <input readonly value="${E(L.map(r=>r.t).join(', '))}" onclick="this.select()" style="min-width:20em;width:60%;padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"> <span class="mute">click to select, then copy</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${old?`<button class="tbtn" id="sl-old">Remove the ${old} added in earlier sessions</button>`:''}<button class="tbtn" id="sl-all">Clear the whole list</button></div></div>`;
+  CATQ=[];
+  const card=r=>{const e=esR(r.t),d=dsR(r.t),a=ai(r.t),c=aicChartOf(r.t);let lv=[];
+    if(e&&e.setup&&e.entry!=null)lv=[{t:'Buy',p:e.entry,col:'var(--gold)'},{t:'Stop',p:e.stop,col:'var(--red)'}];else if(d)lv=[{t:'+15%',p:d.close*1.15,col:'var(--g)'},{t:'−10%',p:d.close*0.90,col:'var(--red)'}];
+    if(c)CATQ.push([c,lv]);
+    const bits=[e?`Entry Scanner: clears ${e.cleared} of 6 layers${e.setup?`, set-up ${e.setup}`:''}${e.entry!=null?`, buy ${N(e.entry,2)}, stop ${N(e.stop,2)}`:''}`:'',d?`Daily Scan: rank ${d.rank} (${d.list}), chance of +15% ${d.rise15}%, of −10% ${d.drop10}%`:'',a?`AIC: ${a.verdict.toLowerCase()}, ${a.counts.ADVANCE} of ${a.voters} voices on advance`:''].filter(Boolean);
+    return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(r.t)}</b> <span class="small mute">${E(r.name||'')}</span></div><button class="tbtn" data-sl-rm="${E(r.t)}">Remove</button></div>
+      <p class="small" style="margin:4px 0"><b>Sent from:</b> ${E(r.src||'')}${r.ses&&r.ses!==ses?` <span style="color:var(--o)">(added in the ${E(r.ses)} session)</span>`:''}</p>
+      ${r.why?`<p class="small" style="margin:0 0 4px">${E(r.why)}</p>`:''}
+      ${c?`<div class="cat-lazy" data-ci="${CATQ.length-1}" style="min-height:170px"></div>`+candleLegend(lv):'<p class="small mute">No chart is available for this stock.</p>'}
+      ${bits.length?`<p class="small mute" style="margin:4px 0 0">${bits.map(E).join(' · ')}</p>`:''}</div>`};
+  el.innerHTML=h+`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px">${L.map(card).join('')}</div>`;
+  catDraw(el);
+  el.querySelectorAll('[data-sl-rm]').forEach(b=>b.onclick=()=>{slPush(b.dataset.slRm,false);store.set(SLK,slAll().filter(r=>r.t!==b.dataset.slRm));slSync(b.dataset.slRm);slCount();drawn.shortlist=0;route()});
+  const o=$('sl-old');if(o)o.onclick=()=>{slAll().filter(r=>r.ses&&r.ses!==ses).forEach(r=>slPush(r.t,false));store.set(SLK,slAll().filter(r=>!r.ses||r.ses===ses));L.forEach(r=>slSync(r.t));slCount();drawn.shortlist=0;route()};
+  $('sl-all').onclick=()=>{if(!confirm('Clear the whole shortlist?'))return;const was=slAll();was.forEach(r=>slPush(r.t,false));store.set(SLK,[]);was.forEach(r=>slSync(r.t));slCount();drawn.shortlist=0;route()}}
 const ES_ORDER=['groups','leader','catalyst','setup','entry','weather'];
 let ESL=null;
 function eslS(){if(!ESL)ESL=Object.assign({key:'catalyst',miss:false,view:'',side:'',sec:'',ind:'',theme:'',q:'',above:false,ds:false},store.get('es4-l',{}));return ESL}
@@ -1334,10 +1418,11 @@ function eslBody(){const M=ESD(),s=eslS(),k=s.key,box=$('esl-body');if(!box||!k|
   const onDS=t=>((SCN()||{}).rows||[]).some(x=>x.ticker===t),view=s.view||((k==='catalyst'||k==='setup')?'charts':'table');
   const came=r=>(r.origin||[]).map(o=>`${o.name} (${o.kind}, ${o.label})`).join('; ');
   const why=r=>(s.miss?'Held back: ':'')+r.layers[k].why;
-  if(view==='table'){box.innerHTML=`<div class="scroll" style="max-height:640px;overflow-y:auto"><table><thead><tr><th>Ticker</th><th>Name</th><th>Group</th><th>Sector</th><th>Industry</th><th>Came in through</th><th>${s.miss?'Why it is held back':'Why it clears '+E(L.name||'this layer')}</th><th class="num">Layers cleared</th><th>Set-up</th><th>Daily Scan</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${E(r.ticker)}</b></td><td class="small">${E(r.name||'')}</td><td class="small" style="color:${r.side==='strong'?'var(--gfg)':'var(--rfg)'}">${r.side==='strong'?'strong group':'weak group'}</td><td class="small">${E(r.sector||'')}</td><td class="small">${E(r.industry||'')}</td><td class="small" style="min-width:16em">${E(came(r))}</td><td class="small" style="min-width:20em">${E(why(r))}</td><td class="num">${r.cleared} of 6</td><td class="small">${r.setup?E(r.setup)+' ('+E((ES_WORD[r.setup_status]||r.setup_status||'').toLowerCase())+')':'<span class="mute">none</span>'}</td><td class="small">${onDS(r.ticker)?'Yes':''}</td></tr>`).join('')}</tbody></table></div>`;return}
+  if(view==='table'){box.innerHTML=`<div class="scroll" style="max-height:640px;overflow-y:auto"><table><thead><tr><th></th><th>Ticker</th><th>Name</th><th>Group</th><th>Sector</th><th>Industry</th><th>Came in through</th><th>${s.miss?'Why it is held back':'Why it clears '+E(L.name||'this layer')}</th><th class="num">Layers cleared</th><th>Set-up</th><th>Daily Scan</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${slBox(r.ticker,r.name,'Entry Scanner, '+(L.name||'layer')+' list',r.why)}</td><td><b>${E(r.ticker)}</b></td><td class="small">${E(r.name||'')}</td><td class="small" style="color:${r.side==='strong'?'var(--gfg)':'var(--rfg)'}">${r.side==='strong'?'strong group':'weak group'}</td><td class="small">${E(r.sector||'')}</td><td class="small">${E(r.industry||'')}</td><td class="small" style="min-width:16em">${E(came(r))}</td><td class="small" style="min-width:20em">${E(why(r))}</td><td class="num">${r.cleared} of 6</td><td class="small">${r.setup?E(r.setup)+' ('+E((ES_WORD[r.setup_status]||r.setup_status||'').toLowerCase())+')':'<span class="mute">none</span>'}</td><td class="small">${onDS(r.ticker)?'Yes':''}</td></tr>`).join('')}</tbody></table></div>`;return}
   CATQ=[];
   const card=r=>{const c=(M.charts||{})[r.ticker],lv=r.setup&&r.entry!=null?[{t:'Buy',p:r.entry,col:'var(--gold)'},{t:'Stop',p:r.stop,col:'var(--red)'}]:[];if(c)CATQ.push([c,lv]);
     return`<div class="panel" id="cat-card-${E(r.ticker)}" style="padding:12px 14px;scroll-margin-top:70px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:16px">${E(r.ticker)}</b> <span class="small mute">${E(r.name||'')}</span></div><span class="small" style="color:${r.side==='strong'?'var(--gfg)':'var(--rfg)'}">${r.side==='strong'?'strong group':'weak group'} · ${r.cleared} of 6 layers</span></div>
+      <div style="margin:4px 0">${slBox(r.ticker,r.name,'Entry Scanner, '+(L.name||'layer')+' list',r.why)}</div>
       <p class="small" style="margin:4px 0"><b>${s.miss?'Held back':'Why it clears '+E(L.name||'this layer')}:</b> ${E(r.layers[k].why)}</p>
       <p class="small mute" style="margin:0 0 4px">Came in through: ${E(came(r))||'–'}</p>
       ${c?`<div class="cat-lazy" data-ci="${CATQ.length-1}" style="min-height:170px"></div>`+candleLegend(lv):'<p class="small mute">No chart for this stock: charts are drawn for stocks with a catalyst or a set-up.</p>'}
@@ -1349,6 +1434,69 @@ function eslWire(el){
   el.querySelectorAll('[data-el-miss]').forEach(b=>b.onclick=()=>{const s=eslS();s.miss=b.dataset.elMiss==='1';s.side=s.sec=s.ind=s.theme=s.q='';s.above=s.ds=false;eslSave();entryScannerTab()});
   el.querySelectorAll('[data-el-view]').forEach(b=>b.onclick=()=>{eslS().view=b.dataset.elView;eslSave();entryScannerTab()});
   const r=el.querySelector('[data-el-reset]');if(r)r.onclick=()=>{const s=eslS();s.side=s.sec=s.ind=s.theme=s.q='';s.above=s.ds=false;eslSave();entryScannerTab()}}
+/* Weekly lines inside the Entry Scanner (PM via the conductor, 3 Dec 2026): (1) undercut-and-rally set-ups whose undercut low sits on a
+   weekly 10/21/30 line, (2) lines bunched within 3% (weekly 10/21/30, and the daily 10/20/50 as a second view), (3) the 10-week line
+   crossing the 21- or 30-week in the last 3 weekly bars, up and down apart. Reads AQE_ES.weekly_ma (the readings) and AQE_ESMA
+   (entry_scanner_ma.js, the charts). Readings only: no odds, no decisions. Full lists. */
+const WMA_N={'10w':'10-week','21w':'21-week','30w':'30-week'};
+let WMF=null,WMQ=[],WMO=null;
+function wmF(){if(!WMF)WMF=Object.assign({view:'unr',line:'',tf:'W',side:'',ds:false,q:''},store.get('es-wma',{}));return WMF}
+function wmFix(c){if(!c)return null;if(c._ok)return c;const n=c.c.length;if(c.d.length!==n){const d=Array(n).fill(null);d[0]=c.d[0];d[n-1]=c.d[c.d.length-1];c.d=d}if(!c.v)c.v=Array(n).fill(0);c._ok=1;return c}
+function wmLeg(tf,lv){const sw=(col,dash)=>`<svg width="22" height="8" style="vertical-align:middle"><line x1="0" y1="4" x2="22" y2="4" stroke="${col}" stroke-width="1.6"${dash?` stroke-dasharray="${dash}"`:''}/></svg>`,it=[];
+  const add=(s,t)=>it.push(`<span style="white-space:nowrap;margin-right:12px">${s} ${E(t)}</span>`);
+  add(`<svg width="14" height="10" style="vertical-align:middle"><rect x="1" y="1" width="5" height="8" fill="var(--in)"/><rect x="8" y="3" width="5" height="6" fill="var(--out)"/></svg>`,tf==='W'?'Price, one bar per week (the last is this week so far)':'Price, one bar per day');
+  if(tf==='W'){add(sw('var(--goldb)'),'10-week line (simple)');add(sw('var(--blue)'),'21-week line (exponential)');add(sw('var(--purple)'),'30-week line (simple)')}
+  else{add(sw('var(--goldb)'),'10-day line');add(sw('var(--blue)'),'20-day line');add(sw('var(--purple)'),'50-day line')}
+  (lv||[]).forEach(L=>{if(L.p!=null)add(sw(L.col,L.dash||'4 3'),L.name||L.t)});
+  add('<b style="font-size:10px">Close</b>','the last close (label on the right)');
+  return`<div class="small mute" style="margin:4px 0 0;line-height:1.7">${it.join('')}</div>`}
+const wmPct=(p,what)=>`${N(Math.abs(p),2)}% ${p>=0?'above':'below'} ${what}`;
+const wmSide=s=>s==='above'?'above all three lines':s==='below'?'below all three lines':'between the lines';
+const wmAgo=(b,w)=>b===0?'this week (still forming)':(b===1?'last week':`${b} weeks ago`)+` (week to ${dShort(w)})`;
+function wmText(h,v){
+  if(v==='unr'){const u=h.unr;return`Its undercut low ${N(u.low,2)} (${dShort(u.low_date)}) is ${wmPct(u.pct,'the '+WMA_N[u.line]+' line ('+N(u.ma,2)+')')}: ${u.how==='near'?'within 1% of it':'it dipped under the line and the stock has closed back above it'}. ${E(u.setup)}, ${E((ES_WORD[u.status]||'').toLowerCase())}; buy point ${N(u.pivot,2)}. The low against each weekly line: ${Object.entries(u.all).map(([k,p])=>WMA_N[k]+' '+(p>=0?'+':'')+N(p,2)+'%').join(', ')}.${u.above_now?'':' The close is back under that line today.'}`}
+  if(v==='conv'){const c=wmF().tf==='D'?h.conv_d:h.conv_w,nm=wmF().tf==='D'?'10, 20 and 50-day':'10, 21 and 30-week';return`The ${nm} lines sit within ${N(c.spread,2)}% of each other (${N(c.bottom,2)} to ${N(c.top,2)}). The close, ${N(h.close,2)}, is ${wmSide(c.side)}.${wmF().tf==='W'&&h.conv_d?` The daily 10, 20 and 50-day lines are bunched too (${N(h.conv_d.spread,2)}%).`:wmF().tf==='D'&&h.conv_w?` The weekly 10, 21 and 30-week lines are bunched too (${N(h.conv_w.spread,2)}%).`:''}`}
+  return(h.cross||[]).map(x=>`The 10-week line crossed ${x.dir==='up'?'above':'below'} the ${WMA_N[x.with]} line ${wmAgo(x.bars_ago,x.week)}; ${x.holds?'it is still':'it is no longer'} ${x.dir==='up'?'above':'below'} it (now ${N(x.gap_pct,2)}% apart).`).join(' ')}
+function wmRows(v,dir){const M=ESD(),W=M.weekly_ma,f=wmF(),R={};(M.rows||[]).forEach(r=>R[r.ticker]=r);const ds=new Set(((SCN()||{}).rows||[]).map(x=>x.ticker));
+  let L=W.hits.filter(h=>v==='unr'?h.unr&&(!f.line||h.unr.line===f.line):v==='conv'?(f.tf==='D'?h.conv_d:h.conv_w):(h.cross||[]).some(x=>x.dir===dir&&(!f.line||x.with===f.line)));
+  L=L.filter(h=>{const r=R[h.ticker]||{};if(f.side&&h.side!==f.side)return false;if(f.ds&&!ds.has(h.ticker))return false;
+    if(f.q){const q=f.q.toLowerCase();if(!((h.ticker+' '+(r.name||'')+' '+(r.industry||'')+' '+(r.sector||'')+' '+(r.origin||[]).map(o=>o.name).join(' ')).toLowerCase().includes(q)))return false}return true});
+  const key=v==='unr'?h=>Math.abs(h.unr.pct):v==='conv'?h=>(f.tf==='D'?h.conv_d:h.conv_w).spread:h=>Math.min(...h.cross.filter(x=>x.dir===dir).map(x=>x.bars_ago*100+Math.abs(x.gap_pct)));
+  return L.sort((a,b)=>key(a)-key(b)).map(h=>[h,R[h.ticker]||{}])}
+function wmCard(h,r,v){const C=((window.AQE_ESMA||{}).charts||{})[h.ticker]||{},tf=v==='conv'&&wmF().tf==='D'?'D':'W',c=wmFix(tf==='D'?C.dchart:C.wchart),lv=[];
+  if(v==='unr'){lv.push({t:'Low',name:'the undercut low',p:h.unr.low,col:'var(--o)',dash:'6 3'});if(h.unr.pivot!=null)lv.push({t:'Buy',name:'the set-up\'s buy point',p:h.unr.pivot,col:'var(--gold)',dash:'2 2'})}
+  if(c)WMQ.push([c,lv]);const txt=wmText(h,v),onDs=((SCN()||{}).rows||[]).some(x=>x.ticker===h.ticker);
+  const tag=v==='unr'?`On the ${WMA_N[h.unr.line]} line`:v==='conv'?`Lines within ${N((tf==='D'?h.conv_d:h.conv_w).spread,1)}%`:'10-week crossing';
+  return`<div class="panel" style="padding:12px 14px;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(h.ticker)}</b> <span class="small mute">${E(r.name||'')}</span></div><span>${onDs?`<a href="#scan" class="chip c-y" style="text-decoration:none">Also on the Daily Scan</a> `:''}<span class="chip ${h.side==='strong'?'c-g':'c-n'}">${h.side==='strong'?'Strong group':'Weak group'}</span> <span class="chip c-n">${E(h.cleared)} of 6 layers</span></span></div>
+    <p class="small" style="margin:4px 0 2px"><b>${E(tag)}.</b> ${E(txt)}</p><p class="small mute" style="margin:0 0 6px">${E(r.sector||'')}${r.origin?' · in '+E(r.origin.map(o=>o.name).join(', ')):''}</p>
+    ${c?`<div class="wm-lazy" data-wi="${WMQ.length-1}" style="min-height:190px"></div>${wmLeg(tf,lv)}`:'<p class="small mute">No chart for this stock in the loaded files (entry_scanner_ma.js).</p>'}
+    <div style="margin-top:6px">${slBox(h.ticker,r.name,'Entry Scanner: weekly lines',tag+'. '+txt)}</div></div>`}
+function wmDraw(root){if(WMO)WMO.disconnect();const go=el=>{const q=WMQ[+el.dataset.wi];if(q){el.innerHTML=candleSVG(q[0],q[1],460,200);el.style.minHeight=''}el.classList.remove('wm-lazy')};
+  const els=root.querySelectorAll('.wm-lazy');if(!('IntersectionObserver' in window)){els.forEach(go);return}
+  WMO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){WMO.unobserve(e.target);go(e.target)}}),{rootMargin:'600px'});els.forEach(el=>WMO.observe(el))}
+function wmBody(){const box=$('wma-body');if(!box)return;const f=wmF(),v=f.view;WMQ=[];let h='';
+  const grid=L=>L.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px;margin-top:8px">${L.map(([x,r])=>wmCard(x,r,v)).join('')}</div>`:'<p class="small mute">No stock matches these filters.</p>';
+  if(v==='cross'){const up=wmRows(v,'up'),dn=wmRows(v,'down');
+    h+=`<h3 style="margin:12px 0 0">Crossing up: the 10-week line moved above the ${f.line?WMA_N[f.line]:'21- or 30-week'} line (${up.length.toLocaleString()})</h3>${grid(up)}`;
+    h+=`<h3 style="margin:18px 0 0">Crossing down: the 10-week line moved below the ${f.line?WMA_N[f.line]:'21- or 30-week'} line (${dn.length.toLocaleString()})</h3>${grid(dn)}`}
+  else{const L=wmRows(v);h+=`<p class="small mute" style="margin:8px 0 0">Showing ${L.length.toLocaleString()} stock${L.length===1?'':'s'}, ${v==='unr'?'closest to the line first':'tightest first'}.</p>${grid(L)}`}
+  box.innerHTML=h;wmDraw(box)}
+function wmaPanel(){const el=$('wma-panel'),M=ESD();if(!el||!M)return;const W=M.weekly_ma;
+  if(!W){el.innerHTML=`<div class="warn"><b>The weekly-line scans are missing from the Entry Scanner file.</b> The Build button makes them; double-click aqev2\\run_daily_scan.bat to make them now.</div>`;return}
+  const k=W.counts,f=wmF(),by=k.unr_by_line||{},noCh=!window.AQE_ESMA;
+  let h=`<h3 style="margin:0">Weekly lines: undercuts on a line, lines bunched together, 10-week crossings</h3>
+  <p class="small" style="margin:6px 0"><b>On the ${E(dShort(M.session))} close, of the ${E(W.universe.toLocaleString())} stocks above:</b> ${k.unr} undercut-and-rally set-up${k.unr===1?' has':'s have'} the undercut low on a weekly line (${by['10w']} on the 10-week, ${by['21w']} on the 21-week, ${by['30w']} on the 30-week); ${k.conv_w.toLocaleString()} have their 10, 21 and 30-week lines within ${W.rules.conv_pct}% of each other, and ${k.conv_d.toLocaleString()} their 10, 20 and 50-day lines (${k.both_conv.toLocaleString()} both); the 10-week line crossed the 21- or 30-week in the last ${W.rules.cross_bars} weeks upward for ${k.cross_up.toLocaleString()} and downward for ${k.cross_down.toLocaleString()}.</p>
+  <p class="small mute" style="margin:0 0 8px">${E(W.rules.method)} "On a line" means the undercut low is within ${W.rules.near_pct}% of it, or dipped under it with the close back above. Readings only: no odds and no decision; the thresholds are first settings, to be tuned.</p>`;
+  if(noCh)h+=`<div class="warn"><b>The weekly-line charts did not load (entry_scanner_ma.js).</b> The readings below are complete; the charts come back with the next build.</div>`;
+  const btn=(v,t)=>`<button class="tbtn${f.view===v?' gold':''}" data-wv="${v}">${t}</button>`;
+  h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${btn('unr',`Undercut on a weekly line (${k.unr})`)}${btn('conv',`Lines bunched (${k.conv_w.toLocaleString()} weekly · ${k.conv_d.toLocaleString()} daily)`)}${btn('cross',`10-week crossings (${k.cross_up.toLocaleString()} up · ${k.cross_down.toLocaleString()} down)`)}</div>`;
+  const sel=(key,lab,opts,hide)=>hide?'':`<label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">${lab}</span><select data-wf="${key}" style="min-height:34px">${opts.map(([v,t])=>`<option value="${E(v)}"${f[key]===v?' selected':''}>${E(t)}</option>`).join('')}</select></label>`;
+  h+=`<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">${sel('line',f.view==='unr'?'Which weekly line':'Crossing which line',f.view==='unr'?[['','Any line'],['10w','10-week'],['21w','21-week'],['30w','30-week']]:[['','21- or 30-week'],['21w','21-week'],['30w','30-week']],f.view==='conv')}${sel('tf','Which lines',[['W','Weekly: 10, 21, 30-week'],['D','Daily: 10, 20, 50-day']],f.view!=='conv')}${sel('side','Group',[['','Strong and weak'],['strong','Strong groups'],['weak','Weak groups']])}
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name, sector or theme</span><input data-wf="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
+    <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-wf="ds"${f.ds?' checked':''}> Also on the Daily Scan</label></div><div id="wma-body"></div>`;
+  el.innerHTML=h;wmBody();
+  el.querySelectorAll('[data-wv]').forEach(b=>b.addEventListener('click',()=>{f.view=b.dataset.wv;if(f.view==='conv')f.line='';store.set('es-wma',f);wmaPanel()}));
+  el.querySelectorAll('[data-wf]').forEach(x=>x.addEventListener(x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change',()=>{f[x.dataset.wf]=x.type==='checkbox'?x.checked:x.value;store.set('es-wma',f);wmBody()}))}
 function entryScannerTab(){const el=$('v-entry-scanner'),M=ESD();if(!M){el.innerHTML=ES_MISSING;return}
   const f=esF(),mx=(M.funnel[0]||{}).count||1;
   let h=`<h2>Entry Scanner: the Playbook's six layers</h2><p class="small" style="margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--gold);background:var(--goldd)"><b>Where these stocks come from:</b> every stock in today's 5 strongest and 5 weakest sectors and themes, run through your Playbook funnel. Its own list: it does not use the AQEv2 Daily Scan. A stock also on today's Daily Scan is marked.</p><p class="lede" style="color:var(--ink)"><b>${E(M.headline)}</b></p>`;
@@ -1358,15 +1506,16 @@ function entryScannerTab(){const el=$('v-entry-scanner'),M=ESD();if(!M){el.inner
   h+=`<div class="grid2" style="margin-top:14px">${grp('Sectors (share of stocks above the 50-day)',M.sectors||[],x=>N(x.above_50,0)+'%')}${grp('Themes (1-month strength rank, 0 to 100)',M.themes||[],x=>E(x.rs_1m))}</div>`;
   h+=`<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">The funnel today</h3><p class="small mute" style="margin:-4px 0 8px">In order: each line keeps only the stocks that passed every line above it.</p>${M.funnel.map((s,i)=>`<div style="display:grid;grid-template-columns:minmax(14em,26em) 1fr 4.5em;gap:10px;align-items:center;margin:5px 0"><span class="small">${E(s.label)}</span><div style="background:var(--panel2);border-radius:4px;height:14px"><div style="width:${Math.max(.5,s.count/mx*100).toFixed(1)}%;height:14px;border-radius:4px;background:${i===M.funnel.length-1?'var(--g)':'var(--gold)'}"></div></div><b class="num">${s.count.toLocaleString()}</b></div>`).join('')}</div>`;
   h+=`<p class="small" style="margin:14px 0 0"><b>Click a layer to see its stocks.</b> The list opens right under it, with filters and the reason each stock is there. A layer's own count can be bigger than the funnel's, because the funnel only keeps stocks that cleared every layer above.</p>`;
-  h+=(M.layers||[]).map((l,i)=>{const on=eslS().key===l.key;return`<div class="layer es-pick${on?' on':''}" data-lyr="${E(l.key)}" role="button" tabindex="0" aria-expanded="${on}"><div class="ln">${i+1}</div><div><h3 style="margin:0">${E(l.name)}</h3><div class="mute small">${E(l.asks)}</div></div><div class="det"><b>${E(l.answer)}</b><div class="small" style="color:var(--goldb);margin-top:4px">${on?'Showing its stocks below. Click to close.':'Click to see these stocks ↓'}</div></div></div>`+(on?`<div id="esl-panel">${eslShell(M,l,i)}</div>`:'')}).join('');
+  h+=(M.layers||[]).map((l,i)=>{const on=eslS().key===l.key;return`<div class="layer es-pick${on?' on':''}" data-lyr="${E(l.key)}" role="button" tabindex="0" aria-expanded="${on}"><div class="ln">${i+1}</div><div><h3 style="margin:0">${E(l.name)}</h3><div class="mute small">${E(l.asks)}</div></div><div class="det">${l.key==='weather'?`<b>${E(l.answer)}</b>`:(()=>{const R=M.rows||[],own=R.filter(r=>r.layers[l.key].ok).length,fun=R.filter(r=>r.layers[l.key].ok&&eslAbove(r,l.key)).length;return`<b>${fun.toLocaleString()} pass here, in the funnel</b><div class="small mute">${own.toLocaleString()} of ${R.length.toLocaleString()} clear this layer on their own</div>`})()}<div class="small" style="color:var(--goldb);margin-top:4px">${on?'Showing its stocks below. Click to close.':'Click to see these stocks ↓'}</div></div></div>`+(on?`<div id="esl-panel">${eslShell(M,l,i)}</div>`:'')}).join('');
   const sel=(k,lab,opts)=>`<label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">${lab}</span><select data-ef="${k}" style="min-height:34px">${opts.map(([v,t])=>`<option value="${E(v)}"${f[k]===v?' selected':''}>${E(t)}</option>`).join('')}</select></label>`;
   h+=`<div class="panel" style="margin-top:18px;padding:10px 14px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
     ${sel('min','Layers cleared',[['6','All six'],['5','5 or more'],['4','4 or more'],['','Any']])}${sel('side','Group',[['','Strong and weak'],['strong','Strong groups'],['weak','Weak groups']])}${sel('fail','Held back by',[['','Any layer'],...(M.layers||[]).map(l=>[l.name,l.name])])}
     <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name, sector or theme</span><input data-ef="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
     <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-ef="setup"${f.setup?' checked':''}> In a set-up only</label>
     <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-ef="ds"${f.ds?' checked':''}> Also on the Daily Scan</label></div></div><div id="es-body"></div>`;
+  h+=`<div class="panel" id="wma-panel" style="margin-top:18px"></div>`;
   h+=`<details class="panel" style="margin-top:14px"><summary><b>The four set-ups and the entry rules</b></summary>${Object.values(M.patterns||{}).map(t=>`<p class="small" style="margin:6px 0">${E(t)}</p>`).join('')}<p class="small" style="margin:8px 0 4px"><b>Entry and risk</b>, in the archived Playbook's order: the trigger, then volume, then the stop, then the no-buy list. Each set-up uses its own rules:</p><div class="scroll"><table class="small"><thead><tr><th>Set-up</th><th>Trigger (the buy point is hit)</th><th>Volume test</th><th>Stop</th><th>Stop limit</th></tr></thead><tbody>${Object.entries(M.entry_rules||{}).map(([k,v])=>`<tr><td><b>${E(k==='VCP'?'Tight coil (VCP)':k)}</b></td><td>${E(v.trigger)}</td><td>${E(v.volume)}</td><td>${E(v.stop)}</td><td>${(M.stop_limits||{})[k]==null?'none':E((M.stop_limits||{})[k])+' daily range'+((M.stop_limits||{})[k]===1?'':'s')}</td></tr>`).join('')}</tbody></table></div><p class="small" style="margin:6px 0 0"><b>No-buy list:</b> below the 200-day line; ${E(M.rules.stretch_atr)}+ daily ranges stretched above the 20-day; earnings within ${E(M.rules.earnings_sessions)} sessions; a weak sector; every theme it belongs to trending down; a risk-off market. Shown beside it, not on it: parabolic and failed-leader warnings, and a possible takeover. Shares at your 1R are arithmetic, never a size.</p><ul class="small mute" style="margin:8px 0 0;padding-left:18px">${(M.limits||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></details>`;
-  el.innerHTML=h;esBody();eslBody();eslWire(el);
+  el.innerHTML=h;esBody();eslBody();eslWire(el);wmaPanel();
   el.querySelectorAll('[data-ef]').forEach(x=>x.addEventListener(x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change',()=>{esF()[x.dataset.ef]=x.type==='checkbox'?x.checked:x.value;store.set('es3-f',EF);esBody()}))}
 /* AIC (PM 2 Dec 2026): the AI Committee. Reads window.AQE_AIC (dist/aic.js, written by aqev2/aic/run.py when the PM says
    "run the AIC"). Seven independent voices vote blind on every Daily Scan Main + Watch name and every Entry Scanner set-up
@@ -1378,7 +1527,7 @@ const AVW={ADVANCE:["c-g","Advance"],HOLD:["c-y","Hold"],PASS:["c-r","Pass"]};
 const avChip=(v,s)=>`<span class="chip ${AVW[v][0]}"${s?` style="${s}"`:""}>${AVW[v][1]}</span>`;
 const avCol={ADVANCE:"var(--gfg)",HOLD:"var(--y)",PASS:"var(--rfg)"};
 const avStr=n=>n.verdict==="HOLD"&&n.note?"":`${n.strength}`;
-function aicChartOf(t){const S=SCN(),M=window.AQE_ES;return((S&&S.charts)||{})[t]||((M&&M.charts)||{})[t]||null}
+function aicChartOf(t){const A=AICD(),S=SCN(),M=window.AQE_ES;return((A&&A.charts)||{})[t]||((S&&S.charts)||{})[t]||((M&&M.charts)||{})[t]||null}
 function aicLevels(n){const lv=[],L=n.levels||{};
   if(n.in_scan){lv.push({t:"+15%",p:n.close*1.15,col:"var(--g)"});lv.push({t:"−10%",p:n.close*0.90,col:"var(--red)"})}
   if(L.buy_trigger!=null)lv.push({t:"Buy",p:L.buy_trigger,col:"var(--goldb)",dash:"2 2"});
@@ -1477,14 +1626,346 @@ function aicVoicesTab(){const el=$("v-aic-voices"),A=AICD();if(!A){el.innerHTML=
   ${(Q.challenges||[]).length?`<div class="scroll"><table><thead><tr><th>Name</th><th>Weight</th><th>Challenge to the voters on</th><th>The point</th></tr></thead><tbody>${Q.challenges.map(c=>`<tr><td><b>${E(c.ticker)}</b></td><td>${c.severity==="fatal"?"Counts in the tally":c.severity==="serious"?"Serious":"Note"}</td><td>${AVW[c.target][1]}</td><td class="small">${E(c.point)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="small mute">No challenges this run.</p>`}</div>`;
   el.innerHTML=h}
 
-const VIEWS={aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
+/* ===== Triggers (PM 3 Dec 2026) =====================================================================================
+   PM principle: "if you set the trigger well enough it is simply a price pull and a dashboard update on a screen; only GREEN
+   (action to be taken) gets my attention." The monitor is dumb: it pulls prices, compares, writes triggers_status.json.
+   THIS PAGE applies the PM's switches (Control tab) and decides what is green. GREEN means every condition is met right now:
+   the level, the volume test, no wrong-if level hit, not past the scan's do-not-chase line, not on a no-buy list, the stop fits,
+   the macro backdrop does not contradict, and a LIVE check exists. Anything less is amber or grey with the reason.
+   Readings and levels only: AQEv2 makes no decision and sets no size. */
+const TRG=()=>window.AQE_TRIGGERS||null;
+const TR_URL='https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/triggers_status.json';
+let TRS=null,TRNOTE='The latest prices have not loaded yet.';
+const TR_VIEWS=['trig-control','triggers'];
+const TR_ROLE={acts:['Acts when','var(--g)'],wrong:['Wrong if','var(--red)'],block:['Do not chase above','var(--o)'],target:['Mark to watch','var(--gold)'],market:['Macro','var(--blue)']};
+const TR_KIND={close_above:'a close above',close_below:'a close below',price_above:'a trade above',price_below:'a trade below',relative_return:'big-cap beats equal-weight over 21 sessions, above',manual:'a judgement'};
+const TR_SRC=['Weather','Market read','Adhoc insights','Entry Scanner','Daily Scan','AIC','TrendScan'];
+const trTag=s=>s.startsWith('Entry Scanner')?'Entry Scanner':s.startsWith('Daily Scan')?'Daily Scan':s.startsWith('AIC')?'AIC':s.startsWith('TrendScan')?'TrendScan':s.startsWith('Market read')?'Market read':'Adhoc insights';
+const trNum=(x,d=2)=>x==null?'–':Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const trWhen=iso=>{try{return new Date(iso).toLocaleString('en-GB',{timeZone:'Asia/Singapore',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})+' SGT'}catch(e){return ''}};
+/* ---------- the PM's switches: saved in the browser and in the artifact database (collection triggers_control, doc settings) */
+const TRC_DEF=()=>({monitoring:true,mode:null,sources:{},muted:[],mutedStocks:[],allOff:false,exceptions:[],extras:{es:false,aic_adv:false,aic_near:false,held:false,wrongOnly:false}});
+const trMerge=(r)=>{const d=TRC_DEF();return Object.assign(d,r||{},{sources:Object.assign({},(r||{}).sources||{}),extras:Object.assign(d.extras,(r||{}).extras||{})})};
+let TRC=trMerge(store.get('tr-ctl',{}));
+let TRCSYNC='checking',TRCAT='',trcTimer=null;
+function trcNote(){const n=document.getElementById('trc-sync');if(n)n.innerHTML=(TRCSYNC==='ok'||TRCSYNC==='checking')?'':'Your choices are saved on this device only.'}
+function trcSave(){store.set('tr-ctl',TRC);clearTimeout(trcTimer);trcTimer=setTimeout(async()=>{const db=await slDb();
+  if(!db){TRCSYNC='no database in this view';trcNote();return}
+  try{await db.collection('triggers_control').doc('settings').set(Object.assign({},TRC,{updated_at:new Date().toISOString()}));TRCSYNC='ok';TRCAT='saved '+trWhen(new Date().toISOString())}catch(e){TRCSYNC='the database refused the write ('+(e.code||e.message)+')'}trcNote()},400);trRedraw()}
+async function trcPull(){const db=await slDb();if(!db){TRCSYNC='no database in this view';trcNote();return}
+  try{const d=await db.collection('triggers_control').doc('settings').get();if(d.exists){const r=d.data();TRC=trMerge(r);store.set('tr-ctl',TRC);TRCAT='last saved '+trWhen(r.updated_at||'')}else TRCAT='nothing saved yet: defaults';TRCSYNC='ok';trRedraw()}
+  catch(e){TRCSYNC='the database could not be read ('+(e.code||e.message)+')'}trcNote()}
+/* PM 3 Dec: today only the Weather is switched on; every other source starts OFF until the PM turns it on */
+const trSrcOn=k=>TRC.sources[k]!==undefined?!!TRC.sources[k]:['Weather','Market read','Entry Scanner','Daily Scan','AIC','TrendScan'].includes(k);
+const trMutedId=id=>TRC.allOff?!TRC.exceptions.includes(id):TRC.muted.includes(id);
+const trWxMuted=trMutedId;
+const trStockSrcOn=()=>['Entry Scanner','Daily Scan','AIC','TrendScan'].some(trSrcOn);
+const trModeEff=()=>TRC.mode==='all'?'all':'shortlist';
+const TR_MODES={shortlist:['Watch my shortlist only','only the stocks you sent to today\'s shortlist'],all:['Watch everything','every stock from every module switched on below']};
+function trHeldSet(){try{return new Set(((window.AQE_CHARTSCAN||{}).held_book||{}).held||[])}catch(e){return new Set()}}
+function trNearLevel(s){return TRG().triggers.some(t=>t.ticker===s.ticker&&t.role==='acts'&&t.level!=null&&['NEAR','AWAITING_CLOSE','PARTIAL','MET'].includes(trItem(t).state))}
+function trCovers(s,m){if(m==='all'||slHas(s.ticker))return true;const x=TRC.extras;
+  if(x.es&&s.entry)return true;
+  if(x.aic_adv&&s.aic&&s.aic.verdict==='ADVANCE')return true;
+  if(x.aic_near&&s.aic&&s.aic.verdict==='ADVANCE'&&trNearLevel(s))return true;
+  return !!(x.held&&trHeldSet().has(s.ticker))}
+/* is this trigger being watched, and if not why */
+function trWatch(t){const B=TRG();
+  if(!TRC.monitoring)return{on:false,why:'monitoring is switched off'};
+  const tags=[...new Set(t.sources.map(trTag))];
+  if(!tags.some(trSrcOn))return{on:false,why:`the source${tags.length>1?'s':''} (${tags.join(', ')}) ${tags.length>1?'are':'is'} switched off`};
+  if(t.scope!=='market'){const s=B.stocks.find(x=>x.ticker===t.ticker);
+    if(s&&!trCovers(s,trModeEff()))return{on:false,why:`not on today's watch list (${TR_MODES[trModeEff()][0]})`};
+    if(TRC.mutedStocks.includes(t.ticker))return{on:false,why:'you muted this stock'};
+    if(TRC.extras.wrongOnly&&t.role!=='wrong')return{on:false,why:'wrong-if levels only (the Market read suggestion you added)'}}
+  if(TRC.allOff?!TRC.exceptions.includes(t.id):TRC.muted.includes(t.id))return{on:false,why:TRC.allOff?'you turned everything off':'muted by you'};
+  if(t.kind==='manual'||t.kind==='static')return{on:false,why:'cannot be checked automatically: '+(t.manual_reason||'a judgement'),manual:true};
+  return{on:true}}
+function trSetOn(id,on){if(TRC.allOff){TRC.exceptions=TRC.exceptions.filter(x=>x!==id);if(on)TRC.exceptions.push(id)}else{TRC.muted=TRC.muted.filter(x=>x!==id);if(!on)TRC.muted.push(id)}trcSave()}
+/* ---------- Weather (PM 3 Dec): the 16 checks of the ONE Weather reading, each a mechanical test with its value and threshold.
+   Information only: never green, never an order cue. Live checks (QQQ trend, VIX) are re-read every 30 minutes; the rest are once-a-day numbers from the build. */
+function trWxWatch(r){if(!TRC.monitoring)return{on:false,why:'monitoring is switched off'};if(!trSrcOn('Weather'))return{on:false,why:'the Weather source is switched off'};
+  if(TRC.allOff?!TRC.exceptions.includes(r.id):TRC.muted.includes(r.id))return{on:false,why:TRC.allOff?'you turned everything off':'muted by you'};return{on:true}}
+function trWxRows(){const B=TRG();return(B&&B.weather&&B.weather.checks)||[]}
+function trWxPill(r,it,w){if(!w.on)return{cls:'mute',txt:'Muted'};if(it.state==='MET')return{cls:'mc-conf',txt:it.label||'Met'};if(it.state==='NOT_MET')return{cls:'mc-contra',txt:it.label||'Not met'};return{cls:'mute',txt:it.state==='NO_QUOTE'?'No price':'Manual check'}}
+function trWeather(){const B=TRG(),W=B&&B.weather;
+  if(!W)return`<div class="panel" style="border-color:var(--red);margin-bottom:12px"><b>Weather: not available.</b> ${E((B&&B.sources&&B.sources.Weather&&B.sources.Weather.reason)||'the Weather reading is missing from the last data refresh')}. Nothing is being watched for the Weather.</div>`;
+  const R=trWxRows(),rows=R.map(r=>{const it=trItem(r),w=trWxWatch(r),sw=trWxPill(r,it,w),live=r.cadence==='live';
+    const val=it.value||r.value||'not read',buildOnly=live&&!TRS;
+    return`<tr style="${w.on?'':'opacity:.5'}"><td>${trSw(r.id,w.on,'')}</td><td class="small">${E(r.group)}</td><td><b>${E(r.label)}</b><div class="small mute">${E(r.rule)}</div></td><td class="small">${E(val)}${buildOnly?'<div class="mute">last data refresh: no price check yet</div>':''}${r.differs?`<div style="color:var(--o)">The check differs: ${E(r.differs)}.</div>`:''}</td><td class="small">${E(r.threshold)}</td><td>${trPill(sw)}${live&&TRS&&it.final===false?'<div class="small mute">the close decides</div>':''}</td><td class="small mute">${live?'every 30 minutes':'once a day'}<br>${live&&TRS?E(it.last_checked||''):'as of '+E(r.as_of||W.as_of)}</td></tr>`}).join('');
+  const watched=R.filter(r=>trWxWatch(r).on),met=watched.filter(r=>trItem(r).state==='MET').length,live=watched.filter(r=>r.cadence==='live').length;
+  const head=!watched.length?'Weather: switched off, so nothing is being read.':`Weather: ${E(W.word||'')} · ${met} of ${watched.length} checks met`;
+  return`<div class="panel macro-band" style="margin-bottom:12px"><div style="font-size:19px;font-weight:800;margin-bottom:2px">${head}</div><div class="small mute" style="margin-bottom:6px">As of the ${E(W.as_of)} session. ${live} of these ${live===1?'is':'are'} re-read live every 30 minutes (index and VIX price tests); the other ${watched.length-live} are once-a-day numbers from the last data refresh. Weather is information that sets the backdrop: it is never green and never an order cue.${TRS?'':' <b style="color:var(--o)">No price check has run yet, so the three that need prices show the last data refresh.</b>'}</div>
+  <details open><summary class="small"><b>All 16 checks, with value and threshold</b></summary><div class="scroll"><table><thead><tr><th>Watch</th><th>Group</th><th>Check and rule</th><th>Value now</th><th>Threshold</th><th>Status</th><th>Read</th></tr></thead><tbody>${rows}</tbody></table></div></details></div>`}
+/* ---------- the market flag (PM 4 Dec): ONE card replaces the Weather band and the Macro band. Mechanical, no judgment text.
+   Big word = the Market read's call; one flag line; the nearest level to flipping; "Level hit" when a watched level crossed since the call
+   was written. Blue = bullish, gold = neutral, red = bearish: never green. The Market read session writes any new call. */
+function trFlagData(){const B=TRG();return(TRS&&TRS.flag&&TRS.flag.status==='OK')?{f:TRS.flag,live:true}:{f:B&&B.flag,live:false}}
+/* ---------- the market card: call word, flag line, nearest change, and a short checklist of the levels being watched.
+   Each level has its own switch on the Control page; the card shows only the ones that are on. */
+const trLvMuted=id=>TRC.allOff?!TRC.exceptions.includes('lv:'+id):TRC.muted.includes('lv:'+id);
+const trLevelOn=id=>TRC.monitoring&&trSrcOn('Market read')&&!trLvMuted(id);
+function trFlagView(f){const lv=(f.levels||[]).map(l=>Object.assign({},l,{on:trLevelOn(l.id)})),onL=lv.filter(l=>l.on),base=new Set(((f.baseline||{}).hit_ids)||[]);
+  return{lv,onL,hits:onL.filter(l=>l.hit&&!base.has(l.id)),near:onL.filter(l=>l.hit===false&&l.dist_pct!=null).sort((a,b)=>a.dist_pct-b.dist_pct)[0]||null}}
+function trLvVal(l){const v=l.value;if(v==null)return'not read';
+  if(/^sp\d/.test(l.id))return'S&P 500 '+trNum(v,0);if(l.id==='spread360')return trNum(v,0)+'bp now';if(l.id==='y2jump')return(v>0?'+':'')+trNum(v,0)+'bp this week';
+  if(l.id.startsWith('a50'))return trNum(v,1)+'% now';if(l.id==='vix20')return'VIX '+(v>0?'+':'')+trNum(v,1)+' vs its 20-day average';if(l.id==='qqqwk')return trNum(v,0)+' vs its 30-week average';return String(v)}
+function trFlagCard(A){const B=TRG(),{f,live}=trFlagData();
+  if(!f||f.status!=='OK')return`<div class="panel" style="border-color:var(--red);margin-bottom:12px"><b>The market card is not available.</b> ${E((f&&f.reason)||'the last data refresh did not include it')}. Nothing tells you whether the market call has changed.</div>`;
+  const V=trFlagView(f),on=trSrcOn('Market read')&&TRC.monitoring,
+    hit=on&&V.hits.length?`<div class="fc-hit"><b>Level hit: Market read to re-rate.</b> ${V.hits.map(h=>E(h.plain)+' ('+E(h.means)+')').join('; ')}.</div>`:'',
+    near=!on?'The Market read levels are switched off (see Control).':V.near?`<b>Nearest change:</b> ${E(V.near.plain)}: ${V.near.dist_pct}% away, which would mean ${E(V.near.means)}.`:'<b>Nearest change:</b> not read: a number it needs is missing.';
+  return`<div class="panel flagcard fc-${f.tone}"><div class="fc-top"><span class="fc-big">${E(f.word)}</span> <span class="small mute">the Market read's call, written for the ${E(f.call_for)} session</span></div>
+   <div class="fc-flag"><span class="trp trp-fc-${f.tone}">${E(f.flag)}</span> ${E(f.flag_line)}</div>${hit}
+   <div class="fc-near">${near}</div>
+   ${f.sp_missing?`<div class="small" style="color:var(--o);margin-top:4px"><b>${E(f.sp_missing)}.</b></div>`:''}
+</div>`}
+/* ---------- readings */
+function trItem(t){const B=TRG();return (TRS&&TRS.items&&TRS.items[t.id])||((B.at_build||{}).items||{})[t.id]||{state:'NO_QUOTE',label:'No price: not checked'}}
+const trLive=()=>!!TRS&&TRS.status!=='FAILED';
+function trAge(){if(!TRS||!TRS.checked_at_iso)return null;return Math.round((Date.now()-Date.parse(TRS.checked_at_iso))/60000)}
+function trStatusWord(t,it,w){if(!w.on)return{cls:'mute',txt:w.manual?'Manual check':'Muted'};
+  if(t.cls==='macro')return{cls:it.state==='MET'?(t.dir==='confirms'?'mc-conf':'mc-contra'):'mute',txt:it.label};
+  if(t.role==='wrong')return it.state==='MET'?{cls:'red',txt:'Invalidated'}:{cls:'mute',txt:it.state==='NEAR'?'Near':it.label};
+  if(it.state==='MET')return{cls:t.role==='block'?'amber':'green',txt:t.role==='block'?'Past the do-not-chase line':t.role==='target'?'Reached':'MET'};
+  if(['NEAR','AWAITING_CLOSE','PARTIAL'].includes(it.state))return{cls:'amber',txt:it.label};
+  return{cls:'mute',txt:it.label}}
+const trPill=(w)=>`<span class="trp trp-${w.cls}">${E(w.txt)}</span>`;
+/* one stock: green / amber / grey / red / muted, with the one reason */
+function trStock(s,rows){const W=rows.map(t=>({t,it:trItem(t),w:trWatch(t)})),on=W.filter(x=>x.w.on);
+  if(!on.length)return{cls:'off',rank:5,word:'Not watched',reason:W.length&&W.every(x=>!x.w.on)?(W[0].w.why):'no level in any source',acts:[]};
+  const A=on.filter(x=>x.t.role==='acts'),inv=on.filter(x=>x.t.role==='wrong'&&x.it.state==='MET'),metA=A.filter(x=>x.it.state==='MET'),
+    chase=on.filter(x=>x.t.role==='block'&&x.it.state==='MET'),B=TRG(),mac=B.triggers.filter(t=>t.cls==='macro'&&t.dir==='contradicts'&&trItem(t).state==='MET'&&trWatch(t).on);
+  const near=A.filter(x=>x.it.state==='NEAR'),aw=A.filter(x=>x.it.state==='AWAITING_CLOSE'),pa=A.filter(x=>x.it.state==='PARTIAL');
+  const nextA=A.filter(x=>x.it.dist_pct!=null&&x.it.dist_pct>0).sort((a,b)=>a.it.dist_pct-b.it.dist_pct)[0];
+  if(inv.length)return{cls:'red',rank:4,word:'Invalidated',reason:`price hit ${trNum(inv[0].t.level)}, a wrong-if level`,acts:metA};
+  if(metA.length){const why=[],px=metA[0].it.price!=null?metA[0].it.price:(s.ref||{}).close,
+      best=metA.map(a=>({a,ext:px&&a.t.level?(px-a.t.level)/a.t.level*100:null})).sort((p,q)=>(p.ext??99)-(q.ext??99))[0],
+      cands=on.filter(x=>x.t.role==='wrong'&&x.t.level!=null&&(px==null||x.t.level<px)),pref=cands.filter(x=>x.t.sources.some(z=>z.startsWith('Entry Scanner')||z.startsWith('Daily Scan'))),
+      pool=pref.length?pref:cands,stop=pool.length?Math.max(...pool.map(x=>x.t.level)):null,risk=stop!=null&&px?(px-stop)/px*100:null;
+    if(!trLive())why.push('met at the last close; waiting for the first price check');
+    const firm=metA.some(a=>a.t.sources.some(z=>z.startsWith('Entry Scanner')||z.startsWith('Daily Scan')||(z.startsWith('AIC')&&/\(advance\)/.test(z))));
+    if(!firm)why.push("only a voice that is holding named this level; no scanner or advancing voice has met one");
+    if(chase.length)why.push(`met, but past the scan's do-not-chase line ${trNum(chase[0].t.level)}`);
+    if(best.ext!=null&&best.ext>3)why.push(`already ${best.ext.toFixed(1)}% above ${trNum(best.a.t.level)}: extended`);
+    if((s.blocked_by||[]).length)why.push('blocked: '+s.blocked_by[0].text.replace(/^Entry Scanner: /,'').replace(/\.$/,''));
+    if(s.entry&&s.entry.stop_ok===false)why.push(`stop is ${s.entry.stop_atr} daily ranges away, over the ${s.entry.stop_limit} limit`);
+    if(stop==null)why.push('no stop level under the price');else if(risk>10)why.push(`nearest stop ${trNum(stop)} is ${risk.toFixed(0)}% below: too wide`);
+    if(mac.length)why.push('the macro backdrop contradicts the view');
+    if(why.length)return{cls:'amber',rank:1,word:'Met, not clean',reason:why[0],acts:metA,lvl:best.a.t.level,stop,d:0};
+    return{cls:'green',rank:0,word:'ACT',reason:'every condition is met',acts:metA,lvl:best.a.t.level,stop}}
+  if(aw.length)return{cls:'amber',rank:1,word:'Close decides',reason:`through ${trNum(aw[0].t.level)} now; the close decides`,acts:[],d:0};
+  if(pa.length)return{cls:'amber',rank:1,word:'Volume short',reason:`through ${trNum(pa[0].t.level)}; volume is short`,acts:[],d:0};
+  if(near.length)return{cls:'near',rank:2,word:'Near',reason:`${near[0].it.dist_pct.toFixed(1)}% under ${trNum(near[0].t.level)}`,acts:[],d:near[0].it.dist_pct};
+  return{cls:'grey',rank:3,word:'Not yet',reason:nextA?`next level ${trNum(nextA.t.level)}, ${nextA.it.dist_pct.toFixed(1)}% away`:'no acts-when level near',acts:[],d:nextA?nextA.it.dist_pct:null}}
+function trStops(s,rows,price){const w=rows.filter(t=>t.role==='wrong'&&t.level!=null&&trWatch(t).on&&(price==null||t.level<price)).map(t=>t.level);return w.length?Math.max(...w):null}
+function trAll(){const B=TRG(),by={};B.triggers.forEach(t=>{if(t.scope!=='market')(by[t.ticker]=by[t.ticker]||[]).push(t)});
+  const st={};B.stocks.forEach(s=>{const rows=by[s.ticker]||[];st[s.ticker]={s,rows,res:trStock(s,rows)}});
+  const mac=B.triggers.filter(t=>t.scope==='market'),watched=B.triggers.filter(t=>trWatch(t).on),
+    met=watched.filter(t=>{const it=trItem(t);return it.state==='MET'&&t.role!=='wrong'&&t.role!=='block'&&t.role!=='target'&&t.cls!=='macro'});
+  return{by,st,mac,watched,met,green:Object.values(st).filter(x=>x.res.cls==='green')}}
+/* next scheduled check: :03 and :33 UTC while New York is in 09:30-16:45 on a trading day */
+function trNext(){const B=TRG(),hol=new Set(B.holidays||[]);let t=new Date(Math.ceil((Date.now()+1000)/60000)*60000);
+  for(let i=0;i<60*24*5;i++,t=new Date(t.getTime()+60000)){const m=t.getUTCMinutes();if(m!==3&&m!==33)continue;
+    const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(t).map(x=>[x.type,x.value]));
+    const mins=(+p.hour%24)*60+(+p.minute);if(['Sat','Sun'].includes(p.weekday)||hol.has(`${p.year}-${p.month}-${p.day}`))continue;if(mins>=570&&mins<1005)return t}return null}
+function trSource(){const B=TRG();
+  if(TRS){const a=trAge(),late=TRS.phase==='open'&&a!=null&&a>75;
+    return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;${late||TRS.status!=='OK'?'border-color:var(--o)':''}"><div class="small"><b>Price check:</b> ${E(TRS.checked_at)} (${TRS.phase==='open'?'US market open':TRS.phase==='settle'?'just after the close: the close settles every close-based level':'market closed: read against the last close'}) · prices for ${TRS.quotes_ok} of ${TRS.quotes_wanted} names${a!=null?` · ${a<90?a+' min ago':Math.round(a/60)+' hours ago'}`:''}.
+      ${TRS.status!=='OK'?`<br><b style="color:var(--o)">${E(TRS.status)}:</b> ${E(TRS.reason||'')}`:''}${late?'<br><b style="color:var(--o)">The last check is over 75 minutes old while the market is open: the monitor may be late or stopped.</b>':''}
+      ${TRS.book_built_at!==B.built_at?`<br><span style="color:var(--o)">The prices were checked against an older list than this page holds. New items show the last data refresh until the next check.</span>`:''}</div></div>`}
+  return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;border-color:var(--o)"><div class="small"><b style="color:var(--o)">No price check yet, so nothing can be green.</b> ${E(TRNOTE)} Showing the reading from the last data refresh (${E(B.built_at)}), against each stock's last close.</div></div>`}
+/* ---------- top of the section: macro band, then the green strip */
+function trMacroBand(A){const B=TRG(),M=A.mac,y=(TRS&&TRS.macro_yesterday)||{};
+  const chg=M.filter(t=>y[t.id]!==undefined&&y[t.id]!==trItem(t).label);
+  const first=!TRS?'Macro watch: no live reading, so changes since yesterday cannot be told.':!Object.keys(y).length?'Macro watch: no earlier day to compare with yet.':chg.length?`Macro: ${chg.length} of ${M.length} checks changed since yesterday.`:`Macro: none of the ${M.length} checks changed since yesterday.`;
+  const rows=M.filter(t=>trWatch(t).on||trWatch(t).manual).sort((a,b)=>(trItem(b).state==='MET')-(trItem(a).state==='MET')).slice(0,8).map(t=>{const it=trItem(t),w=trWatch(t),sw=trStatusWord(t,it,w);
+    return`<div class="mrow"><span class="trp trp-${sw.cls}">${E(sw.txt)}</span> <span>${E(t.effect||t.plain)}${t.level!=null?` <b>${t.kind==='relative_return'?'':trNum(t.level,0)}</b>`:''}</span> <span class="small mute">${it.price!=null?'S&P 500 '+trNum(it.price):it.value!=null?`gap ${it.value>0?'+':''}${it.value}%`:''} · ${E((t.who||'').split(';')[0])}</span></div>`}).join('');
+  return`<div class="panel macro-band"><div style="font-weight:700;margin-bottom:4px">${E(first)}</div>${rows||'<div class="small mute">No macro check is switched on.</div>'}<div class="small" style="margin-top:6px"><a href="#trig-market">All macro checks and who asked for each →</a> <span class="mute">· set the weather the stock levels live in; never an order cue</span></div></div>`}
+function trGreenStrip(A){const g=A.green,t=TRS?TRS.checked_at:null;
+  if(!TRC.monitoring)return`<div class="panel gstrip gs-off"><div class="gs-big">Monitoring is switched off</div></div>`;
+  if(!g.length)return`<div class="panel gstrip gs-none"><div class="gs-big">Nothing to act on</div><div class="small">${t?`Last check ${E(t)}.`:'No price check yet.'}${A.watched.some(t=>t.scope!=='market')?'':' No stock is being watched yet (see Control).'}</div></div>`;
+  const bits=g.map(x=>`<a href="#triggers" data-trfocus="${E(x.s.ticker)}"><b>${E(x.s.ticker)}</b> above ${trNum(x.res.lvl)}${x.res.stop!=null?`, stop ${trNum(x.res.stop)}`:''}</a>`);
+  return`<div class="panel gstrip gs-on"><div class="gs-big">${g.length} to act on: ${bits.join(' · ')}</div><div class="small">${t?`Last check ${E(t)}. `:''}Every condition is met. The PM decides and sizes; AQEv2 does neither.</div></div>`}
+document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('[data-trfocus]');if(a)trFocus(a.dataset.trfocus)});
+function trFocus(t){const f=store.get('tr-f',{});store.set('tr-f',Object.assign(f,{q:t,state:''}));drawn.triggers=0}
+/* ---------- one stock as a quiet row that opens into its card (chart + legend + every level) */
+function trCard(x,CQ){const{s,rows,res}=x,B=TRG();
+  const lv=rows.filter(t=>t.level!=null&&t.kind!=='manual'&&trWatch(t).on).map(t=>({t:({acts:'Acts',wrong:'Wrong',block:'No chase',target:'Mark'})[t.role],p:t.level,col:TR_ROLE[t.role][1]}));
+  const lvLeg=[...new Set(lv.map(v=>v.t))].map(k=>({t:{Acts:'acts-when level (green)',Wrong:'wrong-if level (red)','No chase':'scan\'s do-not-chase line (orange)',Mark:'+15% mark (gold)'}[k],p:1,col:lv.find(v=>v.t===k).col}));
+  const ch=aicChartOf(s.ticker);if(ch)CQ.push([ch,lv]);
+  const tags=[s.aic?`AIC: ${s.aic.verdict.toLowerCase()}${s.aic.counts?` (${s.aic.counts.ADVANCE} of ${s.aic.voters} on advance)`:''}`:'',s.scan?`Daily Scan ${s.scan.list} #${s.scan.rank}, chance of +15% ${s.scan.rise15}% / −10% ${s.scan.drop10}%`:'',s.entry?`Entry Scanner: ${s.entry.setup}`:''].filter(Boolean);
+  const order={acts:0,block:1,wrong:2,target:3};const R=rows.slice().sort((a,b)=>(order[a.role]-order[b.role])||((a.level||0)-(b.level||0)));
+  const tr=R.map(t=>{const it=trItem(t),w=trWatch(t),sw=trStatusWord(t,it,w),on=w.on;const now=it.price!=null?`${trNum(it.price)}${it.dist_pct!=null?` · ${it.dist_pct>0?it.dist_pct.toFixed(1)+'% to go':'through by '+Math.abs(it.dist_pct).toFixed(1)+'%'}`:''}${it.vol_ratio!=null?` · volume ${it.vol_ratio}× pace`:''}`:'';
+    return`<tr style="${on?'':'opacity:.5'}"><td class="small" style="white-space:nowrap"><b style="color:${TR_ROLE[t.role][1]}">${TR_ROLE[t.role][0]}</b></td><td class="num">${t.level!=null?trNum(t.level):'–'}</td><td>${trPill(sw)}${it.first_met_at&&it.state==='MET'?`<div class="small mute">first met ${E(it.first_met_at)}</div>`:''}${!w.on?`<div class="small mute">${E(w.why)}</div>`:''}</td><td class="small">${E(now)}</td><td class="small">${E(t.texts[0])}${t.texts.length>1?`<details><summary class="mute">${t.texts.length-1} more wording${t.texts.length>2?'s':''}</summary>${t.texts.slice(1).map(z=>`<div>${E(z)}</div>`).join('')}</details>`:''}${t.vol_mult?`<div class="mute">Needs volume at ${t.vol_mult}× ${t.vol_ref==='prev'?'the day before':'its 20-day average'} (approximate until the close).</div>`:''}${t.note?`<div style="color:var(--o)">${E(t.note)}</div>`:''}${t.kind==='manual'?`<div class="mute">Manual check: ${E(t.manual_reason||'a judgement the code cannot read')}.</div>`:''}</td><td class="small mute">${t.sources.map(E).join('; ')}</td><td class="small mute" style="white-space:nowrap">to ${E(t.valid_until)}</td></tr>`}).join('');
+  const muted=TRC.mutedStocks.includes(s.ticker);
+  return`<div class="trbody" id="tr-card-${E(s.ticker)}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><p class="small" style="margin:0">${E(tags.join(' · '))}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${slBox(s.ticker,s.name,'Trigger book',tags.join(' · '))}</div></div>
+    ${(s.blocked_by||[]).length?`<p class="small" style="margin:6px 0 0;color:var(--o)"><b>Blocked by:</b> ${s.blocked_by.map(b=>E(b.text)).join(' ')}</p>`:''}${s.shortlisted&&s.shortlist_why?`<p class="small mute" style="margin:4px 0 0">On your shortlist: ${E(s.shortlist_why)}</p>`:''}${s.no_levels?`<p class="small" style="color:var(--o)"><b>${E(s.no_levels)}</b></p>`:''}
+    ${ch?`<div style="max-width:440px"><div class="cat-lazy" data-ci="${CQ.length-1}" style="min-height:170px"></div>`+candleLegend(lvLeg)+(s.chart_date&&B.session&&s.chart_date<B.session?`<p class="small" style="color:var(--o);margin:2px 0 0">This chart ends ${E(s.chart_date)}, one session before the latest data (${E(B.session)}).</p>`:'')+'</div>':'<p class="small mute"><b>No chart is available for this stock.</b></p>'}
+    ${R.length?`<div class="scroll"><table><thead><tr><th>What</th><th class="num">Level</th><th>Status</th><th>Now</th><th>In words</th><th>Source</th><th>Valid</th></tr></thead><tbody>${tr}</tbody></table></div>`:''}</div>`}
+function trSw(id,on,why){return`<label class="trsw" ${why?'':''}><input type="checkbox" data-trm="${E(id)}"${on?' checked':''} aria-label="Watch this level"><span></span></label>`}
+document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('[data-trm]'))trSetOn(x.dataset.trm,x.checked)});
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-trstock]');if(b){const t=b.dataset.trstock,i=TRC.mutedStocks.indexOf(t);if(i>=0)TRC.mutedStocks.splice(i,1);else TRC.mutedStocks.push(t);trcSave()}});
+function trRedraw(){TR_VIEWS.forEach(v=>{drawn[v]=0});trChipCount();const h=(location.hash||'').slice(1);if(TR_VIEWS.includes(h)){const keep=document.activeElement&&document.activeElement.id;route();if(keep){const k=document.getElementById(keep);if(k&&k.focus)k.focus()}}}
+function trChipCount(){const c=document.getElementById('trcount');if(!c||!TRG())return;const A=trAll();c.textContent=A.green.length;c.className='chip '+(A.green.length?'c-g':'c-n')}
+const TRF=()=>Object.assign({state:'',src:'',sl:false,q:''},store.get('tr-f',{}));
+function trMonitoredHtml(A){const B=TRG(),wxW=trWxRows().filter(r=>trWxWatch(r).on);
+  /* being monitored today: the exact data this page applies to the monitor's status, grouped by stock */
+  const groups={};A.watched.filter(t=>t.scope!=='market').forEach(t=>(groups[t.ticker]=groups[t.ticker]||[]).push(t));
+  const stockRows=Object.keys(groups).sort().map(tk=>{const x=A.st[tk],res=x.res;return`<tr class="grp"><td colspan="7"><b>${E(tk)}</b> <span class="small mute">${E(x.s.name||'')}</span> ${trPill({cls:res.cls==='amber'||res.cls==='near'?'amber':res.cls==='green'?'green':res.cls==='red'?'red':'mute',txt:res.word})} <span class="small mute">${E(res.reason)}</span></td></tr>`+groups[tk].map(t=>{const it=trItem(t),sw=trStatusWord(t,it,{on:true});return`<tr><td>${trSw(t.id,true)}</td><td class="small">${E(TR_ROLE[t.role][0])}: ${E(TR_KIND[t.kind])} ${trNum(t.level)}</td><td class="num">${trNum(t.level)}</td><td class="num small">${it.price!=null?trNum(it.price):'–'}${it.dist_pct!=null?`<div class="mute">${it.dist_pct>0?it.dist_pct.toFixed(1)+'% away':'through '+Math.abs(it.dist_pct).toFixed(1)+'%'}</div>`:''}</td><td>${trPill(sw)}</td><td class="small mute">${[...new Set(t.sources.map(trTag))].join(', ')}</td><td class="small mute">${E(it.last_checked||'')}</td></tr>`}).join('')}).join('');
+  const wxRowsMon=wxW.map(r=>{const it=trItem(r),sw=trWxPill(r,it,{on:true});return`<tr><td>${trSw(r.id,true)}</td><td class="small">Weather: ${E(r.label)}</td><td class="num small">${E(r.threshold)}</td><td class="small">${E(it.value||r.value||'not read')}</td><td>${trPill(sw)}</td><td class="small mute">Weather (${r.cadence==='live'?'live':'daily'})</td><td class="small mute">${E(r.cadence==='live'&&TRS?(it.last_checked||''):'as of '+(r.as_of||''))}</td></tr>`}).join('');
+  const macRows=A.watched.filter(t=>t.scope==='market').map(t=>{const it=trItem(t),sw=trStatusWord(t,it,{on:true});return`<tr><td>${trSw(t.id,true)}</td><td class="small">Macro: ${E(t.effect||t.plain)} ${t.level!=null&&t.kind!=='relative_return'?'('+TR_KIND[t.kind]+' '+trNum(t.level,0)+')':''}</td><td class="num">${t.level!=null&&t.kind!=='relative_return'?trNum(t.level,0):'–'}</td><td class="num small">${it.price!=null?trNum(it.price):it.value!=null?`gap ${it.value>0?'+':''}${it.value}%`:'–'}</td><td>${trPill(sw)}</td><td class="small mute">${[...new Set(t.sources.map(trTag))].join(', ')}</td><td class="small mute">${E(it.last_checked||'')}</td></tr>`}).join('');
+  /* not watched, and why */
+  const nw={};B.triggers.forEach(t=>{const w=trWatch(t);if(!w.on){const k=w.manual?"Cannot be checked automatically":w.why.replace(/^cannot be checked automatically.*/,"Cannot be checked automatically");(nw[k]=nw[k]||[]).push(t)}});
+  const nwRows=Object.entries(nw).sort((a,b)=>b[1].length-a[1].length).map(([why,L])=>{const tk=[...new Set(L.map(t=>t.scope==='market'?'macro: '+(t.effect||'').slice(0,40):t.ticker))];
+    return`<tr><td class="small"><b>${E(why)}</b></td><td class="num">${L.length}</td><td class="small">${tk.slice(0,14).map(E).join(', ')}${tk.length>14?`<details><summary class="mute">and ${tk.length-14} more</summary>${tk.slice(14).map(E).join(', ')}</details>`:''}</td><td>${why.startsWith('muted')||why.startsWith('you ')?`<button class="tbtn" data-trun="${L.map(t=>E(t.id)).join(',')}">Turn these on</button>`:''}</td></tr>`}).join('');
+  return`<h3>Being monitored today</h3><div id="trc-sync" style="margin-bottom:8px"></div>
+   ${stockRows||macRows||wxRowsMon?`<div class="scroll" style="max-height:520px;overflow:auto"><table class="trmon"><thead><tr><th>Watch</th><th>What</th><th class="num">Level</th><th class="num">Price now</th><th>Status</th><th>Asked by</th><th>Last check</th></tr></thead><tbody>${wxRowsMon?`<tr class="grp"><td colspan="7"><b>Weather</b> <span class="small mute">information only; never green</span></td></tr>`+wxRowsMon:''}${stockRows}${macRows?`<tr class="grp"><td colspan="7"><b>Macro levels</b> <span class="small mute">the weather the stock levels live in</span></td></tr>`+macRows:''}</tbody></table></div>`:'<p class="small mute"><b>Nothing is switched on.</b> Change the switches on the Control page.</p>'}
+  <h3 style="margin-top:14px">Not being watched, and why</h3>${nwRows?`<div class="scroll"><table><thead><tr><th>Reason</th><th class="num">Levels</th><th>Which</th><th></th></tr></thead><tbody>${nwRows}</tbody></table></div>`:'<p class="small mute">Everything the book holds is being watched.</p>'}`}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-trun]');if(!b)return;const B=TRG(),ids=b.dataset.trun.split(',');if(TRC.allOff)ids.forEach(i=>{if(!TRC.exceptions.includes(i))TRC.exceptions.push(i)});else TRC.muted=TRC.muted.filter(x=>!ids.includes(x));TRC.mutedStocks=TRC.mutedStocks.filter(t=>!B.triggers.some(x=>ids.includes(x.id)&&x.ticker===t));trcSave()});
+/* ---------- Suggestions (PM 4 Dec): a FIXED code table keyed on the Market read's call word. No judgment text. Never auto-enabled: the PM presses Add. */
+function trCallKey(){const f=trFlagData().f;if(!f||f.status!=='OK')return null;return /BULLISH/.test(f.call)?'bull':f.call==='NEUTRAL'?'neutral':'bear'}
+const TR_SUGG={
+  bull:[{id:'es',line:'The call is bullish, so entries are working: also watch every Entry Scanner set-up.',on:()=>TRC.extras.es,add:x=>{x.es=true}},
+        {id:'aicnear',line:'The call is bullish: also watch the committee\'s ADVANCE names that are near their level.',on:()=>TRC.extras.aic_near,add:x=>{x.aic_near=true}}],
+  neutral:[{id:'aicadv',line:'The call is neutral, so keep it narrow: your shortlist plus the committee\'s ADVANCE names only.',on:()=>TRC.extras.aic_adv&&!TRC.extras.es,add:x=>{x.aic_adv=true;x.es=false;x.aic_near=false}}],
+  bear:[{id:'wrong',line:'The call is bearish: watch only the wrong-if levels (stops) on your shortlist and held names.',on:()=>TRC.extras.wrongOnly,add:x=>{x.wrongOnly=true;x.held=true}},
+        {id:'dropbuy',line:'The call is bearish: switch off the buy-side extras (Entry Scanner set-ups and ADVANCE names).',on:()=>!TRC.extras.es&&!TRC.extras.aic_adv&&!TRC.extras.aic_near,add:x=>{x.es=false;x.aic_adv=false;x.aic_near=false}}]};
+function trSuggest(){const k=trCallKey(),f=trFlagData().f;if(!k)return{rows:[],pending:0,note:null,word:null};
+  const rows=(TR_SUGG[k]||[]).map(r=>({id:r.id,line:r.line,on:!!r.on(),add:r.add}));
+  return{rows,pending:rows.filter(r=>!r.on).length,word:f.word,call:f.call,note:f.level_hit?'Level hit: Market read to re-rate. Re-check the wrong-if levels on your shortlist now.':null}}
+/* ---------- the small control card on the Monitor page: quick changes only */
+function trMiniControl(){const m=trModeEff(),n=TR_SRC.filter(trSrcOn).length,sg=trSuggest();
+  return`<div class="panel trmini"><label class="trbig"><span class="trsw"><input type="checkbox" id="trm-master"${TRC.monitoring?' checked':''}><span></span></span> <b>Monitoring ${TRC.monitoring?'ON':'OFF'}</b></label>
+   <span class="trseg"><label><input type="radio" name="trm-mode" value="shortlist"${m==='shortlist'?' checked':''}> Shortlist only</label><label><input type="radio" name="trm-mode" value="all"${m==='all'?' checked':''}> Everything</label></span>
+   <span class="small">${n} of ${TR_SRC.length} modules on</span>${sg.pending?`<a class="chip c-y" href="#trig-control" data-trscroll="trsugblock">Market read suggests ${sg.pending} more watch${sg.pending===1?'':'es'}: review</a>`:''}<a class="small" href="#trig-control">More control →</a></div>`}
+function trMiniWire(el){const mm=el.querySelector('#trm-master');if(mm)mm.onchange=e=>{TRC.monitoring=e.target.checked;trcSave()};
+  el.querySelectorAll('input[name=trm-mode]').forEach(i=>i.onchange=()=>{TRC.mode=i.value;trcSave()})}
+/* ---------- Control page: one row per module, then the default and the Market read's suggestions */
+const TR_MODNAME={Weather:'Weather','Market read':'Market read levels','Adhoc insights':'Adhoc insights','Entry Scanner':'Entry Scanner','Daily Scan':'Daily Scan',AIC:'AIC (the committee)',TrendScan:'TrendScan'};
+function trModRow(k,A,m){const B=TRG(),on=trSrcOn(k);let cnt='',body='',big=false;
+  if(k==='Weather'){const R=trWxRows(),W=R.filter(r=>trWxWatch(r).on);cnt=`${W.length} of ${R.length} on`;
+    body=`<table><tbody>${R.map(r=>{const it=trItem(r),w=trWxWatch(r),sw=trWxPill(r,it,w);return`<tr style="${w.on?'':'opacity:.5'}"><td>${trSw(r.id,!trWxMuted(r.id),'')}</td><td class="small">${E(r.label)}</td><td>${trPill(sw)}</td><td class="small mute">${r.cadence==='live'?'every 30 min':'once a day'}</td></tr>`}).join('')}</tbody></table>`}
+  else if(k==='Market read'){const{f}=trFlagData(),L=(f&&f.status==='OK'?f.levels:[]),nOn=L.filter(l=>!trLvMuted(l.id)).length;cnt=`${nOn} of ${L.length} on`;
+    body=L.length?`<table><tbody>${L.map(l=>`<tr style="${trLvMuted(l.id)?'opacity:.5':''}"><td>${trSw('lv:'+l.id,!trLvMuted(l.id),'')}</td><td class="small">${E(l.plain)}</td><td>${trPill({cls:l.hit===true?'mc-conf':'mute',txt:l.hit===true?'Met':l.hit===false?'Not met':'Not read'})}</td><td class="small mute">${E(trLvVal(l))}</td></tr>`).join('')}</tbody></table>`:'<p class="small mute">The Market read levels are not available.</p>'}
+  else if(k==='Adhoc insights'){const L=B.triggers.filter(t=>t.scope==='market'&&t.sources.some(s=>trTag(s)==='Adhoc insights')),nOn=L.filter(t=>trWatch(t).on).length;cnt=`${nOn} of ${L.length} on`;
+    body=L.length?`<table><tbody>${L.map(t=>{const it=trItem(t),w=trWatch(t),sw=trStatusWord(t,it,w);return`<tr style="${w.on||w.manual?'':'opacity:.5'}"><td>${t.kind==='manual'?'':trSw(t.id,!trMutedId(t.id),'')}</td><td class="small">${E((t.plain||''))}${t.kind==='manual'?'<div class="mute">Checked by you: '+E(t.manual_reason||'')+'.</div>':''}</td><td>${trPill(sw)}</td></tr>`}).join('')}</tbody></table>`:'<p class="small mute">No Adhoc insight has lines to watch.</p>'}
+  else{big=true;const all=B.triggers.filter(t=>t.scope!=='market'&&t.sources.some(s=>trTag(s)===k)),g={};all.forEach(t=>(g[t.ticker]=g[t.ticker]||[]).push(t));
+    const cov=Object.keys(g).sort().filter(x=>{const s=B.stocks.find(z=>z.ticker===x);return s&&trCovers(s,m)}),off=Object.keys(g).length-cov.length,nOn=cov.filter(x=>!TRC.mutedStocks.includes(x)).length;
+    cnt=`${nOn} of ${cov.length} stock${cov.length===1?'':'s'} on`;
+    body=(cov.length?`<div class="trstocks">${cov.map(x=>{const s=B.stocks.find(z=>z.ticker===x),mu=TRC.mutedStocks.includes(x),n=g[x].filter(t=>trWatch(t).on||mu).length||g[x].length;return`<label class="trstk${mu?' off':''}"><span class="trsw"><input type="checkbox" data-trstock="${E(x)}"${mu?'':' checked'} aria-label="Watch ${E(x)}"><span></span></span><b class="trt">${E(x)}</b><span class="small mute trn">${E(((s&&s.name)||'').slice(0,26))} · ${g[x].length} level${g[x].length===1?'':'s'}</span></label>`}).join('')}</div>`:'')+(off>0&&m==='shortlist'?`<p class="small mute" style="margin:6px 0 0">${off} more stock${off===1?'':'s'} from this module ${off===1?'is':'are'} not listed because "Watch my shortlist only" is selected.</p>`:'')+(!cov.length?`<p class="small mute" style="margin:0">${all.length?(m==='shortlist'?'No stock from this module is on your shortlist yet, so nothing is listed. Choose "Watch everything" to list all '+Object.keys(g).length+' stocks.':'Nothing from this module is listed.'):'This module has nothing to watch today.'}</p>`:'')}
+  return`<section class="trmod${on?'':' off'}${big?' trmod-w':''}"><header><label class="trsw trsw-big"><input type="checkbox" data-trsrc="${E(k)}"${on?' checked':''} aria-label="${E(TR_MODNAME[k])} on or off"><span></span></label><b class="trmn">${E(TR_MODNAME[k])}</b><span class="small mute trcnt">${E(cnt)}</span></header><div class="trbody${big||k==='Adhoc insights'?' trscroll':''}">${body}</div></section>`}
+function trControl(){const el=$('v-trig-control'),B=TRG();
+  if(!B){el.innerHTML='<h2>Control</h2><div class="warn"><b>The watch list could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
+  const A=trAll(),m=trModeEff(),sl=slAll().length,sg=trSuggest(),wxAll=trWxRows(),wxW=wxAll.filter(r=>trWxWatch(r).on),
+    stocks=new Set(A.watched.filter(t=>t.scope!=='market').map(t=>t.ticker)).size,nLev=A.watched.filter(t=>t.scope!=='market').length,
+    nMk=(()=>{const{f}=trFlagData();return(f&&f.status==='OK'&&TRC.monitoring&&trSrcOn('Market read'))?f.levels.filter(l=>!trLvMuted(l.id)).length:0})();
+  const sug=sg.rows.map(r=>`<div class="trsug"><span>${E(r.line)}</span>${r.on?'<span class="chip c-n">On</span>':`<button class="tbtn" data-trsug="${r.id}">Add</button>`}</div>`).join('');
+  el.innerHTML=`<h2>Control</h2>
+  <div class="panel trblock"><h3><span class="num-tag">1</span>Watching now</h3>
+   <p style="margin:0 0 8px"><b>${TRC.monitoring?`${wxW.length} Weather check${wxW.length===1?'':'s'} · ${nMk} Market read level${nMk===1?'':'s'} · ${nLev} stock level${nLev===1?'':'s'} on ${stocks} stock${stocks===1?'':'s'}`:'Monitoring is off: nothing is being watched.'}</b></p>
+   <label class="trbig"><span class="trsw"><input type="checkbox" id="trc-master"${TRC.monitoring?' checked':''}><span></span></span> <b>Monitoring ${TRC.monitoring?'ON':'OFF'}</b></label>
+   <div style="margin:10px 0 6px"><b>Which stocks</b></div>
+   <div class="trmodes">${Object.entries(TR_MODES).map(([k,v])=>`<label class="trmode${m===k?' on':''}"><input type="radio" name="trc-mode" value="${k}"${m===k?' checked':''}> <b>${E(v[0])}</b><div class="small mute">${E(v[1])}</div></label>`).join('')}</div>
+   <div style="margin:14px 0 6px"><b>Modules</b> <span class="small mute">${TR_SRC.filter(trSrcOn).length} of ${TR_SRC.length} on</span></div>
+   <div class="trmods">${TR_SRC.map(k=>trModRow(k,A,m)).join('')}</div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="tbtn" id="trc-allon">Turn everything on</button><button class="tbtn" id="trc-alloff">Turn every level off</button><button class="tbtn" id="trc-unmute">Unmute everything I muted</button></div></div>
+  <div class="panel trblock"><h3><span class="num-tag">2</span>Default today</h3>
+   <p style="margin:0 0 8px">If you touch nothing: the Weather checks (${wxAll.length}), the Market read's levels, and the stocks on your shortlist once there are any (${sl} now). The Adhoc insights and every other stock stay off.</p><button class="tbtn" id="trc-reset">Go back to the default</button></div>
+  <div class="panel trblock" id="trsugblock"><h3><span class="num-tag">3</span>Suggested by the Market read</h3>
+   <p class="small mute" style="margin:0 0 6px">${sg.word?`The call is ${E(sg.word)}. These are suggestions only: nothing is turned on until you press Add.`:'The Market read has no call to suggest from.'}</p>
+   ${sg.note?`<div class="fc-hit" style="margin:4px 0 8px"><b>${E(sg.note)}</b> <a href="#triggers" data-trfocus-sl="1">Open the shortlist's levels →</a></div>`:''}${sug||'<p class="small mute">No suggestion.</p>'}</div>`;
+  trcNote();
+  $('trc-master').onchange=e=>{TRC.monitoring=e.target.checked;trcSave()};
+  el.querySelectorAll('input[name=trc-mode]').forEach(i=>i.onchange=()=>{TRC.mode=i.value;trcSave()});
+  el.querySelectorAll('[data-trsrc]').forEach(i=>i.onchange=()=>{TRC.sources[i.dataset.trsrc]=i.checked;trcSave()});
+  $('trc-allon').onclick=()=>{TRC=trMerge({mode:TRC.mode});TR_SRC.forEach(k=>TRC.sources[k]=true);trcSave()};
+  $('trc-alloff').onclick=()=>{TRC.allOff=true;TRC.exceptions=[];TRC.muted=[];trcSave()};
+  $('trc-unmute').onclick=()=>{TRC.allOff=false;TRC.exceptions=[];TRC.muted=[];TRC.mutedStocks=[];trcSave()};
+  $('trc-reset').onclick=()=>{TRC=trMerge({});trcSave()};
+  el.querySelectorAll('[data-trsug]').forEach(b=>b.onclick=()=>{const r=sg.rows.find(x=>x.id===b.dataset.trsug);if(r){r.add(TRC.extras);trcSave()}});
+}
+document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('[data-trscroll]');if(a){const id=a.dataset.trscroll;setTimeout(()=>{const t=document.getElementById(id);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})},250)}});
+document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('[data-trfocus-sl]');if(a){const f=store.get('tr-f',{});store.set('tr-f',Object.assign(f,{sl:true,state:'',q:''}));drawn.triggers=0}});
+function trCounts(A){const{f}=trFlagData(),mk=(f&&f.status==='OK'&&TRC.monitoring&&trSrcOn('Market read'))?f.levels.filter(l=>!trLvMuted(l.id)).length:0,
+    ad=A.watched.filter(t=>t.scope==='market'&&t.sources.every(x=>trTag(x)==='Adhoc insights')).length;return{mk,ad}}
+function trWatchedLine(A){const wxW=trWxRows().filter(r=>trWxWatch(r).on),wxMet=wxW.filter(r=>trItem(r).state==='MET').length,next=trNext(),
+    nStock=A.watched.filter(t=>t.scope!=='market').length,wStocks=new Set(A.watched.filter(t=>t.scope!=='market').map(t=>t.ticker)).size,C=trCounts(A),parts=[];
+  if(!TRC.monitoring)return'Monitoring is switched off.';
+  if(wxW.length)parts.push(`${wxW.length} Weather check${wxW.length===1?'':'s'}; ${wxMet} met`);
+  if(C.mk)parts.push(`${C.mk} Market read level${C.mk===1?'':'s'}`);
+  if(nStock)parts.push(`${nStock} stock level${nStock===1?'':'s'} on ${wStocks} stock${wStocks===1?'':'s'}; ${A.met.length} met`);else if(trStockSrcOn()&&trModeEff()==='shortlist')parts.push('no stocks yet: your shortlist is empty');
+  if(C.ad)parts.push(`${C.ad} Adhoc insight line${C.ad===1?'':'s'}`);
+  return(parts.length?`Watching ${parts.join(' · ')}`:'Nothing is switched on')+(next?`; next check ${trWhen(next.toISOString())}.`:'.')}
+function trSourceLine(){const B=TRG();
+  if(TRS){const a=trAge(),late=TRS.phase==='open'&&a!=null&&a>75;
+    return late?`<p class="small" style="color:var(--o);margin:2px 0">The last price check was ${a} minutes ago while the market is open; it should run every 30 minutes.</p>`:(TRS.status!=='OK'?`<p class="small" style="color:var(--o);margin:2px 0">The price check ran with a problem: ${E((TRS.reason||'').slice(0,160))}</p>`:'')}
+  return`<p class="small" style="color:var(--o);margin:2px 0">No price check has run yet, so nothing can be green: showing the reading from the last data refresh.</p>`}
+function trGettingClose(A){const sl=Object.values(A.st).filter(x=>slHas(x.s.ticker)&&x.res.cls==='red'),
+    near=Object.values(A.st).filter(x=>x.res.cls!=='green'&&x.res.cls!=='off'&&x.res.cls!=='red'&&x.res.word!=='Met, not clean'&&x.res.d!=null).sort((a,b)=>a.res.d-b.res.d).slice(0,5);
+  const row=x=>`<tr><td><b>${E(x.s.ticker)}</b> <span class="small mute">${E((x.s.name||'').slice(0,28))}</span></td><td class="small">${E(x.res.reason)}</td><td>${trPill({cls:x.res.cls==='red'?'red':x.res.cls==='grey'?'mute':'amber',txt:x.res.word})}</td></tr>`;
+  const rows=sl.map(row).join('')+near.map(row).join('');
+  return`<div class="panel" style="margin-bottom:10px;padding:10px 14px"><div style="font-weight:700;margin-bottom:4px">Getting close</div>${rows?`<table><tbody>${rows}</tbody></table>`:'<div class="small mute">No stock is near a level.</div>'}</div>`}
+/* ---------- Monitor page (PM 4 Dec): everything you read. The flag, then green, then getting close, one watching line; all else behind ONE click */
+function triggersTab(){const el=$('v-triggers'),B=TRG();
+  if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>The watch list could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
+  const A=trAll(),F=TRF();
+  el.innerHTML=`<h2>Monitor</h2>${trFlagCard(A)}${trMiniControl()}${trGreenStrip(A)}${trGettingClose(A)}<p style="margin:6px 0 2px">${E(trWatchedLine(A))}${B.status!=='OK'?' <span class="small" style="color:var(--o)">Some modules have no data: see Control.</span>':''}</p>${trSourceLine()}
+  <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the price check, the log, and every stock with its chart and levels. What is watched is on the Control page.</span></summary><div style="margin-top:10px">
+   ${trSource()}<div style="margin-top:16px">${trLogHtml()}</div>
+   <h3 style="margin-top:16px">Every stock, with its chart and levels</h3>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px" class="small">
+    <label>Show <select id="trf-state"><option value="">every stock</option><option value="green">green: act</option><option value="amber">amber: met but not clean, or waiting</option><option value="near">near</option><option value="grey">not yet</option><option value="red">invalidated</option><option value="off">not watched</option></select></label>
+    <label>Source <select id="trf-src"><option value="">any</option>${['Entry Scanner','Daily Scan','AIC','TrendScan'].map(x=>`<option>${x}</option>`).join('')}</select></label>
+    <label><input type="checkbox" id="trf-sl"> On my shortlist only</label><input id="trf-q" placeholder="Search ticker or name" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"><span id="trf-n" class="mute"></span></div><div id="tr-list"></div></div></details>`;
+  trcNote();trMiniWire(el);
+  $('trf-state').value=F.state;$('trf-src').value=F.src;$('trf-sl').checked=F.sl;$('trf-q').value=F.q;
+  const draw=()=>{const f={state:$('trf-state').value,src:$('trf-src').value,sl:$('trf-sl').checked,q:$('trf-q').value.trim().toLowerCase()};store.set('tr-f',f);
+    let L=Object.values(A.st).filter(x=>(x.rows.length||x.s.no_levels)&&(!f.state||x.res.cls===f.state)&&(!f.src||x.s.sources.includes(f.src))&&(!f.sl||slHas(x.s.ticker))&&(!f.q||(x.s.ticker+' '+(x.s.name||'')).toLowerCase().includes(f.q)));
+    L.sort((a,b)=>(slHas(b.s.ticker)-slHas(a.s.ticker))||(a.res.rank-b.res.rank)||a.s.ticker.localeCompare(b.s.ticker));
+    $('trf-n').textContent=`${L.length} of ${B.stocks.length} stocks`;const CQ=[];CATQ=CQ;
+    $('tr-list').innerHTML=L.map(x=>`<details class="trrow trr-${x.res.cls}"${x.res.cls==='green'||L.length===1?' open':''}><summary><b class="trt">${E(x.s.ticker)}</b><span class="small mute trn">${E(x.s.name||'')}</span>${slHas(x.s.ticker)?'<span class="small" style="color:var(--gold)">★</span>':''}<span class="trp trp-${x.res.cls==='near'?'amber':x.res.cls==='grey'||x.res.cls==='off'?'mute':x.res.cls}">${E(x.res.word)}</span><span class="small trw">${E(x.res.reason)}</span></summary>${trCard(x,CQ)}</details>`).join('')||'<p class="small mute">No stock matches the filters.</p>';
+    document.querySelectorAll('#tr-list details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)catDraw(d)}));if($('tr-more')&&$('tr-more').open)catDraw($('tr-list'))};
+  ['trf-state','trf-src','trf-sl'].forEach(i=>$(i).onchange=draw);$('trf-q').oninput=draw;draw();
+  $('tr-more').addEventListener('toggle',()=>{if($('tr-more').open)catDraw($('tr-list'))});
+  if(F.q||F.state){$('tr-more').open=true}}
+/* ---------- Macro watch tab */
+function trMacroHtml(){const B=TRG();if(!B)return'';
+  const A=trAll(),y=(TRS&&TRS.macro_yesterday)||{},M=A.mac;
+  const rows=M.slice().sort((a,b)=>(a.kind==='manual')-(b.kind==='manual')||(b.level||0)-(a.level||0)).map(t=>{const it=trItem(t),w=trWatch(t),sw=trStatusWord(t,it,w);
+    return`<tr style="${w.on||w.manual?'':'opacity:.5'}"><td>${t.kind==='manual'?'':trSw(t.id,w.on,'')}</td><td><b>${E(t.effect||'Macro check')}</b><div class="small mute">${E(t.who||'')}</div></td><td class="num">${t.level!=null&&t.kind!=='relative_return'?trNum(t.level,0):'0% gap'}</td><td>${trPill(sw)}${y[t.id]&&y[t.id]!==it.label?`<div class="small mute">was: ${E(y[t.id])}</div>`:''}${!w.on&&!w.manual?`<div class="small mute">${E(w.why)}</div>`:''}</td><td class="small">${it.price!=null?`S&amp;P 500 ${trNum(it.price)}${it.dist_pct!=null?` · ${it.dist_pct>0?it.dist_pct.toFixed(1)+'% to go':'through by '+Math.abs(it.dist_pct).toFixed(1)+'%'}`:''}`:it.value!=null?`SPY minus RSP, 21 sessions: ${it.value>0?'+':''}${it.value} points`:''}</td><td class="small">${E(t.plain)}${t.kind==='manual'?`<div class="mute">Manual check: ${E(t.manual_reason)}.</div>`:''}</td><td class="small mute">${t.sources.map(E).join('; ')}<br>to ${E(t.valid_until)}</td></tr>`}).join('');
+  return`<h3>Macro watch</h3>${trMacroBand(A)}<p class="small mute">These are the lines that set the weather the stock levels live in: the Market read's "what would change the call" levels and every "food for consideration" line of the Adhoc insights. They are never green and never an order cue. "Confirms the view" and "Contradicts the view" are relative to the source's own call; "Unchanged" means the line has not been met. A new Adhoc insight's lines appear here after the next data refresh.</p>
+  <div class="panel"><div class="scroll"><table><thead><tr><th>Watch</th><th>Check, and who asked</th><th class="num">Level</th><th>State</th><th>Today's reading</th><th>In words</th><th>Source</th></tr></thead><tbody>${rows||'<tr><td colspan="7"><b>No macro check could be read.</b></td></tr>'}</tbody></table></div></div>
+  <p class="small mute">Index levels are checked on the S&amp;P 500 itself. The credit spread, the 2-year yield, breadth and group strength read once a day with the data refresh, so they stay manual checks. The Market read tab holds the argument.</p>`}
+function trLogHtml(){const B=TRG();if(!B)return'';
+  const L=(TRS&&TRS.log)||[];
+  return`<h3>Log</h3><p class="lede"><b>${TRS?`${L.length} change${L.length===1?'':'s'} so far in the ${E(TRS.session_date)} session.`:'No log yet: the latest price check could not be loaded.'}</b></p>
+  <div class="panel"><div class="scroll"><table><thead><tr><th>Checked (Singapore)</th><th>Stock</th><th>What changed</th><th class="num">Level</th><th class="num">Price</th><th>In words</th></tr></thead><tbody>${L.slice().reverse().map(e=>`<tr><td class="small">${E(e.at)}</td><td><b>${E(e.ticker==='^GSPC'||e.ticker==='SPY/RSP'?'Macro':e.ticker)}</b></td><td class="small">${E((TR_ROLE[e.role]||[e.role])[0])}: ${E(e.from)} → ${E(e.label)}</td><td class="num">${e.level!=null?trNum(e.level):'–'}</td><td class="num">${e.price!=null?trNum(e.price):'–'}</td><td class="small">${E(e.plain)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Nothing has changed state yet this session.</td></tr>'}</tbody></table></div></div>
+  <div class="panel" style="margin-top:12px"><b>How it runs</b><ul class="small"><li>The list of watches is rebuilt once a day with the data refresh. A job on GitHub then checks them every 30 minutes while the US market is open (22:30 to 05:00 Singapore in winter) and once more just after the close. It only reads prices and compares them with the levels: it decides nothing. This page applies your switches and decides what is green.</li><li>Prices are FMP quotes, one per stock; after the close the official end-of-day bar settles every close-based level. Volume tests compare the day's volume so far with a typical day's pattern, so they are approximate until the close.</li><li>A level met earlier in the session stays marked MET with the time it was first met; a close-based level met on a close stays met until it expires.</li>${(B.rules||[]).map(r=>`<li>${E(r)}</li>`).join('')}</ul></div>`}
+async function trLoad(){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
+  try{const r=await fetch(TR_URL+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.items)throw new Error('no items in the status file');TRS=j;TRNOTE=''}
+  catch(e){TRS=null;TRNOTE='The latest price check could not be loaded: it may not have run yet.'}
+  finally{clearTimeout(tm)}trRedraw()}
+/* the shortlist is mirrored to the artifact database (collection "shortlist") so the cloud can read it; the browser copy stays the fallback */
+let SLDB=null,SLSYNC='checking';
+const slId=t=>String(t).replace(/[\/\s]/g,'_');
+async function slDb(){if(SLDB!==null)return SLDB;try{SLDB=(window.claude&&await claude.use('db'))||false}catch(e){SLDB=false}return SLDB}
+async function slPush(t,on,rec){const db=await slDb();if(!db){SLSYNC='no database: this list is only in this browser, so the 30-minute monitor cannot see it';slCloudNote();return}
+  try{const d=db.collection('shortlist').doc(slId(t));if(on)await d.set(Object.assign({t},rec||{}));else await d.delete();SLSYNC='ok'}catch(e){SLSYNC='the database refused the write ('+(e.code||e.message)+'): this change is only in this browser'}slCloudNote()}
+async function slPull(){const db=await slDb();if(!db){SLSYNC='no database: this list is only in this browser, so the 30-minute monitor cannot see it';slCloudNote();return}
+  try{const snap=await db.collection('shortlist').get(),remote=[];snap.forEach(d=>remote.push(d.data()));const L=slAll();let ch=false;
+    remote.forEach(r=>{if(r&&r.t&&!L.some(x=>x.t===r.t)){L.push({t:r.t,name:r.name,src:r.src,why:r.why,ses:r.ses,at:r.at});ch=true}});
+    for(const x of L)if(!remote.some(r=>r.t===x.t))await db.collection('shortlist').doc(slId(x.t)).set(x);
+    if(ch){store.set(SLK,L);slCount();drawn.shortlist=0}SLSYNC='ok'}catch(e){SLSYNC='the database could not be read ('+(e.code||e.message)+'): this list is only in this browser'}slCloudNote()}
+function slCloudNote(){const n=document.getElementById('sl-cloud');if(n)n.innerHTML=SLSYNC==='ok'||SLSYNC==='checking'?'':'Your shortlist is saved on this device only.'}
+const VIEWS={'trig-control':trControl,triggers:triggersTab,aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   
   document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
   if(!drawn[v]&&D){try{VIEWS[v]();drawn[v]=1}catch(e){$('v-'+v).innerHTML=`<div class="warn">This tab failed to draw: ${E(e.message)}</div>`}}}
-addEventListener('hashchange',route);
+addEventListener('hashchange',route);slCount();trChipCount();trLoad();slPull();trcPull();
 // data.js (window.AQE_DATA) works when the page is opened straight from a folder (file://),
 // where browsers block fetch(); data.json is the fallback when served over http.
 (window.AQE_DATA?Promise.resolve(window.AQE_DATA):fetch('data.json').then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()})).then(d=>{D=d;const m=d.meta;
@@ -1551,8 +2032,16 @@ addEventListener('hashchange',route);
     // New data.json: reload the page so every tab redraws from it (hash = current tab is kept).
     sessionStorage.setItem('aqe-built','1'); location.reload();
   }
+  if(!served&&location.protocol!=='file:')btn.textContent='⟳ Request a rebuild';
   btn.onclick=async()=>{
-    if(!served){box.classList.add('on');box.innerHTML=location.protocol==='file:'?`<div class="warn"><b>The build button needs the desk server.</b> Close this tab and double-click <b>run_aqev2.bat</b> in the the reference app Dashboard folder. It opens this page with the button working. (Opened as a plain file the page still shows the last built data.)</div>`:`<div class="banner small"><b>This is a published snapshot</b> (data to ${E((D&&D.meta&&D.meta.panel_as_of)||'?')}). To refresh it: press Build data &amp; refresh on the desk (run_aqev2.bat on the PC), then ask Claude Code to <i>publish the desk</i>.</div>`;return}
+    if(!served){box.classList.add('on');
+      if(location.protocol==='file:'){box.innerHTML=`<div class="banner small"><b>This copy is a file on a computer, so the button cannot rebuild.</b> It shows the last built data. To rebuild, ask Claude in the chat.</div>`;return}
+      const built=((window.AQE_DATA||{}).meta||{}).built_at||'?';
+      let cm=null;try{cm=window.claude&&window.claude.use?await window.claude.use('comments'):null}catch(e){}
+      const how=cm&&cm.openComposer?`A comment box has opened. Type <b>rebuild</b> (or <b>refresh the EV Finder</b>) and post it. That message goes to Claude, who runs the build in the cloud and republishes this desk. It only works while the Claude chat is open: if nothing changes within a few minutes, type the same words in the chat.`:`The comment box is not available here, so type <b>rebuild</b> (or <b>refresh the EV Finder</b>) in the Claude chat. Claude runs the build in the cloud and republishes this desk.`;
+      box.innerHTML=`<div class="banner small"><b>Last built: ${esc(built)}</b> (prices to ${esc(((window.AQE_DATA||{}).meta||{}).panel_as_of||'?')}). Nothing runs on a timer. ${how}</div>`;
+      if(cm&&cm.openComposer){try{cm.openComposer({element:btn})}catch(e){}}
+      return}
     btn.disabled=true;
     const r=await fetch('/api/build',{method:'POST',headers:{'X-AQE':'1'}});
     const j=await r.json(); if(!j.ok){box.classList.add('on');box.insertAdjacentHTML('afterbegin',`<div class="warn">${esc(j.error)}</div>`)}
