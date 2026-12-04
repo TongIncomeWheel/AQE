@@ -39,8 +39,8 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     const mr = (await p.$$('#v-trig-control .trmod'))[1];
     ok((await p.$$('#v-trig-control details, #v-trig-control summary')).length === 0, `${call}: Control has no dropdowns or expanders`);
     const rows = await mr.$$('tbody tr');
-    ok(rows.length === 11, `${call}: Market read row lists 11 levels (${rows.length})`);
-    ok((await mr.$$('tbody input[data-trm]')).length === 11, `${call}: a switch on every level`);
+    ok(rows.length === 10, `${call}: Market read row lists 10 levels (${rows.length})`);
+    ok((await mr.$$('tbody input[data-trm]')).length === 10, `${call}: a switch on every level`);
     const mtxt = await mr.textContent();
     ['50-day average', '200-day average', '7,183', '7,000', '360bp', '2-year yield', '45%', '50%', 'VIX', 'QQQ'].forEach((x) => ok(mtxt.includes(x), `${call}: level "${x}" listed`));
     ok(/Met|Not met/.test(mtxt), `${call}: each level shows its state`);
@@ -51,7 +51,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     // cards: counts in the header, always open, stock cards list stocks with a switch each
     const heads = await p.$$eval('#v-trig-control .trmod > header', (els) => els.map((e) => e.querySelector('.trcnt').textContent));
     ok(/^\d+ of 16 on$/.test(heads[0]), `${call}: Weather count "${heads[0]}"`);
-    ok(/^\d+ of 11 on$/.test(heads[1]), `${call}: Market read count "${heads[1]}"`);
+    ok(/^\d+ of 10 on$/.test(heads[1]), `${call}: Market read count "${heads[1]}"`);
     ok(heads.slice(3).every((h) => /stock/.test(h)), `${call}: stock cards count stocks (${heads.slice(3).join(' | ')})`);
     const cols = await p.evaluate(() => getComputedStyle(document.querySelector('#v-trig-control .trmods')).gridTemplateColumns.split(' ').length);
     ok(cols === 2, `${call}: two-column grid on desktop`);

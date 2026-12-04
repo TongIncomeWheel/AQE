@@ -230,7 +230,7 @@ def test_flag_u_turn_needs_break_and_recovery_within_three_sessions():
 
 def test_flag_level_hit_only_for_levels_crossed_since_the_call():
     base = flag.compute(DAYS, LONG, 7405.98, NUMS)["baseline"]
-    assert "y2jump" in base["hit_ids"] and "sp7354" in base["hit_ids"]  # already hit when the call was written: not a new hit
+    assert "y2jump" in base["hit_ids"] and "sp7354" not in {l["id"] for l in flag.LEVELS}  # already hit when the call was written: not a new hit
     f = flag.compute(DAYS, LONG, 7350.0, NUMS, baseline=base)
     assert f["level_hit"] and any(h["id"] == "sp200d" for h in f["hits"])
     assert flag.compute(DAYS, LONG, 7405.98, NUMS, baseline=base)["level_hit"] is False
@@ -247,5 +247,5 @@ def test_flag_thresholds_come_from_the_market_read_and_weather_checks():
     hv = _json.loads((Path(__file__).resolve().parents[2] / "dist" / "house_view.json").read_text(encoding="utf-8"))
     text = " ".join(x for d in list(hv["days"].values()) + list(hv["weeks"].values()) for x in d.get("wrong_if", []))
     # the 50-day and 200-day lines are computed daily (test above); these are the fixed numbers the Market read wrote
-    for needle in ("7,183", "7,000", "7,354", "360bp", "45%", "10bp"):
+    for needle in ("7,183", "7,000", "360bp", "45%", "10bp"):
         assert needle in text, f"{needle} is no longer in the Market read's wrong-if lines"

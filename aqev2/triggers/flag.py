@@ -37,7 +37,6 @@ LEVELS = [
     {"id": "sp200d", "plain": "S&P 500 closes under its 200-day average", "means": "back to neutral", "read": "sp", "dir": "below", "thr": None, "ma": "ma200", "src": "Market read (the 200-day average, computed daily)"},
     {"id": "sp7183", "plain": "S&P 500 closes under 7,183 with fewer than 45% of stocks above their 50-day", "means": "bearish", "read": "sp", "dir": "below", "thr": 7183.0, "and": ("a50", "below", 45.0), "src": "Market read, 2 Dec"},
     {"id": "sp7000", "plain": "S&P 500 closes under 7,000 (the bounce has failed)", "means": "the bounce has failed", "read": "sp", "dir": "below", "thr": 7000.0, "src": "Market read, 2 Dec"},
-    {"id": "sp7354", "plain": "S&P 500 closes above 7,354 while the junk-bond spread narrows", "means": "turns bullish", "read": "sp", "dir": "above", "thr": 7354.0, "and": ("spread_chg", "at_most", 0.0), "src": "Market read, 30 Nov"},
     {"id": "spread360", "plain": "the junk-bond spread is back above 360bp", "means": "back to neutral", "read": "spread", "dir": "above", "thr": 360.0, "src": "Market read, 2 Dec"},
     {"id": "y2jump", "plain": "the 2-year yield rises 10bp or more over the week", "means": "rates cap the upside", "read": "y2_chg", "dir": "at_least", "thr": 10.0, "src": "Market read, 2 Dec; Weather check"},
     {"id": "a50under50", "plain": "fewer than 50% of stocks are above their 50-day average", "means": "weaker breadth", "read": "a50", "dir": "below", "thr": 50.0, "src": "Weather check"},
