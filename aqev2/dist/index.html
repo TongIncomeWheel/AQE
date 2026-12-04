@@ -1684,16 +1684,18 @@ const TRM_URL='https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-da
 let TRS=null,TRNOTE='The latest prices have not loaded yet.',TRVIA={status:null,money:null},TRFAIL={status:null,money:null};
 /* the monitor's files live on GitHub branch triggers-data. Inside the published desk a direct fetch is usually blocked, so the
    page falls back to the PM's GitHub connector (declared: Github MCP Connector, get_file_contents). Either way TRVIA says which. */
+function trB64(b){try{return decodeURIComponent(escape(atob(String(b).replace(/\s/g,''))))}catch(e){return null}}
 function trGhParse(p){if(p==null)return null;if(typeof p==='string'){try{return JSON.parse(p)}catch(e){return null}}
-  if(Array.isArray(p)){for(const x of p){const v=trGhParse(x&&x.resource&&x.resource.text!=null?x.resource.text:(x&&x.text!=null?x.text:x));if(v&&typeof v==='object'&&!Array.isArray(v)&&(v.items||v.groups||v.status))return v}return null}
+  if(Array.isArray(p)){for(const x of p){const rs=x&&x.resource,raw=rs&&rs.text!=null?rs.text:(rs&&rs.blob!=null?trB64(rs.blob):(x&&x.text!=null?x.text:x));const v=trGhParse(raw);if(v&&typeof v==='object'&&!Array.isArray(v)&&(v.items||v.groups||v.status))return v}return null}
   if(typeof p==='object'){if(p.items||p.groups||p.status)return p;if(p.content!=null){if(typeof p.content==='string'&&p.encoding==='base64'){try{return JSON.parse(decodeURIComponent(escape(atob(p.content.replace(/\s/g,'')))))}catch(e){return null}}return trGhParse(p.content)}
     if(p.resource&&p.resource.text!=null)return trGhParse(p.resource.text);if(p.text!=null)return trGhParse(p.text)}return null}
-async function trGhRead(url,file,key){let err='';
-  try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);try{const r=await fetch(url+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();TRVIA[key]='direct';TRFAIL[key]=null;return j}finally{clearTimeout(tm)}}
-  catch(e){err='direct read blocked ('+(e.name==='AbortError'?'timed out':e.message)+')'}
+let TRDIRECTBAD=false;
+async function trGhRead(url,file,key){let err=TRDIRECTBAD?'direct read blocked':'';
+  if(!TRDIRECTBAD)try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);try{const r=await fetch(url+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();TRVIA[key]='direct';TRFAIL[key]=null;return j}finally{clearTimeout(tm)}}
+  catch(e){TRDIRECTBAD=true;err='direct read blocked ('+(e.name==='AbortError'?'timed out':e.message)+')'}
   const mcp=await trMcp();if(!mcp){TRVIA[key]=null;TRFAIL[key]=err+'; the GitHub connector is not available on this view';throw new Error(TRFAIL[key])}
-  try{const res=await mcp.callTool('Github MCP Connector','get_file_contents',{owner:'tongincomewheel',repo:'aqe',path:file,ref:'refs/heads/triggers-data'});
-    const j=trGhParse(res&&res.payload!==undefined?res.payload:res);if(!j)throw new Error('the connector answered, but not with the file');TRVIA[key]='connector';TRFAIL[key]=null;return j}
+  try{const res=await mcp.callTool('Github MCP Connector','get_file_contents',{owner:'tongincomewheel',repo:'aqe',path:file,ref:'refs/heads/triggers-data'},{cache:false});
+    const j=trGhParse(res&&res.content)||trGhParse(res&&res.structuredContent)||trGhParse(res&&res.payload);if(!j){const sh=(res&&Array.isArray(res.content))?res.content.map(b=>b&&b.type).join('+'):typeof res;throw new Error('the connector answered, but not with the file (reply: '+sh+')')}TRVIA[key]='connector';TRFAIL[key]=null;return j}
   catch(e){TRVIA[key]=null;TRFAIL[key]=err+'; GitHub connector: '+(e.code||e.message||'refused');throw new Error(TRFAIL[key])}}
 /* LOUD: a red band at the top of the Monitor whenever the live files cannot be read */
 function trLoud(){const a=TRFAIL.status,b=TRFAIL.money;if(!a&&!b)return'';
