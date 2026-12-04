@@ -1681,7 +1681,23 @@ function aicVoicesTab(){const el=$("v-aic-voices"),A=AICD();if(!A){el.innerHTML=
 const TRG=()=>window.AQE_TRIGGERS||null;
 const TR_URL='https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/triggers_status.json';
 const TRM_URL='https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/money_status.json';
-let TRS=null,TRNOTE='The latest prices have not loaded yet.';
+let TRS=null,TRNOTE='The latest prices have not loaded yet.',TRVIA={status:null,money:null},TRFAIL={status:null,money:null};
+/* the monitor's files live on GitHub branch triggers-data. Inside the published desk a direct fetch is usually blocked, so the
+   page falls back to the PM's GitHub connector (declared: Github MCP Connector, get_file_contents). Either way TRVIA says which. */
+function trGhParse(p){if(p==null)return null;if(typeof p==='string'){try{return JSON.parse(p)}catch(e){return null}}
+  if(Array.isArray(p)){for(const x of p){const v=trGhParse(x&&x.resource&&x.resource.text!=null?x.resource.text:(x&&x.text!=null?x.text:x));if(v&&typeof v==='object'&&!Array.isArray(v)&&(v.items||v.groups||v.status))return v}return null}
+  if(typeof p==='object'){if(p.items||p.groups||p.status)return p;if(p.content!=null){if(typeof p.content==='string'&&p.encoding==='base64'){try{return JSON.parse(decodeURIComponent(escape(atob(p.content.replace(/\s/g,'')))))}catch(e){return null}}return trGhParse(p.content)}
+    if(p.resource&&p.resource.text!=null)return trGhParse(p.resource.text);if(p.text!=null)return trGhParse(p.text)}return null}
+async function trGhRead(url,file,key){let err='';
+  try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);try{const r=await fetch(url+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();TRVIA[key]='direct';TRFAIL[key]=null;return j}finally{clearTimeout(tm)}}
+  catch(e){err='direct read blocked ('+(e.name==='AbortError'?'timed out':e.message)+')'}
+  const mcp=await trMcp();if(!mcp){TRVIA[key]=null;TRFAIL[key]=err+'; the GitHub connector is not available on this view';throw new Error(TRFAIL[key])}
+  try{const res=await mcp.callTool('Github MCP Connector','get_file_contents',{owner:'tongincomewheel',repo:'aqe',path:file,ref:'refs/heads/triggers-data'});
+    const j=trGhParse(res&&res.payload!==undefined?res.payload:res);if(!j)throw new Error('the connector answered, but not with the file');TRVIA[key]='connector';TRFAIL[key]=null;return j}
+  catch(e){TRVIA[key]=null;TRFAIL[key]=err+'; GitHub connector: '+(e.code||e.message||'refused');throw new Error(TRFAIL[key])}}
+/* LOUD: a red band at the top of the Monitor whenever the live files cannot be read */
+function trLoud(){const a=TRFAIL.status,b=TRFAIL.money;if(!a&&!b)return'';
+  return`<div class="panel" style="padding:12px 14px;margin-bottom:12px;border:2px solid var(--red);background:rgba(200,40,40,.08)"><b style="color:var(--red)">The live price checks cannot be read on this page.</b> <span class="small">${a?'The board below shows the reading from the last data refresh, not today\'s checks: a stock may be GO on GitHub and show here as READY. ':''}${b?'The intraday money card is not live. ':''}Your phone alerts still come from the checks themselves. Reason: ${E(a||b)}. Use Refresh now, or open the desk in the Claude app with the GitHub connector on.</span></div>`}
 const TR_VIEWS=['trig-control','triggers'];
 const TR_ROLE={acts:['Acts when','var(--g)'],wrong:['Wrong if','var(--red)'],block:['Do not chase above','var(--o)'],target:['Mark to watch','var(--gold)'],market:['Macro','var(--blue)']};
 const TR_KIND={close_above:'a close above',close_below:'a close below',price_above:'a trade above',price_below:'a trade below',open_gap:'an open under',relative_return:'big-cap beats equal-weight over 21 sessions, above',manual:'a judgement'};
@@ -1843,10 +1859,10 @@ function trNext(now){const B=TRG(),hol=new Set(B.holidays||[]);let t=new Date(Ma
     const mins=(+p.hour%24)*60+(+p.minute);if(['Sat','Sun'].includes(p.weekday)||hol.has(`${p.year}-${p.month}-${p.day}`))continue;if(mins>=480&&mins<1005)return t}return null}
 function trSource(){const B=TRG();
   if(TRS){const a=trAge(),late=trLiveHours()&&a!=null&&a>TR_LATE_MIN;
-    return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;${late||TRS.status!=='OK'?'border-color:var(--o)':''}"><div class="small"><b>Price check:</b> ${E(TRS.checked_at)} (${TRS.phase==='premarket'?'read in the premarket (08:00 to 09:30 New York): bid and ask mid prices, which never mark a level met':TRS.phase==='open'?'read while the US market was open':TRS.phase==='settle'?'read just after the close: the close settles every close-based level':'read with the market closed, against the last close'}) · prices for ${TRS.quotes_ok} of ${TRS.quotes_wanted} names${a!=null?` · ${a<90?a+' min ago':Math.round(a/60)+' hours ago'}`:''}.
+    return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;${late||TRS.status!=='OK'?'border-color:var(--o)':''}"><div class="small"><b>Price check:</b> ${E(TRS.checked_at)} (${TRS.phase==='premarket'?'read in the premarket (08:00 to 09:30 New York): bid and ask mid prices, which never mark a level met':TRS.phase==='open'?'read while the US market was open':TRS.phase==='settle'?'read just after the close: the close settles every close-based level':'read with the market closed, against the last close'}) · prices for ${TRS.quotes_ok} of ${TRS.quotes_wanted} names${TRVIA.status==='connector'?' · read through your GitHub connector':''}${a!=null?` · ${a<90?a+' min ago':Math.round(a/60)+' hours ago'}`:''}.
       ${TRS.status!=='OK'?`<br><b style="color:var(--o)">${E(TRS.status)}:</b> ${E(TRS.reason||'')}`:''}${late?'<br><b style="color:var(--o)">The last check is over '+TR_LATE_MIN+' minutes old and the US market is open now: the monitor may be late or stopped.</b>':''}
       ${TRS.book_built_at!==B.built_at?`<br><span style="color:var(--o)">The prices were checked against an older list than this page holds. New items show the last data refresh until the next check.</span>`:''}</div></div>`}
-  return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;border-color:var(--o)"><div class="small"><b style="color:var(--o)">No price check yet, so nothing can be green.</b> ${E(TRNOTE)} Showing the reading from the last data refresh (${E(B.built_at)}), against each stock's last close.</div></div>`}
+  return`<div class="panel" style="padding:10px 14px;margin-bottom:12px;border-color:var(--o)"><div class="small"><b style="color:var(--red)">No price check could be read, so nothing can be green.</b> ${E(TRNOTE)} Showing the reading from the last data refresh (${E(B.built_at)}), against each stock's last close.</div></div>`}
 /* ---------- top of the section: macro band, then the green strip */
 function trMacroBand(A){const B=TRG(),M=A.mac,y=(TRS&&TRS.macro_yesterday)||{};
   const chg=M.filter(t=>y[t.id]!==undefined&&y[t.id]!==trItem(t).label);
@@ -2065,7 +2081,7 @@ function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=docu
   trToolsUpdate();const ch=document.getElementById('trb-changes');if(ch)ch.innerHTML=trChangesHtml();
   const fc=document.getElementById('trv-chips');if(fc)fc.innerHTML=trFilterHtml(A);const fq=document.getElementById('trv-q');if(fq&&document.activeElement!==fq&&fq.value!==TRV.q)fq.value=TRV.q;
   if(TRMCP===undefined)trMcp().then(()=>trToolsUpdate());
-  const sr=document.getElementById('trb-src'),lg=document.getElementById('trb-log');if(sr)sr.innerHTML=trSource();if(lg)lg.innerHTML=trLogHtml();  /* the price check and the Log follow every re-read */
+  const sr=document.getElementById('trb-src'),lg=document.getElementById('trb-log'),ld=document.getElementById('trb-loud');if(ld)ld.innerHTML=trLoud();if(sr)sr.innerHTML=trSource();if(lg)lg.innerHTML=trLogHtml();  /* the price check and the Log follow every re-read */
   const w=document.getElementById('trb-watch');if(w)w.textContent=trWatchedMutedText(A);
   if(Object.keys(prev).length||TR_TIER_SEEN)Object.keys(now).forEach(t=>{if(prev[t]!==now[t]){const el=bEl.querySelector(`.tile[data-tk="${CSS.escape(t)}"]`);if(el)el.classList.add('tl-flip')}});
   TR_TIER=now;TR_TIER_SEEN=true}
@@ -2239,10 +2255,10 @@ const trOrd=n=>{const v=n%100,x=['th','st','nd','rd'];return n+(x[(v-20)%10]||x[
 const trPct=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+Number(v).toFixed(2)+'%';
 const trPctC=v=>v==null||!isFinite(v)?'<span class="mute">–</span>':`<span class="${v>0?'up':v<0?'dn':''}">${trPct(v)}</span>`;
 async function trMoneyLoad(){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
-  try{const r=await fetch(TRM_URL+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j||!Array.isArray(j.groups))throw new Error('no groups in the money file');TRM=j}
+  try{const j=await trGhRead(TRM_URL,'money_status.json','money');if(!j||!Array.isArray(j.groups)){TRFAIL.money='the money file has no groups';throw new Error(TRFAIL.money)}TRM=j}
   catch(e){TRM=null}finally{clearTimeout(tm)}
   trMoneyUpdate()}
-function trMoneyUpdate(){if((location.hash||'').slice(1)!=='triggers'||!TRG())return;const A=trAll(),hl=document.getElementById('trb-hl'),mn=document.getElementById('trb-money');if(hl)hl.innerHTML=trHighlights(A);if(mn)mn.innerHTML=trMoneyHtml()}
+function trMoneyUpdate(){if((location.hash||'').slice(1)!=='triggers'||!TRG())return;const A=trAll(),hl=document.getElementById('trb-hl'),mn=document.getElementById('trb-money'),ld=document.getElementById('trb-loud');if(ld)ld.innerHTML=trLoud();if(hl)hl.innerHTML=trHighlights(A);if(mn)mn.innerHTML=trMoneyHtml()}
 function trRefFor(sym){const R=trMoneyRef()||{},o=(R.symbols&&R.symbols[sym])||(R.refs&&R.refs[sym])||{};
   const pick=(k)=>o[k]!=null?o[k]:(R[k]&&R[k][sym]!=null?R[k][sym]:null);return{prev_close:pick('prev_close'),week_close:pick('week_close')}}
 function trSymsOf(kind,dflt){const R=trMoneyRef(),g=(R&&R.groups)||[],L=g.filter(x=>x.kind===kind&&x.symbol).map(x=>x.symbol);return[...new Set([...dflt,...L])]}
@@ -2365,7 +2381,7 @@ async function trRefreshNow(){if(TRBUSY)return;const B=TRG(),mcp=await trMcp();i
 function triggersTab(){const el=$('v-triggers'),B=TRG();
   if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>The watch list could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
   const A=trAll(),F=TRF();
-  el.innerHTML=`<h2>Monitor</h2><div id="trb-hl"></div><div id="trb-strip"></div>${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-money"></div><div id="trb-changes"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
+  el.innerHTML=`<h2>Monitor</h2><div id="trb-loud">${trLoud()}</div><div id="trb-hl"></div><div id="trb-strip"></div>${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-money"></div><div id="trb-changes"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
   <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the price check, the log, and every stock. What is watched is on the Control page.</span></summary><div style="margin-top:10px">
    <div id="trb-src">${trSource()}</div><div id="trb-log" style="margin-top:16px">${trLogHtml()}</div>
    <h3 style="margin-top:16px">Every stock, with its chart and levels</h3>
@@ -2398,8 +2414,8 @@ function trLogHtml(){const B=TRG();if(!B)return'';
   <div class="panel"><div class="scroll"><table><thead><tr><th>Checked (Singapore)</th><th>Stock</th><th>What changed</th><th class="num">Level</th><th class="num">Price</th><th>In words</th></tr></thead><tbody>${L.slice().reverse().map(e=>`<tr><td class="small">${E(e.at)}</td><td><b>${E(e.ticker==='^GSPC'||e.ticker==='SPY/RSP'?'Macro':e.ticker)}</b></td><td class="small">${E((TR_ROLE[e.role]||[e.role])[0])}: ${E(e.from)} → ${E(e.label)}</td><td class="num">${e.level!=null?trNum(e.level):'–'}</td><td class="num">${e.price!=null?trNum(e.price):'–'}</td><td class="small">${E(e.plain)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Nothing has changed state yet this session.</td></tr>'}</tbody></table></div></div>
   <div class="panel" style="margin-top:12px"><b>How it runs</b><ul class="small"><li>The list of watches is rebuilt once a day with the data refresh. A job on GitHub then checks them every ${TR_CADENCE_MIN} minutes while the US market is open (22:30 to 05:00 Singapore in winter) and once more just after the close. It only reads prices and compares them with the levels: it decides nothing. This page applies your switches and decides what is green.</li><li>Prices are FMP quotes, one per stock; after the close the official end-of-day bar settles every close-based level. Volume tests compare the day's volume so far with a typical day's pattern, so they are approximate until the close.</li><li>A level met earlier in the session stays marked MET with the time it was first met; a close-based level met on a close stays met until it expires.</li>${(B.rules||[]).map(r=>`<li>${E(r)}</li>`).join('')}</ul></div>`}
 async function trLoad(quiet){trMoneyLoad();const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);let ok=false;
-  try{const r=await fetch(TR_URL+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.items)throw new Error('no items in the status file');TRS=j;TRNOTE='';ok=true}
-  catch(e){if(!quiet||!TRS){TRS=null;TRNOTE='The latest price check could not be loaded: it may not have run yet.'}}
+  try{const j=await trGhRead(TR_URL,'triggers_status.json','status');if(!j||!j.items){TRFAIL.status='the status file has no items';throw new Error(TRFAIL.status)}TRS=j;TRNOTE='';ok=true}
+  catch(e){if(!quiet||!TRS){TRS=null;TRNOTE='The latest price check could not be read: '+(e.message||'unknown reason')+'.'}}
   finally{clearTimeout(tm)}
   if(quiet&&ok){TR_DRAWN_OTHER();trChipCount();if((location.hash||'').slice(1)==='triggers')trBoardUpdate()}else if(!quiet)trRedraw()}
 /* the other Trigger page redraws on its next visit; the Monitor board updates in place */
