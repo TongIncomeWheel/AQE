@@ -249,3 +249,64 @@ def test_flag_thresholds_come_from_the_market_read_and_weather_checks():
     # the 50-day and 200-day lines are computed daily (test above); these are the fixed numbers the Market read wrote
     for needle in ("7,183", "7,000", "360bp", "45%", "10bp"):
         assert needle in text, f"{needle} is no longer in the Market read's wrong-if lines"
+
+
+# --- the funnel (PM, 4 Dec evening): four sections bring names in; the levels come from the files' own numbers
+import funnel  # noqa: E402
+
+
+def test_funnel_trend_template_levels_flip_role_with_the_side_of_the_line():
+    ch = {"c": [100.0, 110.0], "s50": [None, 105.0], "s200": [None, 120.0]}
+    items, miss = funnel._tt_items("ABC", ch, {"from_high": -10.0}, "2026-12-03", "Abc")
+    by = {("hi" if "75%" in i["plain"] else "50" if "50-day" in i["plain"] else "200"): i for i in items}
+    assert miss is None
+    assert by["50"]["role"] == "wrong" and by["50"]["kind"] == "close_below" and by["50"]["level"] == 105.0
+    assert by["200"]["role"] == "acts" and by["200"]["kind"] == "close_above"   # below the line: acts when it gets back above
+    hi = by["hi"]
+    assert abs(hi["level"] - round(0.75 * 110 / 0.9, 2)) < 0.01 and hi["role"] == "wrong"
+    assert funnel._tt_items("ABC", None, None, "2026-12-03", "Abc")[1]  # no chart: said, not guessed
+
+
+def test_funnel_drawn_levels_read_levels_lines_and_the_30_week_average():
+    assert funnel._drawn_levels({"draw": {"levels": [{"t": "VWAP", "p": 467.98}]}}) == [("VWAP", 467.98)]
+    assert funnel._drawn_levels({"draw": {"lines": [{"t": "Upper", "p1": 156.64}, {"t": "Lower", "p1": 132.76}]}}) == [("Upper", 156.64), ("Lower", 132.76)]
+    assert funnel._drawn_levels({"draw": {"series": [{"t": "30-week", "v": [1.0, None, 1.6]}]}}) == [("30-week average", 1.6)]
+    assert funnel._drawn_levels({"draw": {}}) == []
+
+
+def test_funnel_verdict_flip_uses_each_voices_own_levels_nearest_first():
+    n = {"ticker": "X", "verdict": "HOLD", "close": 30.0, "counts": {"ADVANCE": 2},
+         "stances": {"a": {"stance": "ADVANCE", "acts_when": "close above 29"}, "b": {"stance": "ADVANCE", "acts_when": "close above 28"},
+                     "livermore": {"stance": "HOLD", "acts_when": "A close above 31.34 on volume."}, "c": {"stance": "PASS", "acts_when": "A close above 36."}}}
+    f = funnel._flip(n, "2026-12-03")
+    assert f["dir"] == "up" and f["need"] == 1 and f["level"] == 31.34 and f["voices"][0]["voice"] == "livermore"   # 2 of 7 on ADVANCE: one more voice is needed
+    n["counts"]["ADVANCE"] = 0
+    g0 = funnel._flip(n, "2026-12-03")
+    assert g0["need"] == 3 and g0["level"] is None   # three voices are needed but only two non-ADVANCE voices gave a level: no level is invented
+    up = {"ticker": "S", "verdict": "ADVANCE", "close": 258.0, "counts": {"ADVANCE": 4},
+          "stances": {"o": {"stance": "ADVANCE", "wrong_if": "A close under 245.58."}, "m": {"stance": "ADVANCE", "wrong_if": "A close under 250."}, "h": {"stance": "HOLD", "wrong_if": "close under 240"}}}
+    g = funnel._flip(up, "2026-12-03")
+    assert g["dir"] == "down" and g["need"] == 2 and [v["voice"] for v in g["voices"]] == ["m", "o"] and g["level"] == 245.58   # 4 of 7 drops to HOLD when 2 backers go
+
+
+def test_funnel_top_industries_are_ranked_by_the_scans_own_industry_rank():
+    rows = [{"industry": "A", "industry_rank": 0.5}, {"industry": "B", "industry_rank": 0.9}, {"industry": "B", "industry_rank": 0.9}, {"industry": "C", "industry_rank": 0.7}]
+    assert funnel.top_industries(rows, 2) == ["B", "C"]
+
+
+def test_funnel_book_sections_match_the_filters_on_the_3_dec_data():
+    b = _json.loads((Path(__file__).resolve().parents[2] / "dist" / "triggers.json").read_text(encoding="utf-8"))
+    sec, stocks = b["sections"], {s["ticker"]: s for s in b["stocks"]}
+    assert list(sec) == ["Daily Scan", "TrendScan", "Entry Scanner", "AIC"] and all(v["status"] == "OK" for v in sec.values())
+    top = sec["Daily Scan"]["top"]
+    assert len(top["themes"]) == 8 and len(top["industries"]) == 8 and len(top["sectors"]) == 5
+    for n in sec["TrendScan"]["names"]:   # TrendScan only brings a name in a top-8 theme
+        assert n["themes"] and set(n["themes"]) <= set(top["themes"])
+    for n in sec["Entry Scanner"]["names"]:
+        assert n["via"] == ["setup_strong"]
+    for k, v in sec.items():   # every listed name has at least one level on the board and carries its section tag
+        for n in v["names"]:
+            assert n["t"] in stocks and stocks[n["t"]]["tags"][k] == n["via"]
+    for n in sec["AIC"]["names"]:
+        if n["verdict"] == "PASS":
+            assert set(n["via"]) <= {"any_adv", "conv45"}   # a PASS name is on the board only for a voice that voted ADVANCE or is 4-5 sure

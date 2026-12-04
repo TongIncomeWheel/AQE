@@ -47,13 +47,16 @@ def _chart_ref(ch: dict | None) -> dict:
 VOL_BY_SETUP = {"VCP": ("prev", 1.0), "High tight flag": ("prev", 1.0), "Undercut and rally": (None, None), "Episodic pivot": (None, None)}
 
 
-def entry_scanner():
+def entry_scanner(allowed: set | None = None):
+    """allowed = the tickers the funnel brings in (set-up in a strong group); None = every set-up name."""
     d, why = _load("entry_scanner.json")
     if d is None or d.get("status") not in ("OK", "PARTIAL"):
         return _bad(why or f"Entry Scanner is {d.get('status')}: {d.get('reason')}")
     ses, items, charts = d["session"], [], d.get("charts", {})
     for r in d["rows"]:
         if not (r.get("layers", {}).get("setup", {}).get("ok") and r.get("pivot") and r.get("stop")):
+            continue
+        if allowed is not None and r["ticker"] not in allowed:
             continue
         fam = next((k for k in VOL_BY_SETUP if r["setup"].startswith(k)), None)
         vref, vm = VOL_BY_SETUP.get(fam, (None, None))

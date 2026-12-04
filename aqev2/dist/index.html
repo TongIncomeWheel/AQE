@@ -203,6 +203,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .drw{position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);background:var(--panel);border-left:1px solid var(--border);transform:translateX(105%);transition:transform .25s ease;z-index:81;overflow:auto;padding:14px 16px 28px}.drw.on{transform:none}
 .drw-top{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}.drw-top h3{margin:0;font-size:22px}.drw-x{font:inherit;font-size:22px;line-height:1;cursor:pointer;border:1px solid var(--border);background:var(--panel2);color:var(--ink);border-radius:8px;padding:4px 12px}
 @media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{padding:10px 11px}.tile .tl-t{font-size:22px}.drw{width:100vw;border-left:0}.drw .scroll{overflow:visible}.drw span[style*="nowrap"]{white-space:normal!important}.drw{overflow-x:hidden}.drw thead{display:none}.drw table,.drw tbody{display:block;width:100%}.drw tr{display:flex;flex-wrap:wrap;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--border)}.drw td{display:block;border:0;padding:0;max-width:100%}.drw td:nth-child(5){flex:1 1 100%;order:9}.tb-pc{margin-left:0;white-space:normal}}
+.trflts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 18px}.trflt{display:flex;gap:10px;align-items:flex-start;padding:4px 0;cursor:pointer}.tl-tags{margin-top:3px;display:flex;gap:4px;flex-wrap:wrap}.tl-tag{font:700 10px var(--font);letter-spacing:.05em;padding:1px 6px;border-radius:999px;border:1px solid var(--border);color:var(--mute)}.tl-badge{display:inline-block;margin-top:5px;font:700 11.5px var(--font);padding:2px 8px;border-radius:999px;background:rgba(90,164,238,.18);color:#7fb8f5;border:1px solid #2f6fb5}.tl-badge.dn{background:rgba(224,170,40,.14);color:var(--y);border-color:var(--y)}
 .trmods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.trmod{border:1px solid var(--border);border-radius:12px;background:var(--panel2);min-width:0}.trmod-w{grid-column:1/-1}.trmod>header{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border)}.trmod.off .trmn,.trmod.off .trbody{opacity:.55}.trmod .trmn{font-size:16px}.trmod .trcnt{margin-left:auto;white-space:nowrap}.trmod>.trbody{padding:6px 14px 12px}.trsw-big{width:60px;height:34px}.trsw-big span:before{width:28px;height:28px}.trsw-big input:checked+span:before{transform:translateX(26px)}.trscroll{max-height:340px;overflow:auto}.trstocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px}.trstk{display:flex;gap:10px;align-items:center;padding:4px 0;cursor:pointer}.trstk.off{opacity:.5}.trstk .trt{min-width:52px}.trstk .trn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:760px){.trmods{grid-template-columns:1fr}.trmod tr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}.trmod td{display:block;border:0;padding:0}.trmod td.small:nth-child(2){flex:1 1 140px}.trmod .trcnt{white-space:normal}}
 </style>
 </head>
@@ -1661,13 +1662,15 @@ let TRS=null,TRNOTE='The latest prices have not loaded yet.';
 const TR_VIEWS=['trig-control','triggers'];
 const TR_ROLE={acts:['Acts when','var(--g)'],wrong:['Wrong if','var(--red)'],block:['Do not chase above','var(--o)'],target:['Mark to watch','var(--gold)'],market:['Macro','var(--blue)']};
 const TR_KIND={close_above:'a close above',close_below:'a close below',price_above:'a trade above',price_below:'a trade below',relative_return:'big-cap beats equal-weight over 21 sessions, above',manual:'a judgement'};
-const TR_SRC=['Weather','Market read','Adhoc insights','Entry Scanner','Daily Scan','AIC','TrendScan'];
+const TR_SRC=['Daily Scan','TrendScan','Entry Scanner','AIC','Weather','Market read','Adhoc insights'];
+const TR_SEC=['Daily Scan','TrendScan','Entry Scanner','AIC'];
+const TR_TAG={'Daily Scan':'DS',TrendScan:'TS','Entry Scanner':'ES',AIC:'AIC'};
 const trTag=s=>s.startsWith('Entry Scanner')?'Entry Scanner':s.startsWith('Daily Scan')?'Daily Scan':s.startsWith('AIC')?'AIC':s.startsWith('TrendScan')?'TrendScan':s.startsWith('Market read')?'Market read':'Adhoc insights';
 const trNum=(x,d=2)=>x==null?'–':Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const trWhen=iso=>{try{return new Date(iso).toLocaleString('en-GB',{timeZone:'Asia/Singapore',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})+' SGT'}catch(e){return ''}};
 /* ---------- the PM's switches: saved in the browser and in the artifact database (collection triggers_control, doc settings) */
-const TRC_DEF=()=>({monitoring:true,mode:null,sources:{},muted:[],mutedStocks:[],allOff:false,exceptions:[],extras:{es:false,aic_adv:false,aic_near:false,held:false,wrongOnly:false}});
-const trMerge=(r)=>{const d=TRC_DEF();return Object.assign(d,r||{},{sources:Object.assign({},(r||{}).sources||{}),extras:Object.assign(d.extras,(r||{}).extras||{})})};
+const TRC_DEF=()=>({monitoring:true,mode:null,sources:{},filters:{},muted:[],mutedStocks:[],allOff:false,exceptions:[],extras:{es:false,aic_adv:false,aic_near:false,held:false,wrongOnly:false}});
+const trMerge=(r)=>{const d=TRC_DEF();return Object.assign(d,r||{},{sources:Object.assign({},(r||{}).sources||{}),filters:Object.assign({},(r||{}).filters||{}),extras:Object.assign(d.extras,(r||{}).extras||{})})};
 let TRC=trMerge(store.get('tr-ctl',{}));
 let TRCSYNC='checking',TRCAT='',trcTimer=null;
 function trcNote(){const n=document.getElementById('trc-sync');if(n)n.innerHTML=(TRCSYNC==='ok'||TRCSYNC==='checking')?'':'Your choices are saved on this device only.'}
@@ -1682,11 +1685,16 @@ const trSrcOn=k=>TRC.sources[k]!==undefined?!!TRC.sources[k]:['Weather','Market 
 const trMutedId=id=>TRC.allOff?!TRC.exceptions.includes(id):TRC.muted.includes(id);
 const trWxMuted=trMutedId;
 const trStockSrcOn=()=>['Entry Scanner','Daily Scan','AIC','TrendScan'].some(trSrcOn);
-const trModeEff=()=>TRC.mode==='all'?'all':'shortlist';
-const TR_MODES={shortlist:['Watch my shortlist only','only the stocks you sent to today\'s shortlist'],all:['Watch everything','every stock from every module switched on below']};
+const trModeEff=()=>TRC.mode==='all'?'all':TRC.mode==='shortlist'?'shortlist':'sections';
+/* the four section cards: a filter brings a name in; the PM's switch per filter (saved in TRC.filters) decides which count */
+const trSecs=()=>(TRG()&&TRG().sections)||{};
+const trFilterDef=(sec,id)=>{const f=((trSecs()[sec]||{}).filters||[]).find(x=>x.id===id);return f?f.default!==false:true};
+const trFilterOn=(sec,id)=>{const v=TRC.filters[sec+':'+id];return v!==undefined?!!v:trFilterDef(sec,id)};
+const trTagsOn=s=>Object.entries(s.tags||{}).filter(([sec,ids])=>trSrcOn(sec)&&ids.some(id=>id!=='flip'&&trFilterOn(sec,id))).map(([sec])=>sec);
+const TR_MODES={sections:['Watch the sections','the names the four section cards bring in, plus your shortlist'],shortlist:['Watch my shortlist only','only the stocks you sent to today\'s shortlist'],all:['Watch everything','every stock from every module switched on below']};
 function trHeldSet(){try{return new Set(((window.AQE_CHARTSCAN||{}).held_book||{}).held||[])}catch(e){return new Set()}}
 function trNearLevel(s){return TRG().triggers.some(t=>t.ticker===s.ticker&&t.role==='acts'&&t.level!=null&&['NEAR','AWAITING_CLOSE','PARTIAL','MET'].includes(trItem(t).state))}
-function trCovers(s,m){if(m==='all'||slHas(s.ticker))return true;const x=TRC.extras;
+function trCovers(s,m){if(m==='all'||slHas(s.ticker))return true;if(m==='sections'&&trTagsOn(s).length)return true;const x=TRC.extras;
   if(x.es&&s.entry)return true;
   if(x.aic_adv&&s.aic&&s.aic.verdict==='ADVANCE')return true;
   if(x.aic_near&&s.aic&&s.aic.verdict==='ADVANCE'&&trNearLevel(s))return true;
@@ -1865,12 +1873,24 @@ function trSuggest(){const k=trCallKey(),f=trFlagData().f;if(!k)return{rows:[],p
 /* ---------- the small control card on the Monitor page: quick changes only */
 function trMiniControl(){const m=trModeEff(),n=TR_SRC.filter(trSrcOn).length,sg=trSuggest();
   return`<div class="panel trmini"><label class="trbig"><span class="trsw"><input type="checkbox" id="trm-master"${TRC.monitoring?' checked':''}><span></span></span> <b>Monitoring ${TRC.monitoring?'ON':'OFF'}</b></label>
-   <span class="trseg"><label><input type="radio" name="trm-mode" value="shortlist"${m==='shortlist'?' checked':''}> Shortlist only</label><label><input type="radio" name="trm-mode" value="all"${m==='all'?' checked':''}> Everything</label></span>
+   <span class="trseg"><label><input type="radio" name="trm-mode" value="sections"${m==='sections'?' checked':''}> Sections</label><label><input type="radio" name="trm-mode" value="shortlist"${m==='shortlist'?' checked':''}> Shortlist only</label><label><input type="radio" name="trm-mode" value="all"${m==='all'?' checked':''}> Everything</label></span>
    <span class="small">${n} of ${TR_SRC.length} modules on</span>${sg.pending?`<a class="chip c-y" href="#trig-control" data-trscroll="trsugblock">Market read suggests ${sg.pending} more watch${sg.pending===1?'':'es'}: review</a>`:''}<a class="small" href="#trig-control">More control →</a></div>`}
 function trMiniWire(el){const mm=el.querySelector('#trm-master');if(mm)mm.onchange=e=>{TRC.monitoring=e.target.checked;trcSave()};
   el.querySelectorAll('input[name=trm-mode]').forEach(i=>i.onchange=()=>{TRC.mode=i.value;trcSave()})}
 /* ---------- Control page: one row per module, then the default and the Market read's suggestions */
 const TR_MODNAME={Weather:'Weather','Market read':'Market read levels','Adhoc insights':'Adhoc insights','Entry Scanner':'Entry Scanner','Daily Scan':'Daily Scan',AIC:'AIC (the committee)',TrendScan:'TrendScan'};
+/* ---------- a section card (Daily Scan, TrendScan, Entry Scanner, AIC): the section switch, one switch per filter, the names it brings in */
+function trSecCard(k){const S_=trSecs()[k],on=trSrcOn(k),nm=k==='AIC'?'AIC (the committee)':k;
+  const head=(cnt)=>`<header><label class="trsw trsw-big"><input type="checkbox" data-trsrc="${E(k)}"${on?' checked':''} aria-label="${E(nm)} on or off"><span></span></label><b class="trmn">${E(nm)}</b><span class="small mute trcnt">${E(cnt)}</span></header>`;
+  if(!S_||S_.status!=='OK')return`<section class="trmod trmod-w off">${head('not available')}<div class="trbody"><p class="small" style="margin:0;color:var(--o)"><b>${E((S_&&S_.reason)||'this section is missing from the last data refresh')}.</b></p></div></section>`;
+  const eff=n=>n.via.some(id=>id!=='flip'&&trFilterOn(k,id)),shown=S_.names.filter(eff),nOn=shown.filter(n=>!TRC.mutedStocks.includes(n.t)).length;
+  const flt=S_.filters.map(f=>`<label class="trflt"><span class="trsw"><input type="checkbox" data-trf="${E(k+':'+f.id)}"${trFilterOn(k,f.id)?' checked':''} aria-label="${E(f.label)}"><span></span></label><span><b>${E(f.label)}</b> <span class="small mute">· ${f.count} name${f.count===1?'':'s'}</span><div class="small mute">${E(f.detail||'')}</div></span></label>`).join('');
+  const nl=shown.map(n=>{const mu=TRC.mutedStocks.includes(n.t),tags=n.via.filter(v=>v!=='flip').map(v=>{const f=S_.filters.find(z=>z.id===v);return f?f.label:v}).join(', ');
+    return`<label class="trstk${mu?' off':''}" title="${E(tags)}"><span class="trsw"><input type="checkbox" data-trstock="${E(n.t)}"${mu?'':' checked'} aria-label="Watch ${E(n.t)}"><span></span></label><b class="trt">${E(n.t)}</b><span class="small mute trn">${E((n.name||'').slice(0,24))}</span></label>`}).join('');
+  return`<section class="trmod trmod-w${on?'':' off'}">${head(`${nOn} of ${shown.length} name${shown.length===1?'':'s'} on`)}<div class="trbody"><div class="trflts">${flt}</div>
+   <div class="small" style="margin:8px 0 4px"><b>The names it brings</b> <span class="mute">· ${shown.length}${S_.no_level&&S_.no_level.length?` · ${S_.no_level.length} more qualified but have no level to watch`:''}</span></div>
+   ${shown.length?`<div class="trstocks trscroll" style="max-height:260px">${nl}</div>`:'<p class="small mute" style="margin:0">No name passes the filters that are switched on.</p>'}${S_.note?`<p class="small mute" style="margin:8px 0 0">${E(S_.note)}</p>`:''}</div></section>`}
+document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('[data-trf]')){TRC.filters[x.dataset.trf]=x.checked;trcSave()}});
 function trModRow(k,A,m){const B=TRG(),on=trSrcOn(k);let cnt='',body='',big=false;
   if(k==='Weather'){const R=trWxRows(),W=R.filter(r=>trWxWatch(r).on);cnt=`${W.length} of ${R.length} on`;
     body=`<table><tbody>${R.map(r=>{const it=trItem(r),w=trWxWatch(r),sw=trWxPill(r,it,w);return`<tr style="${w.on?'':'opacity:.5'}"><td>${trSw(r.id,!trWxMuted(r.id),'')}</td><td class="small">${E(r.label)}</td><td>${trPill(sw)}</td><td class="small mute">${r.cadence==='live'?'every 30 min':'once a day'}</td></tr>`}).join('')}</tbody></table>`}
@@ -1896,10 +1916,10 @@ function trControl(){const el=$('v-trig-control'),B=TRG();
    <div style="margin:10px 0 6px"><b>Which stocks</b></div>
    <div class="trmodes">${Object.entries(TR_MODES).map(([k,v])=>`<label class="trmode${m===k?' on':''}"><input type="radio" name="trc-mode" value="${k}"${m===k?' checked':''}> <b>${E(v[0])}</b><div class="small mute">${E(v[1])}</div></label>`).join('')}</div>
    <div style="margin:14px 0 6px"><b>Modules</b> <span class="small mute">${TR_SRC.filter(trSrcOn).length} of ${TR_SRC.length} on</span></div>
-   <div class="trmods">${TR_SRC.map(k=>trModRow(k,A,m)).join('')}</div>
+   <div class="trmods">${TR_SEC.map(k=>trSecCard(k)).join('')}${['Weather','Market read','Adhoc insights'].map(k=>trModRow(k,A,m)).join('')}</div>
    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="tbtn" id="trc-allon">Turn everything on</button><button class="tbtn" id="trc-alloff">Turn every level off</button><button class="tbtn" id="trc-unmute">Unmute everything I muted</button></div></div>
   <div class="panel trblock"><h3><span class="num-tag">2</span>Default today</h3>
-   <p style="margin:0 0 8px">If you touch nothing: the Weather checks (${wxAll.length}), the Market read's levels, and the stocks on your shortlist once there are any (${sl} now). The Adhoc insights and every other stock stay off.</p><button class="tbtn" id="trc-reset">Go back to the default</button></div>
+   <p style="margin:0 0 8px">If you touch nothing: the four sections bring in their names, plus the Weather checks (${wxAll.length}), the Market read's levels and the stocks on your shortlist (${sl} now). The Adhoc insights stay off.</p><button class="tbtn" id="trc-reset">Go back to the default</button></div>
   <div class="panel trblock" id="trsugblock"><h3><span class="num-tag">3</span>Suggested by the Market read</h3>
    <p class="small mute" style="margin:0 0 6px">${sg.word?`The call is ${E(sg.word)}. These are suggestions only: nothing is turned on until you press Add.`:'The Market read has no call to suggest from.'}</p>
    ${sg.note?`<div class="fc-hit" style="margin:4px 0 8px"><b>${E(sg.note)}</b> <a href="#triggers" data-trfocus-sl="1">Open the shortlist's levels →</a></div>`:''}${sug||'<p class="small mute">No suggestion.</p>'}</div>`;
@@ -1949,8 +1969,13 @@ function trTiers(A){const T={go:[],ready:[],broken:[]};Object.values(A.st).forEa
   T.go.sort((a,b)=>sl(a)-sl(b)||tk(a,b));T.broken.sort((a,b)=>sl(a)-sl(b)||tk(a,b));
   T.ready.sort((a,b)=>(a.res.d??99)-(b.res.d??99)||sl(a)-sl(b)||tk(a,b));return T}
 const trKindWord=k=>k==='price_above'||k==='price_below'?'a trade':'a close';
+function trFlipText(s){const f=s.aic&&s.aic.flip;if(!f||!trSrcOn('AIC')||!trFilterOn('AIC','flip'))return null;
+  if(f.dir==='up')return{dn:false,txt:`${f.need} vote${f.need===1?'':'s'} from ADVANCE${f.level!=null?' at '+trNum(f.level):''}${f.voices&&f.voices[0]?' ('+f.voices[0].voice[0].toUpperCase()+f.voices[0].voice.slice(1)+')':''}`};
+  return{dn:true,txt:`drops to HOLD under ${f.level!=null?trNum(f.level):'the backing voices levels'}`}}
+function trTileMeta(s){const tg=trTagsOn(s).map(k=>`<span class="tl-tag" title="${E(k)}">${TR_TAG[k]}</span>`).join(''),fl=trFlipText(s);
+  return(tg?`<div class="tl-tags">${tg}</div>`:'')+(fl?`<div><span class="tl-badge${fl.dn?' dn':''}">${E(fl.txt)}</span></div>`:'')}
 function trTile(x,tier){const{s,rows,res}=x,tk=E(s.ticker),px=res.px!=null?res.px:(s.ref||{}).close,star=slHas(s.ticker)?'<span style="color:var(--gold)"> ★</span>':'';
-  const head=`<button type="button" class="tile t-${tier}" data-tk="${tk}" aria-label="${tk}: open its chart and levels"><div class="tl-t">${tk}${star}</div>`;
+  const head=`<button type="button" class="tile t-${tier}" data-tk="${tk}" aria-label="${tk}: open its chart and levels"><div class="tl-t">${tk}${star}</div>${trTileMeta(s)}`;
   if(tier==='go'){const stop=res.stop,risk=stop!=null&&px?px-stop:null,sh=risk>0?Math.floor(TR_1R/risk):null,
       ch=rows.filter(t=>t.role==='block'&&t.level!=null&&trWatch(t).on&&(px==null||t.level>px)).map(t=>t.level).sort((a,b)=>a-b)[0];
     return head+`<div class="tl-a">above ${trNum(res.lvl)} ✓</div><div class="tl-r">price now <b>${trNum(px)}</b></div><div class="tl-r">stop <b>${stop!=null?trNum(stop):'–'}</b>${risk>0?` · risk <b>${trNum(risk)}</b> a share`:''}</div>${sh!=null?`<div class="tl-r"><b>${sh}</b> shares <span class="tl-n">for 1R $${TR_1R}</span></div>`:''}${ch!=null?`<div class="tl-c">don't chase above ${trNum(ch)}</div>`:''}</button>`}
@@ -1986,11 +2011,25 @@ function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=docu
 let TR_TIER_SEEN=false;
 const trWatchedMutedText=trWatchingMuted;
 /* the drawer: the stock's chart, every level and who asked for it */
+function trWhyIn(s){const S=trSecs(),rows=[];
+  Object.entries(s.tags||{}).forEach(([k,ids])=>{const sec=S[k];if(!sec)return;const on=trSrcOn(k),lab=ids.filter(i=>i!=='flip').map(i=>{const f=sec.filters.find(z=>z.id===i);return f?f.label+(trFilterOn(k,i)?'':' (switched off)'):i}),w=(s.why_in||{})[k]||{};
+    let det='';if(k==='Daily Scan'){det=[(w.themes||[]).length?'themes: '+w.themes.join(', '):'',w.industry?'industry: '+w.industry:'',w.rs_rank!=null?'RS rank '+Math.round(w.rs_rank*100)+'%':''].filter(Boolean).join('; ');
+      if(s.tt)det+=(det?'. ':'')+`Trend template: ${s.tt.checks} of 8 checks pass${(s.tt.missing||[]).length?'; missing: '+s.tt.missing.join(', '):''}`}
+    if(k==='TrendScan')det=[(w.patterns||[]).join('; '),(w.themes||[]).length?'themes: '+w.themes.join(', '):''].filter(Boolean).join('. ');
+    if(k==='Entry Scanner')det=[w.setup,w.group].filter(Boolean).join('; ');
+    if(k==='AIC')det=(w.advance_voices||[]).length?'voting ADVANCE: '+w.advance_voices.join(', ')+((w.high_conviction||[]).length?'; conviction 4 or 5: '+w.high_conviction.join(', '):''):((w.high_conviction||[]).length?'conviction 4 or 5: '+w.high_conviction.join(', '):'');
+    rows.push(`<div class="small" style="margin:3px 0${on?'':';opacity:.55'}"><b>${E(k)}</b>${on?'':' (switched off)'}: ${E(lab.join(', '))}${det?`<div class="mute">${E(det)}</div>`:''}</div>`)});
+  const a=s.aic;let aicBlock='';
+  if(a&&(a.voices||[]).length){const f=a.flip,fl=trFlipText(s);
+    aicBlock=`<div class="small" style="margin:6px 0 2px"><b>The voices</b>${a.counts?` <span class="mute">· ${a.counts.ADVANCE} advance, ${a.counts.HOLD} hold, ${a.counts.PASS} pass</span>`:''}</div>
+      ${fl?`<div class="small" style="margin:0 0 4px"><span class="tl-badge${fl.dn?' dn':''}">${E(fl.txt)}</span> ${f.voices.map(v=>E(v.voice[0].toUpperCase()+v.voice.slice(1))+' at '+trNum(v.level)).join(' · ')}</div>`:''}
+      <div class="scroll"><table><thead><tr><th>Voice</th><th>Stance</th><th class="num">Conviction</th><th>Acts when</th><th>Wrong if</th></tr></thead><tbody>${a.voices.map(v=>`<tr><td><b>${E(v.id[0].toUpperCase()+v.id.slice(1))}</b></td><td class="small">${E(v.stance)}</td><td class="num">${v.conviction??'–'}</td><td class="small">${E(v.acts_when||'')}</td><td class="small">${E(v.wrong_if||'')}</td></tr>`).join('')}</tbody></table></div>`}
+  return rows.length||aicBlock?`<div class="panel" style="padding:8px 12px;margin:0 0 8px"><div class="small" style="margin-bottom:2px"><b>Brought in by</b></div>${rows.join('')}${aicBlock}</div>`:''}
 function trDrawer(tk){const A=trAll(),x=A.st[tk];if(!x)return;let back=document.getElementById('drw-back'),d=document.getElementById('drw');
   if(!d){document.body.insertAdjacentHTML('beforeend','<div class="drw-back" id="drw-back"></div><aside class="drw" id="drw" role="dialog" aria-label="Stock detail"></aside>');back=document.getElementById('drw-back');d=document.getElementById('drw');back.onclick=trDrawerClose}
   const CQ=[];CATQ=CQ;
   d.innerHTML=`<div class="drw-top"><h3>${E(x.s.ticker)} <span class="small mute" style="font-weight:400">${E(x.s.name||'')}</span></h3><button type="button" class="drw-x" id="drw-x" aria-label="Close">×</button></div>`+
-    `<p class="small" style="margin:0 0 6px"><span class="trp trp-${x.res.cls==='near'?'amber':x.res.cls==='grey'||x.res.cls==='off'?'mute':x.res.cls}">${E(x.res.word)}</span> ${E(x.res.reason)}</p>`+trCard(x,CQ);
+    `<p class="small" style="margin:0 0 6px"><span class="trp trp-${x.res.cls==='near'?'amber':x.res.cls==='grey'||x.res.cls==='off'?'mute':x.res.cls}">${E(x.res.word)}</span> ${E(x.res.reason)}</p>`+trWhyIn(x.s)+trCard(x,CQ);
   document.getElementById('drw-x').onclick=trDrawerClose;requestAnimationFrame(()=>{back.classList.add('on');d.classList.add('on');d.scrollTop=0;catDraw(d)})}
 function trDrawerClose(){const b=document.getElementById('drw-back'),d=document.getElementById('drw');if(b)b.classList.remove('on');if(d)d.classList.remove('on')}
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('.tile[data-tk]');if(t)trDrawer(t.dataset.tk)});

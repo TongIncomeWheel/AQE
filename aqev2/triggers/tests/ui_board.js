@@ -108,7 +108,7 @@ function mock(ageMin, tierChange) {
     ok(bk.includes(brk.tk) && /closed under/.test(bk), `${name}: BROKEN tile says closed under (${bk})`);
     const page = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
     ok(/Watching \d+ names? · \d+ levels?/.test(page), `${name}: one muted watching line`);
-    ok(!/Getting close|Nothing to act on|to act on:/.test(page), `${name}: no old green strip or getting-close table`);
+    ok(!(await p.$(".gstrip")) && !/Getting close/.test(page), `${name}: no old green strip or getting-close table`);
     ok((await p.$$('.tier-go .tile, .tier-ready .tile, .tier-broken .tile')).length === 5, `${name}: only the three tiers carry tiles`);
     if (name === 'phone') {
       const cols = await p.evaluate(() => getComputedStyle(document.querySelector('.tier-ready .tiles')).gridTemplateColumns.split(' ').length);
