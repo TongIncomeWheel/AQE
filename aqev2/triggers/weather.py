@@ -1,7 +1,7 @@
 """Weather source (PM 3 Dec 2026): the 16 checks of the ONE Weather reading, each as a mechanical test with its value and threshold.
 
 Weather is INFORMATION, never an order cue and never green. Each check is either
-  - live: an index/ETF price test the 30-minute monitor re-reads (QQQ daily trend, QQQ above a rising 5-day line, VIX vs its 20-day), or
+  - live: an index/ETF price test the monitor re-reads (QQQ daily trend, QQQ above a rising 5-day line, VIX vs its 20-day), or
   - daily: a close-of-day number (breadth, credit spread, 2-year yield, stage, relative gaps, the PM's own tape) read from the build.
 The rules are exactly the ones in market_v2.py / brief.py; the pass/fail here is recomputed from the numbers, and the build's own
 pass/fail is kept beside it: if they ever disagree the page says so (a LOUD "check differs").
@@ -151,7 +151,7 @@ def build():
                           "value": rec["value"], "final": True, "as_of": rec["as_of"], "note": "from the last data refresh"}
         recs.append(rec)
     info = {"status": "OK" if not problems else "PARTIAL", "reason": None if not problems else "missing from the Weather reading: " + "; ".join(problems),
-            "session": ses, "count": len(recs), "note": f"{sum(1 for r in recs if r['cadence'] == 'live')} checks are read live every 30 minutes, {sum(1 for r in recs if r['cadence'] == 'daily')} once a day from the last data refresh."}
+            "session": ses, "count": len(recs), "note": f"{sum(1 for r in recs if r['cadence'] == 'live')} checks are read live every 5 minutes, {sum(1 for r in recs if r['cadence'] == 'daily')} once a day from the last data refresh."}
     return info, {"nums": numbers(d), "as_of": w.get("date") or ses, "word": w1.get("word"), "passed": w1.get("passed"), "known": w1.get("known"), "headline": w1.get("headline"),
                   "checks": recs, "at_build_items": items}
 

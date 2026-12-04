@@ -65,6 +65,7 @@ for (const [tk, rows] of Object.entries(by)) {
 const lane1 = lanes.find((l) => !l.ok) || lanes[0];   /* READY: not yet checked at the open */
 const lane2 = lanes.find((l) => l.ok && l !== lane1);   /* GO: opened inside the limit */
 used.add(lane1.tk); used.add(lane2.tk);
+const RDY_ALL = 3 + (adv ? 1 : 0) + 1;   /* READY in the mock: three near, the ADVANCE name, and one open check */
 let brk = null;
 for (const [tk, rows] of Object.entries(by)) {
   if (used.has(tk)) continue;
@@ -90,6 +91,8 @@ function mock(ageMin, tierChange) {
   st.items[r2.a.id] = { state: 'AWAITING_CLOSE', label: 'Through, close decides', price: +(r2.a.level * 1.004).toFixed(2), dist_pct: -0.4, last_checked: 'now' };
   st.items[r3.a.id] = { state: 'PARTIAL', label: 'Through, volume short', price: +(r3.a.level * 1.006).toFixed(2), dist_pct: -0.6, last_checked: 'now' };
   st.items[brk.w.id] = { state: 'MET', label: 'Met', price: +(brk.w.level * 0.99).toFixed(2), dist_pct: -1, last_checked: 'now' };
+  st.names = { [go.tk]: { tier: 'go', word: 'ACT', since: st.checked_at_iso, changes: [{ from: 'ready', to: 'go', at: 'Fri 04 Dec 23:03 SGT', at_iso: '2026-12-04T15:03:00+00:00', session_date: st.session_date, price: 101.2, level: 100, word: 'ACT',
+      reason: 'closed above 100.00, volume 1.7× normal, 1.2% past the level, stop 5.1% away', checks: { level: { ok: true, text: 'closed above 100.00' }, volume: { ok: true, text: 'volume 1.7× normal (needs 1.4×)' }, extension: { ok: false, text: '3.4% past the level: extended' } } }] } };
   if (tierChange) st.items[brk.w.id] = { state: 'EXPIRED', label: 'Expired', price: null, dist_pct: null, last_checked: 'now' };
   if (tierChange) st.log = [{ session_date: st.session_date, at: 'Fri 04 Dec 22:33 SGT', ticker: brk.tk, role: 'expired', level: brk.w.level, from: 'live', to: 'EXPIRED', label: 'Expired', plain: '1 level passed its valid-until date and dropped off the board.', price: null }];
   if (tierChange) st.items[r1.a.id] = { state: 'MET', label: 'Met', price: +(r1.a.level * 1.01).toFixed(2), dist_pct: -1, last_checked: 'now' };
@@ -112,7 +115,7 @@ function mock(ageMin, tierChange) {
     await p.waitForTimeout(800);
     // top strip
     const strip = (await p.textContent('#trb-strip')).replace(/\s+/g, ' ');
-    ok(/Price check \d\d:\d\d/.test(strip) && /next /.test(strip), `${name}: strip shows price check time and next check (${strip.slice(-60)})`);
+    ok(/Price check \d+ \w+ \d\d:\d\d/.test(strip) && /next \d+ \w+ \d\d:\d\d/.test(strip), `${name}: strip shows the price check and the next check with date and time (${strip.slice(-60)})`);
     ok(/Nearest change|Level hit/.test(strip), `${name}: strip shows the nearest change`);
     ok((await p.$$('#trb-strip .tb-dot.live')).length === 1, `${name}: pulsing dot when fresh`);
     ok((await p.$$('#trb-strip .flagcard, #trb-strip details')).length === 0, `${name}: strip is one line, no card`);
@@ -183,6 +186,18 @@ function mock(ageMin, tierChange) {
       await p.evaluate(() => AQE_TR.load(true));
       await p.waitForTimeout(600);
       ok((await p.$$('#trb-strip .tb-dot.live')).length === 0 && (await p.$$('#trb-strip .tb-dot')).length === 1, `${name}: grey dot when stale`);
+      // ONE cadence (5 minutes): the next check, the fresh dot and the late line all follow it
+      const nx = await p.evaluate(() => [AQE_TR.next(Date.parse('2026-12-04T14:31:00Z')), AQE_TR.next(Date.parse('2026-12-04T21:03:00Z')), AQE_TR.next(Date.parse('2026-12-04T21:50:00Z'))].map((d) => d && d.toISOString()));
+      ok(JSON.stringify(nx) === JSON.stringify(['2026-12-04T14:35:00.000Z', '2026-12-04T21:05:00.000Z', '2026-12-07T14:30:00.000Z']), `${name}: the next check is on the 5-minute mark inside New York hours (${nx.join(', ')})`);
+      current = mock(10, false);
+      await p.evaluate(() => AQE_TR.load(true));
+      await p.waitForTimeout(500);
+      ok((await p.$$('#trb-strip .tb-dot.live')).length === 1, `${name}: a 10-minute-old check is fresh`);
+      current = mock(16, false);
+      await p.evaluate(() => AQE_TR.load(true));
+      await p.waitForTimeout(500);
+      ok((await p.$$('#trb-strip .tb-dot.live')).length === 0, `${name}: a 16-minute-old check is not fresh`);
+      ok(!/every 30 min|30-minute/.test(await p.textContent('#v-triggers')), `${name}: no 30-minute wording is left on Monitor`);
       // open/closed from the clock, not from the last check
       const ph = await p.evaluate(() => [
         AQE_TR.phase(new Date('2026-12-04T12:15:00Z')), // Fri 20:15 SGT = 07:15 New York
@@ -193,6 +208,229 @@ function mock(ageMin, tierChange) {
       ]);
       ok(JSON.stringify(ph) === JSON.stringify(['closed', 'open', 'settle', 'closed', 'closed']), `${name}: open/closed test ${ph.join(',')}`);
     }
+    await ctx.close();
+  }
+  // Tick + Refresh ticked, the changes strip, the history (PM, 4 Dec)
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.addInitScript(() => {
+      localStorage.setItem('aqe.tr-ctl', JSON.stringify({ mode: 'all', monitoring: true }));
+      window.__calls = []; window.__Q = {};
+      window.claude = { use: async (n) => n !== 'mcp' ? null : { callTool: async (srv, tool, input) => {
+        window.__calls.push(srv + ':' + tool + ':' + input.symbol);
+        if (input.symbol.includes(',')) return { payload: { status: 'not_found' } };   // the connector does not take a comma batch: the page must fall back to one call per name
+        const q = window.__Q[input.symbol];
+        return { payload: q ? [q] : { status: 'not_found' } };
+      } } };
+    });
+    const p = await ctx.newPage();
+    const cur = mock(5, false);
+    await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cur) }));
+    await p.goto('http://localhost:8765/index.html#triggers');
+    await p.waitForSelector('.tile', { timeout: 8000 });
+    await p.waitForTimeout(900);
+    ok((await p.$$('.tw .tl-tick input')).length === (await p.$$('.tile')).length, 'tick: every tile has a tickbox');
+    ok(await p.$eval('#trb-refresh', (e) => e.disabled) && /Refresh ticked \(0\)/.test(await p.textContent('#trb-refresh')), 'tick: the refresh button is idle at 0 ticked');
+    const rtext = (await p.textContent('#trb-tools')).replace(/\s+/g, ' ');
+    ok(/Run the full check on GitHub/.test(rtext) && (await p.$eval('#trb-tools a', (a) => a.href)).includes('github.com/TongIncomeWheel/AQE/actions/workflows/triggers-monitor.yml'), 'tick: the GitHub fallback link is there');
+    // tick two names; one of them gets a fresh quote through the connector
+    const t1 = r1.tk, t2 = go.tk;
+    await p.check(`.tw:has(.tile[data-tk="${t1}"]) input[data-trtick]`);
+    await p.check(`.tw:has(.tile[data-tk="${t2}"]) input[data-trtick]`);
+    ok(/Refresh ticked \(2\)/.test(await p.textContent('#trb-refresh')), 'tick: the button counts the ticked names');
+    const lvl = r1.a.level;
+    await p.evaluate(([a, b, px, ses]) => { window.__Q[a] = { symbol: a, price: px, dayHigh: px, dayLow: px * 0.99, volume: 50_000_000, open: px * 0.995, previousClose: px * 0.99, timestamp: Date.parse(ses + 'T18:00:00Z') / 1000 };
+      window.__Q[b] = { symbol: b, price: 50, dayHigh: 51, dayLow: 49, volume: 1000, open: 50, previousClose: 50, timestamp: Date.parse(ses + 'T18:00:00Z') / 1000 }; },
+      [t1, t2, +(lvl * 1.005).toFixed(2), cur.session_date]);
+    await p.click('#trb-refresh');
+    await p.waitForTimeout(1500);
+    const calls = await p.evaluate(() => window.__calls);
+    ok(calls[0].endsWith(`${t1},${t2}`) || calls[0].endsWith(`${t2},${t1}`), `refresh: the page tries the batch first (${calls[0]})`);
+    ok(calls.slice(1).sort().join('|') === [`FMP:quote:${t1}`, `FMP:quote:${t2}`].sort().join('|'), `refresh: it then falls back to one call per name (${calls.slice(1).join(', ')})`);
+    ok(/Refreshed 2 of 2 at \d+ \w+ \d\d:\d\d SGT, by you/.test(await p.textContent('#trb-rnote')), `refresh: the note says what was refreshed (${await p.textContent('#trb-rnote')})`);
+    const ft1 = (await p.textContent(`.tile[data-tk="${t1}"]`)).replace(/\s+/g, ' ');
+    ok(/checked \d+ \w+ \d\d:\d\d SGT by you/.test(ft1), `refresh: the refreshed tile says it was checked by you (${ft1.slice(-60)})`);
+    const other = await p.$$eval('.tile', (els, skip) => els.filter((e) => !skip.includes(e.dataset.tk)).map((e) => /checked \d+ \w+ \d\d:\d\d SGT by the monitor/.test(e.textContent)), [t1, t2]);
+    ok(other.length > 0 && other.every(Boolean), 'refresh: every other tile still says it was checked by the monitor');
+    const tierOf1 = await p.evaluate((tk) => { const w = document.querySelector(`.tile[data-tk="${tk}"]`).closest('.tier'); return w ? w.className : ''; }, t1);
+    ok(/tier-(go|ready)/.test(tierOf1), `refresh: the refreshed name is re-ranked by the same rule (${tierOf1})`);
+    ok(await p.evaluate(() => window.__calls.every((c) => c.startsWith('FMP:quote:'))), 'refresh: only the FMP quote tool is called');
+    // the changes strip and the history
+    const strip = (await p.textContent('#trb-changes')).replace(/\s+/g, ' ');
+    ok(strip.includes('Changes today') && strip.includes(t2) && /READY → GO at 4 Dec 23:03 SGT: closed above 100.00, volume 1.7× normal/.test(strip), `changes: the strip has the line (${strip.slice(0, 160)})`);
+    const lc = (await p.textContent(`.tile[data-tk="${t2}"] .tl-chg`)).replace(/\s+/g, ' ');
+    ok(/READY → GO at 4 Dec 23:03 SGT: closed above 100.00/.test(lc), `changes: the tile carries its last change (${lc})`);
+    await p.click(`.chg[data-tk="${t2}"]`);
+    await p.waitForTimeout(700);
+    const hist = (await p.textContent('#drw')).replace(/\s+/g, ' ');
+    ok(/History/.test(hist) && /READY → GO/.test(hist) && /✓ The level: closed above 100.00/.test(hist) && /✗ Not stretched: 3.4% past the level: extended/.test(hist), `changes: the drawer's history shows ticks and crosses in words`);
+    ok(await p.evaluate(() => document.getElementById('drw').classList.contains('on')), 'changes: tapping a line opens the name');
+    await ctx.close();
+    // outside Claude (no connector): the button is greyed and says why
+    const c2 = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await c2.addInitScript(() => { localStorage.setItem('aqe.tr-ctl', JSON.stringify({ mode: 'all', monitoring: true })); localStorage.setItem('aqe.tr-tick', JSON.stringify([])); });
+    const p2 = await c2.newPage();
+    await p2.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cur) }));
+    await p2.goto('http://localhost:8765/index.html#triggers');
+    await p2.waitForSelector('.tile', { timeout: 8000 });
+    await p2.waitForTimeout(1500);
+    ok(await p2.$eval('#trb-refresh', (e) => e.disabled) && /Live refresh works when the desk is opened in Claude/.test(await p2.textContent('#trb-rnote')), 'tick: without the connector the button is greyed and says why in plain words');
+    await c2.close();
+  }
+  // HIGHLIGHTS, the intraday money card and Refresh now (PM, 4 Dec night)
+  {
+    const money = (iso) => ({ status: 'OK', reason: null, checked_at: 'Fri 04 Dec 23:05 SGT', checked_at_iso: iso, session_date: '2026-12-04', ref_session: '2026-12-03', headline: 'Money is moving into Utilities and Lidar, out of Technology.',
+      groups: [{ kind: 'market', name: 'S&P 500', symbol: 'SPY', members: [], priced: 1, of: 1, vs_open_pct: 0.2, vs_prev_close_pct: 0.4, vs_week_pct: 1.1, build_rank: null, build_side: null, live_rank: null, rank_move: null },
+        { kind: 'sector', name: 'Utilities', symbol: 'XLU', members: [], priced: 5, of: 5, vs_open_pct: 0.62, vs_prev_close_pct: 1.1, vs_week_pct: 2.3, build_rank: 1, build_side: 'strong', live_rank: 3, rank_move: -2 },
+        { kind: 'sector', name: 'Technology', symbol: 'XLK', members: [], priced: 5, of: 5, vs_open_pct: -0.4, vs_prev_close_pct: -0.9, vs_week_pct: -1.2, build_rank: 2, build_side: 'strong', live_rank: 9, rank_move: -7 },
+        { kind: 'theme', name: 'Lidar', symbol: null, members: ['AAA'], priced: 3, of: 4, vs_open_pct: 1.5, vs_prev_close_pct: 2.2, vs_week_pct: 4.0, build_rank: 5, build_side: 'middle', live_rank: 1, rank_move: 4 }],
+      into: ['Utilities', 'Lidar'], out_of: ['Technology'], changes: [] });
+    const REF = "window.AQE_MONEY_REF={groups:[{kind:'sector',name:'Utilities',symbol:'XLU',members:[],build_rank:1,build_side:'strong'},{kind:'sector',name:'Technology',symbol:'XLK',members:[],build_rank:2,build_side:'strong'},{kind:'market',name:'S&P 500',symbol:'SPY'}],symbols:{XLU:{prev_close:100,week_close:98},XLK:{prev_close:200,week_close:205},SPY:{prev_close:400,week_close:398}}};";
+    const mk = async (withMoney) => {
+      const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+      await ctx.addInitScript(() => {
+        localStorage.setItem('aqe.tr-ctl', JSON.stringify({ mode: 'all', monitoring: true })); localStorage.removeItem('aqe.tr-tick');
+        window.__calls = [];
+        const T = { XLU: { price: 101, open: 100, previousClose: 100 }, XLK: { price: 198, open: 200, previousClose: 200 } };
+        window.claude = { use: async (n) => n !== 'mcp' ? null : { callTool: async (srv, tool, input) => {
+          window.__calls.push(srv + ':' + tool + ':' + input.symbol);
+          if (input.symbol.includes(',')) return { payload: { status: 'not_found' } };
+          const q = T[input.symbol] || { price: 50, open: 50, previousClose: 50 };
+          return { payload: [{ symbol: input.symbol, dayHigh: q.price, dayLow: q.price, volume: 1000, timestamp: Math.floor(Date.now() / 1000), ...q }] };
+        } } };
+      });
+      const p = await ctx.newPage();
+      const cur = mock(5, false);
+      await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cur) }));
+      await p.route('**/money_status.json*', (r) => withMoney ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(money(new Date(Date.now() - 4 * 60000).toISOString())) }) : r.fulfill({ status: 404, body: 'nope' }));
+      await p.route('**/money_live_ref.js*', (r) => withMoney ? r.fulfill({ status: 200, contentType: 'application/javascript', body: REF }) : r.fulfill({ status: 404, body: '' }));
+      await p.goto('http://localhost:8765/index.html#triggers');
+      await p.waitForSelector('.tile', { timeout: 8000 });
+      await p.waitForTimeout(1500);
+      return { ctx, p };
+    };
+    {
+      const { ctx, p } = await mk(true);
+      const first = await p.$eval('#v-triggers', (e) => [...e.children].map((c) => c.id || c.tagName).slice(0, 3).join(','));
+      ok(first === 'H2,trb-hl,trb-strip', `highlights: the card sits at the very top, above the market flag (${first})`);
+      const hl = await p.textContent('#trb-hl');
+      ok(/GO now/.test(hl) && hl.includes(go.tk) && /closed above 100\.00/.test(hl) && /4 Dec 23:03 SGT/.test(hl), `highlights: GO now names the name, why and when (${hl.slice(0, 120)})`);
+      ok(/Market/.test(hl) && /Money today/.test(hl) && /into Utilities and Lidar/.test(hl) && /Last check .*\(by the monitor\)/.test(hl), 'highlights: market, money and last check lines are there');
+      const nl = (await p.$$('#trb-hl .hl-l')).length;
+      ok(nl >= 4 && nl <= 6, `highlights: a few short lines (${nl})`);
+      await p.click(`#trb-hl .chg[data-tk="${go.tk}"]`);
+      ok(await p.evaluate(() => document.getElementById('drw').classList.contains('on')), 'highlights: tapping a name opens it');
+      await p.evaluate(() => { document.getElementById('drw').classList.remove('on'); document.getElementById('drw-back').classList.remove('on'); });
+      const mt = await p.textContent('#trb-money');
+      ok(/Where the money is, today/.test(mt) && /Money is moving into Utilities and Lidar/.test(mt), 'money: the card carries the headline');
+      ok(/Since the open/.test(mt) && /Since last close/.test(mt) && /Since last week's close/.test(mt) && /Rank now vs at the build/.test(mt), 'money: the four columns are labelled');
+      ok(/Utilities[\s\S]*\+1\.10%/.test(mt) && /3rd, was 1st/.test(mt) && /9th, was 2nd/.test(mt), 'money: numbers and "rank now, was" are shown');
+      const order = await p.$$eval('#trb-money tbody tr td:first-child b', (e) => e.map((x) => x.textContent));
+      ok(order.indexOf('Utilities') < order.indexOf('Technology'), `money: sorted by today's move (${order.join(', ')})`);
+      ok((await p.$$('#trb-money .trm-chip.up')).length === 2 && (await p.$$('#trb-money .trm-chip.dn')).length === 1, 'money: into and out of are chips');
+      ok((await p.$$('#trb-money td .up')).length > 0 && (await p.$$('#trb-money td .dn')).length > 0 && /Green is up, red is down/.test(mt), 'money: green and red numbers with a legend line');
+      // REFRESH NOW
+      await p.click('#trb-refreshnow');
+      await p.waitForFunction(() => /Refreshed \d+ of \d+/.test(document.getElementById('trb-rnote').textContent), null, { timeout: 20000 });
+      const calls = await p.evaluate(() => window.__calls);
+      const names = await p.evaluate(() => AQE_TR.watchedNames());
+      ok(calls.every((c) => /^FMP:quote:[^,]+$/.test(c)) && calls.some((c) => c.endsWith(':^VIX')) && ['SPY', 'QQQ', 'IWM', 'XLU', 'XLK', 'XLRE', 'XLC'].every((x) => calls.includes('FMP:quote:' + x)), `refresh now: one symbol per call, indexes and sector funds included (${calls.length} calls)`);
+      ok(calls.length === names + 4 + 11, `refresh now: every name on the board + 4 indexes + 11 sector funds (${calls.length} = ${names}+15)`);
+      ok(new Set(calls).size === calls.length, 'refresh now: nothing is read twice');
+      const note = await p.textContent('#trb-rnote');
+      ok(/Refreshed \d+ of \d+ at \d+ \w+ \d\d:\d\d SGT, by you/.test(note) && /themes stay as of the last GitHub check/.test(note), `refresh now: the note says what was done (${note.slice(0, 140)})`);
+      const mt2 = await p.textContent('#trb-money');
+      ok(/Utilities[\s\S]*\+1\.00%/.test(mt2) && /Technology[\s\S]*-1\.00%/.test(mt2), 'refresh now: the sector rows are recomputed from the fund quotes and the build reference');
+      ok(/Lidar/.test(mt2) && /themes stay as of the last GitHub check/.test(mt2), 'refresh now: themes are kept as of the last GitHub check, and it says so');
+      ok(/\(by you\)/.test(await p.textContent('#trb-hl')), 'refresh now: highlights say the last check was by you');
+      ok(await p.$eval('#trb-refreshnow', (e) => !e.disabled), 'refresh now: the button is free again');
+      ok((await p.$$eval('#trb-tools a', (a) => a.map((x) => x.href))).some((h) => h.includes('triggers-monitor.yml')), 'refresh now: the GitHub fallback link is still there');
+      await ctx.close();
+    }
+    {
+      const { ctx, p } = await mk(false);
+      const mt = await p.textContent('#trb-money');
+      ok(/No intraday money read yet: it starts with the first check after the open/.test(mt), 'money: absent file is loud and plain');
+      ok((mt.match(/No intraday money read yet/g) || []).length === 1, 'money: the missing message appears once');
+      ok(/Money today[\s\S]*no intraday read yet/.test(await p.textContent('#trb-hl')), 'highlights: the money line says there is no read yet');
+      ok((await p.$$('.tile')).length > 0, 'money: the board still works without the file');
+      await ctx.close();
+    }
+  }
+  // FILTERS on Monitor (PM, 4 Dec): read-only viewing filters with counts, remembered
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('aqe.tr-ctl', JSON.stringify({ mode: 'all', monitoring: true })); localStorage.removeItem('aqe.tr-view'); localStorage.removeItem('aqe.tr-tick'); sessionStorage.setItem('seeded', '1'); } });
+    const p = await ctx.newPage();
+    const cur = mock(5, false);
+    await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cur) }));
+    await p.goto('http://localhost:8765/index.html#triggers');
+    await p.waitForSelector('.tile', { timeout: 8000 });
+    await p.waitForTimeout(900);
+    const cnt = async (k) => +(await p.textContent(`.trv[data-trv="${k}"] b`));
+    const tilesOf = async () => p.$$eval('.tile', (e) => e.map((x) => x.dataset.tk));
+    const total = (await tilesOf()).length;
+    ok(total === 3 + RDY_ALL, `filters: with none on, the board shows the three tiers (${total} tiles)`);
+    ok((await cnt('status:go')) === 2 && (await cnt('status:ready')) === RDY_ALL && (await cnt('status:broken')) === 1 && (await cnt('status:waiting')) >= 1, 'filters: every status chip carries its count');
+    ok((await p.$$('.trv')).length >= 14 && !!(await p.$('#trv-q')), 'filters: status, source, committee, strong group, ticked, changed today and a search box are all there');
+    // status: one tier only
+    await p.click('.trv[data-trv="status:go"]');
+    await p.waitForTimeout(300);
+    ok((await tilesOf()).length === 2 && (await p.$$('.tier-ready')).length === 0, 'filters: the GO chip shows only the GO tier');
+    ok(/filtered: a view only/.test(await p.textContent('.tbd-head')), 'filters: the board says it is a view only');
+    await p.click('.trv[data-trv="status:go"]');
+    // waiting shows its own tier
+    await p.click('.trv[data-trv="status:waiting"]');
+    await p.waitForTimeout(300);
+    ok((await p.$$('.tier-waiting .tile')).length === (await cnt('status:waiting')) && (await p.$$('.tier-go')).length === 0, 'filters: the Waiting chip shows the waiting names');
+    await p.click('.trv[data-trv="status:waiting"]');
+    // committee verdict
+    if (adv) {
+      await p.click('.trv[data-trv="verdict:ADVANCE"]');
+      await p.waitForTimeout(300);
+      const shown = await tilesOf();
+      ok(shown.length >= 1 && shown.includes(adv.tk) && shown.length === (await cnt('verdict:ADVANCE')) , `filters: ADVANCE shows the committee's ADVANCE names (${shown.join(', ')})`);
+      await p.click('.trv[data-trv="verdict:ADVANCE"]');
+    }
+    // source
+    await p.click('.trv[data-trv="source:Entry Scanner"]');
+    await p.waitForTimeout(300);
+    const es = await tilesOf();
+    ok(es.length === (await cnt('source:Entry Scanner')) && es.length > 0 && es.length <= total, `filters: the Entry Scanner source chip filters by source (${es.length})`);
+    await p.click('.trv[data-trv="source:Entry Scanner"]');
+    // strong group (the book's own flag when the Entry Scanner list is not published)
+    await p.click('.trv[data-trv="toggle:strong"]');
+    await p.waitForTimeout(300);
+    ok((await tilesOf()).length <= total, 'filters: strong group only narrows the board');
+    await p.click('.trv[data-trv="toggle:strong"]');
+    // changed today: the GO name has a change in the mock
+    ok((await cnt('toggle:changed')) === 1, 'filters: Changed today counts the names that changed today');
+    await p.click('.trv[data-trv="toggle:changed"]');
+    await p.waitForTimeout(300);
+    ok(JSON.stringify(await tilesOf()) === JSON.stringify([go.tk]), 'filters: Changed today shows only the name that changed');
+    await p.click('.trv[data-trv="toggle:changed"]');
+    // ticked only
+    await p.check(`.tw:has(.tile[data-tk="${r2.tk}"]) input[data-trtick]`);
+    await p.click('.trv[data-trv="toggle:ticked"]');
+    await p.waitForTimeout(300);
+    ok(JSON.stringify(await tilesOf()) === JSON.stringify([r2.tk]), 'filters: Ticked only shows only the ticked name');
+    await p.click('.trv[data-trv="toggle:ticked"]');
+    // search
+    await p.fill('#trv-q', go.tk.slice(0, 3).toLowerCase());
+    await p.waitForTimeout(300);
+    const sr = await tilesOf();
+    ok(sr.includes(go.tk) && sr.every((x) => (x + ' ' + (book.stocks.find((s) => s.ticker === x) || {}).name).toLowerCase().includes(go.tk.slice(0, 3).toLowerCase())), `filters: the search box finds by ticker or name (${sr.join(', ')})`);
+    // remembered across a reload; the groups combine as AND
+    await p.click('.trv[data-trv="status:ready"]');
+    await p.waitForTimeout(300);
+    await p.reload();
+    await p.waitForSelector('#trv-chips .trv', { timeout: 8000 });   // (the saved filters may leave no tile at all)
+    await p.waitForTimeout(900);
+    ok((await p.$eval('#trv-q', (e) => e.value)) === go.tk.slice(0, 3).toLowerCase() && (await p.$eval('.trv[data-trv="status:ready"]', (e) => e.classList.contains('on'))), 'filters: the choice is remembered after a reload');
+    await p.click('.trv-clear');
+    await p.waitForTimeout(300);
+    ok((await tilesOf()).length === total && (await p.$eval('#trv-q', (e) => e.value)) === '', 'filters: Clear the filters puts everything back');
+    ok((await p.$$('.drw.on')).length === 0, 'filters: they only change the view');
     await ctx.close();
   }
   // an empty shortlist says so in words instead of showing empty tiers

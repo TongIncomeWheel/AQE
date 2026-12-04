@@ -38,27 +38,44 @@ def top_themes(n: int = N_THEMES) -> list[str]:
     return [x["name"] for x in sorted(b, key=lambda x: -((x.get("rs_1m") or 0) + (x.get("thrust") or 0)))[:n]]
 
 
-def gate_for(scan_row, es_row, member, themes: list[str]) -> dict:
-    """The three tests, each with the number that decided it. The page applies the PM's switches to these."""
+def gate_for(scan_row, es_row, member, themes: list[str], strong: set | None = None, ticker: str | None = None) -> dict:
+    """The three tests, each with the number that decided it. The page applies the PM's switches to these.
+    One definition across the desk (conductor, 4 Dec): the finest desk-wide measure comes first and the coarse scan rank last.
+      strong group: the Entry Scanner's desk-wide list (`strong_group.tickers`) when it is published, else the scan row's own flag, else industry rank / groups layer.
+      RS leader:    the scan row's rs_leader / rs_pct (when the Daily Scan publishes them), else the sector table's RS (desk-wide), else the Entry Scanner's RS rank,
+                    else the scan's own (coarse) rs_rank, else the Entry Scanner's leader layer."""
     ir = (scan_row or {}).get("industry_rank")
     layer = ((es_row or {}).get("layers") or {})
     es_strong = bool(layer.get("groups", {}).get("ok"))
-    grp = (ir is not None and ir >= IND_TOP) or es_strong
-    th = [x for x in ((member or {}).get("themes") or []) if x in themes]
-    rs_v, rs_src = None, None
-    if scan_row and scan_row.get("rs_rank") is not None:
-        rs_v, rs_src = scan_row["rs_rank"], "the scan's RS rank"
-    elif es_row and es_row.get("rs_rank") is not None:
-        rs_v, rs_src = es_row["rs_rank"] / (100.0 if es_row["rs_rank"] > 1 else 1.0), "the Entry Scanner's RS rank"
-    elif member and member.get("rs") is not None:
-        rs_v, rs_src = member["rs"] / 100.0, "the sector table's RS rank"
-    if rs_v is not None:
-        rs = rs_v >= RS_TOP
-    elif layer.get("leader", {}).get("ok"):
-        rs, rs_src = True, "the Entry Scanner's leader layer (no RS rank)"
+    if strong is not None and ticker is not None:
+        grp, grp_src = ticker in strong, "the desk-wide strong-group list"
+    elif scan_row and "strong_group" in scan_row:
+        grp, grp_src = bool(scan_row["strong_group"]), "the scan's strong-group flag"
     else:
-        rs = False
-    return {"group": grp, "theme": bool(th), "rs": rs, "industry_rank": ir, "es_group": es_strong, "themes": th, "rs_rank": rs_v, "rs_src": rs_src,
+        grp, grp_src = (ir is not None and ir >= IND_TOP) or es_strong, "industry rank or the Entry Scanner's groups layer"
+    th = [x for x in ((member or {}).get("themes") or []) if x in themes]
+    pct = lambda v: v / (100.0 if v > 1 else 1.0)
+    rs_v, rs_src, rs = None, None, None
+    if scan_row and scan_row.get("rs_leader") is not None:
+        rs, rs_src = bool(scan_row["rs_leader"]), "the scan's RS leader flag"
+        if scan_row.get("rs_pct") is not None:
+            rs_v = pct(scan_row["rs_pct"])
+    elif scan_row and scan_row.get("rs_pct") is not None:
+        rs_v, rs_src = pct(scan_row["rs_pct"]), "the scan's RS percentile"
+    elif member and member.get("rs") is not None:
+        rs_v, rs_src = member["rs"] / 100.0, "the sector table's RS rank (desk-wide)"
+    elif es_row and es_row.get("rs_rank") is not None:
+        rs_v, rs_src = pct(es_row["rs_rank"]), "the Entry Scanner's RS rank"
+    elif scan_row and scan_row.get("rs_rank") is not None:
+        rs_v, rs_src = scan_row["rs_rank"], "the scan's own RS rank (coarse)"
+    if rs is None:
+        if rs_v is not None:
+            rs = rs_v >= RS_TOP
+        elif layer.get("leader", {}).get("ok"):
+            rs, rs_src = True, "the Entry Scanner's leader layer (no RS rank)"
+        else:
+            rs = False
+    return {"group": grp, "group_src": grp_src, "theme": bool(th), "rs": rs, "industry_rank": ir, "es_group": es_strong, "themes": th, "rs_rank": rs_v, "rs_src": rs_src,
             "industry": (scan_row or {}).get("industry") or (member or {}).get("industry")}
 
 
