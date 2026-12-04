@@ -1,4 +1,5 @@
-"""AQEv2 Entry Scanner: the Playbook's six layers, rebuilt on AQEv2 data (PM, 1 Dec 2026).
+"""AQEv2 Entry Scanner: the Playbook's six layers, rebuilt on AQEv2 data (PM, 1 Dec 2026). Since 4 Dec the catalyst layer is a
+bonus, not a gate: five gates (Weather, groups, leader, set-up, entry) decide the funnel; a catalyst ranks a name higher.
 
     python aqev2/daily_scan/entry_scanner.py [YYYY-MM-DD]      (repo root; default = the latest session in the price file)
 
@@ -283,7 +284,7 @@ def run(day: str | None = None) -> dict:
                                  in_theme=tk in lead_themes, earnings_dates=eset, spy_close=spy)
         counts["graded"] += 1
         unr_live = [g for g in grades if g.get("status") in SETUP_LIVE and family(g.get("setup", "")) == "Undercut and rally"]
-        mag, mach = WM.ma_grades(df, unr_live[0] if unr_live else None)
+        mag, mach, badges = WM.ma_grades(df, unr_live[0] if unr_live else None)
         grades = list(grades) + mag
         live = [g for g in grades if g.get("status") in SETUP_LIVE]
         order = {"TRIGGERED": 0, "READY": 1, "WATCH": 2}
@@ -359,9 +360,7 @@ def run(day: str | None = None) -> dict:
         if not best:
             why = "no set-up, so no buy point to trigger"
         else:
-            parts = [("1 Trigger: " + ((best.get("note") or "").rstrip(".") if fam == "Crossing soon" and trig_ok else
-                                       f"not yet: {(best.get('note') or '').rstrip('.')}" if fam == "Crossing soon" else
-                                       f"the buy point {best['pivot']:.2f} was hit today" if trig_ok else
+            parts = [("1 Trigger: " + (f"the buy point {best['pivot']:.2f} was hit today" if trig_ok else
                                        ("not yet: waiting for a close above the gap-day high" if "delayed" in best["setup"] else
                                         f"not yet: waiting for {ENTRY_RULES[fam]['trigger']}") + f" ({best['pivot']:.2f})")),
                      ("2 Volume: " + (ENTRY_RULES[fam]["volume"] + (" - passed" if vol_ok else " - not met") if vchk else
@@ -386,9 +385,11 @@ def run(day: str | None = None) -> dict:
                                                                 if fam == "Crossing soon" else STATUS_WORDS[best["status"]]) + ")"
         if cat:
             sent += f". Catalyst: {cat.split(':')[0]}"
+        if badges:
+            sent += ". " + "; ".join(b[0].upper() + b[1:] for b in badges)
         sent += "."
         rows.append({"setups_all": [{"setup": g["setup"], "family": family(g["setup"]), "status": g["status"]} for g in live],
-                     "ma": best.get("ma") if best else None,
+                     "ma": best.get("ma") if best else None, "badges": badges,
                      "strong_any": bool(strong) or info.get("industry") in strong_ind,
                      "ticker": tk, "name": info.get("name"), "sector": info.get("gics_sector_name"), "industry": info.get("industry"),
                      "close": round(close, 2), "origin": o, "side": "strong" if strong else "weak", "cleared": n, "failed": failed,
@@ -460,12 +461,16 @@ def run(day: str | None = None) -> dict:
            "sectors": sec_tab, "themes": th_tab, "layers": layers, "funnel": steps, "shortlist": short, "rows": rows,
            "charts": charts, "patterns": PATTERNS, "one_r_usd": one_r, "counts": counts,
            "entry_rules": ENTRY_RULES, "stop_limits": STOP_LIMITS,
-           "ma_setups": {"rules": WM.RULES, "counts": ma_counts},
+           "ma_setups": {"rules": WM.RULES, "counts": ma_counts,
+                         "cross_badges": {"stocks": sum(1 for r in rows if r["badges"]),
+                                          "up": sum(1 for r in rows if any("above" in b for b in r["badges"])),
+                                          "down": sum(1 for r in rows if any("below" in b for b in r["badges"]))}},
            "strong_group": strong_group,
            "rules": {"stretch_atr": STRETCH_ATR,
                      "earnings_sessions": EARN_SESSIONS, "catalyst_window": CATALYST_WINDOW},
            "inputs": {"earnings": earn_st, "weather": {"status": "OK" if word else "UNAVAILABLE"}},
-           "limits": ["The six layers and the entry rules are the archived Playbook's, run on the AQEv2 price file; thresholds are not tuned.",
+           "limits": ["The layers and the entry rules are the archived Playbook's, run on the AQEv2 price file; thresholds are not tuned. "
+                      "Five are gates; the catalyst is a bonus (PM 4 Dec).",
                       "Catalyst reads prices and the earnings calendar only (no news feed): a 10%+ gap, or a 4%+ day on an earnings date. "
                       "It is a bonus, not a gate (PM 4 Dec): it ranks a name higher.",
                       "Strongest and weakest groups use the desk's own rankings: sectors by the share of members above their 50-day, "
@@ -481,7 +486,7 @@ def run(day: str | None = None) -> dict:
     ARCH.mkdir(parents=True, exist_ok=True)
     rec = {k: v for k, v in doc.items() if k not in ("charts", "strong_group")}
     rec["rows"] = [{k: r[k] for k in ("ticker", "cleared", "gates_cleared", "catalyst", "failed", "setup", "setup_status", "side",
-                                      "setups_all", "strong_any")} for r in rows]
+                                      "setups_all", "strong_any", "badges")} for r in rows]
     (ARCH / f"{doc['session']}.json").write_text(json.dumps(rec, separators=(",", ":"), default=str), encoding="utf-8")
     return doc
 

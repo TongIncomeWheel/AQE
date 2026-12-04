@@ -8,11 +8,11 @@ its own volume test), so they pass through the same layers (groups, leader, cata
    within 1.5%). Buy point: a close above the top of the bunch; stop: the bottom of the bunch.
    TRIGGERED = closed above the top today (yesterday at or under it); READY = within 2% under the top; WATCH = further under.
    Already above the top before today = past the buy point (not live).
-2. Crossing soon: the 10-week line under the 21- or 30-week line by less than 1%, the gap closing, and both lines' last
-   4-week slopes projecting a cross within 3 weeks; or an actual upward cross in the last 2 weekly bars.
-   TRIGGERED = crossed up this week (the forming week, read on today's close); READY = crossed last week, or projected to cross
-   within 1 week; WATCH = projected within 3 weeks.
-   Entry: the close; stop: the lowest low of the last two weekly bars.
+2. Crossing soon (PROJECTED crosses only, PM 4 Dec): the 10-week line under the 21- or 30-week line by less than 1%, the gap
+   closing, and both lines' last 4-week slopes projecting a cross within 3 weeks. Buy point: a close above that slower line;
+   stop: the lowest low of the last two weekly bars. TRIGGERED = closed above the slower line today; READY = cross projected
+   within 1 week; WATCH = within 3 weeks. An ACTUAL cross (up or down) in the last 2 weekly bars is not a set-up: it is a badge
+   on the stock ("10-week just crossed above the 30-week (this week)").
 3. Undercut and rally on a weekly line: an undercut-and-rally set-up whose undercut low is within 1% of the 10, 21 or 30-week
    line, or dipped under it and closed back above. Buy point: the undercut-and-rally's own; stop: that weekly line.
 
@@ -80,19 +80,19 @@ FAMILIES = ("Lines bunched", "Crossing soon", "UnR on a weekly line")
 ENTRY_RULES = {
     "Lines bunched": {"trigger": "a close above the top of the bunched lines", "volume": f"volume at least {BUNCH_VOL:g} times its 50-day average on the trigger day",
                       "stop": "the bottom of the bunched lines"},
-    "Crossing soon": {"trigger": "the 10-week line crossing up through the 21- or 30-week line this week (read on today's close)",
-                      "volume": "this week's average daily volume above its 50-day average", "stop": "the lowest low of the last two weekly bars"},
+    "Crossing soon": {"trigger": "a close above the 21- or 30-week line the 10-week is about to cross",
+                      "volume": f"volume at least {BUNCH_VOL:g} times its 50-day average on the trigger day", "stop": "the lowest low of the last two weekly bars"},
     "UnR on a weekly line": {"trigger": "the undercut-and-rally's own reclaim", "volume": "volume drying up on the way down into the undercut",
                              "stop": "the weekly line the undercut sat on"},
 }
-VOL_RULE = {"Lines bunched": "Volume on the break", "Crossing soon": "Volume this week", "UnR on a weekly line": "Volume drying up on the way down"}
+VOL_RULE = {"Lines bunched": "Volume on the break", "Crossing soon": "Volume on the break", "UnR on a weekly line": "Volume drying up on the way down"}
 STOP_LIMITS = {"Lines bunched": None, "Crossing soon": None, "UnR on a weekly line": 1.0}
 PATTERNS = {
     "Lines bunched": f"Lines bunched: the 10, 21 and 30-week lines (or the 10, 20 and 50-day lines) within {BUNCH_PCT:g}% of each other, "
                      "a coil in the trend. Buy point: a close above the top line; stop: the bottom line.",
     "Crossing soon": f"Crossing soon: the 10-week line within {CROSS_GAP_PCT:g}% under the 21- or 30-week line and closing in "
-                     f"(their {SLOPE_WEEKS}-week slopes meet within {CROSS_WEEKS} weeks), or the cross itself in the last {CROSS_BARS} weeks. "
-                     "Entry: after the cross; stop: the lowest low of the last two weeks.",
+                     f"(their {SLOPE_WEEKS}-week slopes meet within {CROSS_WEEKS} weeks): a cross still to come. Buy point: a close above "
+                     "the slower line; stop: the lowest low of the last two weeks. A cross that has already happened shows as a badge instead.",
     "UnR on a weekly line": f"Undercut and rally on a weekly line: the undercut low sits within {NEAR_PCT:g}% of the 10, 21 or 30-week line "
                             "(or dipped under it and closed back above). Buy point: the undercut and rally's own; stop: that weekly line.",
 }
@@ -137,14 +137,15 @@ def _bunch(tf, lines, C, V, tag):
                    "lines": {k: round(v, 2) for k, v in lines.items()}}}
 
 
-def ma_grades(df: pd.DataFrame, unr: dict | None) -> tuple[list[dict], dict | None]:
+def ma_grades(df: pd.DataFrame, unr: dict | None) -> tuple[list[dict], dict | None, list[str]]:
     """All moving-average grades for one stock (df: daily bars up to the session, oldest first).
-    unr: the stock's live undercut-and-rally grade, if any. -> (grades, charts {wchart, dchart} or None)."""
+    unr: the stock's live undercut-and-rally grade, if any.
+    -> (grades, charts {wchart, dchart} or None, badges: the 10-week's actual crosses in the last 2 weekly bars)."""
     if len(df) < 160:
-        return [], None
+        return [], None, []
     w = weekly(df)
     if len(w) < 32 or not np.isfinite(w["30w"].iloc[-1]):
-        return [], None
+        return [], None, []
     C, V, L = (df[k].to_numpy(float) for k in ("close", "volume", "low"))
     close = float(C[-1])
     lw = {k: float(w[k].iloc[-1]) for k in LINES}
@@ -160,53 +161,54 @@ def ma_grades(df: pd.DataFrame, unr: dict | None) -> tuple[list[dict], dict | No
         out.append(g)
         want_d = True
 
-    # 2 crossing soon (10-week vs 21 / 30-week)
-    best = None
+    # 2 crossing soon = PROJECTED crosses only (PM 4 Dec); an actual cross in the last 2 weekly bars is a badge, not a set-up
+    best, badges = None, []
     for other in ("21w", "30w"):
         a, b = w["10w"].to_numpy(float), w[other].to_numpy(float)
         if len(a) < SLOPE_WEEKS + 2 or not (np.isfinite(a[-1]) and np.isfinite(b[-1])):
             continue
         diff = a - b
-        st, info = None, None
+        crossed = False
         for back in range(CROSS_BARS):
             j = len(diff) - 1 - back
-            if np.isfinite(diff[j - 1]) and diff[j - 1] <= 0 < diff[j] and diff[-1] > 0:
-                # this week (still forming) = triggered; last week = ready: crossed, the entry is still open
-                st, info = ("TRIGGERED" if back == 0 else "READY"), {"crossed": "this week" if back == 0 else "last week", "weeks_ago": back}
+            if np.isfinite(diff[j - 1]) and np.isfinite(diff[j]) and (diff[j - 1] <= 0 < diff[j] or diff[j - 1] >= 0 > diff[j]):
+                up = diff[j] > 0
+                badges.append(f"10-week just crossed {'above' if up else 'below'} the {LINES[other]} "
+                              f"({'this week' if back == 0 else 'last week'})")
+                crossed = True
                 break
-        if st is None and diff[-1] < 0:
-            gap = -diff[-1] / b[-1] * 100
-            sa = (a[-1] - a[-1 - SLOPE_WEEKS]) / SLOPE_WEEKS
-            sb = (b[-1] - b[-1 - SLOPE_WEEKS]) / SLOPE_WEEKS
-            closing = sa - sb
-            if gap < CROSS_GAP_PCT and closing > 0:
-                weeks = -diff[-1] / closing
-                if weeks <= CROSS_WEEKS:
-                    st = "READY" if weeks <= 1 else "WATCH"
-                    info = {"gap_pct": round(gap, 2), "weeks_to_cross": round(float(weeks), 1)}
-        if st is None:
+        if crossed or diff[-1] >= 0:
             continue
-        rank = {"TRIGGERED": 0, "READY": 1, "WATCH": 2}[st]
-        if best is None or rank < best[0]:
-            best = (rank, other, st, info)
+        gap = -diff[-1] / b[-1] * 100
+        sa = (a[-1] - a[-1 - SLOPE_WEEKS]) / SLOPE_WEEKS
+        sb = (b[-1] - b[-1 - SLOPE_WEEKS]) / SLOPE_WEEKS
+        closing = sa - sb
+        if not (gap < CROSS_GAP_PCT and closing > 0):
+            continue
+        weeks = float(-diff[-1] / closing)
+        if weeks > CROSS_WEEKS:
+            continue
+        if best is None or weeks < best[1]:
+            best = (other, weeks, gap)
     if best:
-        _, other, st, info = best
+        other, weeks, gap = best
+        line = float(w[other].iloc[-1])
+        close, prev = float(C[-1]), float(C[-2])
+        st = "TRIGGERED" if close > line >= prev else ("READY" if weeks <= 1 else "WATCH")
         stop = float(np.nanmin(w["l"].to_numpy(float)[-2:]))
-        this_wk = df.loc[df["date"] > w.index[-2], "volume"] if len(w) >= 2 else df["volume"].iloc[0:0]
-        wk_v = float(this_wk.mean()) if len(this_wk) else None
-        avg_v = float(np.mean(V[-51:-1])) if len(V) > 51 else None
-        vol_ok = (wk_v is not None and avg_v and wk_v > avg_v) if "crossed" in info else None
-        word = (f"the 10-week line crossed up through the {LINES[other]} line {info['crossed']}" if "crossed" in info else
-                f"the 10-week line is {info['gap_pct']:.2f}% under the {LINES[other]} line and closing; at the last {SLOPE_WEEKS} weeks' pace "
-                f"they cross in about {info['weeks_to_cross']:.1f} week{'s' if info['weeks_to_cross'] != 1 else ''}")
+        v50 = float(np.mean(V[-51:-1])) if len(V) > 51 else None
+        vx = float(V[-1]) / v50 if v50 else None
+        vol_ok = (vx is not None and vx >= BUNCH_VOL) if st == "TRIGGERED" else None
+        word = (f"the 10-week line is {gap:.2f}% under the {LINES[other]} line and closing; at the last {SLOPE_WEEKS} weeks' pace "
+                f"they cross in about {weeks:.1f} week{'s' if round(weeks, 1) != 1 else ''}")
         out.append({"setup": f"Crossing soon (10-week and {LINES[other]})", "family": "Crossing soon", "status": st,
-                    "pivot": round(close, 2), "stop": round(stop, 2),
-                    "checks": [_chk(f"10-week within {CROSS_GAP_PCT:g}% under the {LINES[other]} and closing, or crossed in the last {CROSS_BARS} weeks", True, word),
-                               _chk("Volume this week: daily average above its 50-day average", vol_ok,
-                                    None if not (wk_v and avg_v) else f"{wk_v / avg_v:.1f}x")],
+                    "pivot": round(line, 2), "stop": round(stop, 2),
+                    "checks": [_chk(f"10-week within {CROSS_GAP_PCT:g}% under the {LINES[other]} and closing within {CROSS_WEEKS} weeks", True, word),
+                               _chk(f"Close above the {LINES[other]} line (the buy point)", close > line if st == "TRIGGERED" else None, f"close {close:.2f}, line {line:.2f}"),
+                               _chk(f"Volume on the break: at least {BUNCH_VOL:g}x its 50-day average", vol_ok, None if vx is None else f"{vx:.1f}x")],
                     "note": word[0].upper() + word[1:] + ".",
-                    "ma": {"kind": "cross", "tf": "W", "with": other, **info,
-                           "lines": {"10-week": round(lw["10w"], 2), LINES[other]: round(lw[other], 2)}}})
+                    "ma": {"kind": "cross", "tf": "W", "with": other, "gap_pct": round(gap, 2), "weeks_to_cross": round(weeks, 1),
+                           "lines": {"10-week": round(lw["10w"], 2), LINES[other]: round(line, 2)}}})
 
     # 3 undercut and rally on a weekly line
     if unr and unr.get("stop"):
@@ -237,8 +239,8 @@ def ma_grades(df: pd.DataFrame, unr: dict | None) -> tuple[list[dict], dict | No
                         "ma": {"kind": "unr", "tf": "W", "line": k, "ma": round(ma, 2), "pct": round(pct, 2), "how": how,
                                "low": round(low, 2), "low_date": str(ldate.date())}})
     if not out:
-        return [], None
+        return [], None, badges
     ch = {"wchart": week_chart(w)}
     if want_d:
         ch["dchart"] = day_chart(df)
-    return out, ch
+    return out, ch, badges
