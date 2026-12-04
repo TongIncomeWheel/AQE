@@ -351,6 +351,7 @@ function mock(ageMin, tierChange) {
       const { ctx, p } = await mk(false);
       const mt = await p.textContent('#trb-money');
       ok(/No intraday money read yet: it starts with the first check after the open/.test(mt), 'money: absent file is loud and plain');
+      ok((mt.match(/No intraday money read yet/g) || []).length === 1, 'money: the missing message appears once');
       ok(/Money today[\s\S]*no intraday read yet/.test(await p.textContent('#trb-hl')), 'highlights: the money line says there is no read yet');
       ok((await p.$$('.tile')).length > 0, 'money: the board still works without the file');
       await ctx.close();
