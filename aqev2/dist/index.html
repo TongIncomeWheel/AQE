@@ -937,29 +937,53 @@ function scanCard(r,big){
     ${r.reason?`<p class="small" style="margin:6px 0 0">${E(r.reason)}</p>`:''}
     ${p&&p.path?`<div class="small" style="margin-top:4px">${lookback(p)}</div>`:''}
     ${(()=>{const S=SWD(),x=S&&S.by_ticker&&S.by_ticker[r.ticker];return x?`<div class="small" style="margin-top:4px">Weekly stage: <b>${SWN[x[0]]}</b>, ${x[1]} week${x[1]!==1?'s':''}${x[2]!==x[0]?` <span style="color:var(--o)">(this week reads ${SWN[x[2]].toLowerCase()})</span>`:''}</div>`:''})()}
-    ${(()=>{const m=sqTTmap(),x=m&&m[r.ticker];return x&&x.tt_checks!=null?`<div class="small" style="margin-top:4px">Trend template: <b>${x.tt_checks} of 8</b> checks pass${x.tt_pass?' <span class="chip c-g" style="font-size:11px;padding:1px 7px">passes</span>':`<span class="mute"> (misses: ${E((x.tt_missing||[]).join('; '))})</span>`}</div>`:''})()}
+    ${scTags(r)}${scTT(r)}
     ${(csAlso()[r.ticker]||[]).length?`<div class="small" style="margin-top:4px"><a href="#chart-scans">Also on this week's TrendScan</a>: ${E(csAlso()[r.ticker].join(', '))}</div>`:''}
     ${big?`<p class="small mute" style="margin:4px 0 0">The scan's +15% / −10% marks from the close: ${N(r.close*1.15,2)} / ${N(r.close*0.90,2)}. ${esHas(r.ticker)?'Its entry levels are on the <a href="#entry-scanner">Entry Scanner</a>.':''}</p>`:''}
   </div>`}
+/* PM 4 Dec: the three filter chips' readings and the trend template with its key lines, from the scan row itself
+   (daily_scan/tags.py; the Triggers module reads the same fields). Falls back to the Sector drill-down file if a row has none. */
+function scTags(r){const t=[];if(r.strong_theme)t.push(`Strong theme: <b>${E(r.strong_theme_name)}</b>`);if(r.strong_group)t.push(`Strong industry: <b>${E(r.strong_group_name)}</b>`);
+  if(r.strong_sector)t.push(`Strong sector: <b>${E(r.strong_sector_name)}</b>`);if(r.rs_leader)t.push(`RS leader: <b>${E(r.rs_pct)}</b> of 100`);
+  return t.length?`<div class="small" style="margin-top:4px">${t.join(' · ')}</div>`:(r.rs_pct!=null?`<div class="small mute" style="margin-top:4px">Not in a top-8 theme or industry; 12-month strength ${E(r.rs_pct)} of 100.</div>`:'')}
+function scTT(r){let n=r.tt_pass,all=r.tt_all,miss=r.tt_missing,L=r.tt_levels;
+  if(n==null){const m=sqTTmap(),x=m&&m[r.ticker];if(!x||x.tt_checks==null)return'';n=x.tt_checks;all=x.tt_pass;miss=x.tt_missing}
+  return`<div class="small" style="margin-top:4px">Trend template: <b>${n} of 8</b> checks pass${all?' <span class="chip c-g" style="font-size:11px;padding:1px 7px">passes</span>':`<span class="mute"> (misses: ${E((miss||[]).join('; '))})</span>`}</div>`+
+  (L?`<div class="small" style="margin-top:2px">Key lines: 50-day <b>${N(L.ma50,2)}</b> · 150-day <b>${N(L.ma150,2)}</b> · 200-day <b>${N(L.ma200,2)}</b> · 52-week range ${N(L.lo52,2)} to ${N(L.hi52,2)} <span class="mute">(close ${N(r.close,2)})</span></div>`:'')}
 function scanCards(rows,big){return`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${big?460:330}px,1fr));gap:12px">${rows.map(r=>scanCard(r,big)).join('')}</div>`}
 const CHART_KEY=`<p class="small mute" style="margin:6px 0 8px">Charts: last 100 sessions. <span style="color:var(--goldb)">━</span> 20-day <span style="color:var(--blue)">━</span> 50-day <span style="color:var(--purple)">━</span> 200-day average. Main list also shows the scan's +15% / −10% marks, measured from the close.</p>`;
 /* Daily Scan filters (PM 1 Dec): one filter bar drives both the charts and the list. Kept in this browser. */
 const FAM=s=>/^Flush/.test(s)?'Flush':/^Retrace/.test(s)?'Retrace':/^Momentum/.test(s)?'Momentum high':/^Coil/.test(s)?'Coil':'Other';
 const CHG={new:'New today',up:'Moved up',promoted:'Moved up',same:'Same rank',down:'Moved down',demoted:'Moved down'};
 let SF=null;
-function scanFilters(){if(!SF)SF=Object.assign({list:'',fam:'',str:'',sec:'',chg:'',picks:false,q:'',tt:false},store.get('scan-f',{}));return SF}
+const SF0=()=>({list:'',fam:'',str:'',sec:'',chg:'',picks:false,q:'',tt:false,th:false,grp:false,gby:'ind',rsl:false});
+function scanFilters(){if(!SF)SF=Object.assign(SF0(),store.get('scan-f',{}));return SF}
+const scGrp=(r,f)=>f.gby==='sec'?r.strong_sector:r.strong_group;
 function scanFiltered(rows){const f=scanFilters(),pm=PBmap(),pk=new Set((((SCN()||{}).picks||{}).picks||[]).map(x=>x.ticker));
   return rows.filter(r=>{const p=pm[r.ticker]||{};
     if(f.list&&r.list!==f.list)return false;if(f.fam&&FAM(r.setup)!==f.fam)return false;
     if(f.str&&p.strength!==f.str)return false;if(f.sec&&(p.sector||r.sector)!==f.sec)return false;
     if(f.chg&&CHG[p.change]!==f.chg)return false;if(f.picks&&!pk.has(r.ticker))return false;
-    if(f.tt){const m=sqTTmap();if(!m||!(m[r.ticker]||{}).tt_pass)return false}
+    if(f.tt){if(r.tt_all==null){const m=sqTTmap();if(!m||!(m[r.ticker]||{}).tt_pass)return false}else if(!r.tt_all)return false}
+    if(f.th&&!r.strong_theme)return false;if(f.grp&&!scGrp(r,f))return false;if(f.rsl&&!r.rs_leader)return false;
     if(f.q){const q=f.q.toLowerCase();if(!((r.ticker+' '+(r.name||'')+' '+(r.industry||'')).toLowerCase().includes(q)))return false}
     return true})}
 function scanFilterBar(rows){const f=scanFilters(),pm=PBmap();
   const secs=[...new Set(rows.map(r=>(pm[r.ticker]||{}).sector||r.sector).filter(Boolean))].sort();
   const sel=(k,lab,opts)=>`<label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">${lab}</span><select data-sf="${k}" style="min-height:34px">${['',...opts].map(o=>`<option value="${E(o)}"${f[k]===o?' selected':''}>${o?E(o):'All'}</option>`).join('')}</select></label>`;
-  return`<div class="panel" style="margin-top:18px;padding:10px 14px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+  const T=(SCN()||{}).tags||{},cn=k=>rows.filter(r=>k==='grp'?scGrp(r,f):r[k]).length,has=rows.some(r=>r.rs_pct!==undefined);
+  const chip=(k,lab,n,tip)=>`<button class="tbtn${f[k]?' gold':''}" data-sc="${k}" aria-pressed="${!!f[k]}" style="min-height:34px">${f[k]?'✓ ':''}${E(lab)} <span class="mute">(${n})</span></button>`;
+  const chips=has?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+    ${chip('th','Strong theme (top 8)',cn('strong_theme'))}${chip('grp',f.gby==='sec'?'Strong group (top 8 sectors)':'Strong group (top 8 industries)',cn('grp'))}
+    <select data-sf="gby" aria-label="Strong group by" style="min-height:34px"><option value="ind"${f.gby!=='sec'?' selected':''}>by industry</option><option value="sec"${f.gby==='sec'?' selected':''}>by sector</option></select>
+    ${chip('rsl','RS leader (top 20%)',cn('rs_leader'))}<span class="small mute">Tick any mix: a name must meet every chip you tick. Counts are out of all ${rows.length} scan names.</span></div>
+    <details class="small" style="margin:-4px 0 10px"><summary class="mute">What the chips mean${T.top_themes?', and today\'s top 8':''}</summary>
+    <div style="margin:4px 0"><b>Strong theme:</b> ${E((T.definitions||{}).strong_theme||'')}.${T.top_themes?' Today: '+E(T.top_themes.map(x=>x.name).join(', '))+'.':''}</div>
+    <div style="margin:4px 0"><b>Strong group, by industry:</b> ${E((T.definitions||{}).strong_group||'')}.${T.top_industries?' Today: '+E(T.top_industries.map(x=>x.name+' '+(x.gain_6m_pct>=0?'+':'')+x.gain_6m_pct+'%').join(', '))+'.':''}</div>
+    <div style="margin:4px 0"><b>Strong group, by sector:</b> ${E((T.definitions||{}).strong_sector||'')}.${T.top_sectors?' Today: '+E(T.top_sectors.map(x=>x.name+' '+x.above_50+'%').join(', '))+'.':''}</div>
+    <div style="margin:4px 0"><b>RS leader:</b> ${E((T.definitions||{}).rs_leader||'')}.</div></details>`
+    :`<div class="warn small" style="margin-bottom:10px"><b>The strong theme, strong group and RS leader chips need the next scan build.</b> ${E((T&&T.reason)||'This scan file was made before the chips existed.')}</div>`;
+  return`<div class="panel" style="margin-top:18px;padding:10px 14px">${chips}<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
     ${sel('list','List',['Main','Watch'])}${sel('fam','Set-up',['Flush','Retrace','Momentum high','Coil'])}${sel('str','Sector and theme',['Strong','Mixed','Weak'])}${sel('sec','Sector',secs)}${sel('chg','Look-back',['New today','Moved up','Same rank','Moved down'])}
     <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name or industry</span><input data-sf="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
     <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-sf="picks"${f.picks?' checked':''}> Top picks only</label>
@@ -977,8 +1001,9 @@ function scanBody(){const S=SCN(),all=S.rows||[],rows=scanFiltered(all),main=row
   box.innerHTML=h;const cnt=$('scan-count');if(cnt)cnt.textContent=`Showing ${rows.length} of ${all.length} names (${main.length} Main, ${watch.length} Watch).`}
 function scanFilterWire(el){
   el.querySelectorAll('[data-sf]').forEach(x=>{const k=x.dataset.sf,ev=x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change';
-    x.addEventListener(ev,()=>{scanFilters()[k]=x.type==='checkbox'?x.checked:x.value;store.set('scan-f',SF);scanBody()})});
-  const r=el.querySelector('[data-sf-reset]');if(r)r.onclick=()=>{SF={list:'',fam:'',str:'',sec:'',chg:'',picks:false,q:'',tt:false};store.set('scan-f',SF);dailyScan()}}
+    x.addEventListener(ev,()=>{scanFilters()[k]=x.type==='checkbox'?x.checked:x.value;store.set('scan-f',SF);if(k==='gby')dailyScan();else scanBody()})});
+  el.querySelectorAll('[data-sc]').forEach(b=>b.addEventListener('click',()=>{const f=scanFilters(),k=b.dataset.sc;f[k]=!f[k];store.set('scan-f',SF);dailyScan()}));
+  const r=el.querySelector('[data-sf-reset]');if(r)r.onclick=()=>{SF=SF0();store.set('scan-f',SF);dailyScan()}}
 /* Live track record (PM 2 Dec): do the frozen backtest odds hold live? Reads window.AQE_SCAN.track (daily_scan/track.py). */
 function trackPanel(T){
   if(!T)return`<div class="warn" style="margin-top:18px"><b>The live track record was not built this run</b> (aqev2/daily_scan/track.py runs after the scan).</div>`;

@@ -32,6 +32,7 @@ import scan_spec as S  # noqa: E402
 import picks as PK  # noqa: E402
 import playbook as PB  # noqa: E402
 import aqe_fields as F  # noqa: E402
+import tags as TG  # noqa: E402
 
 PANEL = AQ / "data" / "panel_daily.parquet"
 UNIVERSE = AQ / "data" / "universe.json"
@@ -320,6 +321,10 @@ def run(day: str | None = None) -> dict:
         doc["playbook"] = PB.build(rows, bars, doc["session"])
     except Exception as e:  # LOUD, never silent
         doc["playbook"] = {"status": "FAILED", "reason": f"Playbook could not be built: {type(e).__name__}: {e}"}
+    try:  # filter chips + trend template per row (PM 4 Dec): strong theme / group / sector, RS leader, tt_pass, tt_levels
+        doc["tags"] = TG.build(rows, bars, D, tick)
+    except Exception as e:  # LOUD, never silent
+        doc["tags"] = {"status": "FAILED", "reason": f"Row tags could not be built: {type(e).__name__}: {e}"}
     doc["seconds"] = round(time.time() - t0, 1)
     OUT.write_text(json.dumps(doc, indent=1), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"))
