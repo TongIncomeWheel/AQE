@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check  # noqa: E402
+import tier as T  # noqa: E402
 import weather as W  # noqa: E402
 import flag as F  # noqa: E402
 from common import NY, SGT, sgt_stamp  # noqa: E402
@@ -215,6 +216,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     if len(missing) + len(stale) > 0.5 * max(1, len(syms)):
         status["status"] = "FAILED"
     status["summary"] = check.summarise(book, status)
+    # when and why each name changed tier (the monitor is the only one that sees every check): carried from the previous status file
+    status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED")
     for k, v in wx_items.items():
         status["items"][k] = v
     if wx and any(v["state"] == "NO_QUOTE" for v in wx_items.values()):

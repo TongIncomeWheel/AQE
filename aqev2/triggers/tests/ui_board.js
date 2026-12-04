@@ -90,6 +90,8 @@ function mock(ageMin, tierChange) {
   st.items[r2.a.id] = { state: 'AWAITING_CLOSE', label: 'Through, close decides', price: +(r2.a.level * 1.004).toFixed(2), dist_pct: -0.4, last_checked: 'now' };
   st.items[r3.a.id] = { state: 'PARTIAL', label: 'Through, volume short', price: +(r3.a.level * 1.006).toFixed(2), dist_pct: -0.6, last_checked: 'now' };
   st.items[brk.w.id] = { state: 'MET', label: 'Met', price: +(brk.w.level * 0.99).toFixed(2), dist_pct: -1, last_checked: 'now' };
+  st.names = { [go.tk]: { tier: 'go', word: 'ACT', since: st.checked_at_iso, changes: [{ from: 'ready', to: 'go', at: 'Fri 04 Dec 23:03 SGT', at_iso: '2026-12-04T15:03:00+00:00', session_date: st.session_date, price: 101.2, level: 100, word: 'ACT',
+      reason: 'closed above 100.00, volume 1.7× normal, 1.2% past the level, stop 5.1% away', checks: { level: { ok: true, text: 'closed above 100.00' }, volume: { ok: true, text: 'volume 1.7× normal (needs 1.4×)' }, extension: { ok: false, text: '3.4% past the level: extended' } } }] } };
   if (tierChange) st.items[brk.w.id] = { state: 'EXPIRED', label: 'Expired', price: null, dist_pct: null, last_checked: 'now' };
   if (tierChange) st.log = [{ session_date: st.session_date, at: 'Fri 04 Dec 22:33 SGT', ticker: brk.tk, role: 'expired', level: brk.w.level, from: 'live', to: 'EXPIRED', label: 'Expired', plain: '1 level passed its valid-until date and dropped off the board.', price: null }];
   if (tierChange) st.items[r1.a.id] = { state: 'MET', label: 'Met', price: +(r1.a.level * 1.01).toFixed(2), dist_pct: -1, last_checked: 'now' };
@@ -194,6 +196,73 @@ function mock(ageMin, tierChange) {
       ok(JSON.stringify(ph) === JSON.stringify(['closed', 'open', 'settle', 'closed', 'closed']), `${name}: open/closed test ${ph.join(',')}`);
     }
     await ctx.close();
+  }
+  // Tick + Refresh ticked, the changes strip, the history (PM, 4 Dec)
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.addInitScript(() => {
+      localStorage.setItem('aqe.tr-ctl', JSON.stringify({ mode: 'all', monitoring: true }));
+      window.__calls = []; window.__Q = {};
+      window.claude = { use: async (n) => n !== 'mcp' ? null : { callTool: async (srv, tool, input) => {
+        window.__calls.push(srv + ':' + tool + ':' + input.symbol);
+        if (input.symbol.includes(',')) return { payload: { status: 'not_found' } };   // the connector does not take a comma batch: the page must fall back to one call per name
+        const q = window.__Q[input.symbol];
+        return { payload: q ? [q] : { status: 'not_found' } };
+      } } };
+    });
+    const p = await ctx.newPage();
+    const cur = mock(5, false);
+    await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cur) }));
+    await p.goto('http://localhost:8765/index.html#triggers');
+    await p.waitForSelector('.tile', { timeout: 8000 });
+    await p.waitForTimeout(900);
+    ok((await p.$$('.tw .tl-tick input')).length === (await p.$$('.tile')).length, 'tick: every tile has a tickbox');
+    ok(await p.$eval('#trb-refresh', (e) => e.disabled) && /Refresh ticked \(0\)/.test(await p.textContent('#trb-refresh')), 'tick: the refresh button is idle at 0 ticked');
+    const rtext = (await p.textContent('#trb-tools')).replace(/\s+/g, ' ');
+    ok(/Run the full check on GitHub/.test(rtext) && (await p.$eval('#trb-tools a', (a) => a.href)).includes('github.com/TongIncomeWheel/AQE/actions/workflows/triggers-monitor.yml'), 'tick: the GitHub fallback link is there');
+    // tick two names; one of them gets a fresh quote through the connector
+    const t1 = r1.tk, t2 = go.tk;
+    await p.check(`.tw:has(.tile[data-tk="${t1}"]) input[data-trtick]`);
+    await p.check(`.tw:has(.tile[data-tk="${t2}"]) input[data-trtick]`);
+    ok(/Refresh ticked \(2\)/.test(await p.textContent('#trb-refresh')), 'tick: the button counts the ticked names');
+    const lvl = r1.a.level;
+    await p.evaluate(([a, b, px, ses]) => { window.__Q[a] = { symbol: a, price: px, dayHigh: px, dayLow: px * 0.99, volume: 50_000_000, open: px * 0.995, previousClose: px * 0.99, timestamp: Date.parse(ses + 'T18:00:00Z') / 1000 };
+      window.__Q[b] = { symbol: b, price: 50, dayHigh: 51, dayLow: 49, volume: 1000, open: 50, previousClose: 50, timestamp: Date.parse(ses + 'T18:00:00Z') / 1000 }; },
+      [t1, t2, +(lvl * 1.005).toFixed(2), cur.session_date]);
+    await p.click('#trb-refresh');
+    await p.waitForTimeout(1500);
+    const calls = await p.evaluate(() => window.__calls);
+    ok(calls[0].endsWith(`${t1},${t2}`) || calls[0].endsWith(`${t2},${t1}`), `refresh: the page tries the batch first (${calls[0]})`);
+    ok(calls.slice(1).sort().join('|') === [`FMP:quote:${t1}`, `FMP:quote:${t2}`].sort().join('|'), `refresh: it then falls back to one call per name (${calls.slice(1).join(', ')})`);
+    ok(/Refreshed 2 of 2 at \d\d:\d\d SGT, by you/.test(await p.textContent('#trb-rnote')), `refresh: the note says what was refreshed (${await p.textContent('#trb-rnote')})`);
+    const ft1 = (await p.textContent(`.tile[data-tk="${t1}"]`)).replace(/\s+/g, ' ');
+    ok(/checked \d\d:\d\d SGT by you/.test(ft1), `refresh: the refreshed tile says it was checked by you (${ft1.slice(-60)})`);
+    const other = await p.$$eval('.tile', (els, skip) => els.filter((e) => !skip.includes(e.dataset.tk)).map((e) => /checked \d\d:\d\d SGT by the monitor/.test(e.textContent)), [t1, t2]);
+    ok(other.length > 0 && other.every(Boolean), 'refresh: every other tile still says it was checked by the monitor');
+    const tierOf1 = await p.evaluate((tk) => { const w = document.querySelector(`.tile[data-tk="${tk}"]`).closest('.tier'); return w ? w.className : ''; }, t1);
+    ok(/tier-(go|ready)/.test(tierOf1), `refresh: the refreshed name is re-ranked by the same rule (${tierOf1})`);
+    ok(await p.evaluate(() => window.__calls.every((c) => c.startsWith('FMP:quote:'))), 'refresh: only the FMP quote tool is called');
+    // the changes strip and the history
+    const strip = (await p.textContent('#trb-changes')).replace(/\s+/g, ' ');
+    ok(strip.includes('Changes today') && strip.includes(t2) && /READY → GO at \d\d:\d\d SGT, 4 Dec: closed above 100.00, volume 1.7× normal/.test(strip), `changes: the strip has the line (${strip.slice(0, 160)})`);
+    const lc = (await p.textContent(`.tile[data-tk="${t2}"] .tl-chg`)).replace(/\s+/g, ' ');
+    ok(/READY → GO at 23:03 SGT, 4 Dec: closed above 100.00/.test(lc), `changes: the tile carries its last change (${lc})`);
+    await p.click(`.chg[data-tk="${t2}"]`);
+    await p.waitForTimeout(700);
+    const hist = (await p.textContent('#drw')).replace(/\s+/g, ' ');
+    ok(/History/.test(hist) && /READY → GO/.test(hist) && /✓ The level: closed above 100.00/.test(hist) && /✗ Not stretched: 3.4% past the level: extended/.test(hist), `changes: the drawer's history shows ticks and crosses in words`);
+    ok(await p.evaluate(() => document.getElementById('drw').classList.contains('on')), 'changes: tapping a line opens the name');
+    await ctx.close();
+    // outside Claude (no connector): the button is greyed and says why
+    const c2 = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await c2.addInitScript(() => { localStorage.setItem('aqe.tr-ctl', JSON.stringify({ mode: 'all', monitoring: true })); localStorage.setItem('aqe.tr-tick', JSON.stringify([])); });
+    const p2 = await c2.newPage();
+    await p2.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cur) }));
+    await p2.goto('http://localhost:8765/index.html#triggers');
+    await p2.waitForSelector('.tile', { timeout: 8000 });
+    await p2.waitForTimeout(1500);
+    ok(await p2.$eval('#trb-refresh', (e) => e.disabled) && /Live refresh works when the desk is opened in Claude/.test(await p2.textContent('#trb-rnote')), 'tick: without the connector the button is greyed and says why in plain words');
+    await c2.close();
   }
   // an empty shortlist says so in words instead of showing empty tiers
   {

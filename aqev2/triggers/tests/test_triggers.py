@@ -350,3 +350,38 @@ def test_book_buy_levels_come_from_two_places_and_every_stock_carries_its_gate_a
         voices = {v["id"]: v for v in (s.get("aic") or {}).get("voices", [])}
         for vid in s["evidence"]["committee_voices"]:
             assert voices[vid]["stance"] in ("ADVANCE", "HOLD") and (voices[vid]["conviction"] or 0) >= 4
+
+
+# --- when and why each name changed tier (PM, 4 Dec): the monitor keeps it, carried across runs
+import tier  # noqa: E402
+
+
+def _book_one(level=100.0, stop=95.0):
+    acts = {"id": "a1", "ticker": "AAA", "scope": "stock", "role": "acts", "kind": "close_above", "level": level, "sources": ["Entry Scanner"], "valid_until": "2026-12-20"}
+    wrong = {"id": "w1", "ticker": "AAA", "scope": "stock", "role": "wrong", "kind": "price_below", "level": stop, "sources": ["Entry Scanner"], "valid_until": "2026-12-20"}
+    return {"triggers": [acts, wrong], "stocks": [{"ticker": "AAA", "name": "A", "ref": {"close": 99.0}, "blocked_by": [], "entry": None}]}
+
+
+def test_history_records_ready_to_go_with_the_checks_and_carries_across_runs():
+    book = _book_one()
+    near = {"a1": {"state": "NEAR", "label": "Near", "price": 99.4, "dist_pct": 0.6}, "w1": {"state": "NOT_YET"}}
+    n1 = tier.compute_names(book, near, {}, "Fri 04 Dec 22:33 SGT", "2026-12-04T14:33:00+00:00", "2026-12-04")
+    assert n1["AAA"]["tier"] == "ready" and n1["AAA"]["changes"] == []           # the first sight is not a change
+    met = {"a1": {"state": "MET", "label": "MET", "price": 101.2, "dist_pct": -1.2, "vol_ratio": 1.7}, "w1": {"state": "NOT_YET"}}
+    n2 = tier.compute_names(book, met, n1, "Fri 04 Dec 23:03 SGT", "2026-12-04T15:03:00+00:00", "2026-12-04")
+    c = n2["AAA"]["changes"]
+    assert n2["AAA"]["tier"] == "go" and len(c) == 1 and (c[0]["from"], c[0]["to"]) == ("ready", "go")
+    assert c[0]["price"] == 101.2 and c[0]["at"] == "Fri 04 Dec 23:03 SGT" and "closed above 100.00" in c[0]["reason"] and "stop 6.1% away" in c[0]["reason"]
+    assert set(c[0]["checks"]) >= {"level", "volume", "extension", "stop", "market", "live"} and all(v["ok"] for k, v in c[0]["checks"].items() if k != "clean" or v["ok"])
+    n3 = tier.compute_names(book, met, n2, "Fri 04 Dec 23:33 SGT", "2026-12-04T15:33:00+00:00", "2026-12-04")
+    assert len(n3["AAA"]["changes"]) == 1                                          # no change, no new line; the old one is carried
+    broke = {"a1": met["a1"], "w1": {"state": "MET", "label": "INVALIDATED", "price": 94.0}}
+    n4 = tier.compute_names(book, broke, n3, "Sat 05 Dec 00:03 SGT", "2026-12-04T16:03:00+00:00", "2026-12-04")
+    assert n4["AAA"]["tier"] == "broken" and [x["to"] for x in n4["AAA"]["changes"]] == ["go", "broken"] and "price hit 95.00" in n4["AAA"]["changes"][-1]["reason"]
+
+
+def test_go_checks_say_why_a_name_is_not_clean():
+    book = _book_one(stop=80.0)         # the nearest stop is 20% below: too wide for the 8% cap
+    met = {"a1": {"state": "MET", "label": "MET", "price": 106.0, "dist_pct": -6.0}, "w1": {"state": "NOT_YET"}}
+    r = tier.stock_state(book["stocks"][0], book["triggers"], met, False)
+    assert r["word"] == "Met, not clean" and r["checks"]["extension"]["ok"] is False and r["checks"]["stop"]["ok"] is False and "over the 8% cap" in r["checks"]["stop"]["text"]

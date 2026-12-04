@@ -204,6 +204,10 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .drw-top{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}.drw-top h3{margin:0;font-size:22px}.drw-x{font:inherit;font-size:22px;line-height:1;cursor:pointer;border:1px solid var(--border);background:var(--panel2);color:var(--ink);border-radius:8px;padding:4px 12px}
 @media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{padding:10px 11px}.tile .tl-t{font-size:22px}.drw{width:100vw;border-left:0}.drw .scroll{overflow:visible}.drw span[style*="nowrap"]{white-space:normal!important}.drw{overflow-x:hidden}.drw thead{display:none}.drw table,.drw tbody{display:block;width:100%}.drw tr{display:flex;flex-wrap:wrap;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--border)}.drw td{display:block;border:0;padding:0;max-width:100%}.drw td:nth-child(5){flex:1 1 100%;order:9}.tb-pc{margin-left:0;white-space:normal}}
 .trflts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 18px}.trflt{display:flex;gap:10px;align-items:flex-start;padding:4px 0;cursor:pointer}.tl-tags{margin-top:3px;display:flex;gap:4px;flex-wrap:wrap}.tl-tag{font:700 10px var(--font);letter-spacing:.05em;padding:1px 6px;border-radius:999px;border:1px solid var(--border);color:var(--mute)}.tl-verd{display:inline-block;margin-top:5px;font:700 11.5px var(--font);padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--ink)}.tl-verd.v-advance{background:rgba(36,170,90,.18);border-color:var(--g);color:var(--g)}.tl-verd.v-hold{color:var(--mute)}.tl-until{margin-top:5px}
+.tw{position:relative}.tl-tick{position:absolute;top:8px;right:10px;z-index:2;display:flex;gap:4px;align-items:center;cursor:pointer;color:var(--mute)}.tl-tick input{width:18px;height:18px;margin:0;cursor:pointer}
+.trtools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}.trtools .tbtn[disabled]{opacity:.45;cursor:not-allowed}
+.trchg{padding:8px 12px;margin:0 0 10px}.trchg-l{display:flex;flex-direction:column;gap:2px;margin-top:4px}.chg{font:inherit;font-size:13px;text-align:left;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--border);padding:4px 0;cursor:pointer}
+.tl-chg{font-size:11.5px;margin-top:4px;color:var(--ink)}.trchk{margin-top:3px;font-size:12px}.trchk .ok{color:var(--g);font-weight:800}.trchk .no{color:var(--red);font-weight:800}
 .tl-dots{margin-top:3px;font-size:11px;letter-spacing:2px;color:var(--gold)}.tl-dots .o{color:var(--border)}
 .tl-badge{display:inline-block;margin-top:5px;font:700 11.5px var(--font);padding:2px 8px;border-radius:999px;background:rgba(90,164,238,.18);color:#7fb8f5;border:1px solid #2f6fb5}.tl-badge.dn{background:rgba(224,170,40,.14);color:var(--y);border-color:var(--y)}
 .trmods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.trmod{border:1px solid var(--border);border-radius:12px;background:var(--panel2);min-width:0}.trmod-w{grid-column:1/-1}.trmod>header{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border)}.trmod.off .trmn,.trmod.off .trbody{opacity:.55}.trmod .trmn{font-size:16px}.trmod .trcnt{margin-left:auto;white-space:nowrap}.trmod>.trbody{padding:6px 14px 12px}.trsw-big{width:60px;height:34px}.trsw-big span:before{width:28px;height:28px}.trsw-big input:checked+span:before{transform:translateX(26px)}.trscroll{max-height:340px;overflow:auto}.trstocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px}.trstk{display:flex;gap:10px;align-items:center;padding:4px 0;cursor:pointer}.trstk.off{opacity:.5}.trstk .trt{min-width:52px}.trstk .trn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:760px){.trmods{grid-template-columns:1fr}.trmod tr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}.trmod td{display:block;border:0;padding:0}.trmod td.small:nth-child(2){flex:1 1 140px}.trmod .trcnt{white-space:normal}}
@@ -1765,7 +1769,7 @@ function trFlagCard(A){const B=TRG(),{f,live}=trFlagData();
    ${f.sp_missing?`<div class="small" style="color:var(--o);margin-top:4px"><b>${E(f.sp_missing)}.</b></div>`:''}
 </div>`}
 /* ---------- readings */
-function trItem(t){const B=TRG();return (TRS&&TRS.items&&TRS.items[t.id])||((B.at_build||{}).items||{})[t.id]||{state:'NO_QUOTE',label:'No price: not checked'}}
+function trItem(t){const B=TRG();if(t.scope!=='market'&&trOver(t.ticker)&&TRX.items[t.id])return TRX.items[t.id];return (TRS&&TRS.items&&TRS.items[t.id])||((B.at_build||{}).items||{})[t.id]||{state:'NO_QUOTE',label:'No price: not checked'}}
 const trLive=()=>!!TRS&&TRS.status!=='FAILED';
 /* US market phase NOW, from the clock: New York 09:30-16:00 on a trading day = open, 16:00-16:45 = settling, else closed.
    (The old test used the phase written in the last price check, which stays 'open' all weekend.) */
@@ -2007,7 +2011,7 @@ function trTileMeta(s,tier,main){const tg=trTagsOn(s).map(k=>`<span class="tl-ta
   return(tg?`<div class="tl-tags">${tg}</div>`:'')+trDots(s)+trVerdict(s,tier,main)+(fl?`<div><span class="tl-badge${fl.dn?' dn':''}">${E(fl.txt)}</span></div>`:'')}
 function trTile(x,tier){const{s,rows,res}=x,tk=E(s.ticker),px=res.px!=null?res.px:(s.ref||{}).close,star=slHas(s.ticker)?'<span style="color:var(--gold)"> ★</span>':'';
   const H=main=>`<button type="button" class="tile t-${tier}" data-tk="${tk}" aria-label="${tk}: open its chart and levels"><div class="tl-t">${tk}${star}</div>${trTileMeta(s,tier,main)}`,
-    U=res.until?`<div class="tl-n tl-until">valid until ${E(trDay(res.until))}</div>`:'';
+    U=(res.until?`<div class="tl-n tl-until">valid until ${E(trDay(res.until))}</div>`:'')+trFoot(s);
   if(tier==='go'){const stop=res.stop,risk=stop!=null&&px?px-stop:null,sh=risk>0?Math.floor(TR_1R/risk):null,
       ch=rows.filter(t=>t.role==='block'&&t.level!=null&&trWatch(t).on&&(px==null||t.level>px)).map(t=>t.level).sort((a,b)=>a-b)[0];
     const gm=res.kind==='open_gap'?`opened ${res.gap!=null?(res.gap>0?'+':'')+res.gap+'% ':''}✓ inside the 2% limit`:`above ${trNum(res.lvl)} ✓`;
@@ -2030,7 +2034,7 @@ function trTopStrip(A){const{f}=trFlagData(),B=TRG(),a=trAge(),ph=trPhaseNow(),f
   const pc=TRS?`<span class="tb-pc" title="${fresh?'Fresh: checked less than 35 minutes ago':'Not fresh'}"><i class="tb-dot${fresh?' live':''}"></i>Price check ${E(trSgtStamp(TRS.checked_at_iso))}${next?` · next ${E(trSgtStamp(next))}`:''}</span>`:`<span class="tb-pc"><i class="tb-dot"></i>No price check yet${next?` · next ${E(trSgtStamp(next))}`:''}</span>`;
   return`<div class="panel tb-strip tb-${f&&f.status==='OK'?E(f.tone):'none'}">${call}<span class="tb-near">${near}</span>${warn}${pc}</div>`}
 function trBoardHtml(A){const T=trTiers(A),n=k=>T[k].length,
-    tier=(k,name)=>n(k)?`<div class="tier tier-${k}"><div class="tier-h">${name} ${n(k)}</div><div class="tiles">${T[k].map(x=>trTile(x,k)).join('')}</div></div>`:`<div class="tier-none"><b>${name}</b> none</div>`;
+    tier=(k,name)=>n(k)?`<div class="tier tier-${k}"><div class="tier-h">${name} ${n(k)}</div><div class="tiles">${T[k].map(x=>trTileWrap(x,k)).join('')}</div></div>`:`<div class="tier-none"><b>${name}</b> none</div>`;
   if(!TRC.monitoring)return'<div class="tier-none"><b>Monitoring is switched off.</b> Nothing is being watched.</div>';
   if(!A.watched.some(t=>t.scope!=='market'))return`<div class="tier-none"><b>No stock is being watched.</b> ${trStockSrcOn()&&trModeEff()==='shortlist'?'Your shortlist is empty: choose Everything above, or send names to the shortlist.':'Switch a stock module on in Control.'}</div>`;
   return`<div class="tbd-head"><span class="tbd-sum">GO ${n('go')} · READY ${n('ready')} · BROKEN ${n('broken')}</span></div>${tier('go','GO')}${tier('ready','READY')}${tier('broken','BROKEN')}`}
@@ -2039,6 +2043,8 @@ function trWatchingMuted(A){const w=A.watched.filter(t=>t.scope!=='market'),name
 function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=document.getElementById('trb-board');if(!sEl||!bEl||!TRG())return;
   const A=trAll(),prev=TR_TIER,now={};Object.values(A.st).forEach(x=>{const k=trTierOf(x);if(k)now[x.s.ticker]=k});
   sEl.innerHTML=trTopStrip(A);bEl.innerHTML=trBoardHtml(A);
+  trToolsUpdate();const ch=document.getElementById('trb-changes');if(ch)ch.innerHTML=trChangesHtml();
+  if(TRMCP===undefined)trMcp().then(()=>trToolsUpdate());
   const sr=document.getElementById('trb-src'),lg=document.getElementById('trb-log');if(sr)sr.innerHTML=trSource();if(lg)lg.innerHTML=trLogHtml();  /* the price check and the Log follow every re-read */
   const w=document.getElementById('trb-watch');if(w)w.textContent=trWatchedMutedText(A);
   if(Object.keys(prev).length||TR_TIER_SEEN)Object.keys(now).forEach(t=>{if(prev[t]!==now[t]){const el=bEl.querySelector(`.tile[data-tk="${CSS.escape(t)}"]`);if(el)el.classList.add('tl-flip')}});
@@ -2066,17 +2072,109 @@ function trDrawer(tk){const A=trAll(),x=A.st[tk];if(!x)return;let back=document.
   if(!d){document.body.insertAdjacentHTML('beforeend','<div class="drw-back" id="drw-back"></div><aside class="drw" id="drw" role="dialog" aria-label="Stock detail"></aside>');back=document.getElementById('drw-back');d=document.getElementById('drw');back.onclick=trDrawerClose}
   const CQ=[];CATQ=CQ;
   d.innerHTML=`<div class="drw-top"><h3>${E(x.s.ticker)} <span class="small mute" style="font-weight:400">${E(x.s.name||'')}</span></h3><button type="button" class="drw-x" id="drw-x" aria-label="Close">×</button></div>`+
-    `<p class="small" style="margin:0 0 6px"><span class="trp trp-${x.res.cls==='near'?'amber':x.res.cls==='grey'||x.res.cls==='off'?'mute':x.res.cls}">${E(x.res.word)}</span> ${E(x.res.reason)}</p>`+trWhyIn(x.s)+trCard(x,CQ);
+    `<p class="small" style="margin:0 0 6px"><span class="trp trp-${x.res.cls==='near'?'amber':x.res.cls==='grey'||x.res.cls==='off'?'mute':x.res.cls}">${E(x.res.word)}</span> ${E(x.res.reason)}</p>`+trWhyIn(x.s)+trHistoryHtml(tk)+trCard(x,CQ);
   document.getElementById('drw-x').onclick=trDrawerClose;requestAnimationFrame(()=>{back.classList.add('on');d.classList.add('on');d.scrollTop=0;catDraw(d)})}
 function trDrawerClose(){const b=document.getElementById('drw-back'),d=document.getElementById('drw');if(b)b.classList.remove('on');if(d)d.classList.remove('on')}
-document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('.tile[data-tk]');if(t)trDrawer(t.dataset.tk)});
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('.tile[data-tk],.chg[data-tk]');if(t)trDrawer(t.dataset.tk)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')trDrawerClose()});
 addEventListener('hashchange',trDrawerClose);
+/* ---------- Refresh ticked (PM, 4 Dec): re-check only the ticked names from this page, with the PM's own FMP connector (no token in the page).
+   The same rule as the monitor: trEvaluate is a line-by-line port of check.evaluate (tests/ui_parity.js feeds both the same inputs); trStock then gives the tier.
+   Nothing is written back to GitHub: the monitor's next check replaces these readings. */
+const TR_CURVE=[[0,0],[30,.14],[60,.22],[90,.29],[120,.35],[150,.40],[180,.45],[210,.50],[240,.55],[270,.61],[300,.68],[330,.76],[360,.87],[390,1]];
+function trVolFrac(m){m=Math.max(0,Math.min(390,m));for(let i=0;i<TR_CURVE.length-1;i++){const[a,fa]=TR_CURVE[i],[b,fb]=TR_CURVE[i+1];if(a<=m&&m<=b)return fa+(fb-fa)*(m-a)/(b-a)}return 1}
+const trR=(x,d)=>Number(Number(x).toFixed(d));
+function trLabel(role,state){if(state==='MET')return({acts:'MET',wrong:'INVALIDATED',block:'ACTIVE: do not chase',target:'REACHED',market:'MET'})[role]||'MET';
+  return({NOT_YET:'Not yet',NEAR:'Near',AWAITING_CLOSE:'Through it now: the close decides',PARTIAL:'Price through, volume short',EXPIRED:'Expired',MANUAL:'Manual check',STATIC:'Noted',NO_QUOTE:'No price: not checked',SKIPPED:'Skip: it opened too high'})[state]}
+function trEvaluate(t,q,ctx,prev){const out={state:'NOT_YET',last_checked:ctx.checked_at,price:null,dist_pct:null,vol_ratio:null},kind=t.kind,role=t.role;
+  if(kind==='manual')out.state='MANUAL';
+  else if(kind==='static')out.state='STATIC';
+  else if(t.valid_until&&t.valid_until<ctx.session_date)out.state='EXPIRED';
+  else if(kind==='open_gap'){
+    if(prev&&(prev.state==='MET'||prev.state==='SKIPPED')&&prev.decided_on===ctx.session_date){['open','gap_pct','decided_on'].forEach(k=>{if(k in prev)out[k]=prev[k]});out.state=prev.state}
+    else{const op=q&&q.open,pc=q&&q.prev_close;
+      if(ctx.session_date!==t.valid_until||!q||q.date!==t.valid_until||!op)out.state='NOT_YET';
+      else{out.open=trR(op,2);out.decided_on=ctx.session_date;out.price=q.price!=null?trR(q.price,2):null;if(pc)out.gap_pct=trR((op/pc-1)*100,1);out.state=(+op<+t.level)?'MET':'SKIPPED'}}}
+  else if(kind==='relative_return'){const v=q&&q.value;if(v==null)out.state='NO_QUOTE';else{out.value=trR(v,2);out.state=v>+t.level?'MET':'NOT_YET'}}
+  else if(!q||q.price==null)out.state='NO_QUOTE';
+  else{const price=trR(q.price,2),lvl=+t.level,above=kind.endsWith('above'),closing=kind.startsWith('close_'),hi=+(q.high||price),lo=+(q.low||price);
+    let thru=closing?(above?price>lvl:price<lvl):(above?hi>lvl:lo<lvl);
+    out.price=price;
+    const qd=q.date;if(t.active_from&&qd&&qd<t.active_from){thru=false;out.pending_from=t.active_from}
+    out.dist_pct=trR(((above?(lvl-price):(price-lvl)))/price*100,2);
+    let volOk=true;
+    if(t.vol_mult){const ref=(t.ref||{})[t.vol_ref==='prev'?'prev_vol':'avg20_vol'],exp=ref?ref*ctx.frac:null;
+      if(exp&&q.volume!=null){out.vol_ratio=trR(q.volume/exp,2);volOk=out.vol_ratio>=t.vol_mult}else volOk=false}
+    if(thru&&volOk&&t.gate){out.state='PARTIAL';out.gated=t.gate}
+    else if(thru&&volOk)out.state=(closing&&ctx.phase==='open')?'AWAITING_CLOSE':'MET';
+    else if(thru)out.state='PARTIAL';
+    else if(out.dist_pct>0&&out.dist_pct<=((TRG()&&TRG().near_pct)||1.5))out.state='NEAR';
+    if(prev&&prev.met_session&&out.state!=='MET'){if(closing||prev.met_session===ctx.session_date){out.state='MET';out.first_met_at=prev.first_met_at;out.met_session=prev.met_session;out.now_through=!!(thru&&volOk)}}
+    if(out.state==='MET'&&!('first_met_at' in out)){const when=(kind.startsWith('close_')&&ctx.phase==='closed')?`the close of ${q.date||ctx.session_date}`:ctx.checked_at;
+      out.first_met_at=(prev&&prev.met_session)?(prev.first_met_at===undefined?null:prev.first_met_at):when;out.met_session=(prev&&prev.met_session)||ctx.session_date}}
+  out.label=trLabel(role,out.state);
+  if(t.cls==='macro'&&['MET','NOT_YET','NEAR','AWAITING_CLOSE','PARTIAL'].includes(out.state))out.label=out.state==='MET'?(t.dir==='confirms'?'Confirms the view':'Contradicts the view'):'Unchanged';
+  if(out.gated&&out.state==='PARTIAL')out.label="Price through; the scanner's own entry test is not met";
+  if(out.pending_from&&['NOT_YET','NEAR'].includes(out.state))out.label=`Applies from ${out.pending_from}`;
+  return out}
+let TRX={t:{},items:{}},TRMCP,TRBUSY=false,TRRNOTE='',TRBATCHFAIL=false,TRTICK=new Set(store.get('tr-tick',[]));
+const trOver=tk=>{const x=TRX.t[tk];return x&&(!TRS||!TRS.checked_at_iso||x.iso>TRS.checked_at_iso)?x:null};
+async function trMcp(){if(TRMCP!==undefined)return TRMCP;try{TRMCP=(window.claude&&await claude.use('mcp'))||null}catch(e){TRMCP=null}return TRMCP}
+const trNYDate=ts=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date(ts*1000));
+function trCtxNow(){const ph=trPhaseNow(),now=new Date(),B=TRG(),open=ph==='open';
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(now).map(x=>[x.type,x.value]));
+  const mins=(+p.hour%24)*60+(+p.minute)-570,today=`${p.year}-${p.month}-${p.day}`;
+  return{phase:open?'open':'closed',session_date:open?today:((TRS&&TRS.session_date)||B.session),frac:open?trVolFrac(mins):1,checked_at:trWhen(now.toISOString())}}
+const trQuoteOf=r=>(r&&r.symbol&&r.price!=null)?{price:r.price,high:r.dayHigh,low:r.dayLow,volume:r.volume,date:r.timestamp?trNYDate(r.timestamp):null,open:r.open,prev_close:r.previousClose}:null;
+async function trFetchQuotes(mcp,tk){const out={};
+  const read=res=>{const p=res&&res.payload;return Array.isArray(p)?p:(p&&Array.isArray(p.data)?p.data:[])};
+  if(tk.length>1&&!TRBATCHFAIL){try{const arr=read(await mcp.callTool('FMP','quote',{endpoint:'quote',symbol:tk.join(',')}));arr.forEach(r=>{const q=trQuoteOf(r);if(q)out[r.symbol]=q});if(tk.every(x=>out[x]))return out}catch(e){}TRBATCHFAIL=true}
+  for(const x of tk){if(out[x])continue;const arr=read(await mcp.callTool('FMP','quote',{endpoint:'quote',symbol:x}));const q=trQuoteOf(arr[0]);if(q)out[x]=q}
+  return out}
+function trMcpWords(e){const c=e&&e.code;
+  if(c==='not_in_manifest'||c==='approval_required'||c==='consent_required'||c==='not_granted')return'Claude needs your OK to read quotes for this desk. Press Refresh ticked again and allow it.';
+  if(c==='server_not_connected'||c==='selection_required')return'The FMP connector is not connected. Add it in Claude settings, then try again.';
+  if(c==='needs_reauth')return'Reconnect the FMP connector in Claude settings, then try again.';
+  if(c==='server_unavailable'||c==='rate_limited')return'FMP did not answer just now. Wait a moment and press Refresh ticked again.';
+  return'The quotes could not be read ('+(c||'unknown problem')+'). The full check on GitHub still works.'}
+async function trRefreshTicked(){const B=TRG(),tk=[...TRTICK].filter(x=>B.stocks.some(s=>s.ticker===x));if(!tk.length||TRBUSY)return;
+  const mcp=await trMcp();if(!mcp){TRRNOTE='Live refresh works when the desk is opened in Claude.';trToolsUpdate();return}
+  TRBUSY=true;TRRNOTE=`Refreshing ${tk.length} name${tk.length===1?'':'s'}…`;trToolsUpdate();
+  try{const qs=await trFetchQuotes(mcp,tk),ctx=trCtxNow(),iso=new Date().toISOString(),missing=[];
+    tk.forEach(x=>{const q=qs[x];if(!q){missing.push(x);return}
+      B.triggers.filter(t=>t.scope!=='market'&&t.ticker===x).forEach(t=>{const prev=TRX.items[t.id]||(TRS&&TRS.items&&TRS.items[t.id])||null;TRX.items[t.id]=trEvaluate({...t},q,ctx,prev)});
+      TRX.t[x]={iso,q}});
+    TRRNOTE=`Refreshed ${tk.length-missing.length} of ${tk.length} at ${trSgtHM(iso)} SGT, by you.`+(missing.length?` No quote for ${missing.join(', ')}.`:'')}
+  catch(e){TRRNOTE=trMcpWords(e)}
+  TRBUSY=false;trBoardUpdate()}
+function trToolsHtml(){const n=TRTICK.size,off=TRMCP===null,dis=off||!n||TRBUSY;
+  return`<div class="trtools"><button type="button" class="tbtn" id="trb-refresh"${dis?' disabled':''}>Refresh ticked (${n})</button><span class="small" id="trb-rnote">${E(off?'Live refresh works when the desk is opened in Claude.':TRRNOTE||(n?'':'Tick one or a few names, then refresh only those.'))}</span>
+   <a class="small" href="https://github.com/TongIncomeWheel/AQE/actions/workflows/triggers-monitor.yml" target="_blank" rel="noopener">Run the full check on GitHub</a></div>`}
+function trToolsUpdate(){const el=document.getElementById('trb-tools');if(el)el.innerHTML=trToolsHtml()}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#trb-refresh');if(b)trRefreshTicked()});
+document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('[data-trtick]')){const t=x.dataset.trtick;if(x.checked)TRTICK.add(t);else TRTICK.delete(t);store.set('tr-tick',[...TRTICK]);trToolsUpdate()}});
+/* ---------- what changed, when and why (kept by the monitor in the status file, per name) */
+const TR_TIERW2={go:'GO',ready:'READY',broken:'BROKEN',waiting:'WAITING',off:'NOT WATCHED'};
+const trDayLabel=iso=>{try{return new Date(iso).toLocaleDateString('en-GB',{timeZone:'Asia/Singapore',day:'numeric',month:'short'})}catch(e){return''}};
+const trChangeLine=c=>`${TR_TIERW2[c.from]||c.from} → ${TR_TIERW2[c.to]||c.to} at ${trSgtHM(c.at_iso)} SGT, ${trDayLabel(c.at_iso)}: ${c.reason||c.word||''}`;
+const trNamesOf=()=>(TRS&&TRS.names)||{};
+function trLastChange(tk){const c=((trNamesOf()[tk]||{}).changes||[]);return c.length?c[c.length-1]:null}
+function trChangesToday(){const out=[],sd=TRS&&TRS.session_date;Object.entries(trNamesOf()).forEach(([tk,v])=>(v.changes||[]).forEach(c=>{if(!sd||c.session_date===sd)out.push({tk,c})}));return out.sort((a,b)=>b.c.at_iso<a.c.at_iso?-1:1)}
+function trChangesHtml(){if(!TRS||!TRS.names)return`<div class="panel trchg"><b>Changes today</b> <span class="small mute">· no history yet: it starts with the next price check.</span></div>`;
+  const L=trChangesToday();
+  return`<div class="panel trchg"><b>Changes today</b> <span class="small mute">· ${L.length} · latest first; tap a line to open the name</span>${L.length?`<div class="trchg-l">${L.map(x=>`<button type="button" class="chg" data-tk="${E(x.tk)}"><b>${E(x.tk)}</b> ${E(trChangeLine(x.c))}</button>`).join('')}</div>`:'<div class="small mute" style="margin-top:4px">No name has changed tier yet today.</div>'}</div>`}
+const TR_CHK_LABEL={level:'The level',volume:'Volume',extension:'Not stretched',stop:'The stop',market:'The market',live:'A live price',clean:'Source and blocks'};
+function trHistoryHtml(tk){const c=((trNamesOf()[tk]||{}).changes||[]).slice().reverse();
+  if(!TRS||!TRS.names)return'';
+  return`<div class="panel" style="padding:8px 12px;margin:0 0 8px"><div class="small" style="margin-bottom:2px"><b>History</b> <span class="mute">· every change of tier, newest first</span></div>${c.length?c.map(x=>`<div class="small" style="margin:6px 0;border-top:1px solid var(--border);padding-top:6px"><b>${E(TR_TIERW2[x.from]||x.from)} → ${E(TR_TIERW2[x.to]||x.to)}</b> · ${E(trDayLabel(x.at_iso))} ${E(trSgtHM(x.at_iso))} SGT${x.price!=null?' · price '+trNum(x.price):''}<div>${E(x.reason||'')}</div>${Object.keys(x.checks||{}).length?`<div class="trchk">${Object.entries(x.checks).map(([k,v])=>`<div>${v.ok?'<span class="ok">✓</span>':'<span class="no">✗</span>'} <b>${E(TR_CHK_LABEL[k]||k)}:</b> ${E(v.text)}</div>`).join('')}</div>`:''}</div>`).join(''):'<div class="small mute">No change of tier has been recorded for this name yet.</div>'}</div>`}
+function trFoot(s){const x=trOver(s.ticker),iso=x?x.iso:(TRS&&TRS.checked_at_iso),lc=trLastChange(s.ticker);
+  return(iso?`<div class="tl-n">checked ${trSgtHM(iso)} SGT ${x?'by you':'by the monitor'}</div>`:'<div class="tl-n">from the last data refresh</div>')+(lc?`<div class="tl-chg">${E(trChangeLine(lc))}</div>`:'')}
+function trTileWrap(x,k){const t=E(x.s.ticker);return`<div class="tw"><label class="tl-tick" title="Tick to refresh this name"><input type="checkbox" data-trtick="${t}"${TRTICK.has(x.s.ticker)?' checked':''} aria-label="Tick ${t} to refresh it"><span class="small">tick</span></label>${trTile(x,k)}</div>`}
 /* ---------- Monitor page (PM 4 Dec): everything you read. The flag, then green, then getting close, one watching line; all else behind ONE click */
 function triggersTab(){const el=$('v-triggers'),B=TRG();
   if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>The watch list could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
   const A=trAll(),F=TRF();
-  el.innerHTML=`<h2>Monitor</h2><div id="trb-strip"></div>${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-board"></div>
+  el.innerHTML=`<h2>Monitor</h2><div id="trb-strip"></div>${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-changes"></div><div id="trb-board"></div>
   <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the price check, the log, and every stock. What is watched is on the Control page.</span></summary><div style="margin-top:10px">
    <div id="trb-src">${trSource()}</div><div id="trb-log" style="margin-top:16px">${trLogHtml()}</div>
    <h3 style="margin-top:16px">Every stock, with its chart and levels</h3>
@@ -2115,7 +2213,7 @@ async function trLoad(quiet){const ctl=new AbortController(),tm=setTimeout(()=>c
   if(quiet&&ok){TR_DRAWN_OTHER();trChipCount();if((location.hash||'').slice(1)==='triggers')trBoardUpdate()}else if(!quiet)trRedraw()}
 /* the other Trigger page redraws on its next visit; the Monitor board updates in place */
 function TR_DRAWN_OTHER(){drawn['trig-control']=0}
-window.AQE_TR={load:trLoad,phase:trPhaseNow};  /* read by the browser check */
+window.AQE_TR={load:trLoad,phase:trPhaseNow,evaluate:trEvaluate,stock:tk=>trAll().st[tk].res,mcp:()=>TRMCP};  /* read by the browser check */
 setInterval(()=>{if(!document.hidden)trLoad(true)},60000);
 setInterval(()=>{if(!document.hidden&&(location.hash||'').slice(1)==='triggers'&&TRS)trBoardUpdate()},30000);
 /* the shortlist is mirrored to the artifact database (collection "shortlist") so the cloud can read it; the browser copy stays the fallback */
