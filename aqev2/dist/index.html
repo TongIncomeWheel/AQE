@@ -210,6 +210,10 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .tier-waiting .tier-h{color:var(--mute)}.t-waiting{border-color:var(--border);background:var(--panel2)}
 .tw{position:relative}.tl-tick{position:absolute;top:8px;right:10px;z-index:2;display:flex;gap:4px;align-items:center;cursor:pointer;color:var(--mute)}.tl-tick input{width:18px;height:18px;margin:0;cursor:pointer}
 .trtools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}.trtools .tbtn[disabled]{opacity:.45;cursor:not-allowed}
+.trhl{padding:10px 14px;margin:0 0 10px}.trhl .hl-l{font-size:14px;margin:3px 0;line-height:1.45}.trhl .hl-l:first-child{margin-top:0}.trhl .hl-k{display:inline-block;min-width:112px;font-weight:700}
+.trhl button.hl-t,.trhl button.chg{font:inherit;font-size:14px;color:inherit;background:transparent;border:0;border-bottom:1px dotted var(--mute);padding:0;cursor:pointer;display:inline;text-align:left}
+.trm{padding:8px 12px;margin:0 0 10px}.trm summary{cursor:pointer}.trm table{margin:6px 0}.trm .trm-chips{margin:6px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.trm .trm-chip{font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--border)}.trm .up{color:var(--g)}.trm .dn{color:var(--red)}.trm .trm-miss{color:var(--o)}
 .trchg{padding:8px 12px;margin:0 0 10px}.trchg-l{display:flex;flex-direction:column;gap:2px;margin-top:4px}.chg{font:inherit;font-size:13px;text-align:left;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--border);padding:4px 0;cursor:pointer}
 .tl-chg{font-size:11.5px;margin-top:4px;color:var(--ink)}.trchk{margin-top:3px;font-size:12px}.trchk .ok{color:var(--g);font-weight:800}.trchk .no{color:var(--red);font-weight:800}
 .tl-dots{margin-top:3px;font-size:11px;letter-spacing:2px;color:var(--gold)}.tl-dots .o{color:var(--border)}
@@ -305,6 +309,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <script src="entry_scanner_ma.js" onerror="this.remove()"></script>
 <script src="aic.js" onerror="this.remove()"></script>
 <script src="triggers.js" onerror="this.remove()"></script>
+<script src="money_live_ref.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1673,6 +1678,7 @@ function aicVoicesTab(){const el=$("v-aic-voices"),A=AICD();if(!A){el.innerHTML=
    Readings and levels only: AQEv2 makes no decision and sets no size. */
 const TRG=()=>window.AQE_TRIGGERS||null;
 const TR_URL='https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/triggers_status.json';
+const TRM_URL='https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/money_status.json';
 let TRS=null,TRNOTE='The latest prices have not loaded yet.';
 const TR_VIEWS=['trig-control','triggers'];
 const TR_ROLE={acts:['Acts when','var(--g)'],wrong:['Wrong if','var(--red)'],block:['Do not chase above','var(--o)'],target:['Mark to watch','var(--gold)'],market:['Macro','var(--blue)']};
@@ -2051,6 +2057,7 @@ function trWatchingMuted(A){const w=A.watched.filter(t=>t.scope!=='market'),name
 function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=document.getElementById('trb-board');if(!sEl||!bEl||!TRG())return;
   const A=trAll(),prev=TR_TIER,now={};Object.values(A.st).forEach(x=>{const k=trTierOf(x);if(k)now[x.s.ticker]=k});
   sEl.innerHTML=trTopStrip(A);bEl.innerHTML=trBoardHtml(A);
+  const hl=document.getElementById('trb-hl');if(hl)hl.innerHTML=trHighlights(A);const mn=document.getElementById('trb-money');if(mn)mn.innerHTML=trMoneyHtml();
   trToolsUpdate();const ch=document.getElementById('trb-changes');if(ch)ch.innerHTML=trChangesHtml();
   const fc=document.getElementById('trv-chips');if(fc)fc.innerHTML=trFilterHtml(A);const fq=document.getElementById('trv-q');if(fq&&document.activeElement!==fq&&fq.value!==TRV.q)fq.value=TRV.q;
   if(TRMCP===undefined)trMcp().then(()=>trToolsUpdate());
@@ -2141,26 +2148,28 @@ async function trFetchQuotes(mcp,tk){const out={};
   for(const x of tk){if(out[x])continue;const arr=read(await mcp.callTool('FMP','quote',{endpoint:'quote',symbol:x}));const q=trQuoteOf(arr[0]);if(q)out[x]=q}
   return out}
 function trMcpWords(e){const c=e&&e.code;
-  if(c==='not_in_manifest'||c==='approval_required'||c==='consent_required'||c==='not_granted')return'Claude needs your OK to read quotes for this desk. Press Refresh ticked again and allow it.';
+  if(c==='not_in_manifest'||c==='approval_required'||c==='consent_required'||c==='not_granted')return'Claude needs your OK to read quotes for this desk. Press the button again and allow it.';
   if(c==='server_not_connected'||c==='selection_required')return'The FMP connector is not connected. Add it in Claude settings, then try again.';
   if(c==='needs_reauth')return'Reconnect the FMP connector in Claude settings, then try again.';
-  if(c==='server_unavailable'||c==='rate_limited')return'FMP did not answer just now. Wait a moment and press Refresh ticked again.';
+  if(c==='server_unavailable'||c==='rate_limited')return'FMP did not answer just now. Wait a moment and press the button again.';
   return'The quotes could not be read ('+(c||'unknown problem')+'). The full check on GitHub still works.'}
+function trApplyQuotes(tk,qs,ctx,iso,missing){const B=TRG();
+  tk.forEach(x=>{const q=qs[x];if(!q){missing.push(x);return}
+    B.triggers.filter(t=>t.scope!=='market'&&t.ticker===x).forEach(t=>{const prev=TRX.items[t.id]||(TRS&&TRS.items&&TRS.items[t.id])||null;TRX.items[t.id]=trEvaluate({...t},q,ctx,prev)});
+    TRX.t[x]={iso,q}})}
 async function trRefreshTicked(){const B=TRG(),tk=[...TRTICK].filter(x=>B.stocks.some(s=>s.ticker===x));if(!tk.length||TRBUSY)return;
   const mcp=await trMcp();if(!mcp){TRRNOTE='Live refresh works when the desk is opened in Claude.';trToolsUpdate();return}
   TRBUSY=true;TRRNOTE=`Refreshing ${tk.length} name${tk.length===1?'':'s'}…`;trToolsUpdate();
   try{const qs=await trFetchQuotes(mcp,tk),ctx=trCtxNow(),iso=new Date().toISOString(),missing=[];
-    tk.forEach(x=>{const q=qs[x];if(!q){missing.push(x);return}
-      B.triggers.filter(t=>t.scope!=='market'&&t.ticker===x).forEach(t=>{const prev=TRX.items[t.id]||(TRS&&TRS.items&&TRS.items[t.id])||null;TRX.items[t.id]=trEvaluate({...t},q,ctx,prev)});
-      TRX.t[x]={iso,q}});
+    trApplyQuotes(tk,qs,ctx,iso,missing);
     TRRNOTE=`Refreshed ${tk.length-missing.length} of ${tk.length} at ${trSgtDT(iso)} SGT, by you.`+(missing.length?` No quote for ${missing.join(', ')}.`:'')}
   catch(e){TRRNOTE=trMcpWords(e)}
   TRBUSY=false;trBoardUpdate()}
 function trToolsHtml(){const n=TRTICK.size,off=TRMCP===null,dis=off||!n||TRBUSY;
-  return`<div class="trtools"><button type="button" class="tbtn" id="trb-refresh"${dis?' disabled':''}>Refresh ticked (${n})</button><span class="small" id="trb-rnote">${E(off?'Live refresh works when the desk is opened in Claude.':TRRNOTE||(n?'':'Tick one or a few names, then refresh only those.'))}</span>
+  return`<div class="trtools"><button type="button" class="tbtn" id="trb-refreshnow"${off||TRBUSY?' disabled':''}>Refresh now</button><button type="button" class="tbtn" id="trb-refresh"${dis?' disabled':''}>Refresh ticked (${n})</button><span class="small" id="trb-rnote">${E(off?'Live refresh works when the desk is opened in Claude.':TRRNOTE||(n?'Refresh now re-prices everything on the board, the indexes and the sector funds.':'Refresh now re-prices everything; or tick a few names and refresh only those.'))}</span>
    <a class="small" href="https://github.com/TongIncomeWheel/AQE/actions/workflows/triggers-monitor.yml" target="_blank" rel="noopener">Run the full check on GitHub</a></div>`}
 function trToolsUpdate(){const el=document.getElementById('trb-tools');if(el)el.innerHTML=trToolsHtml()}
-document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#trb-refresh');if(b)trRefreshTicked()});
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#trb-refresh');if(b)trRefreshTicked();const n=e.target&&e.target.closest&&e.target.closest('#trb-refreshnow');if(n)trRefreshNow()});
 document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('[data-trtick]')){const t=x.dataset.trtick;if(x.checked)TRTICK.add(t);else TRTICK.delete(t);store.set('tr-tick',[...TRTICK]);trToolsUpdate()}});
 /* ---------- what changed, when and why (kept by the monitor in the status file, per name) */
 const TR_TIERW2={go:'GO',ready:'READY',broken:'BROKEN',waiting:'WAITING',off:'NOT WATCHED'};
@@ -2213,11 +2222,89 @@ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.targ
   else{const[g,v]=k.split(':');if(g==='toggle')TRV[v]=!TRV[v];else{const L=TRV[g],i=L.indexOf(v);if(i>=0)L.splice(i,1);else L.push(v)}}
   trvSave();trBoardUpdate()});
 document.addEventListener('input',e=>{const x=e.target;if(x&&x.id==='trv-q'){TRV.q=x.value.trim();trvSave();trBoardUpdate()}});
+
+/* ---------- Highlights, the intraday money card, Refresh now (PM 4 Dec night) */
+let TRM=null,TRMX={q:{},iso:null,missing:[]},TRMOPEN=true,TRLAST=null;   /* TRM: money_status.json from GitHub; TRMX: sector and index quotes read by Refresh now */
+const trMoneyRef=()=>window.AQE_MONEY_REF||null;
+const trOrd=n=>{const v=n%100,x=['th','st','nd','rd'];return n+(x[(v-20)%10]||x[v]||x[0])};
+const trPct=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+Number(v).toFixed(2)+'%';
+const trPctC=v=>v==null||!isFinite(v)?'<span class="mute">–</span>':`<span class="${v>0?'up':v<0?'dn':''}">${trPct(v)}</span>`;
+async function trMoneyLoad(){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
+  try{const r=await fetch(TRM_URL+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j||!Array.isArray(j.groups))throw new Error('no groups in the money file');TRM=j}
+  catch(e){TRM=null}finally{clearTimeout(tm)}
+  trMoneyUpdate()}
+function trMoneyUpdate(){if((location.hash||'').slice(1)!=='triggers'||!TRG())return;const A=trAll(),hl=document.getElementById('trb-hl'),mn=document.getElementById('trb-money');if(hl)hl.innerHTML=trHighlights(A);if(mn)mn.innerHTML=trMoneyHtml()}
+function trRefFor(sym){const R=trMoneyRef()||{},o=(R.symbols&&R.symbols[sym])||(R.refs&&R.refs[sym])||{};
+  const pick=(k)=>o[k]!=null?o[k]:(R[k]&&R[k][sym]!=null?R[k][sym]:null);return{prev_close:pick('prev_close'),week_close:pick('week_close')}}
+function trSymsOf(kind,dflt){const R=trMoneyRef(),g=(R&&R.groups)||[],L=g.filter(x=>x.kind===kind&&x.symbol).map(x=>x.symbol);return[...new Set([...dflt,...L])]}
+const TR_SECT_DEF=['XLK','XLF','XLV','XLY','XLP','XLE','XLI','XLB','XLU','XLRE','XLC'],TR_MKT_DEF=['SPY','QQQ','IWM','^VIX'];
+/* the rows shown: GitHub's last reading, with sectors and indexes recomputed from the quotes the page read itself */
+function trMoneyGroups(){const R=trMoneyRef(),live=TRMX.iso?TRMX.q:{};let g=((TRM&&TRM.groups)||[]).map(x=>({...x}));
+  if(!g.length&&TRMX.iso&&R&&Array.isArray(R.groups))g=R.groups.filter(x=>x.kind!=='theme').map(x=>({kind:x.kind,name:x.name,symbol:x.symbol,build_rank:x.build_rank,build_side:x.build_side}));
+  g.forEach(x=>{if(!x.symbol||x.kind==='theme'||!live[x.symbol])return;const q=live[x.symbol],r=trRefFor(x.symbol),pc=r.prev_close!=null?r.prev_close:q.prev_close;
+    x.vs_open_pct=q.open?(q.price/q.open-1)*100:x.vs_open_pct;x.vs_prev_close_pct=pc?(q.price/pc-1)*100:x.vs_prev_close_pct;x.vs_week_pct=r.week_close?(q.price/r.week_close-1)*100:x.vs_week_pct;x.live=true});
+  const sec=g.filter(x=>x.kind==='sector'&&x.vs_prev_close_pct!=null).sort((a,b)=>b.vs_prev_close_pct-a.vs_prev_close_pct);
+  if(sec.some(x=>x.live))sec.forEach((x,i)=>{x.live_rank=i+1;x.rank_move=x.build_rank!=null?x.build_rank-(i+1):null});
+  return g}
+function trMoneyTable(title,rows,rank){if(!rows.length)return'';rows=rows.slice().sort((a,b)=>(b.vs_prev_close_pct==null?-1e9:b.vs_prev_close_pct)-(a.vs_prev_close_pct==null?-1e9:a.vs_prev_close_pct));
+  return`<div class="small" style="margin-top:8px"><b>${E(title)}</b></div><div class="scroll"><table><thead><tr><th>${E(title==='Themes'?'Theme':'Name')}</th><th class="num">Since the open</th><th class="num">Since last close</th><th class="num">Since last week's close</th>${rank?'<th>Rank now vs at the build</th>':''}</tr></thead><tbody>`+
+   rows.map(x=>`<tr><td><b>${E(x.name)}</b>${x.symbol?` <span class="small mute">${E(x.symbol)}</span>`:''}${x.live?' <span class="small" title="read by you just now">●</span>':''}${x.of&&x.priced!=null&&x.priced<x.of?` <span class="small mute">${x.priced} of ${x.of} priced</span>`:''}</td><td class="num">${trPctC(x.vs_open_pct)}</td><td class="num">${trPctC(x.vs_prev_close_pct)}</td><td class="num">${trPctC(x.vs_week_pct)}</td>${rank?`<td class="small">${x.live_rank!=null?trOrd(x.live_rank)+(x.build_rank!=null?', was '+trOrd(x.build_rank):''):(x.build_rank!=null?'was '+trOrd(x.build_rank):'–')}</td>`:''}</tr>`).join('')+`</tbody></table></div>`}
+function trMoneyHtml(){const g=trMoneyGroups(),R=trMoneyRef(),T=TRM,live=!!TRMX.iso;
+  const missing=!T||T.status==='MISSING',summ=T&&T.headline?T.headline:(live?'Sector funds re-priced by you just now.':'No intraday money read yet.');
+  let body='';
+  if(missing&&!g.length)body=`<div class="trm-miss"><b>No intraday money read yet:</b> it starts with the first check after the open.${T&&T.reason?' '+E(T.reason):''} Refresh now reads the sector funds from this page when the desk is open in Claude.</div>`;
+  else{
+    if(T&&T.status==='PARTIAL')body+=`<div class="trm-miss small"><b>Partial read:</b> ${E(T.reason||'some prices were missing')}.</div>`;
+    const into=(T&&T.into)||[],out=(T&&T.out_of)||[];
+    if(into.length||out.length)body+=`<div class="trm-chips small">${into.length?'<b>Into</b> '+into.map(n=>`<span class="trm-chip up">${E(n)}</span>`).join(''):''}${out.length?' <b>Out of</b> '+out.map(n=>`<span class="trm-chip dn">${E(n)}</span>`).join(''):''}</div>`;
+    body+=trMoneyTable('Market',g.filter(x=>x.kind==='market'),false)+trMoneyTable('Sectors',g.filter(x=>x.kind==='sector'),true)+trMoneyTable('Themes',g.filter(x=>x.kind==='theme'),true);
+    body+=`<div class="small mute" style="margin:4px 0"><span class="up">Green</span> is up, <span class="dn">red</span> is down. "Since last close" and "since last week's close" use closing prices; rank is among the 11 sectors (or the themes) now, against the build.${live?' <b>●</b> marks rows read by you just now; ':' '}${live?'themes stay as of the last GitHub check':''}${T&&T.checked_at?'. GitHub check: '+E(T.checked_at_iso?trSgtDT(T.checked_at_iso)+' SGT':T.checked_at):''}${live?'. Your read: '+E(trSgtDT(TRMX.iso))+' SGT':''}.</div>`;
+    const ch=(T&&T.changes)||[];if(ch.length)body+=`<details class="small"><summary>What changed in the money read (${ch.length})</summary>${ch.slice().reverse().map(c=>`<div style="margin:3px 0"><b>${E(c.name)}</b> ${E(c.from||'')} → ${E(c.to||'')} <span class="mute">${E(c.at?trSgtDT(c.at)+' SGT':'')}</span> ${E(c.why||'')}</div>`).join('')}</details>`}
+  return`<details class="panel trm" id="trm-d"${TRMOPEN?' open':''}><summary><b>Where the money is, today</b> <span class="small ${missing&&!g.length?'trm-miss':'mute'}">· ${E(summ)}</span></summary>${body}</details>`}
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='trm-d')TRMOPEN=e.target.open},true);
+/* highlights: the answer first, one card, each line taps through */
+function trHighlights(A){const T=trTiers(A),{f}=trFlagData(),L=[],name=tk=>`<button type="button" class="chg" data-tk="${E(tk)}"><b>${E(tk)}</b></button>`;
+  const why=(x)=>{const c=trLastChange(x.s.ticker);return c?{r:c.reason||c.word||'',at:trSgtDT(c.at_iso)}:null};
+  const withWhy=(arr)=>arr.length>4?arr.map(x=>name(x.s.ticker)).join(', '):arr.map(x=>{const w=why(x);return name(x.s.ticker)+(w?` (${E(w.r)}, ${E(w.at)} SGT)`:x.res&&x.res.reason?` (${E(x.res.reason)})`:'')}).join('; ');
+  if(!TRC.monitoring)L.push(['Monitoring','is switched off: nothing is being watched.']);
+  else{
+    L.push(['GO now',T.go.length?withWhy(T.go):'No name is GO.']);
+    const hr=Date.now()-3600e3,fresh=T.ready.filter(x=>{const c=trLastChange(x.s.ticker);return c&&c.to==='ready'&&Date.parse(c.at_iso)>=hr});
+    if(fresh.length)L.push(['Newly READY',`in the last hour: ${fresh.map(x=>name(x.s.ticker)).join(', ')}`]);
+    if(T.broken.length)L.push(['BROKEN',T.broken.length>4?T.broken.map(x=>name(x.s.ticker)).join(', '):T.broken.map(x=>name(x.s.ticker)+(x.res&&x.res.reason?` (${E(x.res.reason)})`:'')).join('; ')]);
+  }
+  if(f&&f.status==='OK'){const V=trFlagView(f),hit=trSrcOn('Market read')&&TRC.monitoring&&V.hits.length;
+    L.push(['Market',`<button type="button" class="hl-t" data-hl="strip">${E(f.word)}</button>${hit?`; <b style="color:var(--o)">level hit:</b> ${V.hits.map(h=>E(h.plain)).join('; ')}`:', no level that would re-rate it has been hit.'}`])}
+  else L.push(['Market','the market card is not available.']);
+  const M=TRM&&TRM.status!=='MISSING'&&TRM.headline?TRM.headline:null;
+  L.push(['Money today',`<button type="button" class="hl-t" data-hl="money">${E(M||'no intraday read yet; it starts with the first check after the open')}</button>`]);
+  const mine=Object.values(TRX.t).map(x=>x.iso).sort().pop(),mon=TRS&&TRS.checked_at_iso,byYou=mine&&(!mon||mine>mon),iso=byYou?mine:mon;
+  L.push(['Last check',iso?`<button type="button" class="hl-t" data-hl="changes">${E(trSgtDT(iso))} SGT</button> (by ${byYou?'you':'the monitor'})`:'none yet.']);
+  return`<div class="panel trhl">${L.map(([k,v])=>`<div class="hl-l"><span class="hl-k">${E(k)}</span> ${v}</div>`).join('')}</div>`}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-hl]');if(!b)return;const k=b.dataset.hl,id=k==='money'?'trm-d':k==='changes'?'trb-changes':'trb-strip',el=document.getElementById(id);if(!el)return;
+  if(k==='money'){TRMOPEN=true;el.open=true}el.scrollIntoView({behavior:'smooth',block:'start'})});
+/* Refresh now: every name on the board, the indexes and the 11 sector funds, one symbol per call, paced */
+const trSleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function trRefreshNow(){if(TRBUSY)return;const B=TRG(),mcp=await trMcp();if(!mcp){TRRNOTE='Live refresh works when the desk is opened in Claude.';trToolsUpdate();return}
+  const A=trAll(),names=[...new Set(A.watched.filter(t=>t.scope!=='market').map(t=>t.ticker))].filter(x=>B.stocks.some(s=>s.ticker===x)),
+    mk=trSymsOf('market',TR_MKT_DEF),sc=trSymsOf('sector',TR_SECT_DEF),extra=[...new Set([...mk,...sc])].filter(x=>!names.includes(x)),all=[...names,...extra];
+  TRBUSY=true;const qs={},missing=[];let fatal=null;
+  for(let i=0;i<all.length;i++){TRRNOTE=`Refreshing ${i+1} of ${all.length}…`;trToolsUpdate();
+    try{Object.assign(qs,await trFetchQuotes(mcp,[all[i]]));if(!qs[all[i]])missing.push(all[i])}
+    catch(e){if(e&&e.code==='rate_limited'){await trSleep(1200);try{Object.assign(qs,await trFetchQuotes(mcp,[all[i]]));if(!qs[all[i]])missing.push(all[i])}catch(e2){fatal=e2;break}}else{fatal=e;break}}
+    await trSleep(60)}
+  if(fatal&&!Object.keys(qs).length){TRRNOTE=trMcpWords(fatal);TRBUSY=false;trBoardUpdate();return}
+  const ctx=trCtxNow(),iso=new Date().toISOString(),sm=[];
+  trApplyQuotes(names,qs,ctx,iso,sm);extra.forEach(x=>{if(qs[x])TRMX.q[x]=qs[x]});TRMX.iso=iso;TRMX.missing=missing;
+  const got=all.filter(x=>qs[x]).length;
+  const nq=all.filter(x=>!qs[x]);
+  TRRNOTE=`Refreshed ${got} of ${all.length} at ${trSgtDT(iso)} SGT, by you. The sector rows of the money card are recomputed; themes stay as of the last GitHub check.`+(nq.length?` No quote for ${nq.join(', ')}.`:'')+(fatal?' '+trMcpWords(fatal):'');
+  TRBUSY=false;trBoardUpdate()}
 /* ---------- Monitor page (PM 4 Dec): everything you read. The flag, then green, then getting close, one watching line; all else behind ONE click */
 function triggersTab(){const el=$('v-triggers'),B=TRG();
   if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>The watch list could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
   const A=trAll(),F=TRF();
-  el.innerHTML=`<h2>Monitor</h2><div id="trb-strip"></div>${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-changes"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
+  el.innerHTML=`<h2>Monitor</h2><div id="trb-hl"></div><div id="trb-strip"></div>${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-money"></div><div id="trb-changes"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
   <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the price check, the log, and every stock. What is watched is on the Control page.</span></summary><div style="margin-top:10px">
    <div id="trb-src">${trSource()}</div><div id="trb-log" style="margin-top:16px">${trLogHtml()}</div>
    <h3 style="margin-top:16px">Every stock, with its chart and levels</h3>
@@ -2249,14 +2336,14 @@ function trLogHtml(){const B=TRG();if(!B)return'';
   return`<h3>Log</h3><p class="lede"><b>${TRS?`${L.length} change${L.length===1?'':'s'} so far in the ${E(TRS.session_date)} session.`:'No log yet: the latest price check could not be loaded.'}</b></p>
   <div class="panel"><div class="scroll"><table><thead><tr><th>Checked (Singapore)</th><th>Stock</th><th>What changed</th><th class="num">Level</th><th class="num">Price</th><th>In words</th></tr></thead><tbody>${L.slice().reverse().map(e=>`<tr><td class="small">${E(e.at)}</td><td><b>${E(e.ticker==='^GSPC'||e.ticker==='SPY/RSP'?'Macro':e.ticker)}</b></td><td class="small">${E((TR_ROLE[e.role]||[e.role])[0])}: ${E(e.from)} → ${E(e.label)}</td><td class="num">${e.level!=null?trNum(e.level):'–'}</td><td class="num">${e.price!=null?trNum(e.price):'–'}</td><td class="small">${E(e.plain)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Nothing has changed state yet this session.</td></tr>'}</tbody></table></div></div>
   <div class="panel" style="margin-top:12px"><b>How it runs</b><ul class="small"><li>The list of watches is rebuilt once a day with the data refresh. A job on GitHub then checks them every ${TR_CADENCE_MIN} minutes while the US market is open (22:30 to 05:00 Singapore in winter) and once more just after the close. It only reads prices and compares them with the levels: it decides nothing. This page applies your switches and decides what is green.</li><li>Prices are FMP quotes, one per stock; after the close the official end-of-day bar settles every close-based level. Volume tests compare the day's volume so far with a typical day's pattern, so they are approximate until the close.</li><li>A level met earlier in the session stays marked MET with the time it was first met; a close-based level met on a close stays met until it expires.</li>${(B.rules||[]).map(r=>`<li>${E(r)}</li>`).join('')}</ul></div>`}
-async function trLoad(quiet){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);let ok=false;
+async function trLoad(quiet){trMoneyLoad();const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);let ok=false;
   try{const r=await fetch(TR_URL+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.items)throw new Error('no items in the status file');TRS=j;TRNOTE='';ok=true}
   catch(e){if(!quiet||!TRS){TRS=null;TRNOTE='The latest price check could not be loaded: it may not have run yet.'}}
   finally{clearTimeout(tm)}
   if(quiet&&ok){TR_DRAWN_OTHER();trChipCount();if((location.hash||'').slice(1)==='triggers')trBoardUpdate()}else if(!quiet)trRedraw()}
 /* the other Trigger page redraws on its next visit; the Monitor board updates in place */
 function TR_DRAWN_OTHER(){drawn['trig-control']=0}
-window.AQE_TR={next:trNext,load:trLoad,phase:trPhaseNow,evaluate:trEvaluate,stock:tk=>trAll().st[tk].res,mcp:()=>TRMCP};  /* read by the browser check */
+window.AQE_TR={watchedNames:()=>new Set(trAll().watched.filter(t=>t.scope!=='market').map(t=>t.ticker)).size,next:trNext,load:trLoad,phase:trPhaseNow,evaluate:trEvaluate,stock:tk=>trAll().st[tk].res,mcp:()=>TRMCP};  /* read by the browser check */
 setInterval(()=>{if(!document.hidden)trLoad(true)},60000);
 setInterval(()=>{if(!document.hidden&&(location.hash||'').slice(1)==='triggers'&&TRS)trBoardUpdate()},30000);
 /* the shortlist is mirrored to the artifact database (collection "shortlist") so the cloud can read it; the browser copy stays the fallback */
