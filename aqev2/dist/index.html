@@ -210,7 +210,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .tier-waiting .tier-h{color:var(--mute)}.t-waiting{border-color:var(--border);background:var(--panel2)}
 .tw{position:relative}.tl-tick{position:absolute;top:8px;right:10px;z-index:2;display:flex;gap:4px;align-items:center;cursor:pointer;color:var(--mute)}.tl-tick input{width:18px;height:18px;margin:0;cursor:pointer}
 .trtools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}.trtools .tbtn[disabled]{opacity:.45;cursor:not-allowed}
-.tl-pm{font-size:11px;color:var(--mute);margin-top:2px;font-style:italic}.trhl .hl-pm{color:var(--mute)}
+.tb-pre{font-size:12px;color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:1px 8px;white-space:nowrap}.tl-pm{font-size:11px;color:var(--mute);margin-top:2px;font-style:italic}.trhl .hl-pm{color:var(--mute)}
 .trhl{padding:10px 14px;margin:0 0 10px}.trhl .hl-l{font-size:14px;margin:3px 0;line-height:1.45}.trhl .hl-l:first-child{margin-top:0}.trhl .hl-k{display:inline-block;min-width:112px;font-weight:700}
 .trhl button.hl-t,.trhl button.chg{font:inherit;font-size:14px;color:inherit;background:transparent;border:0;border-bottom:1px dotted var(--mute);padding:0;cursor:pointer;display:inline;text-align:left}
 .trm{padding:8px 12px;margin:0 0 10px}.trm summary{cursor:pointer}.trm table{margin:6px 0}.trm .trm-chips{margin:6px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -2045,7 +2045,8 @@ function trTopStrip(A){const{f}=trFlagData(),B=TRG(),a=trAge(),ph=trPhaseNow(),f
     near=!on?'Market read levels are switched off':V.hits.length&&on?`<b style="color:var(--o)">Level hit:</b> ${V.hits.map(h=>E(h.plain)).join('; ')}`:V.near?`<b>Nearest change:</b> ${E(V.near.plain)}, ${V.near.dist_pct}% away`:'<b>Nearest change:</b> not read'}
   else near='<b style="color:var(--red)">The market card is not available.</b>';
   const sp_warn=f&&f.sp_missing?`<span class="tb-warn">S&amp;P history missing</span>`:'';
-  const warn=sp_warn+(!TRS?'':(TRS.status!=='OK'?`<span class="tb-warn">price check problem</span>`:((ph==='open'||ph==='premarket')&&a!=null&&a>TR_LATE_MIN?`<span class="tb-warn">check late: ${a} min old</span>`:'')));
+  const preB=(trPreNow()||(TRS&&TRS.phase==='premarket'))?`<span class="tb-pre" title="Bid and ask mids before the open: nothing is marked met, the open and the close decide">Premarket ${TRS&&TRS.checked_at_iso?E(trSgtDT(TRS.checked_at_iso))+' SGT':''}: indicative only</span>`:'';
+  const warn=preB+sp_warn+(!TRS?'':(TRS.status!=='OK'?`<span class="tb-warn">price check problem</span>`:((ph==='open'||ph==='premarket')&&a!=null&&a>TR_LATE_MIN?`<span class="tb-warn">check late: ${a} min old</span>`:'')));
   const pc=TRS?`<span class="tb-pc" title="${fresh?'Fresh: checked less than '+TR_FRESH_MIN+' minutes ago':'Not fresh'}"><i class="tb-dot${fresh?' live':''}"></i>Price check ${E(trSgtStamp(TRS.checked_at_iso))}${next?` · next ${E(trSgtStamp(next))}`:''}</span>`:`<span class="tb-pc"><i class="tb-dot"></i>No price check yet${next?` · next ${E(trSgtStamp(next))}`:''}</span>`;
   return`<div class="panel tb-strip tb-${f&&f.status==='OK'?E(f.tone):'none'}">${call}<span class="tb-near">${near}</span>${warn}${pc}</div>`}
 function trBoardHtml(A){const T=trTiers(A),chg=trChangedSet();['go','ready','broken','waiting'].forEach(k=>{T[k]=T[k].filter(x=>trPassV({x,s:x.s,tier:k},TRV,null,chg))});
@@ -2314,7 +2315,7 @@ function trPmOf(tk){const b=TRS&&TRS.premarket&&TRS.premarket.names&&TRS.premark
   if(x&&(!b||!b.at_iso||!x.at_iso||x.at_iso>=b.at_iso))return x;return trPreNow()||(TRS&&TRS.phase==='premarket')?b||null:null}
 const trPreNow=()=>trPhaseNow()==='premarket';
 function trPmLine(s){const r=trPmOf(s.ticker);if(!r)return'';
-  if(!r.reliable)return`<div class="tl-pm">premarket: ${E(r.reason||'no reliable premarket price')}</div>`;
+  if(!r.reliable)return`<div class="tl-pm">premarket: ${E(r.reason||'no reliable premarket price')}${r.last_trade?`; last premarket trade ${trNum(r.last_trade.price)} at ${trSgtDT(r.last_trade.at_iso)} SGT (shown only, never used for the skip test)`:''}</div>`;
   const lv=(r.levels||[]).find(l=>l.kind!=='open_gap'),og=(r.levels||[]).find(l=>l.kind==='open_gap');
   let t=`premarket ${r.at_iso?trSgtDT(r.at_iso)+' SGT':''}: ${trNum(r.mid)}${r.gap_pct!=null?` (${r.gap_pct>0?'+':''}${r.gap_pct.toFixed(1)}% vs close)`:''}`;
   if(lv)t+=lv.above?`, above ${trNum(lv.level)}, the open and close decide`:`, ${Math.abs(lv.dist_pct).toFixed(1)}% under ${trNum(lv.level)}`;
@@ -2326,7 +2327,7 @@ function trPmHighlight(A,name){if(!trPreNow()&&!(TRS&&TRS.phase==='premarket'))r
   if(!R.length)return'no premarket prices yet; the first check after 08:00 New York time reads them.';
   const gaps=R.filter(x=>x.r.gap_pct!=null).sort((a,b)=>Math.abs(b.r.gap_pct)-Math.abs(a.r.gap_pct)).slice(0,5),
     skip=R.filter(x=>(x.r.levels||[]).some(l=>l.kind==='open_gap'&&l.would_skip)),above=R.filter(x=>(x.r.levels||[]).some(l=>l.kind!=='open_gap'&&l.above));
-  return`biggest gaps ${gaps.length?gaps.map(x=>name(x.tk)+' '+(x.r.gap_pct>0?'+':'')+x.r.gap_pct.toFixed(1)+'%').join(', '):'none'}`+
+  return`indicative only (bid and ask mids; the open and close decide): biggest gaps ${gaps.length?gaps.map(x=>name(x.tk)+' '+(x.r.gap_pct>0?'+':'')+x.r.gap_pct.toFixed(1)+'%').join(', '):'none'}`+
     `. Over a skip line: ${skip.length?skip.map(x=>name(x.tk)).join(', '):'none'}. Indicated above a buy level (the close decides): ${above.length?above.map(x=>name(x.tk)).join(', '):'none'}.`}
 async function trPremarketRefresh(mcp,names,extra){const B=TRG(),all=[...names,...extra],qs={};let fatal=null;const missing=[];
   const read=res=>{const p=res&&res.payload;return Array.isArray(p)?p:(p&&Array.isArray(p.data)?p.data:[])};

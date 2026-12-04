@@ -383,7 +383,7 @@ function mock(ageMin, tierChange) {
     cur.premarket = { names: {
       [r1.tk]: { reliable: true, mid: +(a1.level * 1.007).toFixed(2), bid: 1, ask: 1, spread_pct: 0.1, volume: 4042, at_iso: at, last_close: +(a1.level * 0.99).toFixed(2), gap_pct: 1.7, levels: [{ id: a1.id, kind: a1.kind, level: a1.level, above: true, dist_pct: -0.7 }] },
       [lane1.tk]: { reliable: true, mid: +(ogT.level * 1.01).toFixed(2), at_iso: at, last_close: 50, gap_pct: 3.0, levels: [{ id: ogT.id, kind: 'open_gap', level: ogT.level, would_skip: true }] },
-      [r2.tk]: { reliable: false, reason: 'no reliable premarket price: no bid or ask', last_close: 10, levels: [] } },
+      [r2.tk]: { reliable: false, reason: 'no reliable premarket price: no bid or ask', last_close: 10, levels: [], last_trade: { price: 10.2, at_iso: '2026-12-04T13:12:00+00:00' } } },
       summary: {} };
     await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cur) }));
     await p.route('**/money_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'OK', premarket: true, phase: 'premarket', headline: 'Money is going into Utilities in the premarket.', checked_at: 'Fri 04 Dec 21:15 SGT', checked_at_iso: at,
@@ -397,9 +397,11 @@ function mock(ageMin, tierChange) {
     ok(/premarket 4 Dec \d\d:\d\d SGT: [\d,.]+ \(\+1\.7% vs close\), above [\d,.]+, the open and close decide/.test(t1), `premarket: the tile says what the premarket mid is and that the open and close decide (${t1.slice(-120)})`);
     ok((await p.$$('.tw .tl-pm')).length >= 2, 'premarket: the line is muted (its own class)');
     ok(/would skip at this price \(over [\d,.]+\)/.test(await foot(lane1.tk)), 'premarket: an open-rebound name over its skip line says "would skip at this price"');
-    ok(/no reliable premarket price/.test(await foot(r2.tk)), 'premarket: an unreliable quote says so');
+    ok(/no reliable premarket price/.test(await foot(r2.tk)) && /last premarket trade 10\.20 at 4 Dec \d\d:\d\d SGT \(shown only, never used for the skip test\)/.test(await foot(r2.tk)), 'premarket: an unreliable quote says so, and a fresh last trade is shown labelled');
+    const strip = await p.textContent('#trb-strip');
+    ok(/Premarket 4 Dec \d\d:\d\d SGT: indicative only/.test(strip) && !/market (is )?closed/i.test(strip) && !/market (is )?closed/i.test(await p.textContent('#trb-hl')), `premarket: the strip (${strip.slice(0, 200)} / ${(await p.textContent('#trb-hl')).slice(0, 300)}) says Premarket, indicative only, and never reads as market closed`);
     const hl = await p.textContent('#trb-hl');
-    ok(/Premarket\s*biggest gaps/.test(hl) && /Over a skip line:/.test(hl) && hl.indexOf('Premarket') < hl.indexOf('Market '), `premarket: the Highlights card has a Premarket line before the Market line (${hl.slice(0, 200)})`);
+    ok(/Premarket\s*indicative only[^]*biggest gaps/.test(hl) && /Over a skip line:/.test(hl) && hl.indexOf('Premarket') < hl.indexOf('Market '), `premarket: the Highlights card has a Premarket line before the Market line (${hl.slice(0, 200)})`);
     ok(new RegExp(lane1.tk).test(hl.slice(hl.indexOf('Over a skip line'))) && new RegExp(r1.tk).test(hl.slice(hl.indexOf('Indicated above'))), 'premarket: skip-line names and names indicated above a buy level are listed');
     const mt = await p.textContent('#trb-money');
     ok(/Premarket \(vs last close\)/.test(mt) && !/Since the open/.test(mt) && /Premarket numbers are the bid and ask mid/.test(mt), 'premarket: the money card says Premarket (vs last close) instead of Since the open');

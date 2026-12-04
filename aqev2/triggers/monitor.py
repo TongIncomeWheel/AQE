@@ -91,7 +91,22 @@ def premarket_price(q: dict | None, now: datetime) -> dict:
             "at_iso": at.isoformat(timespec="seconds") if at else None, "at": sgt_stamp(at) if at else None}
 
 
-def premarket_block(book: dict, quotes: dict, pm_q: dict, now: datetime) -> dict:
+LAST_TRADE_MAX_MIN = 15  # a last premarket trade older than this is not shown
+
+
+def last_premarket_trade(rows, now: datetime) -> dict | None:
+    """FMP aftermarket-trade (price, size, timestamp): shown, labelled "last premarket trade", only when it is from the last 15 minutes. Never used for the skip test."""
+    r = rows[0] if isinstance(rows, list) and rows else None
+    if not r or not r.get("price") or not r.get("timestamp"):
+        return None
+    ts = float(r["timestamp"]) / (1000.0 if float(r["timestamp"]) > 1e11 else 1.0)
+    at = datetime.fromtimestamp(ts, timezone.utc)
+    if not (timedelta(0) <= now - at <= timedelta(minutes=LAST_TRADE_MAX_MIN)):
+        return None
+    return {"price": round(float(r["price"]), 2), "size": r.get("size"), "at_iso": at.isoformat(timespec="seconds"), "at": sgt_stamp(at)}
+
+
+def premarket_block(book: dict, quotes: dict, pm_q: dict, now: datetime, pm_trade: dict | None = None) -> dict:
     """Per name: premarket mid, gap against the last close, distance to each buy level, and for the open-rebounds lane whether it would skip at this price.
     It never marks a level MET and never turns anything GO: the open and the close decide. summary feeds the page and the phone alert watcher."""
     names: dict = {}
@@ -114,6 +129,9 @@ def premarket_block(book: dict, quotes: dict, pm_q: dict, now: datetime) -> dict
                     e["dist_pct"] = round((float(t["level"]) / r["mid"] - 1) * 100, 1)   # + = still has to rise this far; - = already indicated above
                 lv.append(e)
         rec["levels"] = lv
+        lt = last_premarket_trade((pm_trade or {}).get(tk), now) if (not r["reliable"] and any(l["kind"] == "open_gap" for l in lv)) else None
+        if lt:
+            rec["last_trade"] = lt   # open-rebounds lane only, when the mid is not reliable: shown, never used for would_skip
         names[tk] = rec
     good = {k: v for k, v in names.items() if v["reliable"] and v.get("gap_pct") is not None}
     watched = {s["ticker"] for s in book["stocks"]}
@@ -191,6 +209,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             if ph["phase"] == "settle" and b["date"] != ph["session_date"]:
                 quotes[s]["stale"] = True  # the day's bar is not published yet: do not settle on it
     pm_q: dict = {}
+    pm_trade: dict = {}
     if pre:  # premarket: FMP's aftermarket-quote has bid and ask; the last close above is what the gap is measured against
         for s in syms:
             if s.startswith("^"):
@@ -198,6 +217,9 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             r = _get("aftermarket-quote?symbol=" + urllib.parse.quote(s))
             time.sleep(0.25)
             pm_q[s] = r[0] if isinstance(r, list) and r else None
+            if not premarket_price(pm_q[s], now)["reliable"] and any(t["ticker"] == s and t["kind"] == "open_gap" for t in book["triggers"]):   # the open-rebounds lane: fall back to the last trade, for display only
+                pm_trade[s] = _get("aftermarket-trade?symbol=" + urllib.parse.quote(s))
+                time.sleep(0.25)
     stale = [s for s, q in quotes.items() if q.get("stale")]
     for s in stale:
         quotes[s] = None
@@ -294,7 +316,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     else:
         status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED")
     if pre:
-        status["premarket"] = premarket_block(book, quotes, pm_q, now)
+        status["premarket"] = premarket_block(book, quotes, pm_q, now, pm_trade)
     for k, v in wx_items.items():
         status["items"][k] = v
     if wx and any(v["state"] == "NO_QUOTE" for v in wx_items.values()):

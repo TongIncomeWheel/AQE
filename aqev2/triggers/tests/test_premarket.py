@@ -36,6 +36,19 @@ def test_mid_and_the_reasons_a_quote_is_not_used():
     assert not monitor.premarket_price(None, NOW)["reliable"]
 
 
+def test_last_premarket_trade_is_shown_for_the_lane_only_and_never_used_for_the_skip():
+    fresh = [{"price": 51.9, "size": 100, "timestamp": int(datetime(2026, 12, 4, 13, 8, tzinfo=timezone.utc).timestamp())}]
+    old = [{"price": 51.9, "size": 100, "timestamp": int(datetime(2026, 12, 4, 12, 50, tzinfo=timezone.utc).timestamp())}]
+    assert monitor.last_premarket_trade(fresh, NOW)["price"] == 51.9 and monitor.last_premarket_trade(old, NOW) is None   # 15 minutes at most
+    assert monitor.last_premarket_trade([], NOW) is None and monitor.last_premarket_trade(None, NOW) is None
+    q = {"AAA": {"price": 98.0}, "BBB": {"price": 50.0}, "CCC": {"price": 19.0}}
+    pm = {"AAA": {"bidPrice": 0, "askPrice": 101.3, "timestamp": TS}, "BBB": {"bidPrice": 0, "askPrice": 51.6, "timestamp": TS}}
+    b = monitor.premarket_block(BOOK, q, pm, NOW, {"AAA": fresh, "BBB": fresh})
+    assert "last_trade" not in b["names"]["AAA"]                          # not the lane: only open-rebound names get the fallback
+    assert b["names"]["BBB"]["last_trade"]["price"] == 51.9
+    assert b["names"]["BBB"]["levels"][0]["would_skip"] is None and b["summary"]["over_skip"] == []   # the last trade is never used for the skip test
+
+
 def _trig(i, tk, kind, role, level, **k):
     return {"id": i, "ticker": tk, "scope": "stock", "role": role, "kind": kind, "level": level, "valid_until": "2026-12-10", "plain": "p", "sources": ["Entry Scanner"], "texts": {}, **k}
 
