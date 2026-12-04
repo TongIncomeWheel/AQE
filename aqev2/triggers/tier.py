@@ -94,7 +94,9 @@ def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, 
 def thru_now(t: dict, it: dict) -> bool:
     """Is the price through this buy level RIGHT NOW? (PM, 4 Dec: "breakouts need watching": a live trade through the level is GO the moment it happens;
     the close confirms, it is not a condition. A level met earlier but with the price back under it is not through now.)"""
-    if it.get("state") not in ("MET", "AWAITING_CLOSE"):
+    if it.get("state") == "PARTIAL" and not it.get("gated"):
+        pass   # a "volume short" reading from an older monitor: volume never holds a cross (PM, 4 Dec)
+    elif it.get("state") not in ("MET", "AWAITING_CLOSE"):
         return False
     px, lv = it.get("price"), t.get("level")
     if px is None or lv is None:
@@ -114,7 +116,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
     back = [(t, it) for t, it in A if (it["state"] in ("MET", "AWAITING_CLOSE") and not thru_now(t, it)) or it.get("was_thru")]
     chase = [(t, it) for t, it in on if t["role"] == "block" and it["state"] == "MET"]
     near = [(t, it) for t, it in A if it["state"] == "NEAR"]
-    pa = [(t, it) for t, it in A if it["state"] == "PARTIAL"]
+    pa = [(t, it) for t, it in A if it["state"] == "PARTIAL" and it.get("gated")]
     und = [(t, it) for t, it in A if it["state"] == "UNDERCUT"]
     already = [(t, it) for t, it in A if it["state"] == "ALREADY_THROUGH"]
     never = [(t, it) for t, it in A if it["state"] == "NEVER_UNDERCUT"]
@@ -168,9 +170,13 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
             checks["open"] = {"ok": True, "text": open_line(*OG[0])}
         pt = check.pace_text(vol)
         if best_t.get("vol_mult") and best_it.get("vol_unknown"):
-            checks["volume"] = {"ok": None, "text": f"volume not readable (the source asks {best_t['vol_mult']}×): it neither passes nor blocks"}
-        elif best_t.get("vol_mult"):
-            checks["volume"] = {"ok": True, "text": f"volume {best_it.get('vol_ratio')}× {'the day before' if best_t.get('vol_ref') == 'prev' else 'its 30-day pace'} (the source asks {best_t['vol_mult']}×)" if best_it.get("vol_ratio") is not None else "volume test passed"}
+            checks["volume"] = {"ok": None, "text": f"volume not readable (the source asks {check.xg(best_t['vol_mult'])}×): it neither passes nor blocks"}
+        elif best_t.get("vol_mult") and best_it.get("vol_ratio") is not None:
+            vr, vm = check.xg(best_it["vol_ratio"]), check.xg(best_t["vol_mult"])
+            if best_it["vol_ratio"] < best_t["vol_mult"]:   # a warning, never a hold (PM, 4 Dec): a clean live cross is GO with light volume
+                checks["volume"] = {"ok": None, "warn": True, "text": f"volume light: {vr}× its 30-day pace for this time of day (the source asked {vm}×)"}
+            else:
+                checks["volume"] = {"ok": True, "text": f"volume {vr}× its 30-day pace (the source asked {vm}×) ✓"}
         else:
             checks["volume"] = {"ok": True, "text": "no volume test on this level" + (f"; {pt}" if pt else "")}
         if not live:
@@ -218,18 +224,16 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
         checks["live"] = {"ok": bool(live), "text": "read from a live price check" if live else "the last close only: no price check yet"}
         checks["clean"] = {"ok": not clean, "text": "; ".join(clean) if clean else "a scanner or advancing voice named the level; nothing blocks it"}
         base = {"acts": len(metA), "lvl": best_t["level"], "kind": best_t["kind"], "stop": stop, "px": px, "until": best_t.get("valid_until"), "checks": checks,
-                "closing": closing, "live_thru": live_thru, "vol_ratio": best_it.get("vol_ratio"), "vol_unknown": bool(best_t.get("vol_mult") and best_it.get("vol_unknown")), "ext": best_ext, "risk": risk, "open_only": False,
+                "closing": closing, "live_thru": live_thru, "vol_ratio": best_it.get("vol_ratio"), "vol_light": bool(best_t.get("vol_mult") and best_it.get("vol_ratio") is not None and best_it["vol_ratio"] < best_t["vol_mult"]), "vol_unknown": bool(best_t.get("vol_mult") and best_it.get("vol_unknown")), "ext": best_ext, "risk": risk, "open_only": False,
+                "vol_text": checks["volume"]["text"] if best_t.get("vol_mult") and (best_it.get("vol_unknown") or best_it.get("vol_ratio") is not None) else None,
                 "crossed_at": crossed, "undercut": best_it.get("undercut"), "gap_open": best_it.get("gap_open"), "level_text": checks["level"]["text"]}
         if why:
             return {"cls": "amber", "rank": 1, "word": "Met, not clean", "reason": why[0], "d": 0, **base}
         return {"cls": "green", "rank": 0, "word": "ACT", "reason": "every condition is met", **base}
-    if pa:
+    if pa:   # the price is through, but the Entry Scanner's own entry test is not met (never a volume problem: volume never holds a cross)
         t, it = pa[0]
-        if it.get("gated"):   # the price is through, but the Entry Scanner's own entry test is not met (this is NOT a volume problem)
-            return {"cls": "amber", "rank": 1, "word": "Entry test not met", "reason": f"through {num(t['level'])} now, but {it['gated']}", "d": 0, "lvl": t["level"], "kind": t["kind"], "px": it.get("price"),
-                    "until": t.get("valid_until"), "open_only": open_only}
-        need = f"volume {it.get('vol_ratio')}× {'the day before' if t.get('vol_ref') == 'prev' else 'its 30-day pace'}, the source asks {t.get('vol_mult')}×" if t.get("vol_mult") and it.get("vol_ratio") is not None else "volume is short"
-        return {"cls": "amber", "rank": 1, "word": "Volume short", "reason": f"through {num(t['level'])} now; {need}", "d": 0, "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
+        return {"cls": "amber", "rank": 1, "word": "Entry test not met", "reason": f"through {num(t['level'])} now, but {it['gated']}", "d": 0, "lvl": t["level"], "kind": t["kind"], "px": it.get("price"),
+                "until": t.get("valid_until"), "open_only": open_only}
     if back:
         t, it = back[0]
         return {"cls": "near", "rank": 2, "word": "Back under", "reason": f"back under {num(t['level'])}: now {num(it.get('price'))}", "d": it.get("dist_pct"), "lvl": t["level"], "kind": t["kind"], "px": it.get("price"),
@@ -261,7 +265,7 @@ def tier_of(res: dict) -> str:
         return "go"
     if res["cls"] == "red":
         return "broken"
-    if res["cls"] == "near" or res["word"] in ("Volume short", "Entry test not met"):
+    if res["cls"] == "near" or res["word"] == "Entry test not met":
         return "ready"
     return "waiting"
 
@@ -272,7 +276,7 @@ def why_line(res: dict, tier: str) -> str:
         c = res.get("checks") or {}
         bits = [(c.get("level") or {}).get("text")]
         if res.get("vol_ratio") is not None:
-            bits.append(f"volume {res['vol_ratio']}× normal")
+            bits.append(((c.get("volume") or {}).get("text")) or f"volume {res['vol_ratio']}× its 30-day pace")
         elif res.get("pace"):
             bits.append(res["pace"])
         if res.get("ext") is not None:

@@ -44,7 +44,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
       });
     }
     const exp = rd(`expect_${scen}.json`);
-    const got = await p.evaluate((tks) => Object.fromEntries(tks.map((t) => { const r = AQE_TR.stock(t); return [t, { cls: r.cls, word: r.word, reason: r.reason, lvl: r.lvl, stop: r.stop, px: r.px, level_text: r.level_text, pace: r.pace }]; })), Object.keys(exp));
+    const got = await p.evaluate((tks) => Object.fromEntries(tks.map((t) => { const r = AQE_TR.stock(t); return [t, { cls: r.cls, word: r.word, reason: r.reason, lvl: r.lvl, stop: r.stop, px: r.px, level_text: r.level_text, pace: r.pace, vol_text: r.vol_text, vol_light: r.vol_light }]; })), Object.keys(exp));
     let n = 0; const words = {};
     for (const [tk, e] of Object.entries(exp)) {
       const a = norm(got[tk]);

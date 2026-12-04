@@ -56,11 +56,13 @@ def test_stop_at_todays_low_is_not_a_break():
     assert check.evaluate(t, {"price": 170, "high": 176.5, "low": 168.0, "volume": 1}, CTX)["label"] == "INVALIDATED"
 
 
-def test_volume_short_is_partial_not_met():
+def test_volume_never_holds_a_cross():
+    """PM, 4 Dec: a light volume is a warning, never a hold. The ratio is still measured and flagged."""
     t = T(vol_mult=1.5, vol_ref="avg20")
     r = check.evaluate(t, {"price": 102, "high": 102, "low": 99, "volume": 600}, {**CTX, "phase": "closed", "frac": 0.5})
-    assert r["state"] == "PARTIAL" and r["vol_ratio"] == 1.2
-    assert check.evaluate(t, {"price": 102, "high": 102, "low": 99, "volume": 800}, {**CTX, "phase": "closed", "frac": 0.5})["state"] == "MET"
+    assert r["state"] == "MET" and r["vol_ratio"] == 1.2 and r["vol_light"] is True and r["vol_need"] == 1.5
+    r = check.evaluate(t, {"price": 102, "high": 102, "low": 99, "volume": 800}, {**CTX, "phase": "closed", "frac": 0.5})
+    assert r["state"] == "MET" and r["vol_light"] is False
 
 
 def test_met_stays_met_and_keeps_first_time():

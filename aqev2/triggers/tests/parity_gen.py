@@ -93,7 +93,7 @@ def _stock_expect(book: dict, items: dict, vols: dict | None = None) -> dict:
     out = {}
     for s in book["stocks"]:
         r = tier.stock_state(s, by.get(s["ticker"], []), items, mac, True, (vols or {}).get(s["ticker"]))
-        out[s["ticker"]] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace")}
+        out[s["ticker"]] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace", "vol_text", "vol_light")}
     return out
 
 

@@ -91,7 +91,7 @@ function mock(ageMin, tierChange) {
   if (adv) st.items[adv.a.id] = { state: 'NEAR', label: 'Near', price: +(adv.a.level * 0.991).toFixed(2), dist_pct: 0.9, last_checked: 'now' };
   st.items[r1.a.id] = { state: 'NEAR', label: 'Near', price: +(r1.a.level * 0.992).toFixed(2), dist_pct: 0.8, last_checked: 'now' };
   st.items[r2.a.id] = { state: 'NEAR', label: 'Near', price: +(r2.a.level * 0.995).toFixed(2), dist_pct: 0.5, last_checked: 'now' };   /* a live trade through a level is GO now (PM 4 Dec), so the READY mock uses a near name */
-  st.items[r3.a.id] = { state: 'PARTIAL', label: 'Through, volume short', price: +(r3.a.level * 1.006).toFixed(2), dist_pct: -0.6, last_checked: 'now' };
+  st.items[r3.a.id] = { state: 'PARTIAL', gated: "the Entry Scanner's own entry test (a close back above the undercut level) is not met", label: "Price through; the scanner's own entry test is not met", price: +(r3.a.level * 1.006).toFixed(2), dist_pct: -0.6, last_checked: 'now' };   /* volume never holds a cross (PM, 4 Dec): the only READY "through" is the scanner's own entry test */
   st.items[brk.w.id] = { state: 'MET', label: 'Met', price: +(brk.w.level * 0.99).toFixed(2), dist_pct: -1, last_checked: 'now' };
   st.names = { [go.tk]: { tier: 'go', word: 'ACT', since: st.checked_at_iso, changes: [{ from: 'ready', to: 'go', at: 'Fri 04 Dec 23:03 SGT', at_iso: '2026-12-04T15:03:00+00:00', session_date: st.session_date, price: 101.2, level: 100, word: 'ACT',
       reason: 'closed above 100.00, volume 1.7× normal, 1.2% past the level, stop 5.1% away', checks: { level: { ok: true, text: 'closed above 100.00' }, volume: { ok: true, text: 'volume 1.7× normal (needs 1.4×)' }, extension: { ok: false, text: '3.4% past the level: extended' } } }] } };
@@ -135,7 +135,7 @@ function mock(ageMin, tierChange) {
     const px = +(go.a.level * 1.01).toFixed(2), risk = px - go.stop, shares = Math.floor(620 / risk);
     ok(goTile.includes('stop') && goTile.includes('for 1R $620') && goTile.includes(String(shares)), `${name}: GO tile risk arithmetic ${shares} shares for 1R $620`);
     const rd = (await p.textContent('.tier-ready')).replace(/\s+/g, ' ');
-    ok(/% to /.test(rd) && /needs a close above/.test(rd) && /through/.test(rd) && /volume/.test(rd), `${name}: READY tiles say what they wait for`);
+    ok(/% to /.test(rd) && /needs a close above/.test(rd) && /through/.test(rd) && /entry test is not met/.test(rd) && !/volume short/i.test(rd), `${name}: READY tiles say what they wait for (and none waits on volume)`);
     const bk = (await p.textContent('.tier-broken .tile')).replace(/\s+/g, ' ');
     ok(bk.includes(brk.tk) && /(closed|traded) under/.test(bk), `${name}: BROKEN tile says closed or traded under (${bk})`);
     const page = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');

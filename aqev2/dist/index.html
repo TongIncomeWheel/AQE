@@ -195,7 +195,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .tile{display:block;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--border);border-radius:12px;padding:12px 14px;border-left-width:7px;background:var(--panel2)}
 .tile:focus-visible{outline:2px solid var(--gold)}.tile .tl-t{font-size:26px;font-weight:800;line-height:1.05}.tile .tl-a{font-weight:700;margin-top:4px}
-.tile .tl-r{font-size:12.5px;margin-top:3px}.tile .tl-r b{font-size:15px}.tile .tl-c{font-size:12.5px;margin-top:4px;color:var(--o)}.tile .tl-n{font-size:11.5px;color:var(--mute)}
+.tile .tl-r{font-size:12.5px;margin-top:3px}.tile .tl-r b{font-size:15px}.tile .tl-c{font-size:12.5px;margin-top:4px;color:var(--o)}.tile .tl-n{font-size:11.5px;color:var(--mute)}.tile .tl-n.tl-warn{color:var(--o);font-weight:600}
 .t-go{border-color:var(--g);background:rgba(36,170,90,.14)}.t-go .tl-t{color:var(--g)}
 .t-ready{border-color:var(--y);background:rgba(224,170,40,.12)}.t-broken{border-color:var(--red);background:rgba(220,70,70,.14)}.t-broken .tl-t{color:var(--red)}
 .tile.tl-flip{animation:tlflip .9s ease-out}@keyframes tlflip{0%{transform:scale(.88);box-shadow:0 0 0 0 rgba(255,255,255,.7)}50%{transform:scale(1.04);box-shadow:0 0 0 10px rgba(255,255,255,0)}100%{transform:scale(1)}}
@@ -1831,22 +1831,26 @@ function trOpenLine(t,it){const g=it.gap_pct;
   if(it.state==='SKIPPED')return`opened ${g!=null?trPct1(g):'too far'} over the prior close (2% or more): skipped for the day`;
   if(it.state==='OPEN_OK'){let l=g!=null?`opened ${trPct1(g)} (not skipped)`:'opened under the skip line (not skipped)';if(it.vs_open_pct!=null&&it.open)l+=`; now ${trPct1(it.vs_open_pct)} vs today's open ${trNum(it.open)}`;return l}
   return`skip if it opens over ${trNum(t.level)}`}
-function trThruNow(t,it){if(!['MET','AWAITING_CLOSE'].includes(it.state))return false;const px=it.price,lv=t.level;if(px==null||lv==null)return it.state==='MET';return t.kind.endsWith('above')?px>lv:px<lv}
+function trThruNow(t,it){if(!(it.state==='PARTIAL'&&!it.gated)&&!['MET','AWAITING_CLOSE'].includes(it.state))return false;   /* a "volume short" reading from an older monitor: volume never holds a cross (PM, 4 Dec) */const px=it.price,lv=t.level;if(px==null||lv==null)return it.state==='MET';return t.kind.endsWith('above')?px>lv:px<lv}
 /* volume against the 30-day average for this time of day: shown on every tile and drawer (information; a test only where the source set a multiple) */
 function trVolPace(v,a,f){if(v==null||!a||!f||a*f<=0)return null;return trR(v/(a*f),2)}
 function trVolOf(s){const x=trOver(s.ticker);if(x&&x.vol)return x.vol;return(TRS&&TRS.vol&&TRS.vol[s.ticker])||null}
 function trPaceText(v){if(!v)return null;const a=v.avg30,ph=v.phase;if(!a)return"volume: no 30-day average in the desk's files";
   if(ph==='premarket')return`premarket: volume is read from the open, against its 30-day average of ${a>=1e6?(a/1e6).toFixed(2)+'M':(a/1e3).toFixed(0)+'K'} shares a day`;
   if(v.pace==null)return'volume: not in the quote yet';
-  if(ph==='open')return`volume ${v.pace.toFixed(1)}× its 30-day pace for this time of day`;
-  return`market closed: the day's volume was ${v.pace.toFixed(1)}× its 30-day average`}
+  if(ph==='open')return`volume ${trX1(v.pace)}× its 30-day pace for this time of day`;
+  return`market closed: the day's volume was ${trX1(v.pace)}× its 30-day average`}
+const trX1=v=>(Math.floor(v*10+0.5)/10).toFixed(1);   /* a multiple to one decimal, rounded half up: check.x1 */
+/* the volume line of a level whose source set a multiple: a warning when light, a tick when met, never a hold (PM, 4 Dec). Mirrors tier.py checks["volume"]. */
+function trVolTest(t,it){if(!t.vol_mult)return null;if(it.vol_unknown)return`volume not readable (the source asks ${t.vol_mult}×): it neither passes nor blocks`;if(it.vol_ratio==null)return null;
+  return it.vol_ratio<t.vol_mult?`volume light: ${it.vol_ratio}× its 30-day pace for this time of day (the source asked ${t.vol_mult}×)`:`volume ${it.vol_ratio}× its 30-day pace (the source asked ${t.vol_mult}×) ✓`}
 function trStock(s,rows){const W=rows.map(t=>({t,it:trItem(t),w:trWatch(t)})),r=trStock0(s,W);r.pace=trPaceText(trVolOf(s));return r}
 function trStock0(s,W){const on=W.filter(x=>x.w.on);
   if(!on.length)return{cls:'off',rank:5,word:'Not watched',reason:W.length&&W[0].t.unwatched?W[0].t.unwatched:W.length&&W.every(x=>!x.w.on)?(W[0].w.why):'no level in any source',acts:[]};
   const OG=on.filter(x=>x.t.kind==='open_gap'),A=on.filter(x=>x.t.role==='acts'&&x.t.kind!=='open_gap'),inv=on.filter(x=>x.t.role==='wrong'&&x.it.state==='MET'),metA=A.filter(x=>trThruNow(x.t,x.it)),
     back=A.filter(x=>(['MET','AWAITING_CLOSE'].includes(x.it.state)&&!trThruNow(x.t,x.it))||x.it.was_thru),
     chase=on.filter(x=>x.t.role==='block'&&x.it.state==='MET'),B=TRG(),mac=B.triggers.filter(t=>t.cls==='macro'&&t.dir==='contradicts'&&trItem(t).state==='MET'&&trWatch(t).on);
-  const near=A.filter(x=>x.it.state==='NEAR'),pa=A.filter(x=>x.it.state==='PARTIAL'),und=A.filter(x=>x.it.state==='UNDERCUT'),already=A.filter(x=>x.it.state==='ALREADY_THROUGH'),never=A.filter(x=>x.it.state==='NEVER_UNDERCUT');
+  const near=A.filter(x=>x.it.state==='NEAR'),pa=A.filter(x=>x.it.state==='PARTIAL'&&x.it.gated),und=A.filter(x=>x.it.state==='UNDERCUT'),already=A.filter(x=>x.it.state==='ALREADY_THROUGH'),never=A.filter(x=>x.it.state==='NEVER_UNDERCUT');
   const nextA=A.filter(x=>x.it.dist_pct!=null&&x.it.dist_pct>0).sort((a,b)=>a.it.dist_pct-b.it.dist_pct)[0],openOnly=OG.length>0&&!metA.length;
   if(inv.length)return{cls:'red',rank:4,word:'Invalidated',reason:`price hit ${trNum(inv[0].t.level)}, a wrong-if level`,acts:metA,lvl:inv[0].t.level,kind:inv[0].t.kind,px:inv[0].it.price,until:inv[0].t.valid_until,open_only:openOnly};
   if(OG.length&&OG[0].it.state==='SKIPPED'){const o=OG[0];return{cls:'grey',rank:5,word:'Skipped',reason:trOpenLine(o.t,o.it),acts:[],lvl:o.t.level,kind:'open_gap',px:o.it.price,until:o.t.valid_until,open_only:openOnly}}
@@ -1871,12 +1875,11 @@ function trStock0(s,W){const on=W.filter(x=>x.w.on);
     if(stop==null)why.push('no stop level under the price');else if(risk>8)why.push(`stop ${trNum(stop)} now ${risk.toFixed(1)}% away, over the 8% cap`);
     const lb=trFilterOn('Daily Scan','lane_gate')?trLaneBlock(s):[];if(lb.length)why.push(lb.join('; '));
     if(mac.length)why.push('the macro backdrop contradicts the view');
-    const base={acts:metA,lvl:best.a.t.level,kind:best.a.t.kind,stop,px,until:best.a.t.valid_until,live_thru:liveThru,closing,vol_ratio:best.a.it.vol_ratio,vol_unknown:!!(best.a.t.vol_mult&&best.a.it.vol_unknown),vol_mult:best.a.t.vol_mult,vol_ref:best.a.t.vol_ref,risk,open_only:false,crossed_at:crossed,undercut:bi.undercut||null,gap_open:bi.gap_open||null,level_text:levelText};
+    const base={acts:metA,lvl:best.a.t.level,kind:best.a.t.kind,stop,px,until:best.a.t.valid_until,live_thru:liveThru,closing,vol_ratio:best.a.it.vol_ratio,vol_unknown:!!(best.a.t.vol_mult&&best.a.it.vol_unknown),vol_mult:best.a.t.vol_mult,vol_ref:best.a.t.vol_ref,vol_light:!!(best.a.t.vol_mult&&best.a.it.vol_ratio!=null&&best.a.it.vol_ratio<best.a.t.vol_mult),vol_text:trVolTest(best.a.t,best.a.it),risk,open_only:false,crossed_at:crossed,undercut:bi.undercut||null,gap_open:bi.gap_open||null,level_text:levelText};
     if(why.length)return Object.assign({cls:'amber',rank:1,word:'Met, not clean',reason:why[0],d:0},base);
     return Object.assign({cls:'green',rank:0,word:'ACT',reason:'every condition is met'},base)}
-  if(pa.length){const t=pa[0].t,it=pa[0].it;
-    if(it.gated)return{cls:'amber',rank:1,word:'Entry test not met',reason:`through ${trNum(t.level)} now, but ${it.gated}`,acts:[],d:0,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly};
-    return{cls:'amber',rank:1,word:'Volume short',reason:`through ${trNum(t.level)} now; `+(t.vol_mult&&it.vol_ratio!=null?`volume ${it.vol_ratio}× ${t.vol_ref==='prev'?'the day before':'its 30-day pace'}, the source asks ${t.vol_mult}×`:'volume is short'),acts:[],d:0,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
+  if(pa.length){const t=pa[0].t,it=pa[0].it;   /* through, but the Entry Scanner's own entry test is not met (never a volume problem: volume never holds a cross) */
+    return{cls:'amber',rank:1,word:'Entry test not met',reason:`through ${trNum(t.level)} now, but ${it.gated}`,acts:[],d:0,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
   if(back.length){const t=back[0].t,it=back[0].it;return{cls:'near',rank:2,word:'Back under',reason:`back under ${trNum(t.level)}: now ${trNum(it.price)}`,acts:[],d:it.dist_pct,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
   if(und.length){const t=und[0].t,it=und[0].it;return{cls:'near',rank:2,word:'Undercut',reason:`undercut now, reclaim pending: ${trNum(it.price)} under ${trNum(t.level)}`,acts:[],d:it.dist_pct,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
   if(near.length)return{cls:'near',rank:2,word:'Near',reason:`${near[0].it.dist_pct.toFixed(1)}% under ${trNum(near[0].t.level)}`,acts:[],d:near[0].it.dist_pct,lvl:near[0].t.level,kind:near[0].t.kind,px:near[0].it.price,until:near[0].t.valid_until,open_only:openOnly};
@@ -2056,7 +2059,7 @@ function trSgtDay(d){return new Date(d).toLocaleDateString('en-GB',{timeZone:'As
 const trSgtDT=d=>{try{return new Date(d).toLocaleDateString('en-GB',{timeZone:'Asia/Singapore',day:'numeric',month:'short'})+' '+trSgtHM(d)}catch(e){return''}};   /* 4 Dec 22:33 */
 const trSgtStamp=trSgtDT;
 function trTierOf(x){const r=x.res;if(r.cls==='green')return'go';if(r.cls==='red')return'broken';
-  if(r.cls==='near'||r.word==='Volume short'||r.word==='Entry test not met')return'ready';return null}  /* 'Met, not clean' names are not READY: they stay in Details > every stock */
+  if(r.cls==='near'||r.word==='Entry test not met')return'ready';return null}  /* 'Met, not clean' names are not READY: they stay in Details > every stock */
 function trTiers(A){const T={go:[],ready:[],broken:[],waiting:[]};Object.values(A.st).forEach(x=>{if(x.res.cls==='off')return;const k=trTierOf(x)||'waiting';T[k].push(x)});
   const sl=x=>slHas(x.s.ticker)?0:1,tk=(a,b)=>a.s.ticker.localeCompare(b.s.ticker),adv=x=>x.s.aic&&x.s.aic.verdict==='ADVANCE'&&trSrcOn('AIC')?0:1,sc=x=>-trScore(x.s).n;   /* ADVANCE names first, then the most evidence */
   T.go.sort((a,b)=>adv(a)-adv(b)||sc(a)-sc(b)||sl(a)-sl(b)||tk(a,b));T.broken.sort((a,b)=>adv(a)-adv(b)||sc(a)-sc(b)||sl(a)-sl(b)||tk(a,b));
@@ -2085,8 +2088,8 @@ function trTile(x,tier){const{s,rows,res}=x,tk=E(s.ticker),px=res.px!=null?res.p
   if(tier==='go'){const stop=res.stop,risk=stop!=null&&px?px-stop:null,sh=risk>0?Math.floor(TR_1R/risk):null,
       ch=rows.filter(t=>t.role==='block'&&t.level!=null&&trWatch(t).on&&(px==null||t.level>px)).map(t=>t.level).sort((a,b)=>a-b)[0];
     const at=trOver(s.ticker)?trOver(s.ticker).iso:(TRS&&TRS.checked_at_iso),gm=res.undercut||res.gap_open?res.level_text.replace(/; the close confirms$/,''):res.live_thru?`THROUGH ${trNum(res.lvl)} now: ${trNum(px)}${at?' at '+trSgtHM(at)+' SGT':''}`:`closed above ${trNum(res.lvl)} ✓`;
-    const vt=res.vol_unknown?`<div class="tl-n">volume not readable (the source asks ${res.vol_mult}×): neither passes nor blocks</div>`:res.vol_mult&&res.vol_ratio!=null?`<div class="tl-n">volume ${res.vol_ratio}× ${res.vol_ref==='prev'?'the day before':'its 30-day pace'} (the source asks ${res.vol_mult}×)</div>`:'';
-    return H(gm)+`<div class="tl-a">${E(gm)}</div>${res.crossed_at&&res.live_thru&&!res.gap_open?`<div class="tl-n">first seen ${E(res.crossed_at)}</div>`:''}${res.live_thru&&res.closing?'<div class="tl-n">the close confirms (information, not a condition)</div>':''}<div class="tl-r">price now <b>${trNum(px)}</b></div>${vt}${trPaceLine(res)}<div class="tl-r">stop <b>${stop!=null?trNum(stop):'–'}</b>${risk>0?` · risk <b>${trNum(risk)}</b> a share`:''}</div>${sh!=null?`<div class="tl-r"><b>${sh}</b> shares <span class="tl-n">for 1R $${TR_1R}</span></div>`:''}${ch!=null?`<div class="tl-c">don't chase above ${trNum(ch)}</div>`:''}${U}</button>`}
+    const vt=res.vol_text?`<div class="tl-n${res.vol_light?' tl-warn':''}">${E(res.vol_text)}</div>`:'';   /* light volume is an amber warning on a GO tile, never a hold */
+    return H(gm)+`<div class="tl-a">${E(gm)}</div>${res.crossed_at&&res.live_thru&&!res.gap_open?`<div class="tl-n">first seen ${E(res.crossed_at)}</div>`:''}${res.live_thru&&res.closing?'<div class="tl-n">the close confirms (information, not a condition)</div>':''}<div class="tl-r">price now <b>${trNum(px)}</b></div>${vt||trPaceLine(res)}<div class="tl-r">stop <b>${stop!=null?trNum(stop):'–'}</b>${risk>0?` · risk <b>${trNum(risk)}</b> a share`:''}</div>${sh!=null?`<div class="tl-r"><b>${sh}</b> shares <span class="tl-n">for 1R $${TR_1R}</span></div>`:''}${ch!=null?`<div class="tl-c">don't chase above ${trNum(ch)}</div>`:''}${U}</button>`}
   if(tier==='broken'){const stop=trStops(s,rows,px);
     const bm=`${res.kind==='price_below'?'traded under':'closed under'} ${trNum(res.lvl)}`;
     return H(bm)+`<div class="tl-a">${bm}</div><div class="tl-r">price now <b>${trNum(px)}</b></div>${trPaceLine(res)}${U}</button>`}
@@ -2150,7 +2153,7 @@ function trDrawer(tk){const A=trAll(),x=A.st[tk];if(!x)return;let back=document.
   if(!d){document.body.insertAdjacentHTML('beforeend','<div class="drw-back" id="drw-back"></div><aside class="drw" id="drw" role="dialog" aria-label="Stock detail"></aside>');back=document.getElementById('drw-back');d=document.getElementById('drw');back.onclick=trDrawerClose}
   const CQ=[];CATQ=CQ;
   d.innerHTML=`<div class="drw-top"><h3>${E(x.s.ticker)} <span class="small mute" style="font-weight:400">${E(x.s.name||'')}</span></h3><button type="button" class="drw-x" id="drw-x" aria-label="Close">×</button></div>`+
-    `<p class="small" style="margin:0 0 6px"><span class="trp trp-${x.res.cls==='near'?'amber':x.res.cls==='grey'||x.res.cls==='off'?'mute':x.res.cls}">${E(x.res.word)}</span> ${E(x.res.reason)}</p>`+(x.res.pace?`<p class="small" style="margin:0 0 6px"><b>Volume:</b> ${E(x.res.pace)}</p>`:'')+trWhyIn(x.s)+trHistoryHtml(tk)+trCard(x,CQ);
+    `<p class="small" style="margin:0 0 6px"><span class="trp trp-${x.res.cls==='near'?'amber':x.res.cls==='grey'||x.res.cls==='off'?'mute':x.res.cls}">${E(x.res.word)}</span> ${E(x.res.reason)}</p>`+(x.res.pace||x.res.vol_text?`<p class="small" style="margin:0 0 6px"><b>Volume:</b> ${x.res.vol_text?`<span style="${x.res.vol_light?'color:var(--o);font-weight:600':''}">${E(x.res.vol_text)}</span>`:E(x.res.pace)}</p>`:'')+trWhyIn(x.s)+trHistoryHtml(tk)+trCard(x,CQ);
   document.getElementById('drw-x').onclick=trDrawerClose;requestAnimationFrame(()=>{back.classList.add('on');d.classList.add('on');d.scrollTop=0;catDraw(d)})}
 function trDrawerClose(){const b=document.getElementById('drw-back'),d=document.getElementById('drw');if(b)b.classList.remove('on');if(d)d.classList.remove('on')}
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('.tile[data-tk],.chg[data-tk]');if(t)trDrawer(t.dataset.tk)});
@@ -2163,7 +2166,7 @@ const TR_CURVE=[[0,0],[30,.14],[60,.22],[90,.29],[120,.35],[150,.40],[180,.45],[
 function trVolFrac(m){m=Math.max(0,Math.min(390,m));for(let i=0;i<TR_CURVE.length-1;i++){const[a,fa]=TR_CURVE[i],[b,fb]=TR_CURVE[i+1];if(a<=m&&m<=b)return fa+(fb-fa)*(m-a)/(b-a)}return 1}
 const trR=(x,d)=>Number(Number(x).toFixed(d));
 function trLabel(role,state){if(state==='MET')return({acts:'MET',wrong:'INVALIDATED',block:'ACTIVE: do not chase',target:'REACHED',market:'MET'})[role]||'MET';
-  return({NOT_YET:'Not yet',NEAR:'Near',AWAITING_CLOSE:'Through it now: the close confirms',PARTIAL:'Price through, volume short',EXPIRED:'Expired',MANUAL:'Manual check',STATIC:'Noted',NO_QUOTE:'No price: not checked',SKIPPED:'Skip: it opened too high',OPEN_OK:'Opened under the skip line: not skipped',
+  return({NOT_YET:'Not yet',NEAR:'Near',AWAITING_CLOSE:'Through it now: the close confirms',PARTIAL:"Price through; the scanner's own entry test is not met",EXPIRED:'Expired',MANUAL:'Manual check',STATIC:'Noted',NO_QUOTE:'No price: not checked',SKIPPED:'Skip: it opened too high',OPEN_OK:'Opened under the skip line: not skipped',
     ALREADY_THROUGH:'Already above the buy point before today: not a fresh breakout',UNDERCUT:'Undercut now: reclaim pending',NEVER_UNDERCUT:'Never undercut: no set-up today'})[state]}
 function trEvaluate(t,q,ctx,prev){const out={state:'NOT_YET',last_checked:ctx.checked_at,price:null,dist_pct:null,vol_ratio:null},kind=t.kind,role=t.role;
   if(kind==='manual')out.state='MANUAL';
@@ -2194,16 +2197,13 @@ function trEvaluate(t,q,ctx,prev){const out={state:'NOT_YET',last_checked:ctx.ch
     else if(tb&&price>lvl){out.state='ALREADY_THROUGH';out.through_at_build=tb}
     else{if(tb)thru=false;
       if(above&&!tb&&q.open&&qd===ctx.session_date&&+q.open>lvl)out.gap_open={open:trR(q.open,2),gap_pct:q.prev_close?trR((q.open/q.prev_close-1)*100,1):null};
-      let volOk=true;
-      if(t.vol_mult){const r_=t.ref||{};let ref;
-        if(t.vol_ref==='prev'){const newer=q.date&&r_.close_date&&q.date>r_.close_date;ref=(newer&&r_.last_vol)?r_.last_vol:r_.prev_vol}else ref=r_.avg30_vol||r_.avg20_vol;
-        const exp=ref?ref*ctx.frac:null;
-        if(exp&&q.volume!=null){out.vol_ratio=trR(q.volume/exp,2);volOk=out.vol_ratio>=t.vol_mult}else out.vol_unknown=true}
-      if(thru&&volOk&&t.gate){out.state='PARTIAL';out.gated=t.gate}
-      else if(thru&&volOk)out.state=(closing&&ctx.phase==='open')?'AWAITING_CLOSE':'MET';
-      else if(thru)out.state='PARTIAL';
+      if(t.vol_mult){const r_=t.ref||{},ref=r_.avg30_vol||r_.avg20_vol;   /* volume never holds a cross (PM, 4 Dec): always the 30-day pace, shown, never a test that blocks */
+        const exp=ref?ref*ctx.frac:null;out.vol_need=t.vol_mult;
+        if(exp&&q.volume!=null){out.vol_ratio=trR(q.volume/exp,2);out.vol_light=out.vol_ratio<t.vol_mult}else out.vol_unknown=true}
+      if(thru&&t.gate){out.state='PARTIAL';out.gated=t.gate}
+      else if(thru)out.state=(closing&&ctx.phase==='open')?'AWAITING_CLOSE':'MET';
       else if(out.dist_pct>0&&out.dist_pct<=((TRG()&&TRG().near_pct)||1.5))out.state='NEAR';
-      if(prev&&prev.met_session&&out.state!=='MET'&&!tb){if(closing||prev.met_session===ctx.session_date){out.state='MET';out.first_met_at=prev.first_met_at;out.met_session=prev.met_session;out.now_through=!!(thru&&volOk)}}
+      if(prev&&prev.met_session&&out.state!=='MET'&&!tb){if(closing||prev.met_session===ctx.session_date){out.state='MET';out.first_met_at=prev.first_met_at;out.met_session=prev.met_session;out.now_through=!!thru}}
       if(out.state==='MET'&&!('first_met_at' in out)){const when=(kind.startsWith('close_')&&ctx.phase==='closed')?`the close of ${q.date||ctx.session_date}`:ctx.checked_at;
         out.first_met_at=(prev&&prev.met_session)?(prev.first_met_at===undefined?null:prev.first_met_at):when;out.met_session=(prev&&prev.met_session)||ctx.session_date}}
     if(out.state==='AWAITING_CLOSE'||(unr&&out.state==='MET')){const same=prev&&prev.thru_session===ctx.session_date;out.thru_session=ctx.session_date;out.first_thru_at=same?prev.first_thru_at:ctx.checked_at}

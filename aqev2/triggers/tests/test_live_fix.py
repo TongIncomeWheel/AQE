@@ -54,12 +54,28 @@ def test_a_volume_test_uses_the_30_day_average_and_an_unreadable_volume_never_re
     assert novol["state"] != "PARTIAL" and novol["vol_unknown"]
 
 
-def test_the_day_before_is_the_books_last_bar_when_the_quote_is_from_a_later_session():
-    t = _t("a", "X", "close_above", "acts", 100.0, vol_mult=1.0, vol_ref="prev", ref={"prev_vol": 1_000, "last_vol": 2_000, "close_date": "2026-12-03"})
+def test_volume_is_always_the_30_day_pace_even_where_the_source_said_the_day_before():
+    t = _t("a", "X", "close_above", "acts", 100.0, vol_mult=1.0, vol_ref="prev", ref={"prev_vol": 1_000, "last_vol": 2_000, "avg30_vol": 4_000, "close_date": "2026-12-03"})
     live = check.evaluate(t, {"price": 101, "high": 101, "low": 99, "volume": 400, "date": "2026-12-04"}, OPEN)
-    assert live["vol_ratio"] == 1.0                                                  # 400 / (2,000 x 0.2): the 3 Dec bar is "the day before" 4 Dec
-    build = check.evaluate(t, {"price": 101, "high": 101, "low": 99, "volume": 1_500, "date": "2026-12-03"}, {**OPEN, "phase": "closed", "frac": 1.0, "session_date": "2026-12-03"})
-    assert build["vol_ratio"] == 1.5                                                 # the build reads the 3 Dec bar against 2 Dec
+    assert live["vol_ratio"] == 0.5 and live["vol_light"] and live["state"] == "AWAITING_CLOSE"   # 400 / (4,000 x 0.2); light, but the cross stands
+
+
+def test_light_volume_never_holds_a_live_cross_it_is_an_amber_warning():
+    """PM, 4 Dec: SN through 258.98 at 0.43x its 30-day pace (O'Neil asked 1.4x) is GO if otherwise clean; the tile warns."""
+    rows = [_t("sn", "SN", "close_above", "acts", 258.98, src="AIC oneil (advance)", vol_mult=1.4, vol_ref="avg30", ref={"avg30_vol": 3_000_000}),
+            _t("snw", "SN", "price_below", "wrong", 245.58, src="AIC oneil (advance)")]
+    it = {"sn": check.evaluate(rows[0], {"price": 263.39, "high": 264, "low": 255, "volume": 258_000, "date": "2026-12-04"}, OPEN), "snw": {"state": "NOT_YET"}}
+    assert it["sn"]["state"] == "AWAITING_CLOSE" and it["sn"]["vol_ratio"] == 0.43
+    r = tier.stock_state(_stock("SN", verdict="ADVANCE", adv=4, close=255.0), rows, it, False)
+    assert r["word"] == "ACT" and tier.tier_of(r) == "go" and r["vol_light"] is True
+    assert r["vol_text"] == "volume light: 0.43× its 30-day pace for this time of day (the source asked 1.4×)" and r["checks"]["volume"]["warn"]
+    it["sn"] = check.evaluate(rows[0], {"price": 263.39, "high": 264, "low": 255, "volume": 960_000, "date": "2026-12-04"}, OPEN)
+    r = tier.stock_state(_stock("SN", verdict="ADVANCE", adv=4, close=255.0), rows, it, False)
+    assert r["word"] == "ACT" and r["vol_text"] == "volume 1.6× its 30-day pace (the source asked 1.4×) ✓" and r["vol_light"] is False
+    # a "volume short" reading written by an older monitor is read as through, never as READY
+    old = {"sn": {"state": "PARTIAL", "price": 263.39, "vol_ratio": 0.43}, "snw": {"state": "NOT_YET"}}
+    assert tier.stock_state(_stock("SN", verdict="ADVANCE", adv=4, close=255.0), rows, old, False)["word"] == "ACT"
+
 
 
 # ---------------------------------------------------------------- the open check is a skip filter only

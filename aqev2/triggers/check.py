@@ -9,6 +9,7 @@ a "block" met = the scan's do-not-chase line is active; a "target" met = reached
 from __future__ import annotations
 
 import hashlib
+import math
 from collections import Counter
 
 from common import NEAR_PCT
@@ -38,6 +39,16 @@ def _shares(a: float) -> str:
     return f"{a / 1e6:.2f}M" if a >= 1e6 else f"{a / 1e3:.0f}K"
 
 
+def x1(v: float) -> str:
+    """A multiple to one decimal, rounded half up (the page's trX1 does the same, so both sides print the same number)."""
+    return f"{math.floor(v * 10 + 0.5) / 10:.1f}"
+
+
+def xg(v) -> str:
+    """A ratio or a source's multiple as written: 1.4, 0.43, 1 (never 1.0), the same as the page prints it."""
+    return f"{float(v):g}"
+
+
 def pace_text(v: dict | None) -> str | None:
     """One plain line about the name's volume, for every tile and drawer. v = {phase, volume, avg30, pace}. None = nothing to say yet."""
     if not v:
@@ -50,8 +61,8 @@ def pace_text(v: dict | None) -> str | None:
     if v.get("pace") is None:
         return "volume: not in the quote yet"
     if ph == "open":
-        return f"volume {v['pace']:.1f}× its 30-day pace for this time of day"
-    return f"market closed: the day's volume was {v['pace']:.1f}× its 30-day average"
+        return f"volume {x1(v['pace'])}× its 30-day pace for this time of day"
+    return f"market closed: the day's volume was {x1(v['pace'])}× its 30-day average"
 
 
 def trigger_id(t: dict) -> str:
@@ -62,7 +73,7 @@ def trigger_id(t: dict) -> str:
 def _label(role: str, state: str) -> str:
     if state == "MET":
         return {"acts": "MET", "wrong": "INVALIDATED", "block": "ACTIVE: do not chase", "target": "REACHED", "market": "MET"}.get(role, "MET")
-    return {"NOT_YET": "Not yet", "NEAR": "Near", "AWAITING_CLOSE": "Through it now: the close confirms", "PARTIAL": "Price through, volume short",
+    return {"NOT_YET": "Not yet", "NEAR": "Near", "AWAITING_CLOSE": "Through it now: the close confirms", "PARTIAL": "Price through; the scanner's own entry test is not met",
             "EXPIRED": "Expired", "MANUAL": "Manual check", "STATIC": "Noted", "NO_QUOTE": "No price: not checked", "SKIPPED": "Skip: it opened too high", "OPEN_OK": "Opened under the skip line: not skipped",
             "ALREADY_THROUGH": "Already above the buy point before today: not a fresh breakout", "UNDERCUT": "Undercut now: reclaim pending", "NEVER_UNDERCUT": "Never undercut: no set-up today"}[state]
 
@@ -151,33 +162,30 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
                 thru = False   # under the level now, but no close under it yet: not re-armed
             if above and not tb and q.get("open") and qd == ctx["session_date"] and float(q["open"]) > lvl:
                 out["gap_open"] = {"open": round(float(q["open"]), 2), "gap_pct": round((float(q["open"]) / float(q["prev_close"]) - 1) * 100, 1) if q.get("prev_close") else None}
-            vol_ok = True
+            # VOLUME NEVER HOLDS A CROSS (PM, 4 Dec): where the source set a multiple, the pace is measured and shown (a light volume is a warning on the tile),
+            # but it never stops a level from being met. Volume is always relative: volume so far / (30-day average x the share of a typical day gone by),
+            # whatever the source's own wording ("the day before" for the Entry Scanner's VCP and High tight flag).
             if t.get("vol_mult"):
                 r_ = t.get("ref") or {}
-                if t.get("vol_ref") == "prev":   # "the day before": the book's last bar when the quote is from a later session (the monitor), else the bar before it (the build's own reading)
-                    newer = q.get("date") and r_.get("close_date") and q["date"] > r_["close_date"]
-                    ref = r_.get("last_vol") if (newer and r_.get("last_vol")) else r_.get("prev_vol")
-                else:
-                    ref = r_.get("avg30_vol") or r_.get("avg20_vol")   # the 30-day average (PM, 4 Dec); avg20 only in a book built before it
+                ref = r_.get("avg30_vol") or r_.get("avg20_vol")   # the 30-day average; avg20 only in a book built before it
                 exp = ref * ctx["frac"] if ref else None
+                out["vol_need"] = t["vol_mult"]
                 if exp and q.get("volume") is not None:
                     out["vol_ratio"] = round(q["volume"] / exp, 2)
-                    vol_ok = out["vol_ratio"] >= t["vol_mult"]
+                    out["vol_light"] = out["vol_ratio"] < t["vol_mult"]
                 else:
-                    out["vol_unknown"] = True   # a volume that cannot be read neither passes nor blocks (PM, 4 Dec): it is shown as "volume not readable"
-            if thru and vol_ok and t.get("gate"):
+                    out["vol_unknown"] = True   # a volume that cannot be read neither passes nor blocks: it is shown as "volume not readable"
+            if thru and t.get("gate"):
                 out["state"], out["gated"] = "PARTIAL", t["gate"]  # past the level, but the set-up's own trigger rule is not met: never actionable
-            elif thru and vol_ok:
-                out["state"] = "AWAITING_CLOSE" if (closing and ctx["phase"] == "open") else "MET"
             elif thru:
-                out["state"] = "PARTIAL"
+                out["state"] = "AWAITING_CLOSE" if (closing and ctx["phase"] == "open") else "MET"
             elif 0 < out["dist_pct"] <= NEAR_PCT:
                 out["state"] = "NEAR"
             # a level met earlier stays met: a close above is a fact once made; an intraday touch holds for that session
             if prev and prev.get("met_session") and out["state"] != "MET" and not tb:
                 if closing or prev["met_session"] == ctx["session_date"]:
                     out["state"], out["first_met_at"], out["met_session"] = "MET", prev.get("first_met_at"), prev["met_session"]
-                    out["now_through"] = bool(thru and vol_ok)
+                    out["now_through"] = bool(thru)
             if out["state"] == "MET" and "first_met_at" not in out:
                 when = f"the close of {q.get('date') or ctx['session_date']}" if (kind.startswith("close_") and ctx["phase"] == "closed") else ctx["checked_at"]
                 out["first_met_at"] = (prev or {}).get("first_met_at") if (prev or {}).get("met_session") else when
@@ -239,6 +247,6 @@ def summarise(book: dict, status: dict) -> dict:
     man = sum(v for (r, s), v in c.items() if s == "MANUAL")
     n_stocks_met = sum(1 for v in stocks.values() if v["state"] == "MET")
     head = (f"{met} of {n_acts} acts-when triggers are met, on {n_stocks_met} of {len(stocks)} stocks; {inv} wrong-if level{'s are' if inv != 1 else ' is'} hit; "
-            f"{near} more are within {NEAR_PCT}% or waiting on the close or on volume; {man} are manual checks.")
+            f"{near} more are within {NEAR_PCT}% of a level or through it now (the close confirms); {man} are manual checks.")
     return {"headline": head, "acts_total": n_acts, "acts_met": met, "wrong_hit": inv, "near": near, "manual": man,
             "stocks_met": n_stocks_met, "stocks_total": len(stocks), "stocks": stocks}
