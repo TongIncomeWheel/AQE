@@ -246,7 +246,7 @@ def summarise(book: dict, status: dict) -> dict:
     near = sum(v for (r, s), v in c.items() if r == "acts" and s in ("NEAR", "AWAITING_CLOSE", "PARTIAL"))
     man = sum(v for (r, s), v in c.items() if s == "MANUAL")
     n_stocks_met = sum(1 for v in stocks.values() if v["state"] == "MET")
-    head = (f"{met} of {n_acts} acts-when triggers are met, on {n_stocks_met} of {len(stocks)} stocks; {inv} wrong-if level{'s are' if inv != 1 else ' is'} hit; "
+    head = (f"{met} of {n_acts} buy levels are confirmed by a close, on {n_stocks_met} of {len(stocks)} stocks; {inv} wrong-if level{'s are' if inv != 1 else ' is'} hit; "
             f"{near} more are within {NEAR_PCT}% of a level or through it now (the close confirms); {man} are manual checks.")
     return {"headline": head, "acts_total": n_acts, "acts_met": met, "wrong_hit": inv, "near": near, "manual": man,
             "stocks_met": n_stocks_met, "stocks_total": len(stocks), "stocks": stocks}

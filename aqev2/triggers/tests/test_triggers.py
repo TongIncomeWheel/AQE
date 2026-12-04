@@ -113,7 +113,7 @@ def test_summary_counts_in_plain_english():
     book = {"triggers": [dict(T(), id="a"), dict(T(level=90), id="b"), dict(T(role="wrong", kind="price_below", level=80), id="c")]}
     st = {"items": {"a": {"state": "MET"}, "b": {"state": "NEAR"}, "c": {"state": "NOT_YET"}}}
     s = check.summarise(book, st)
-    assert s["acts_met"] == 1 and s["acts_total"] == 2 and s["near"] == 1 and s["headline"].startswith("1 of 2 acts-when triggers are met")
+    assert s["acts_met"] == 1 and s["acts_total"] == 2 and s["near"] == 1 and s["headline"].startswith("1 of 2 buy levels are confirmed by a close")
 
 
 def test_level_written_after_a_session_applies_from_the_next_one():
