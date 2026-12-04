@@ -58,6 +58,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(1, str(AQ))
 import setups as SU  # noqa: E402
 import weekly_ma as WM  # noqa: E402
+import tags as TG  # noqa: E402  (industry ranking, shared with the Daily Scan's chips)
 
 PANEL = AQ / "data" / "panel_daily.parquet"
 UNIVERSE = AQ / "data" / "universe.json"
@@ -105,7 +106,8 @@ LAYERS = [("weather", "Macro and Weather", "Is the market paying for buys?"),
           ("groups", "Sectors and themes", "Is it in one of the strongest sectors or themes?"),
           ("leader", "Leaders", "Is it a leader: above both its 50- and 150-day lines?"),
           ("catalyst", "Catalyst", "Is there a fresh reason for buyers: a 10%+ gap or a 4%+ earnings day in the last 10 sessions?"),
-          ("setup", "Set-up", "Is it in a tight coil, high tight flag, undercut and rally or episodic pivot?"),
+          ("setup", "Set-up", "Is it in a tight coil, high tight flag, undercut and rally, episodic pivot, or a moving-average set-up "
+                              "(lines bunched, 10-week crossing soon, undercut and rally on a weekly line)?"),
           ("entry", "Entry and risk", "Has the set-up triggered today, with its volume test passed, its own stop inside its own limit, and nothing on the no-buy list?")]
 PATTERNS = {
     "VCP": "Tight coil (VCP): after a run of 30% or more, each pullback in the base is shallower and quieter than the last. "
@@ -119,8 +121,19 @@ PATTERNS = {
 }
 
 
+# moving-average set-ups (PM 4 Dec: one Entry Scanner; the weekly-lines work is set-up types in layer 5), see weekly_ma.py
+STOP_LIMITS.update(WM.STOP_LIMITS)
+VOL_RULE.update(WM.VOL_RULE)
+ENTRY_RULES.update(WM.ENTRY_RULES)
+PATTERNS.update(WM.PATTERNS)
+STRONG_IND_PCT = 70.0   # desk-wide strong group: industry in the top 30% by mean 6-month gain (PM 4 Dec)
+
+
 def family(s: str) -> str:
-    return "Undercut and rally" if s.startswith("Undercut and rally") else "Episodic pivot" if s.startswith("Episodic pivot") else s
+    for f in ("Undercut and rally", "Episodic pivot", "Lines bunched", "Crossing soon"):
+        if s.startswith(f):
+            return f
+    return "UnR on a weekly line" if s.startswith("UnR on the") else s
 
 
 def earnings_calendar(session: date) -> tuple[dict, dict]:
@@ -244,7 +257,9 @@ def run(day: str | None = None) -> dict:
             return None
         return int(np.busday_count(D.date(), e))   # trading days ahead (weekdays; holidays ignored)
 
-    rows, charts, wma, ma_charts = [], {}, [], {}
+    rows, charts, ma_charts = [], {}, {}
+    itab = TG.industry_table(allb[allb["date"] <= D], uni)
+    strong_ind = set(itab.index[itab["pct"] >= STRONG_IND_PCT])
     counts = {"in_groups": len(origin), "graded": 0, "missing_prices": 0}
     for tk, df in allb[allb["ticker"].isin(set(origin))].groupby("ticker", sort=False):
         if df["date"].iloc[-1] != D or len(df) < 60:
@@ -263,6 +278,9 @@ def run(day: str | None = None) -> dict:
         grades = SU.grade_ticker(df, rs_rank=None if rs.get(tk) is None or not np.isfinite(rs[tk]) else float(rs[tk]),
                                  in_theme=tk in lead_themes, earnings_dates=eset, spy_close=spy)
         counts["graded"] += 1
+        unr_live = [g for g in grades if g.get("status") in SETUP_LIVE and family(g.get("setup", "")) == "Undercut and rally"]
+        mag, mach = WM.ma_grades(df, unr_live[0] if unr_live else None)
+        grades = list(grades) + mag
         live = [g for g in grades if g.get("status") in SETUP_LIVE]
         order = {"TRIGGERED": 0, "READY": 1, "WATCH": 2}
         live.sort(key=lambda g: (order[g["status"]], -(g.get("pivot") or 0)))
@@ -292,7 +310,9 @@ def run(day: str | None = None) -> dict:
                 break
         G["catalyst"] = {"ok": cat is not None, "why": cat or "no 10%+ gap and no 4%+ earnings day in the last 10 sessions"}
         # 5 set-up
-        G["setup"] = {"ok": best is not None, "why": (f"{best['setup']}, {STATUS_WORDS[best['status']]}" if best else "no set-up shape on the chart")}
+        G["setup"] = {"ok": best is not None, "why": (f"{best['setup']}, " + (best.get("note") or "").rstrip(".").lower()
+                                                     if best and family(best["setup"]) == "Crossing soon" else
+                                                     f"{best['setup']}, {STATUS_WORDS[best['status']]}" if best else "no set-up shape on the chart")}
         # 6 entry and risk: the archived entry order (src/valen/execution.py, piece 13): trigger, then volume, then stop;
         # then the archived no-buy list (src/valen/selection.py no_buy_flags). Each set-up uses its OWN volume test and
         # its OWN stop and limit, exactly as its grader in src/valen/setups.py (ported in daily_scan/setups.py).
@@ -335,7 +355,9 @@ def run(day: str | None = None) -> dict:
         if not best:
             why = "no set-up, so no buy point to trigger"
         else:
-            parts = [("1 Trigger: " + (f"the buy point {best['pivot']:.2f} was hit today" if trig_ok else
+            parts = [("1 Trigger: " + ((best.get("note") or "").rstrip(".") if fam == "Crossing soon" and trig_ok else
+                                       f"not yet: {(best.get('note') or '').rstrip('.')}" if fam == "Crossing soon" else
+                                       f"the buy point {best['pivot']:.2f} was hit today" if trig_ok else
                                        ("not yet: waiting for a close above the gap-day high" if "delayed" in best["setup"] else
                                         f"not yet: waiting for {ENTRY_RULES[fam]['trigger']}") + f" ({best['pivot']:.2f})")),
                      ("2 Volume: " + (ENTRY_RULES[fam]["volume"] + (" - passed" if vol_ok else " - not met") if vchk else
@@ -355,11 +377,15 @@ def run(day: str | None = None) -> dict:
         sent = f"{tk} is in {_origin_words(o)}"
         sent += ". It is a leader (above its 50- and 150-day lines)" if lead else ". It is not a leader"
         if best:
-            sent += f". Its set-up is {family(best['setup']).lower()} ({STATUS_WORDS[best['status']]})"
+            sent += f". Its set-up is {family(best['setup']).lower()} (" + ((best.get("note") or "").rstrip(".").lower()
+                                                                if fam == "Crossing soon" else STATUS_WORDS[best["status"]]) + ")"
         if cat:
             sent += f". Catalyst: {cat.split(':')[0]}"
         sent += "."
-        rows.append({"ticker": tk, "name": info.get("name"), "sector": info.get("gics_sector_name"), "industry": info.get("industry"),
+        rows.append({"setups_all": [{"setup": g["setup"], "family": family(g["setup"]), "status": g["status"]} for g in live],
+                     "ma": best.get("ma") if best else None,
+                     "strong_any": bool(strong) or info.get("industry") in strong_ind,
+                     "ticker": tk, "name": info.get("name"), "sector": info.get("gics_sector_name"), "industry": info.get("industry"),
                      "close": round(close, 2), "origin": o, "side": "strong" if strong else "weak", "cleared": n, "failed": failed,
                      "layers": G, "why": sent, "setup": best["setup"] if best else None,
                      "setup_status": best["status"] if best else None, "pivot": best.get("pivot") if best else None,
@@ -370,14 +396,27 @@ def run(day: str | None = None) -> dict:
                      "shares_at_1r": int(one_r // (entry - stop)) if stop is not None and entry > stop else None,
                      "no_buy": nob, "warnings": warn_txt, "triggered": trig_ok, "volume_ok": vol_ok if best else None,
                      "rs_rank": None if rs.get(tk) is None or not np.isfinite(rs[tk]) else round(float(rs[tk]))})
-        wm = WM.one(tk, df, rows[-1])
-        if wm:
-            wm.update({"side": rows[-1]["side"], "cleared": n})   # name, sector, groups: the page reads the stock's Entry Scanner row
-            ma_charts[tk] = {k: wm.pop(k) for k in ("wchart", "dchart") if k in wm}
-            wma.append(wm)
-        if best or cat:  # set-ups and every catalyst stock get a chart (PM 2 Dec: the catalyst list needs charts)
+        if mach and any(family(g.get("setup", "")) in WM.FAMILIES for g in live):
+            ma_charts[tk] = mach
+        if (best and (fam not in WM.FAMILIES or best["status"] in ("TRIGGERED", "READY"))) or cat:  # set-ups and every catalyst stock get a chart (PM 2 Dec); moving-average
+            # set-ups draw their own weekly (or 10/20/50-day) chart from entry_scanner_ma.js; their daily chart is kept only when
+            # triggered or ready (the shortlist and the Triggers book read it)
             charts[tk] = _chart(df)
     rows.sort(key=lambda r: (-r["cleared"], r["side"] != "strong", -(r["rs_rank"] or 0)))
+    # set-up counts by type (every live set-up a stock has, not only its best one), and the moving-average ones by status
+    fams = list(ENTRY_RULES)
+    ma_counts = {f: {"stocks": sum(1 for r in rows if any(x["family"] == f for x in r["setups_all"])),
+                     "strong": sum(1 for r in rows if r["side"] == "strong" and any(x["family"] == f for x in r["setups_all"])),
+                     "by_status": {st: sum(1 for r in rows if any(x["family"] == f and x["status"] == st for x in r["setups_all"])) for st in SETUP_LIVE}}
+                 for f in fams}
+    # desk-wide strong group (PM 4 Dec): one of the 5 strongest sectors or themes (layer 2), or an industry in the top 30%
+    st_tk = {t for t, o in origin.items() if any(x["side"] == "strong" for x in o)}
+    st_tk |= {t for t, v in uni.items() if v.get("industry") in strong_ind}
+    strong_group = {"definition": "in one of the 5 strongest sectors or themes (the Entry Scanner's layer 2), or its industry is in the "
+                                  "top 30% of industries by the mean 6-month gain of its stocks (industries with 3 or more stocks)",
+                    "industries": [{"name": k, "gain_6m_pct": round(float(v["mean"]) * 100, 1), "n": int(v["count"])}
+                                   for k, v in itab[itab["pct"] >= STRONG_IND_PCT].iterrows()],
+                    "tickers": sorted(st_tk)}
     # the funnel, in the Playbook's order
     steps = [{"label": "Stocks in the 5 strongest and 5 weakest sectors and themes", "count": len(rows)}]
     alive = rows
@@ -414,8 +453,8 @@ def run(day: str | None = None) -> dict:
            "sectors": sec_tab, "themes": th_tab, "layers": layers, "funnel": steps, "shortlist": short, "rows": rows,
            "charts": charts, "patterns": PATTERNS, "one_r_usd": one_r, "counts": counts,
            "entry_rules": ENTRY_RULES, "stop_limits": STOP_LIMITS,
-           "weekly_ma": {"rules": WM.RULES, "counts": WM.summarise(wma), "universe": len(rows),
-                         "hits": sorted(wma, key=lambda h: (h["side"] != "strong", -h["cleared"], h["ticker"]))},
+           "ma_setups": {"rules": WM.RULES, "counts": ma_counts},
+           "strong_group": strong_group,
            "rules": {"stretch_atr": STRETCH_ATR,
                      "earnings_sessions": EARN_SESSIONS, "catalyst_window": CATALYST_WINDOW},
            "inputs": {"earnings": earn_st, "weather": {"status": "OK" if word else "UNAVAILABLE"}},
@@ -432,10 +471,8 @@ def run(day: str | None = None) -> dict:
     (AQ / "dist" / "entry_scanner_ma.js").write_text("window.AQE_ESMA=" + json.dumps({"session": doc["session"], "charts": ma_charts},
                                                      separators=(",", ":")).replace("</", "<\\/") + ";\n", encoding="utf-8")
     ARCH.mkdir(parents=True, exist_ok=True)
-    rec = {k: v for k, v in doc.items() if k not in ("charts", "weekly_ma")}
-    rec["weekly_ma"] = {"counts": doc["weekly_ma"]["counts"], "hits": [h
-                                                                       for h in wma]}
-    rec["rows"] = [{k: r[k] for k in ("ticker", "cleared", "failed", "setup", "setup_status", "side")} for r in rows]
+    rec = {k: v for k, v in doc.items() if k not in ("charts", "strong_group")}
+    rec["rows"] = [{k: r[k] for k in ("ticker", "cleared", "failed", "setup", "setup_status", "side", "setups_all", "strong_any")} for r in rows]
     (ARCH / f"{doc['session']}.json").write_text(json.dumps(rec, separators=(",", ":"), default=str), encoding="utf-8")
     return doc
 

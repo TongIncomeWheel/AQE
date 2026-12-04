@@ -55,6 +55,12 @@ def entry_scanner():
     for r in d["rows"]:
         if not (r.get("layers", {}).get("setup", {}).get("ok") and r.get("pivot") and r.get("stop")):
             continue
+        # Moving-average set-ups (lines bunched, crossing soon, UnR on a weekly line; Daily Scan agent, 4 Dec) are many (~340 on
+        # 3 Dec): they enter the book only when they also clear the strong-group, leader and catalyst layers, so the monitor's
+        # one-quote-per-stock budget is not swamped. The archived set-ups are taken as before.
+        if r.get("ma") and not all(
+                (r.get("layers", {}).get(k) or {}).get("ok") for k in ("groups", "leader", "catalyst")):
+            continue
         fam = next((k for k in VOL_BY_SETUP if r["setup"].startswith(k)), None)
         vref, vm = VOL_BY_SETUP.get(fam, (None, None))
         rule = (d.get("entry_rules") or {}).get(fam, {})
