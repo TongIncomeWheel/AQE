@@ -28,7 +28,7 @@ const findGo = () => {
     if (s.entry && s.entry.stop_ok === false) continue;
     const a = rows.find((t) => t.role === 'acts' && t.kind === 'close_above' && firm(t));
     if (!a) continue;
-    const w = rows.filter((t) => t.role === 'wrong' && t.level != null && t.level < a.level && (a.level - t.level) / a.level < 0.08);
+    const w = rows.filter((t) => t.role === 'wrong' && t.level != null && t.level < a.level && (a.level - t.level) / a.level < 0.06);   /* the GO rule caps the stop at 8% of the price */
     if (!w.length || rows.some((t) => t.role === 'block' && t.level != null)) continue;
     used.add(tk);
     return { tk, a, stop: Math.max(...w.map((t) => t.level)) };
@@ -55,10 +55,20 @@ for (const s of book.stocks) {
   const a = (by[s.ticker] || []).find((t) => t.role === 'acts' && t.kind === 'close_above' && t.level != null);
   if (a) { adv = { tk: s.ticker, a }; used.add(s.ticker); break; }
 }
+const lanes = [];
+for (const [tk, rows] of Object.entries(by)) {
+  const og = rows.find((t) => t.kind === 'open_gap');
+  if (!og || used.has(tk)) continue;
+  const stop = Math.max(0, ...rows.filter((t) => t.role === 'wrong' && t.level != null && t.level < og.level * 0.99).map((t) => t.level));
+  lanes.push({ tk, og, stop, ok: stop > 0 && (og.level * 0.99 - stop) / (og.level * 0.99) < 0.06 && !(S[tk].blocked_by || []).length });
+}
+const lane1 = lanes.find((l) => !l.ok) || lanes[0];   /* READY: not yet checked at the open */
+const lane2 = lanes.find((l) => l.ok && l !== lane1);   /* GO: opened inside the limit */
+used.add(lane1.tk); used.add(lane2.tk);
 let brk = null;
 for (const [tk, rows] of Object.entries(by)) {
   if (used.has(tk)) continue;
-  const w = rows.find((t) => t.role === 'wrong' && t.level != null && t.kind === 'close_below');
+  const w = rows.find((t) => t.role === 'wrong' && t.level != null);
   if (w) { brk = { tk, w }; used.add(tk); break; }
 }
 
@@ -71,7 +81,9 @@ function mock(ageMin, tierChange) {
   st.phase = 'open';
   st.book_built_at = book.built_at;
   st.items = {};
-  book.triggers.forEach((t) => { st.items[t.id] = { state: 'NOT_YET', label: 'Not yet', price: null, dist_pct: null, last_checked: 'now' }; });
+  book.triggers.forEach((t) => { st.items[t.id] = t.kind === 'open_gap' ? { state: 'SKIPPED', label: 'Skip: it opened too high', price: null, last_checked: 'now' } : { state: 'NOT_YET', label: 'Not yet', price: null, dist_pct: null, last_checked: 'now' }; });
+  st.items[lane1.og.id] = { state: 'NOT_YET', label: 'Not yet', price: null, last_checked: 'now' };
+  st.items[lane2.og.id] = { state: 'MET', label: 'MET', price: +(lane2.og.level * 0.99).toFixed(2), open: +(lane2.og.level * 0.985).toFixed(2), gap_pct: 0.5, decided_on: st.session_date, last_checked: 'now' };
   st.items[go.a.id] = { state: 'MET', label: 'Met', price: +(go.a.level * 1.01).toFixed(2), dist_pct: -1, first_met_at: 'Fri 04 Dec 22:40 SGT', last_checked: 'now' };
   if (adv) st.items[adv.a.id] = { state: 'NEAR', label: 'Near', price: +(adv.a.level * 0.991).toFixed(2), dist_pct: 0.9, last_checked: 'now' };
   st.items[r1.a.id] = { state: 'NEAR', label: 'Near', price: +(r1.a.level * 0.992).toFixed(2), dist_pct: 0.8, last_checked: 'now' };
@@ -106,20 +118,25 @@ function mock(ageMin, tierChange) {
     ok((await p.$$('#trb-strip .flagcard, #trb-strip details')).length === 0, `${name}: strip is one line, no card`);
     // tiers
     const sum = (await p.textContent('.tbd-sum')).trim();
-    ok(sum === `GO 1 · READY ${3 + (adv ? 1 : 0)} · BROKEN 1`, `${name}: counts "${sum}"`);
-    ok((await p.$$('.tier-go .tile')).length === 1 && (await p.$$('.tier-ready .tile')).length === 3 + (adv ? 1 : 0) && (await p.$$('.tier-broken .tile')).length === 1, `${name}: tile counts per tier`);
-    const goTile = (await p.textContent('.tier-go .tile')).replace(/\s+/g, ' ');
+    const RDY = 3 + (adv ? 1 : 0) + 1;   /* + the lane's open check */
+    ok(sum === `GO 2 · READY ${RDY} · BROKEN 1`, `${name}: counts "${sum}"`);
+    ok((await p.$$('.tier-go .tile')).length === 2 && (await p.$$('.tier-ready .tile')).length === RDY && (await p.$$('.tier-broken .tile')).length === 1, `${name}: tile counts per tier`);
+    const goTile = (await p.textContent(`.tier-go .tile[data-tk="${go.tk}"]`)).replace(/\s+/g, ' ');
+    const l1 = (await p.textContent(`.tier-ready .tile[data-tk="${lane1.tk}"]`)).replace(/\s+/g, ' ');
+    ok(/open check/.test(l1) && /skip if it opens over/.test(l1), `${name}: an unchecked open-rebound name is READY with its open check (${l1.slice(0, 80)})`);
+    const l2 = (await p.textContent(`.tier-go .tile[data-tk="${lane2.tk}"]`)).replace(/\s+/g, ' ');
+    ok(/inside the 2% limit/.test(l2) && /stop/.test(l2), `${name}: an open-rebound name that opened inside the limit is GO (${l2.slice(0, 80)})`);
     ok(goTile.includes(go.tk) && goTile.includes('above') && goTile.includes('✓'), `${name}: GO tile shows ticker and "above level ✓" (${goTile})`);
     const px = +(go.a.level * 1.01).toFixed(2), risk = px - go.stop, shares = Math.floor(620 / risk);
     ok(goTile.includes('stop') && goTile.includes('for 1R $620') && goTile.includes(String(shares)), `${name}: GO tile risk arithmetic ${shares} shares for 1R $620`);
     const rd = (await p.textContent('.tier-ready')).replace(/\s+/g, ' ');
     ok(/% to /.test(rd) && /needs a close above/.test(rd) && /through/.test(rd) && /volume/.test(rd), `${name}: READY tiles say what they wait for`);
     const bk = (await p.textContent('.tier-broken .tile')).replace(/\s+/g, ' ');
-    ok(bk.includes(brk.tk) && /closed under/.test(bk), `${name}: BROKEN tile says closed under (${bk})`);
+    ok(bk.includes(brk.tk) && /(closed|traded) under/.test(bk), `${name}: BROKEN tile says closed or traded under (${bk})`);
     const page = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
     ok(/Watching \d+ names? · \d+ levels?/.test(page), `${name}: one muted watching line`);
     ok(!(await p.$(".gstrip")) && !/Getting close/.test(page), `${name}: no old green strip or getting-close table`);
-    ok((await p.$$('.tier-go .tile, .tier-ready .tile, .tier-broken .tile')).length === 5 + (adv ? 1 : 0), `${name}: only the three tiers carry tiles`);
+    ok((await p.$$('.tier-go .tile, .tier-ready .tile, .tier-broken .tile')).length === 3 + RDY, `${name}: only the three tiers carry tiles`);
     if (name === 'phone') {
       const cols = await p.evaluate(() => getComputedStyle(document.querySelector('.tier-ready .tiles')).gridTemplateColumns.split(' ').length);
       ok(cols === 2, `${name}: tiles 2-up on a phone`);
@@ -135,7 +152,7 @@ function mock(ageMin, tierChange) {
       ok(/^ADVANCE \d\/7 · READY · \d+\.\d% to [\d,.]+$/.test(first.v), `${name}: verdict badge with the price state "${first.v}"`);
     }
     // drawer
-    await p.click('.tier-go .tile');
+    await p.click(`.tile[data-tk="${go.tk}"]`);
     await p.waitForTimeout(700);
     ok(await p.evaluate(() => document.getElementById('drw').classList.contains('on')), `${name}: drawer opens on tap`);
     const dtxt = (await p.textContent('#drw')).replace(/\s+/g, ' ');
@@ -156,7 +173,7 @@ function mock(ageMin, tierChange) {
       await p.evaluate(() => AQE_TR.load(true));
       await p.waitForTimeout(800);
       const s2 = (await p.textContent('.tbd-sum')).trim();
-      ok(s2 === `GO 2 · READY ${2 + (adv ? 1 : 0)} · BROKEN 0`, `${name}: board updates in place after a re-read: "${s2}"`);
+      ok(s2 === `GO 3 · READY ${RDY - 1} · BROKEN 0`, `${name}: board updates in place after a re-read: "${s2}"`);
       ok(!(await p.$$eval('.tile', (els) => els.map((e) => e.dataset.tk))).includes(brk.tk), `${name}: an expired level drops its tile off the board`);
       await p.evaluate(() => { document.querySelector('#tr-more').open = true; });
       ok(/dropped off the board/.test(await p.textContent('#tr-more')), `${name}: the Log carries the expiry line`);

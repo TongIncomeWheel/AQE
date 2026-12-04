@@ -110,7 +110,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
                 continue
             q = r[0]
             qdate = datetime.fromtimestamp(q["timestamp"], NY).date().isoformat() if q.get("timestamp") else None
-            quotes[s] = {"price": q.get("price"), "high": q.get("dayHigh"), "low": q.get("dayLow"), "volume": q.get("volume"), "date": qdate}
+            quotes[s] = {"price": q.get("price"), "high": q.get("dayHigh"), "low": q.get("dayLow"), "volume": q.get("volume"), "date": qdate,
+                         "open": q.get("open"), "prev_close": q.get("previousClose")}
             if qdate and qdate != ph["session_date"]:
                 quotes[s]["stale"] = True
         else:  # after the close the official end-of-day bar settles every close-based level (a quote can carry after-hours prices)
@@ -120,7 +121,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
                 missing.append(s)
                 continue
             b = r[0]  # newest first
-            quotes[s] = {"price": b["close"], "high": b["high"], "low": b["low"], "volume": b["volume"], "date": b["date"]}
+            quotes[s] = {"price": b["close"], "high": b["high"], "low": b["low"], "volume": b["volume"], "date": b["date"], "open": b.get("open"),
+                         "prev_close": r[1]["close"] if len(r) > 1 else None}
             if ph["phase"] == "settle" and b["date"] != ph["session_date"]:
                 quotes[s]["stale"] = True  # the day's bar is not published yet: do not settle on it
     stale = [s for s, q in quotes.items() if q.get("stale")]
