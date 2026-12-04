@@ -55,11 +55,14 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     const mini = await p.textContent('.trmini');
     ok(/Monitoring (ON|OFF)/.test(mini) && /of 7 modules on/.test(mini) && mini.includes('More control'), `${call}: small control card`);
     ok(/Market read suggests \d+ more watch/.test(mini), `${call}: suggestion link wording`);
-    const card = await p.textContent('.flagcard');
-    ok(card.includes('Levels being watched') && /\d+ met, \d+ not met/.test(card), `${call}: market card shows the checklist summary`);
-    const lis = await p.$$('.flagcard .lvlist li');
-    ok(lis.length === 11, `${call}: checklist lists 11 levels without opening Details (${lis.length})`);
-    ok((await lis[0].isVisible()), `${call}: checklist is visible`);
+    // MONITOR IS READ-ONLY (PM 4 Dec): the market card is the call word, the flag line and the nearest change; what is watched lives on Control only.
+    const card = (await p.textContent('.flagcard')).replace(/\s+/g, ' ');
+    ok(card.includes(word) && card.includes('Nearest change'), `${call}: market card has the call word and the nearest change`);
+    ok((await p.$$('.flagcard .lvlist, .flagcard details, .flagcard li')).length === 0, `${call}: market card carries no checklist`);
+    ok(!/Levels being watched|\d+ met, \d+ not met/.test(card), `${call}: market card does not list the levels`);
+    const monAll = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
+    ['Being monitored today', 'Where the watches come from', 'Not being watched', 'QQQ daily trend up', 'Macro watch', '7,575'].forEach((x) => ok(!monAll.includes(x), `${call}: Monitor does not list "${x}"`));
+    ok((await p.$$('#v-triggers input[data-trm]')).length === 0, `${call}: no per-level switches on Monitor`);
     const mon = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
     BANNED.forEach((re) => ok(!re.test(mon), `${call}: Monitor has no "${re}"`));
     // the link goes to the suggestions block
@@ -75,11 +78,13 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     await p.waitForTimeout(600);
     const mr2 = (await p.$$('#v-trig-control .trmod'))[1];
     await mr2.evaluate((d) => { d.open = true; });
-    await (await mr2.$('tbody input[data-trm]')).evaluate((i) => i.click());
+    const rows2 = await mr2.$$('tbody tr');
+    await (await rows2[1].$('input[data-trm]')).evaluate((i) => i.click());
     await p.waitForTimeout(600);
     await p.goto('http://localhost:8765/index.html#triggers');
     await p.waitForTimeout(1200);
-    ok((await p.$$('.flagcard .lvlist li')).length === 10, `${call}: muting one level takes it off the market card`);
+    const near2 = (await p.textContent('.fc-near')) || '';
+    ok(!near2.includes('7,362'), `${call}: muting the 7,362 level takes it out of the nearest change (${near2.slice(0, 80)})`);
     ok(errs.length === 0, `${call}: no page errors ${errs.join('|')}`);
     await p.close();
   }
