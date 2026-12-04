@@ -58,6 +58,15 @@ def entry_scanner(allowed: set | None = None):
             continue
         if allowed is not None and r["ticker"] not in allowed:
             continue
+        # Moving-average set-ups (lines bunched, crossing soon = projected crosses, UnR on a weekly line; Daily Scan agent,
+        # 4 Dec) enter the book only when they also clear the strong-group and leader layers (the catalyst is a bonus, not a
+        # gate), so the monitor's one-quote-per-stock budget is not swamped. The archived set-ups are taken as before.
+        if r.get("ma") and not all((r.get("layers", {}).get(k) or {}).get("ok") for k in ("groups", "leader")):
+            continue
+        # "Crossing soon" (a cross still to come) enters the book only once price has closed above the slower line (triggered);
+        # it stays a set-up on the Entry Scanner either way (conductor, 4 Dec: "go 91").
+        if (r.get("ma") or {}).get("kind") == "cross" and r.get("setup_status") != "TRIGGERED":
+            continue
         fam = next((k for k in VOL_BY_SETUP if r["setup"].startswith(k)), None)
         vref, vm = VOL_BY_SETUP.get(fam, (None, None))
         rule = (d.get("entry_rules") or {}).get(fam, {})
