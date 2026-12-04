@@ -57,6 +57,7 @@ AQ = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(1, str(AQ))
 import setups as SU  # noqa: E402
+import weekly_ma as WM  # noqa: E402
 
 PANEL = AQ / "data" / "panel_daily.parquet"
 UNIVERSE = AQ / "data" / "universe.json"
@@ -243,7 +244,7 @@ def run(day: str | None = None) -> dict:
             return None
         return int(np.busday_count(D.date(), e))   # trading days ahead (weekdays; holidays ignored)
 
-    rows, charts = [], {}
+    rows, charts, wma, ma_charts = [], {}, [], {}
     counts = {"in_groups": len(origin), "graded": 0, "missing_prices": 0}
     for tk, df in allb[allb["ticker"].isin(set(origin))].groupby("ticker", sort=False):
         if df["date"].iloc[-1] != D or len(df) < 60:
@@ -369,6 +370,11 @@ def run(day: str | None = None) -> dict:
                      "shares_at_1r": int(one_r // (entry - stop)) if stop is not None and entry > stop else None,
                      "no_buy": nob, "warnings": warn_txt, "triggered": trig_ok, "volume_ok": vol_ok if best else None,
                      "rs_rank": None if rs.get(tk) is None or not np.isfinite(rs[tk]) else round(float(rs[tk]))})
+        wm = WM.one(tk, df, rows[-1])
+        if wm:
+            wm.update({"side": rows[-1]["side"], "cleared": n})   # name, sector, groups: the page reads the stock's Entry Scanner row
+            ma_charts[tk] = {k: wm.pop(k) for k in ("wchart", "dchart") if k in wm}
+            wma.append(wm)
         if best or cat:  # set-ups and every catalyst stock get a chart (PM 2 Dec: the catalyst list needs charts)
             charts[tk] = _chart(df)
     rows.sort(key=lambda r: (-r["cleared"], r["side"] != "strong", -(r["rs_rank"] or 0)))
@@ -408,6 +414,8 @@ def run(day: str | None = None) -> dict:
            "sectors": sec_tab, "themes": th_tab, "layers": layers, "funnel": steps, "shortlist": short, "rows": rows,
            "charts": charts, "patterns": PATTERNS, "one_r_usd": one_r, "counts": counts,
            "entry_rules": ENTRY_RULES, "stop_limits": STOP_LIMITS,
+           "weekly_ma": {"rules": WM.RULES, "counts": WM.summarise(wma), "universe": len(rows),
+                         "hits": sorted(wma, key=lambda h: (h["side"] != "strong", -h["cleared"], h["ticker"]))},
            "rules": {"stretch_atr": STRETCH_ATR,
                      "earnings_sessions": EARN_SESSIONS, "catalyst_window": CATALYST_WINDOW},
            "inputs": {"earnings": earn_st, "weather": {"status": "OK" if word else "UNAVAILABLE"}},
@@ -420,8 +428,13 @@ def run(day: str | None = None) -> dict:
     OUT.write_text(json.dumps(doc, separators=(",", ":"), default=str), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"), default=str)
     (AQ / "dist" / "entry_scanner.js").write_text("window.AQE_ES=" + body.replace("</", "<\\/") + ";\n", encoding="utf-8")
+    # the weekly-line charts go in their own file (entry_scanner_ma.js, window.AQE_ESMA) so the main file stays small
+    (AQ / "dist" / "entry_scanner_ma.js").write_text("window.AQE_ESMA=" + json.dumps({"session": doc["session"], "charts": ma_charts},
+                                                     separators=(",", ":")).replace("</", "<\\/") + ";\n", encoding="utf-8")
     ARCH.mkdir(parents=True, exist_ok=True)
-    rec = {k: v for k, v in doc.items() if k != "charts"}
+    rec = {k: v for k, v in doc.items() if k not in ("charts", "weekly_ma")}
+    rec["weekly_ma"] = {"counts": doc["weekly_ma"]["counts"], "hits": [h
+                                                                       for h in wma]}
     rec["rows"] = [{k: r[k] for k in ("ticker", "cleared", "failed", "setup", "setup_status", "side")} for r in rows]
     (ARCH / f"{doc['session']}.json").write_text(json.dumps(rec, separators=(",", ":"), default=str), encoding="utf-8")
     return doc

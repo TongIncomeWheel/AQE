@@ -269,6 +269,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <script src="sector_query.js" onerror="this.remove()"></script>
 <script src="stage_weather.js" onerror="this.remove()"></script>
 <script src="entry_scanner.js" onerror="this.remove()"></script>
+<script src="entry_scanner_ma.js" onerror="this.remove()"></script>
 <script src="aic.js" onerror="this.remove()"></script>
 <script src="triggers.js" onerror="this.remove()"></script>
 <script>
@@ -1101,7 +1102,7 @@ function csFlags(h,key){const al=(csAlso()[h.ticker]||[]).filter(t=>t!==csShort(
   return[h.held?'<span class="chip c-o">You hold this</span>':'',csOnScan().has(h.ticker)?'<span class="chip c-n">On today’s Daily Scan</span>':'',h.status?`<span class="chip ${h.status==='broke up'?'c-g':h.status==='broke down'?'c-r':'c-n'}">${E(h.kind?h.kind+', '+h.status:h.status)}</span>`:'',al.length?`<span class="small mute">also: ${E(al.join(', '))}</span>`:''].filter(Boolean).join(' ')}
 const csThemes=h=>(h.themes||[]).length||h.industry?`<p class="small mute" style="margin:4px 0 0">${E(h.industry||'')}${(h.themes||[]).length?` · Themes: ${h.theme_lead?'<span style="color:var(--gfg)">●</span> ':''}${E(h.themes.join(', '))}`:''}</p>`:'';
 function csCard(h,key){const C=CSD(),c=(C.charts||{})[h.chart];
-  return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(h.ticker)}</b> <span class="small mute">${E(h.name||'')}</span></div><div class="small mute">${E(h.sector||'')}</div></div>
+  return`<div class="panel" style="padding:12px 14px;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(h.ticker)}</b> <span class="small mute">${E(h.name||'')}</span></div><div class="small mute">${E(h.sector||'')}</div></div>
     <div style="margin:4px 0">${slBox(h.ticker,h.name,'TrendScan, '+key.replace(/_/g,' '),h.reason)}</div>
     <div style="margin:4px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${csFlags(h,key)}</div>
     <div class="cs-lazy" data-ci="${CSQ.push([c,h.draw,240+(h.draw&&h.draw.pe?74:0)+(h.draw&&h.draw.rev?94:0)])-1}" style="min-height:${(240+(h.draw&&h.draw.pe?74:0)+(h.draw&&h.draw.rev?94:0))*0.78}px"></div>
@@ -1438,6 +1439,69 @@ function eslWire(el){
   el.querySelectorAll('[data-el-miss]').forEach(b=>b.onclick=()=>{const s=eslS();s.miss=b.dataset.elMiss==='1';s.side=s.sec=s.ind=s.theme=s.q='';s.above=s.ds=false;eslSave();entryScannerTab()});
   el.querySelectorAll('[data-el-view]').forEach(b=>b.onclick=()=>{eslS().view=b.dataset.elView;eslSave();entryScannerTab()});
   const r=el.querySelector('[data-el-reset]');if(r)r.onclick=()=>{const s=eslS();s.side=s.sec=s.ind=s.theme=s.q='';s.above=s.ds=false;eslSave();entryScannerTab()}}
+/* Weekly lines inside the Entry Scanner (PM via the conductor, 3 Dec 2026): (1) undercut-and-rally set-ups whose undercut low sits on a
+   weekly 10/21/30 line, (2) lines bunched within 3% (weekly 10/21/30, and the daily 10/20/50 as a second view), (3) the 10-week line
+   crossing the 21- or 30-week in the last 3 weekly bars, up and down apart. Reads AQE_ES.weekly_ma (the readings) and AQE_ESMA
+   (entry_scanner_ma.js, the charts). Readings only: no odds, no decisions. Full lists. */
+const WMA_N={'10w':'10-week','21w':'21-week','30w':'30-week'};
+let WMF=null,WMQ=[],WMO=null;
+function wmF(){if(!WMF)WMF=Object.assign({view:'unr',line:'',tf:'W',side:'',ds:false,q:''},store.get('es-wma',{}));return WMF}
+function wmFix(c){if(!c)return null;if(c._ok)return c;const n=c.c.length;if(c.d.length!==n){const d=Array(n).fill(null);d[0]=c.d[0];d[n-1]=c.d[c.d.length-1];c.d=d}if(!c.v)c.v=Array(n).fill(0);c._ok=1;return c}
+function wmLeg(tf,lv){const sw=(col,dash)=>`<svg width="22" height="8" style="vertical-align:middle"><line x1="0" y1="4" x2="22" y2="4" stroke="${col}" stroke-width="1.6"${dash?` stroke-dasharray="${dash}"`:''}/></svg>`,it=[];
+  const add=(s,t)=>it.push(`<span style="white-space:nowrap;margin-right:12px">${s} ${E(t)}</span>`);
+  add(`<svg width="14" height="10" style="vertical-align:middle"><rect x="1" y="1" width="5" height="8" fill="var(--in)"/><rect x="8" y="3" width="5" height="6" fill="var(--out)"/></svg>`,tf==='W'?'Price, one bar per week (the last is this week so far)':'Price, one bar per day');
+  if(tf==='W'){add(sw('var(--goldb)'),'10-week line (simple)');add(sw('var(--blue)'),'21-week line (exponential)');add(sw('var(--purple)'),'30-week line (simple)')}
+  else{add(sw('var(--goldb)'),'10-day line');add(sw('var(--blue)'),'20-day line');add(sw('var(--purple)'),'50-day line')}
+  (lv||[]).forEach(L=>{if(L.p!=null)add(sw(L.col,L.dash||'4 3'),L.name||L.t)});
+  add('<b style="font-size:10px">Close</b>','the last close (label on the right)');
+  return`<div class="small mute" style="margin:4px 0 0;line-height:1.7">${it.join('')}</div>`}
+const wmPct=(p,what)=>`${N(Math.abs(p),2)}% ${p>=0?'above':'below'} ${what}`;
+const wmSide=s=>s==='above'?'above all three lines':s==='below'?'below all three lines':'between the lines';
+const wmAgo=(b,w)=>b===0?'this week (still forming)':(b===1?'last week':`${b} weeks ago`)+` (week to ${dShort(w)})`;
+function wmText(h,v){
+  if(v==='unr'){const u=h.unr;return`Its undercut low ${N(u.low,2)} (${dShort(u.low_date)}) is ${wmPct(u.pct,'the '+WMA_N[u.line]+' line ('+N(u.ma,2)+')')}: ${u.how==='near'?'within 1% of it':'it dipped under the line and the stock has closed back above it'}. ${E(u.setup)}, ${E((ES_WORD[u.status]||'').toLowerCase())}; buy point ${N(u.pivot,2)}. The low against each weekly line: ${Object.entries(u.all).map(([k,p])=>WMA_N[k]+' '+(p>=0?'+':'')+N(p,2)+'%').join(', ')}.${u.above_now?'':' The close is back under that line today.'}`}
+  if(v==='conv'){const c=wmF().tf==='D'?h.conv_d:h.conv_w,nm=wmF().tf==='D'?'10, 20 and 50-day':'10, 21 and 30-week';return`The ${nm} lines sit within ${N(c.spread,2)}% of each other (${N(c.bottom,2)} to ${N(c.top,2)}). The close, ${N(h.close,2)}, is ${wmSide(c.side)}.${wmF().tf==='W'&&h.conv_d?` The daily 10, 20 and 50-day lines are bunched too (${N(h.conv_d.spread,2)}%).`:wmF().tf==='D'&&h.conv_w?` The weekly 10, 21 and 30-week lines are bunched too (${N(h.conv_w.spread,2)}%).`:''}`}
+  return(h.cross||[]).map(x=>`The 10-week line crossed ${x.dir==='up'?'above':'below'} the ${WMA_N[x.with]} line ${wmAgo(x.bars_ago,x.week)}; ${x.holds?'it is still':'it is no longer'} ${x.dir==='up'?'above':'below'} it (now ${N(x.gap_pct,2)}% apart).`).join(' ')}
+function wmRows(v,dir){const M=ESD(),W=M.weekly_ma,f=wmF(),R={};(M.rows||[]).forEach(r=>R[r.ticker]=r);const ds=new Set(((SCN()||{}).rows||[]).map(x=>x.ticker));
+  let L=W.hits.filter(h=>v==='unr'?h.unr&&(!f.line||h.unr.line===f.line):v==='conv'?(f.tf==='D'?h.conv_d:h.conv_w):(h.cross||[]).some(x=>x.dir===dir&&(!f.line||x.with===f.line)));
+  L=L.filter(h=>{const r=R[h.ticker]||{};if(f.side&&h.side!==f.side)return false;if(f.ds&&!ds.has(h.ticker))return false;
+    if(f.q){const q=f.q.toLowerCase();if(!((h.ticker+' '+(r.name||'')+' '+(r.industry||'')+' '+(r.sector||'')+' '+(r.origin||[]).map(o=>o.name).join(' ')).toLowerCase().includes(q)))return false}return true});
+  const key=v==='unr'?h=>Math.abs(h.unr.pct):v==='conv'?h=>(f.tf==='D'?h.conv_d:h.conv_w).spread:h=>Math.min(...h.cross.filter(x=>x.dir===dir).map(x=>x.bars_ago*100+Math.abs(x.gap_pct)));
+  return L.sort((a,b)=>key(a)-key(b)).map(h=>[h,R[h.ticker]||{}])}
+function wmCard(h,r,v){const C=((window.AQE_ESMA||{}).charts||{})[h.ticker]||{},tf=v==='conv'&&wmF().tf==='D'?'D':'W',c=wmFix(tf==='D'?C.dchart:C.wchart),lv=[];
+  if(v==='unr'){lv.push({t:'Low',name:'the undercut low',p:h.unr.low,col:'var(--o)',dash:'6 3'});if(h.unr.pivot!=null)lv.push({t:'Buy',name:'the set-up\'s buy point',p:h.unr.pivot,col:'var(--gold)',dash:'2 2'})}
+  if(c)WMQ.push([c,lv]);const txt=wmText(h,v),onDs=((SCN()||{}).rows||[]).some(x=>x.ticker===h.ticker);
+  const tag=v==='unr'?`On the ${WMA_N[h.unr.line]} line`:v==='conv'?`Lines within ${N((tf==='D'?h.conv_d:h.conv_w).spread,1)}%`:'10-week crossing';
+  return`<div class="panel" style="padding:12px 14px;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(h.ticker)}</b> <span class="small mute">${E(r.name||'')}</span></div><span>${onDs?`<a href="#scan" class="chip c-y" style="text-decoration:none">Also on the Daily Scan</a> `:''}<span class="chip ${h.side==='strong'?'c-g':'c-n'}">${h.side==='strong'?'Strong group':'Weak group'}</span> <span class="chip c-n">${E(h.cleared)} of 6 layers</span></span></div>
+    <p class="small" style="margin:4px 0 2px"><b>${E(tag)}.</b> ${E(txt)}</p><p class="small mute" style="margin:0 0 6px">${E(r.sector||'')}${r.origin?' · in '+E(r.origin.map(o=>o.name).join(', ')):''}</p>
+    ${c?`<div class="wm-lazy" data-wi="${WMQ.length-1}" style="min-height:190px"></div>${wmLeg(tf,lv)}`:'<p class="small mute">No chart for this stock in the loaded files (entry_scanner_ma.js).</p>'}
+    <div style="margin-top:6px">${slBox(h.ticker,r.name,'Entry Scanner: weekly lines',tag+'. '+txt)}</div></div>`}
+function wmDraw(root){if(WMO)WMO.disconnect();const go=el=>{const q=WMQ[+el.dataset.wi];if(q){el.innerHTML=candleSVG(q[0],q[1],460,200);el.style.minHeight=''}el.classList.remove('wm-lazy')};
+  const els=root.querySelectorAll('.wm-lazy');if(!('IntersectionObserver' in window)){els.forEach(go);return}
+  WMO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){WMO.unobserve(e.target);go(e.target)}}),{rootMargin:'600px'});els.forEach(el=>WMO.observe(el))}
+function wmBody(){const box=$('wma-body');if(!box)return;const f=wmF(),v=f.view;WMQ=[];let h='';
+  const grid=L=>L.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px;margin-top:8px">${L.map(([x,r])=>wmCard(x,r,v)).join('')}</div>`:'<p class="small mute">No stock matches these filters.</p>';
+  if(v==='cross'){const up=wmRows(v,'up'),dn=wmRows(v,'down');
+    h+=`<h3 style="margin:12px 0 0">Crossing up: the 10-week line moved above the ${f.line?WMA_N[f.line]:'21- or 30-week'} line (${up.length.toLocaleString()})</h3>${grid(up)}`;
+    h+=`<h3 style="margin:18px 0 0">Crossing down: the 10-week line moved below the ${f.line?WMA_N[f.line]:'21- or 30-week'} line (${dn.length.toLocaleString()})</h3>${grid(dn)}`}
+  else{const L=wmRows(v);h+=`<p class="small mute" style="margin:8px 0 0">Showing ${L.length.toLocaleString()} stock${L.length===1?'':'s'}, ${v==='unr'?'closest to the line first':'tightest first'}.</p>${grid(L)}`}
+  box.innerHTML=h;wmDraw(box)}
+function wmaPanel(){const el=$('wma-panel'),M=ESD();if(!el||!M)return;const W=M.weekly_ma;
+  if(!W){el.innerHTML=`<div class="warn"><b>The weekly-line scans are missing from the Entry Scanner file.</b> The Build button makes them; double-click aqev2\\run_daily_scan.bat to make them now.</div>`;return}
+  const k=W.counts,f=wmF(),by=k.unr_by_line||{},noCh=!window.AQE_ESMA;
+  let h=`<h3 style="margin:0">Weekly lines: undercuts on a line, lines bunched together, 10-week crossings</h3>
+  <p class="small" style="margin:6px 0"><b>On the ${E(dShort(M.session))} close, of the ${E(W.universe.toLocaleString())} stocks above:</b> ${k.unr} undercut-and-rally set-up${k.unr===1?' has':'s have'} the undercut low on a weekly line (${by['10w']} on the 10-week, ${by['21w']} on the 21-week, ${by['30w']} on the 30-week); ${k.conv_w.toLocaleString()} have their 10, 21 and 30-week lines within ${W.rules.conv_pct}% of each other, and ${k.conv_d.toLocaleString()} their 10, 20 and 50-day lines (${k.both_conv.toLocaleString()} both); the 10-week line crossed the 21- or 30-week in the last ${W.rules.cross_bars} weeks upward for ${k.cross_up.toLocaleString()} and downward for ${k.cross_down.toLocaleString()}.</p>
+  <p class="small mute" style="margin:0 0 8px">${E(W.rules.method)} "On a line" means the undercut low is within ${W.rules.near_pct}% of it, or dipped under it with the close back above. Readings only: no odds and no decision; the thresholds are first settings, to be tuned.</p>`;
+  if(noCh)h+=`<div class="warn"><b>The weekly-line charts did not load (entry_scanner_ma.js).</b> The readings below are complete; the charts come back with the next build.</div>`;
+  const btn=(v,t)=>`<button class="tbtn${f.view===v?' gold':''}" data-wv="${v}">${t}</button>`;
+  h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${btn('unr',`Undercut on a weekly line (${k.unr})`)}${btn('conv',`Lines bunched (${k.conv_w.toLocaleString()} weekly · ${k.conv_d.toLocaleString()} daily)`)}${btn('cross',`10-week crossings (${k.cross_up.toLocaleString()} up · ${k.cross_down.toLocaleString()} down)`)}</div>`;
+  const sel=(key,lab,opts,hide)=>hide?'':`<label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">${lab}</span><select data-wf="${key}" style="min-height:34px">${opts.map(([v,t])=>`<option value="${E(v)}"${f[key]===v?' selected':''}>${E(t)}</option>`).join('')}</select></label>`;
+  h+=`<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">${sel('line',f.view==='unr'?'Which weekly line':'Crossing which line',f.view==='unr'?[['','Any line'],['10w','10-week'],['21w','21-week'],['30w','30-week']]:[['','21- or 30-week'],['21w','21-week'],['30w','30-week']],f.view==='conv')}${sel('tf','Which lines',[['W','Weekly: 10, 21, 30-week'],['D','Daily: 10, 20, 50-day']],f.view!=='conv')}${sel('side','Group',[['','Strong and weak'],['strong','Strong groups'],['weak','Weak groups']])}
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name, sector or theme</span><input data-wf="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
+    <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-wf="ds"${f.ds?' checked':''}> Also on the Daily Scan</label></div><div id="wma-body"></div>`;
+  el.innerHTML=h;wmBody();
+  el.querySelectorAll('[data-wv]').forEach(b=>b.addEventListener('click',()=>{f.view=b.dataset.wv;if(f.view==='conv')f.line='';store.set('es-wma',f);wmaPanel()}));
+  el.querySelectorAll('[data-wf]').forEach(x=>x.addEventListener(x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change',()=>{f[x.dataset.wf]=x.type==='checkbox'?x.checked:x.value;store.set('es-wma',f);wmBody()}))}
 function entryScannerTab(){const el=$('v-entry-scanner'),M=ESD();if(!M){el.innerHTML=ES_MISSING;return}
   const f=esF(),mx=(M.funnel[0]||{}).count||1;
   let h=`<h2>Entry Scanner: the Playbook's six layers</h2><p class="small" style="margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--gold);background:var(--goldd)"><b>Where these stocks come from:</b> every stock in today's 5 strongest and 5 weakest sectors and themes, run through your Playbook funnel. Its own list: it does not use the AQEv2 Daily Scan. A stock also on today's Daily Scan is marked.</p><p class="lede" style="color:var(--ink)"><b>${E(M.headline)}</b></p>`;
@@ -1454,8 +1518,9 @@ function entryScannerTab(){const el=$('v-entry-scanner'),M=ESD();if(!M){el.inner
     <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name, sector or theme</span><input data-ef="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
     <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-ef="setup"${f.setup?' checked':''}> In a set-up only</label>
     <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-ef="ds"${f.ds?' checked':''}> Also on the Daily Scan</label></div></div><div id="es-body"></div>`;
+  h+=`<div class="panel" id="wma-panel" style="margin-top:18px"></div>`;
   h+=`<details class="panel" style="margin-top:14px"><summary><b>The four set-ups and the entry rules</b></summary>${Object.values(M.patterns||{}).map(t=>`<p class="small" style="margin:6px 0">${E(t)}</p>`).join('')}<p class="small" style="margin:8px 0 4px"><b>Entry and risk</b>, in the archived Playbook's order: the trigger, then volume, then the stop, then the no-buy list. Each set-up uses its own rules:</p><div class="scroll"><table class="small"><thead><tr><th>Set-up</th><th>Trigger (the buy point is hit)</th><th>Volume test</th><th>Stop</th><th>Stop limit</th></tr></thead><tbody>${Object.entries(M.entry_rules||{}).map(([k,v])=>`<tr><td><b>${E(k==='VCP'?'Tight coil (VCP)':k)}</b></td><td>${E(v.trigger)}</td><td>${E(v.volume)}</td><td>${E(v.stop)}</td><td>${(M.stop_limits||{})[k]==null?'none':E((M.stop_limits||{})[k])+' daily range'+((M.stop_limits||{})[k]===1?'':'s')}</td></tr>`).join('')}</tbody></table></div><p class="small" style="margin:6px 0 0"><b>No-buy list:</b> below the 200-day line; ${E(M.rules.stretch_atr)}+ daily ranges stretched above the 20-day; earnings within ${E(M.rules.earnings_sessions)} sessions; a weak sector; every theme it belongs to trending down; a risk-off market. Shown beside it, not on it: parabolic and failed-leader warnings, and a possible takeover. Shares at your 1R are arithmetic, never a size.</p><ul class="small mute" style="margin:8px 0 0;padding-left:18px">${(M.limits||[]).map(x=>`<li>${E(x)}</li>`).join('')}</ul></details>`;
-  el.innerHTML=h;esBody();eslBody();eslWire(el);
+  el.innerHTML=h;esBody();eslBody();eslWire(el);wmaPanel();
   el.querySelectorAll('[data-ef]').forEach(x=>x.addEventListener(x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change',()=>{esF()[x.dataset.ef]=x.type==='checkbox'?x.checked:x.value;store.set('es3-f',EF);esBody()}))}
 /* AIC (PM 2 Dec 2026): the AI Committee. Reads window.AQE_AIC (dist/aic.js, written by aqev2/aic/run.py when the PM says
    "run the AIC"). Seven independent voices vote blind on every Daily Scan Main + Watch name and every Entry Scanner set-up
