@@ -4,7 +4,7 @@
 
 Runs after the desk build (it reads the Daily Scan, Entry Scanner, TrendScan, AIC archive and house view). Then checks every
 trigger once against each stock's LAST CLOSE (PM 3 Dec: always re-check against the latest close, whatever the source's date),
-so the page shows a reading even before the 30-minute monitor has run. The monitor (monitor.py) refreshes it live.
+so the page shows a reading even before the monitor has run. The monitor (monitor.py) refreshes it live.
 AQE makes no decision and sets no size: these are readings and levels only.
 """
 from __future__ import annotations
@@ -49,6 +49,8 @@ def build(write: bool = True) -> dict:
     srows = {r["ticker"]: r for r in (scan_d or {}).get("rows", [])}
     mem = FN.sq_members()
     info["Entry Scanner"], es, es_rows = FN.entry_scanner()
+    es_raw, _ = S._load("entry_scanner.json")
+    strong_group = ((es_raw or {}).get("strong_group") or {}).get("tickers")   # the Entry Scanner's one desk-wide list (when it publishes it); the page falls back to the gate's own flag
     info["AIC"], ai, aic_per = FN.aic()
     info["Daily Scan"], rb, rb_names, _ = FN.open_rebounds()
     info["TrendScan"], ts_ev = FN.trendscan_evidence(themes)
@@ -115,7 +117,7 @@ def build(write: bool = True) -> dict:
         d = scan_ctx.get(tk, {})
         e = next((i for i in es if i["ticker"] == tk), None)
         s["name"] = c.get("name") or d.get("name") or (e or {}).get("name") or (sl_set.get(tk) or {}).get("name") or (ts_ev.get(tk) or {}).get("name")
-        s["gate"] = FN.gate_for(srows.get(tk), es_rows.get(tk), mem.get(tk), themes)
+        s["gate"] = FN.gate_for(srows.get(tk), es_rows.get(tk), mem.get(tk), themes, set(strong_group) if strong_group is not None else None, tk)
         s["evidence"] = FN.evidence_for(tk, srows.get(tk), aic_per, ts_ev)
         s["exempt"] = {"advance": (aic_per.get(tk) or {}).get("verdict") == "ADVANCE", "rebound": tk in rb_names}
         f_ = (aic_per.get(tk) or {}).get("flip") or {}
@@ -194,7 +196,7 @@ def build(write: bool = True) -> dict:
 
     book = {"status": "OK", "reason": None, "built_at": sgt_stamp(now), "built_at_iso": now.isoformat(timespec="seconds"),
             "session": max([v.get("session") or "" for v in info.values()] or [""]), "sources": info,
-            "market_note": None, "sections": sec, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
+            "market_note": None, "sections": sec, "strong_group": strong_group, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
             "triggers": sorted(trig, key=lambda t: (t["scope"] != "market", t["ticker"], t["role"], t["level"] or 0)),
             "near_pct": check.NEAR_PCT, "holidays": sorted(__import__("common").HOLIDAYS),
             "rules": ["Every level comes from a module that already wrote it: the Market read, the scans, the committee or TrendScan.",

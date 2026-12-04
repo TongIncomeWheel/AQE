@@ -1,15 +1,15 @@
 {
  "status": "PARTIAL",
  "reason": "Today's shortlist: Your shortlist has not been shared with the watch list yet, so only the other modules are covered.",
- "built_at": "Fri 04 Dec 21:17 SGT",
- "built_at_iso": "2026-12-04T21:17:58+08:00",
+ "built_at": "Fri 04 Dec 21:58 SGT",
+ "built_at_iso": "2026-12-04T21:58:31+08:00",
  "session": "2026-12-03",
  "sources": {
   "Entry Scanner": {
    "status": "OK",
    "reason": null,
    "session": "2026-12-03",
-   "count": 29
+   "count": 30
   },
   "AIC": {
    "status": "OK",
@@ -21,7 +21,7 @@
    "status": "OK",
    "reason": null,
    "session": "2026-12-03",
-   "count": 28
+   "count": 32
   },
   "TrendScan": {
    "status": "OK",
@@ -53,7 +53,7 @@
    "reason": null,
    "session": "2026-12-03",
    "count": 16,
-   "note": "3 checks are read live every 30 minutes, 13 once a day from the last data refresh."
+   "note": "3 checks are read live every 5 minutes, 13 once a day from the last data refresh."
   }
  },
  "market_note": null,
@@ -70,7 +70,7 @@
      "label": "Strong group",
      "detail": "industry rank in the top 30%, or the Entry Scanner's groups layer says strong",
      "default": true,
-     "count": 23
+     "count": 30
     },
     {
      "id": "theme",
@@ -84,7 +84,7 @@
      "label": "RS leader",
      "detail": "RS rank in the top 20% (the Entry Scanner's leader layer when there is no RS rank)",
      "default": true,
-     "count": 7
+     "count": 8
     },
     {
      "id": "rebound",
@@ -110,8 +110,8 @@
      ]
     },
     {
-     "t": "AMTM",
-     "name": "Amentum Holdings, Inc.",
+     "t": "AON",
+     "name": "Aon plc",
      "via": [
       "group"
      ]
@@ -136,6 +136,7 @@
      "name": "The Cheesecake Factory Incorporated",
      "via": [
       "group",
+      "rs",
       "rebound"
      ]
     },
@@ -148,10 +149,17 @@
      ]
     },
     {
-     "t": "CVX",
-     "name": "Chevron Corporation",
+     "t": "DAL",
+     "name": "Delta Air Lines, Inc.",
      "via": [
-      "rs"
+      "group"
+     ]
+    },
+    {
+     "t": "DHR",
+     "name": "Danaher Corporation",
+     "via": [
+      "group"
      ]
     },
     {
@@ -167,6 +175,7 @@
      "t": "GDS",
      "name": "GDS Holdings Limited",
      "via": [
+      "group",
       "rebound"
      ]
     },
@@ -176,6 +185,7 @@
      "via": [
       "group",
       "theme",
+      "rs",
       "rebound",
       "odds"
      ]
@@ -183,6 +193,20 @@
     {
      "t": "JNJ",
      "name": "Johnson & Johnson",
+     "via": [
+      "group"
+     ]
+    },
+    {
+     "t": "KBR",
+     "name": "KBR, Inc.",
+     "via": [
+      "group"
+     ]
+    },
+    {
+     "t": "LECO",
+     "name": "Lincoln Electric Holdings, Inc.",
      "via": [
       "group"
      ]
@@ -197,16 +221,30 @@
      ]
     },
     {
-     "t": "MDLN",
-     "name": "Medline Inc.",
+     "t": "LNTH",
+     "name": "Lantheus Holdings, Inc.",
      "via": [
       "group",
       "rs"
      ]
     },
     {
+     "t": "MAC",
+     "name": "The Macerich Company",
+     "via": [
+      "group"
+     ]
+    },
+    {
      "t": "MGEE",
      "name": "MGE Energy, Inc.",
+     "via": [
+      "group"
+     ]
+    },
+    {
+     "t": "MORN",
+     "name": "Morningstar, Inc.",
      "via": [
       "group"
      ]
@@ -228,8 +266,8 @@
      ]
     },
     {
-     "t": "NI",
-     "name": "NiSource Inc",
+     "t": "OHI",
+     "name": "Omega Healthcare Investors, Inc.",
      "via": [
       "group"
      ]
@@ -262,7 +300,15 @@
      "name": "Pulse Biosciences, Inc.",
      "via": [
       "group",
+      "rs",
       "rebound"
+     ]
+    },
+    {
+     "t": "RNW",
+     "name": "ReNew Energy Global Plc",
+     "via": [
+      "group"
      ]
     },
     {
@@ -281,13 +327,6 @@
      ]
     },
     {
-     "t": "TSN",
-     "name": "Tyson Foods, Inc.",
-     "via": [
-      "group"
-     ]
-    },
-    {
      "t": "VSXY",
      "name": "Victoria's Secret & Company",
      "via": [
@@ -302,13 +341,6 @@
      ]
     },
     {
-     "t": "XOM",
-     "name": "Exxonmobil Holdings Corporation",
-     "via": [
-      "rs"
-     ]
-    },
-    {
      "t": "ZTS",
      "name": "Zoetis Inc.",
      "via": [
@@ -316,7 +348,7 @@
      ]
     }
    ],
-   "count": 28,
+   "count": 32,
    "validity": "The open check is valid for the next session only and is made once, at the open; the gate and the evidence are read from the latest scan.",
    "note": null
   },
@@ -381,20 +413,13 @@
      "label": "Set-ups are buy levels",
      "detail": "the Entry Scanner's buy point and stop, for every set-up that passes its own tests; the gate then decides if the name is watched",
      "default": true,
-     "count": 29
+     "count": 30
     }
    ],
    "names": [
     {
      "t": "AKR",
      "name": "Acadia Realty Trust",
-     "via": [
-      "setup"
-     ]
-    },
-    {
-     "t": "AMTM",
-     "name": "Amentum Holdings, Inc.",
      "via": [
       "setup"
      ]
@@ -428,6 +453,20 @@
      ]
     },
     {
+     "t": "DAL",
+     "name": "Delta Air Lines, Inc.",
+     "via": [
+      "setup"
+     ]
+    },
+    {
+     "t": "DHR",
+     "name": "Danaher Corporation",
+     "via": [
+      "setup"
+     ]
+    },
+    {
      "t": "FG",
      "name": "F&G Annuities & Life, Inc.",
      "via": [
@@ -442,15 +481,15 @@
      ]
     },
     {
-     "t": "HIG",
-     "name": "The Hartford Insurance Group, Inc.",
+     "t": "JNJ",
+     "name": "Johnson & Johnson",
      "via": [
       "setup"
      ]
     },
     {
-     "t": "JNJ",
-     "name": "Johnson & Johnson",
+     "t": "KBR",
+     "name": "KBR, Inc.",
      "via": [
       "setup"
      ]
@@ -463,8 +502,22 @@
      ]
     },
     {
-     "t": "MDLN",
-     "name": "Medline Inc.",
+     "t": "LECO",
+     "name": "Lincoln Electric Holdings, Inc.",
+     "via": [
+      "setup"
+     ]
+    },
+    {
+     "t": "LNTH",
+     "name": "Lantheus Holdings, Inc.",
+     "via": [
+      "setup"
+     ]
+    },
+    {
+     "t": "MAC",
+     "name": "The Macerich Company",
      "via": [
       "setup"
      ]
@@ -491,8 +544,8 @@
      ]
     },
     {
-     "t": "NI",
-     "name": "NiSource Inc",
+     "t": "OHI",
+     "name": "Omega Healthcare Investors, Inc.",
      "via": [
       "setup"
      ]
@@ -526,15 +579,15 @@
      ]
     },
     {
-     "t": "ROL",
-     "name": "Rollins, Inc.",
+     "t": "RNW",
+     "name": "ReNew Energy Global Plc",
      "via": [
       "setup"
      ]
     },
     {
-     "t": "SDRL",
-     "name": "Seadrill Limited",
+     "t": "ROL",
+     "name": "Rollins, Inc.",
      "via": [
       "setup"
      ]
@@ -547,22 +600,8 @@
      ]
     },
     {
-     "t": "TGLS",
-     "name": "Tecnoglass Inc.",
-     "via": [
-      "setup"
-     ]
-    },
-    {
      "t": "TMUS",
      "name": "T-Mobile US, Inc.",
-     "via": [
-      "setup"
-     ]
-    },
-    {
-     "t": "TSN",
-     "name": "Tyson Foods, Inc.",
      "via": [
       "setup"
      ]
@@ -589,7 +628,7 @@
      ]
     }
    ],
-   "count": 29,
+   "count": 30,
    "validity": "A buy point and stop are valid for 10 sessions from the scan; after that date they drop off the board.",
    "note": null
   },
@@ -665,6 +704,1135 @@
    "note": null
   }
  },
+ "strong_group": [
+  "A",
+  "AAL",
+  "AAON",
+  "ABBV",
+  "ABCL",
+  "ABEV",
+  "ABM",
+  "ABNB",
+  "ABT",
+  "ABVX",
+  "ACAD",
+  "ACHC",
+  "ACHR",
+  "ACI",
+  "ACIW",
+  "ACM",
+  "ACN",
+  "ADBE",
+  "ADC",
+  "ADM",
+  "ADMA",
+  "ADP",
+  "ADPT",
+  "ADSK",
+  "ADT",
+  "ADUS",
+  "AEE",
+  "AEP",
+  "AER",
+  "AERO",
+  "AES",
+  "AFG",
+  "AFRM",
+  "AGCO",
+  "AGLT",
+  "AGNC",
+  "AGX",
+  "AGYS",
+  "AHR",
+  "AIR",
+  "AIT",
+  "AIZ",
+  "AJG",
+  "AKAM",
+  "AKR",
+  "ALC",
+  "ALGN",
+  "ALGT",
+  "ALH",
+  "ALK",
+  "ALKS",
+  "ALL",
+  "ALLE",
+  "ALMR",
+  "ALNY",
+  "ALRM",
+  "AMBP",
+  "AMCR",
+  "AME",
+  "AMGN",
+  "AMH",
+  "AMLX",
+  "AMPL",
+  "AMRX",
+  "AMT",
+  "AMTM",
+  "ANDG",
+  "ANT",
+  "AON",
+  "AOS",
+  "APG",
+  "APLD",
+  "APLE",
+  "APP",
+  "APPF",
+  "APPN",
+  "AQN",
+  "ARCB",
+  "ARDT",
+  "ARE",
+  "ARGX",
+  "ARMK",
+  "ARQT",
+  "ARWR",
+  "ARX",
+  "ARXS",
+  "ASAN",
+  "ASND",
+  "ASR",
+  "ATEN",
+  "ATI",
+  "ATO",
+  "ATR",
+  "ATRC",
+  "ATRO",
+  "AUR",
+  "AVA",
+  "AVAH",
+  "AVAV",
+  "AVPT",
+  "AVTR",
+  "AVY",
+  "AWK",
+  "AWR",
+  "AXGN",
+  "AXON",
+  "AXP",
+  "AXSM",
+  "AYI",
+  "AZN",
+  "AZTA",
+  "AZZ",
+  "BA",
+  "BAH",
+  "BALL",
+  "BAX",
+  "BB",
+  "BBIO",
+  "BBUC",
+  "BCO",
+  "BCRX",
+  "BDX",
+  "BE",
+  "BEAM",
+  "BEKE",
+  "BEPC",
+  "BETA",
+  "BF-B",
+  "BFAM",
+  "BG",
+  "BHC",
+  "BHVN",
+  "BIIB",
+  "BILL",
+  "BIO",
+  "BIP",
+  "BIPI",
+  "BJ",
+  "BKD",
+  "BKH",
+  "BKNG",
+  "BLCO",
+  "BLKB",
+  "BLLN",
+  "BLSH",
+  "BLTE",
+  "BMI",
+  "BMRN",
+  "BMY",
+  "BNL",
+  "BNTX",
+  "BOX",
+  "BR",
+  "BRC",
+  "BRKR",
+  "BRO",
+  "BROS",
+  "BRX",
+  "BRZE",
+  "BSP",
+  "BSX",
+  "BSY",
+  "BTI",
+  "BTSG",
+  "BUD",
+  "BWIN",
+  "BWLP",
+  "BWXT",
+  "BXP",
+  "CAAP",
+  "CACI",
+  "CAE",
+  "CAG",
+  "CAH",
+  "CAI",
+  "CAKE",
+  "CALM",
+  "CAR",
+  "CARR",
+  "CAT",
+  "CAVA",
+  "CB",
+  "CBRE",
+  "CCC",
+  "CCEP",
+  "CCI",
+  "CCK",
+  "CCL",
+  "CDNA",
+  "CDNS",
+  "CDP",
+  "CDW",
+  "CEG",
+  "CELC",
+  "CELH",
+  "CGON",
+  "CHA",
+  "CHD",
+  "CHE",
+  "CHEF",
+  "CHKP",
+  "CHRW",
+  "CHYM",
+  "CI",
+  "CIFR",
+  "CIG",
+  "CIG-C",
+  "CIGI",
+  "CINF",
+  "CL",
+  "CLBT",
+  "CLDX",
+  "CLH",
+  "CLOV",
+  "CLX",
+  "CMBT",
+  "CME",
+  "CMG",
+  "CMI",
+  "CMS",
+  "CMS-PB",
+  "CNA",
+  "CNC",
+  "CNH",
+  "CNI",
+  "CNM",
+  "CNP",
+  "CNXC",
+  "COAG",
+  "COCO",
+  "COGT",
+  "COIN",
+  "COKE",
+  "COLD",
+  "COLM",
+  "COMP",
+  "CON",
+  "COO",
+  "COR",
+  "CORT",
+  "CORZ",
+  "COST",
+  "COTY",
+  "CP",
+  "CPA",
+  "CPAY",
+  "CPB",
+  "CPK",
+  "CPRT",
+  "CPT",
+  "CR",
+  "CRL",
+  "CRM",
+  "CRSP",
+  "CRVL",
+  "CRWD",
+  "CRWV",
+  "CSGP",
+  "CSQR",
+  "CSW",
+  "CSX",
+  "CTAS",
+  "CTOS",
+  "CTRE",
+  "CTRI",
+  "CTSH",
+  "CUBE",
+  "CURB",
+  "CUZ",
+  "CVI",
+  "CVLT",
+  "CVS",
+  "CVSA",
+  "CW",
+  "CWEN",
+  "CWK",
+  "CWST",
+  "CWT",
+  "CXT",
+  "CXW",
+  "CYTK",
+  "D",
+  "DAC",
+  "DAL",
+  "DAO",
+  "DAR",
+  "DAVE",
+  "DBX",
+  "DCI",
+  "DCO",
+  "DDOG",
+  "DE",
+  "DEO",
+  "DFTX",
+  "DG",
+  "DGX",
+  "DHR",
+  "DHT",
+  "DINO",
+  "DK",
+  "DLB",
+  "DLO",
+  "DLR",
+  "DLTR",
+  "DNLI",
+  "DNOW",
+  "DNTH",
+  "DOC",
+  "DOCN",
+  "DOCS",
+  "DOCU",
+  "DOV",
+  "DOX",
+  "DPC",
+  "DPZ",
+  "DRH",
+  "DRI",
+  "DRS",
+  "DSGX",
+  "DT",
+  "DTE",
+  "DUK",
+  "DUOL",
+  "DV",
+  "DVA",
+  "DX",
+  "DXC",
+  "DXCM",
+  "DXPE",
+  "DY",
+  "DYN",
+  "EAT",
+  "ECG",
+  "ECO",
+  "ED",
+  "EDU",
+  "EEFT",
+  "EFX",
+  "EG",
+  "EGP",
+  "EHC",
+  "EIX",
+  "EL",
+  "ELAN",
+  "ELC",
+  "ELF",
+  "ELPC",
+  "ELS",
+  "ELV",
+  "ELVN",
+  "EMA",
+  "EMBJ",
+  "EME",
+  "EMR",
+  "ENIC",
+  "ENLT",
+  "ENS",
+  "ENSG",
+  "EPAM",
+  "EPR",
+  "EPRT",
+  "EQIX",
+  "EQPT",
+  "ERAS",
+  "ERIE",
+  "ES",
+  "ESAB",
+  "ESLT",
+  "ESS",
+  "ESTA",
+  "ESTC",
+  "ETN",
+  "ETR",
+  "EVRG",
+  "EW",
+  "EWTX",
+  "EXC",
+  "EXEL",
+  "EXLS",
+  "EXPD",
+  "EXPE",
+  "EXPO",
+  "EXR",
+  "FA",
+  "FAST",
+  "FCN",
+  "FCPT",
+  "FDS",
+  "FDX",
+  "FDXF",
+  "FE",
+  "FELE",
+  "FER",
+  "FERG",
+  "FFIV",
+  "FICO",
+  "FIG",
+  "FIGS",
+  "FIS",
+  "FISV",
+  "FIX",
+  "FIZZ",
+  "FLR",
+  "FLS",
+  "FLY",
+  "FLYW",
+  "FMS",
+  "FMX",
+  "FORTY",
+  "FOUR",
+  "FPS",
+  "FR",
+  "FRO",
+  "FROG",
+  "FRPT",
+  "FRSH",
+  "FRT",
+  "FRVO",
+  "FSLY",
+  "FSS",
+  "FSV",
+  "FTAI",
+  "FTDR",
+  "FTNT",
+  "FTRE",
+  "FTS",
+  "G",
+  "GATX",
+  "GCT",
+  "GD",
+  "GDDY",
+  "GDS",
+  "GE",
+  "GEF",
+  "GEHC",
+  "GEN",
+  "GEO",
+  "GEV",
+  "GFL",
+  "GGG",
+  "GH",
+  "GHC",
+  "GIB",
+  "GIL",
+  "GILD",
+  "GIS",
+  "GKOS",
+  "GLPI",
+  "GMAB",
+  "GMED",
+  "GNRC",
+  "GPGI",
+  "GPK",
+  "GPN",
+  "GRAB",
+  "GRAL",
+  "GRDN",
+  "GRFS",
+  "GRND",
+  "GSK",
+  "GTES",
+  "GTLB",
+  "GVA",
+  "GWRE",
+  "GWW",
+  "GXO",
+  "HAE",
+  "HAFN",
+  "HALO",
+  "HAWK",
+  "HAYW",
+  "HCA",
+  "HCC",
+  "HCI",
+  "HCM",
+  "HEI",
+  "HG",
+  "HGTY",
+  "HHH",
+  "HII",
+  "HIMS",
+  "HIW",
+  "HLN",
+  "HMN",
+  "HNGE",
+  "HNI",
+  "HON",
+  "HONA",
+  "HQY",
+  "HR",
+  "HRB",
+  "HRI",
+  "HRL",
+  "HRMY",
+  "HSIC",
+  "HST",
+  "HSY",
+  "HTFL",
+  "HTO",
+  "HUBB",
+  "HUBS",
+  "HUM",
+  "HURN",
+  "HWM",
+  "HXL",
+  "HZN",
+  "IBM",
+  "IBRX",
+  "ICE",
+  "ICLR",
+  "ICUI",
+  "IDA",
+  "IDCC",
+  "IDXX",
+  "IDYA",
+  "IEP",
+  "IESC",
+  "IEX",
+  "IHS",
+  "ILMN",
+  "IMNM",
+  "IMVT",
+  "INCY",
+  "INDV",
+  "INFY",
+  "INGM",
+  "INGR",
+  "INIO",
+  "INSM",
+  "INSW",
+  "INTA",
+  "INTU",
+  "INVH",
+  "IONS",
+  "IOT",
+  "IOVA",
+  "IPAR",
+  "IQV",
+  "IR",
+  "IRM",
+  "IRON",
+  "IRT",
+  "IRTC",
+  "ISRG",
+  "IT",
+  "ITT",
+  "ITW",
+  "IVT",
+  "J",
+  "JAN",
+  "JAZZ",
+  "JBHT",
+  "JBS",
+  "JBTM",
+  "JKHY",
+  "JLL",
+  "JMKE",
+  "JNJ",
+  "JOBY",
+  "JOE",
+  "KAI",
+  "KBR",
+  "KC",
+  "KD",
+  "KDP",
+  "KEN",
+  "KEP",
+  "KEX",
+  "KFY",
+  "KHC",
+  "KIM",
+  "KLAR",
+  "KMB",
+  "KNSA",
+  "KNSL",
+  "KNX",
+  "KO",
+  "KOD",
+  "KOF",
+  "KR",
+  "KRC",
+  "KRG",
+  "KRMN",
+  "KRYS",
+  "KSPI",
+  "KSS",
+  "KTB",
+  "KTOS",
+  "KVYO",
+  "KYMR",
+  "L",
+  "LAMR",
+  "LAUR",
+  "LDOS",
+  "LECO",
+  "LEGN",
+  "LEVI",
+  "LFST",
+  "LFTO",
+  "LGN",
+  "LGND",
+  "LH",
+  "LHX",
+  "LIF",
+  "LIFE",
+  "LII",
+  "LIND",
+  "LINE",
+  "LIVN",
+  "LKFT",
+  "LLY",
+  "LMND",
+  "LMT",
+  "LNT",
+  "LNTH",
+  "LOAR",
+  "LOPE",
+  "LQDA",
+  "LRN",
+  "LSTR",
+  "LTC",
+  "LTM",
+  "LUNR",
+  "LUV",
+  "LW",
+  "LYCA",
+  "LYFT",
+  "M",
+  "MA",
+  "MAA",
+  "MAAS",
+  "MAC",
+  "MAIR",
+  "MAN",
+  "MANE",
+  "MANH",
+  "MATX",
+  "MAZE",
+  "MBGL",
+  "MBLY",
+  "MBX",
+  "MCD",
+  "MCK",
+  "MCO",
+  "MCY",
+  "MD",
+  "MDA",
+  "MDB",
+  "MDGL",
+  "MDLN",
+  "MDLZ",
+  "MDT",
+  "MDU",
+  "MEDP",
+  "MFP",
+  "MGEE",
+  "MGNI",
+  "MGRC",
+  "MH",
+  "MHK",
+  "MICC",
+  "MIDD",
+  "MIR",
+  "MIRM",
+  "MKC",
+  "MKL",
+  "MLI",
+  "MMED",
+  "MMM",
+  "MMS",
+  "MMSI",
+  "MMYT",
+  "MNDY",
+  "MNST",
+  "MO",
+  "MOD",
+  "MOG-A",
+  "MOH",
+  "MORN",
+  "MPC",
+  "MRCY",
+  "MRK",
+  "MRNA",
+  "MRP",
+  "MRSH",
+  "MRVI",
+  "MSA",
+  "MSCI",
+  "MSFT",
+  "MSM",
+  "MSTR",
+  "MTD",
+  "MTZ",
+  "MWA",
+  "MWH",
+  "MYRG",
+  "MZTI",
+  "NAMS",
+  "NATL",
+  "NAVN",
+  "NBIS",
+  "NBIX",
+  "NCLH",
+  "NCNO",
+  "NDAQ",
+  "NDSN",
+  "NEE",
+  "NEO",
+  "NEOG",
+  "NET",
+  "NGG",
+  "NHI",
+  "NI",
+  "NICE",
+  "NIQ",
+  "NJR",
+  "NLY",
+  "NMM",
+  "NNN",
+  "NOC",
+  "NOW",
+  "NP",
+  "NPO",
+  "NRG",
+  "NSC",
+  "NSIT",
+  "NTCT",
+  "NTNX",
+  "NTRA",
+  "NTSK",
+  "NTST",
+  "NVO",
+  "NVS",
+  "NVST",
+  "NVT",
+  "NWL",
+  "NWN",
+  "NYAX",
+  "O",
+  "OCTV",
+  "ODFL",
+  "OGE",
+  "OGN",
+  "OGS",
+  "OHI",
+  "OKLO",
+  "OKTA",
+  "OLLI",
+  "OMAB",
+  "OMC",
+  "ONC",
+  "OPCH",
+  "ORA",
+  "ORCL",
+  "ORI",
+  "ORKA",
+  "OSCR",
+  "OSK",
+  "OTEX",
+  "OTIS",
+  "OTTR",
+  "OUST",
+  "OUT",
+  "PAC",
+  "PACS",
+  "PAGS",
+  "PAM",
+  "PANW",
+  "PARR",
+  "PATH",
+  "PATK",
+  "PAY",
+  "PAYC",
+  "PAYO",
+  "PAYP",
+  "PAYX",
+  "PBF",
+  "PBH",
+  "PBI",
+  "PBLS",
+  "PCAR",
+  "PCG",
+  "PCOR",
+  "PCTY",
+  "PCVX",
+  "PEB",
+  "PECO",
+  "PEG",
+  "PEGA",
+  "PEN",
+  "PEP",
+  "PFE",
+  "PFGC",
+  "PG",
+  "PGNY",
+  "PGR",
+  "PH",
+  "PHG",
+  "PHVS",
+  "PK",
+  "PKG",
+  "PL",
+  "PLBL",
+  "PLD",
+  "PLMR",
+  "PLSE",
+  "PLTR",
+  "PLUS",
+  "PM",
+  "PNR",
+  "PNW",
+  "PODD",
+  "POOL",
+  "POR",
+  "POST",
+  "POWL",
+  "PPC",
+  "PPL",
+  "PRAX",
+  "PRCH",
+  "PRGO",
+  "PRIM",
+  "PRMB",
+  "PRVA",
+  "PSA",
+  "PSMT",
+  "PSN",
+  "PSX",
+  "PTC",
+  "PTCT",
+  "PTGX",
+  "PTRN",
+  "PVH",
+  "PVLA",
+  "PWR",
+  "PYPL",
+  "QGEN",
+  "QLYS",
+  "QSR",
+  "QTWO",
+  "QXO",
+  "R",
+  "RBA",
+  "RBC",
+  "RBRK",
+  "RCL",
+  "RCUS",
+  "RDNT",
+  "RDY",
+  "REG",
+  "REGN",
+  "RELX",
+  "RELY",
+  "REPL",
+  "REXR",
+  "REYN",
+  "REZI",
+  "RGA",
+  "RGC",
+  "RGEN",
+  "RHI",
+  "RHP",
+  "RITM",
+  "RKLB",
+  "RL",
+  "RLAY",
+  "RLI",
+  "RMD",
+  "RNG",
+  "RNR",
+  "RNW",
+  "ROAD",
+  "ROIV",
+  "ROK",
+  "ROL",
+  "ROP",
+  "RPRX",
+  "RRX",
+  "RSG",
+  "RTO",
+  "RTX",
+  "RVMD",
+  "RVTY",
+  "RXO",
+  "RXRX",
+  "RYAAY",
+  "RYAN",
+  "RYN",
+  "RYTM",
+  "S",
+  "SAIA",
+  "SAIC",
+  "SAIL",
+  "SAM",
+  "SAP",
+  "SARO",
+  "SBAC",
+  "SBLK",
+  "SBRA",
+  "SBS",
+  "SBUX",
+  "SCI",
+  "SEPN",
+  "SEZL",
+  "SFD",
+  "SFM",
+  "SGI",
+  "SGRY",
+  "SHAK",
+  "SHC",
+  "SHO",
+  "SHOP",
+  "SIGI",
+  "SITE",
+  "SJM",
+  "SKT",
+  "SKWD",
+  "SKYW",
+  "SLDE",
+  "SLG",
+  "SLGN",
+  "SLS",
+  "SMA",
+  "SMMT",
+  "SN",
+  "SNA",
+  "SNDR",
+  "SNN",
+  "SNOW",
+  "SNPS",
+  "SNY",
+  "SO",
+  "SOLV",
+  "SON",
+  "SONN",
+  "SPCX",
+  "SPG",
+  "SPGI",
+  "SPNT",
+  "SPSC",
+  "SR",
+  "SRAD",
+  "SRE",
+  "SRRK",
+  "SSNC",
+  "STAG",
+  "STE",
+  "STGW",
+  "STN",
+  "STNG",
+  "STOK",
+  "STRL",
+  "STVN",
+  "STWD",
+  "STZ",
+  "SUI",
+  "SUNB",
+  "SUPN",
+  "SW",
+  "SWK",
+  "SWX",
+  "SXI",
+  "SYK",
+  "SYM",
+  "SYRE",
+  "SYY",
+  "TAC",
+  "TAK",
+  "TAL",
+  "TAP",
+  "TARS",
+  "TBBB",
+  "TCOM",
+  "TDC",
+  "TDG",
+  "TEAM",
+  "TECH",
+  "TEM",
+  "TENB",
+  "TEVA",
+  "TEX",
+  "TFII",
+  "TFX",
+  "TGT",
+  "TGTX",
+  "THC",
+  "THG",
+  "TIC",
+  "TKR",
+  "TLN",
+  "TLX",
+  "TMDX",
+  "TMO",
+  "TNET",
+  "TNGX",
+  "TNK",
+  "TNL",
+  "TOST",
+  "TPC",
+  "TR",
+  "TRAX",
+  "TRI",
+  "TRMD",
+  "TRN",
+  "TRNO",
+  "TRTN-PA",
+  "TRTN-PB",
+  "TRU",
+  "TRV",
+  "TRVI",
+  "TSLA",
+  "TSN",
+  "TT",
+  "TTAN",
+  "TTC",
+  "TTD",
+  "TTEK",
+  "TVTX",
+  "TWLO",
+  "TWST",
+  "TXG",
+  "TXNM",
+  "TXRH",
+  "TXT",
+  "TYL",
+  "U",
+  "UAL",
+  "UBER",
+  "UDR",
+  "UE",
+  "UFPT",
+  "UGI",
+  "UGP",
+  "UHAL",
+  "UHS",
+  "UL",
+  "ULS",
+  "UNF",
+  "UNFI",
+  "UNH",
+  "UNP",
+  "UPS",
+  "URI",
+  "USFD",
+  "UTHR",
+  "V",
+  "VCEL",
+  "VCYT",
+  "VEEV",
+  "VERA",
+  "VERX",
+  "VFC",
+  "VGNT",
+  "VIA",
+  "VICI",
+  "VIK",
+  "VKTX",
+  "VLO",
+  "VLTO",
+  "VMI",
+  "VMRK",
+  "VNO",
+  "VRDN",
+  "VRNS",
+  "VRSN",
+  "VRT",
+  "VRTX",
+  "VSEC",
+  "VST",
+  "VSTS",
+  "VTMX",
+  "VTR",
+  "VTRS",
+  "VVX",
+  "WAB",
+  "WAT",
+  "WAY",
+  "WCC",
+  "WCN",
+  "WDAY",
+  "WEC",
+  "WELL",
+  "WEX",
+  "WING",
+  "WIT",
+  "WIX",
+  "WK",
+  "WM",
+  "WMT",
+  "WOR",
+  "WPC",
+  "WPP",
+  "WRB",
+  "WSC",
+  "WSE",
+  "WSO",
+  "WST",
+  "WTRG",
+  "WTS",
+  "WTW",
+  "WU",
+  "WWD",
+  "WY",
+  "XEL",
+  "XENE",
+  "XERS",
+  "XHR",
+  "XMTR",
+  "XNCR",
+  "XPO",
+  "XYL",
+  "XYZ",
+  "YMM",
+  "YOU",
+  "YUM",
+  "YUMC",
+  "ZBH",
+  "ZETA",
+  "ZGN",
+  "ZIM",
+  "ZLAB",
+  "ZM",
+  "ZS",
+  "ZTO",
+  "ZTS",
+  "ZWS",
+  "ZYME"
+ ],
  "stocks": [
   {
    "ticker": "AKR",
@@ -685,13 +1853,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.4,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.38,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "REIT - Retail"
    },
    "evidence": {
@@ -822,171 +1991,6 @@
    "fatal_challenges": []
   },
   {
-   "ticker": "AMTM",
-   "name": "Amentum Holdings, Inc.",
-   "sector": "Industrials",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "ref": {
-    "close": 24.97,
-    "close_date": "2026-12-03",
-    "prev_close": 24.38,
-    "high": 25.2,
-    "low": 24.25,
-    "volume": 4765012,
-    "prev_vol": 3339673,
-    "avg20_vol": 2682721.95
-   },
-   "gate": {
-    "group": true,
-    "theme": false,
-    "rs": false,
-    "industry_rank": null,
-    "es_group": true,
-    "themes": [],
-    "rs_rank": 0.21,
-    "rs_src": "the Entry Scanner's RS rank",
-    "industry": "Aerospace & Defense"
-   },
-   "evidence": {
-    "odds": null,
-    "committee": 0,
-    "committee_voices": [],
-    "ts": [],
-    "ts_patterns": [],
-    "ts_themes": []
-   },
-   "exempt": {
-    "advance": false,
-    "rebound": false
-   },
-   "tags": {
-    "Entry Scanner": [
-     "setup"
-    ]
-   },
-   "aic": {
-    "verdict": "HOLD",
-    "strength": "Majority",
-    "counts": {
-     "ADVANCE": 0,
-     "HOLD": 5,
-     "PASS": 2
-    },
-    "voters": 7,
-    "flip": {
-     "dir": "up",
-     "need": 3,
-     "adv": 0,
-     "voices": [
-      {
-       "voice": "oneil",
-       "level": 25.35,
-       "text": "A close above the buy trigger of 25.35 with volume above 1.5 times normal and the weekly stage turning to a rising trend."
-      },
-      {
-       "voice": "minervini",
-       "level": 25.35,
-       "text": "Not yet. It would need to close above the gap-day high of 25.35 and the 150-day average would need to cross the 200-day."
-      },
-      {
-       "voice": "livermore",
-       "level": 25.35,
-       "text": "A close above 25.35, the gap-day high, on volume above 1.5 times normal."
-      },
-      {
-       "voice": "raschke",
-       "level": 25.35,
-       "text": "A close above 25.35 (the buy level), better a close above 25.57 (the 20-day high)."
-      },
-      {
-       "voice": "wyckoff",
-       "level": 25.35,
-       "text": "A close above 25.35 (the buy point), then above 25.57, on volume above 1.5 times normal."
-      },
-      {
-       "voice": "seow",
-       "level": 25.57,
-       "text": "A close above 25.57 (its 20-day and 50-day high; the scan's trigger is 25.35) with money flow back above 0."
-      }
-     ],
-     "level": 25.35
-    },
-    "voices": [
-     {
-      "id": "oneil",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above the buy trigger of 25.35 with volume above 1.5 times normal and the weekly stage turning to a rising trend.",
-      "wrong_if": "A close under the stop of 23.56 would end the pause."
-     },
-     {
-      "id": "minervini",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not yet. It would need to close above the gap-day high of 25.35 and the 150-day average would need to cross the 200-day.",
-      "wrong_if": "A close above 25.35 on volume above 1.5 times normal with the weekly trend turning to Rising would make it a candidate."
-     },
-     {
-      "id": "livermore",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "A close above 25.35, the gap-day high, on volume above 1.5 times normal.",
-      "wrong_if": "A close under 23.56, the gap day's low, would break the pause."
-     },
-     {
-      "id": "elder-lens",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not applicable to a pass; I would need a rising weekly trend and a pullback to the averages.",
-      "wrong_if": "A close above 25.35 (the scanner's buy trigger) with the weekly stage turning up would show I was too cautious."
-     },
-     {
-      "id": "seow",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "A close above 25.57 (its 20-day and 50-day high; the scan's trigger is 25.35) with money flow back above 0.",
-      "wrong_if": "A close under 23.56, the scan's stop (the gap day's low)."
-     },
-     {
-      "id": "raschke",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 25.35 (the buy level), better a close above 25.57 (the 20-day high).",
-      "wrong_if": "A close under 23.56 (the gap-day low and stop)."
-     },
-     {
-      "id": "wyckoff",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "A close above 25.35 (the buy point), then above 25.57, on volume above 1.5 times normal.",
-      "wrong_if": "A close under 23.56 (the pause low and the stop) would show the gap failed."
-     }
-    ]
-   },
-   "scan": null,
-   "entry": {
-    "setup": "Episodic pivot (delayed)",
-    "triggered": false,
-    "status": "WATCH",
-    "stop_atr": 1.64,
-    "stop_limit": 1.5,
-    "stop_ok": false
-   },
-   "blocked_by": [
-    {
-     "text": "Entry Scanner: its themes are all trending down.",
-     "source": "Entry Scanner"
-    }
-   ],
-   "shortlisted": false,
-   "shortlist_why": null,
-   "has_chart": true,
-   "chart_date": "2026-12-03",
-   "fatal_challenges": []
-  },
-  {
    "ticker": "AON",
    "name": "Aon plc",
    "sector": "Financials",
@@ -1004,14 +2008,15 @@
     "avg20_vol": 1037250.7
    },
    "gate": {
-    "group": false,
+    "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.33,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.46,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Insurance - Brokers"
    },
    "evidence": {
@@ -1155,13 +2160,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.23,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.27,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Airlines, Airports & Air Services"
    },
    "evidence": {
@@ -1310,13 +2316,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": 0.95,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.13,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Biotechnology"
    },
    "evidence": {
@@ -1465,13 +2472,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
-    "rs": false,
+    "rs": true,
     "industry_rank": 0.75,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.68,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.95,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Restaurants"
    },
    "evidence": {
@@ -1628,13 +2636,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.61,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.68,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Telecommunications Services"
    },
    "evidence": {
@@ -1781,13 +2790,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": 0.2,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 1.0,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Financial - Capital Markets"
    },
    "evidence": {
@@ -1936,13 +2946,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
-    "rs": true,
+    "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.82,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.7,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Oil & Gas Integrated"
    },
    "evidence": {
@@ -2077,6 +3088,137 @@
    "fatal_challenges": []
   },
   {
+   "ticker": "DAL",
+   "name": "Delta Air Lines, Inc.",
+   "sector": "Industrials",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "ref": {
+    "close": 84.0,
+    "close_date": "2026-12-03",
+    "prev_close": 82.71,
+    "high": 84.35,
+    "low": 82.41,
+    "volume": 3965988,
+    "prev_vol": 3909992,
+    "avg20_vol": 5725202.8
+   },
+   "gate": {
+    "group": true,
+    "group_src": "the desk-wide strong-group list",
+    "theme": false,
+    "rs": false,
+    "industry_rank": null,
+    "es_group": true,
+    "themes": [],
+    "rs_rank": 0.76,
+    "rs_src": "the sector table's RS rank (desk-wide)",
+    "industry": "Airlines, Airports & Air Services"
+   },
+   "evidence": {
+    "odds": null,
+    "committee": 0,
+    "committee_voices": [],
+    "ts": [],
+    "ts_patterns": [],
+    "ts_themes": []
+   },
+   "exempt": {
+    "advance": false,
+    "rebound": false
+   },
+   "tags": {
+    "Entry Scanner": [
+     "setup"
+    ]
+   },
+   "aic": null,
+   "scan": null,
+   "entry": {
+    "setup": "Lines bunched (weekly",
+    "triggered": true,
+    "status": "TRIGGERED",
+    "stop_atr": 0.72,
+    "stop_limit": null,
+    "stop_ok": true
+   },
+   "blocked_by": [],
+   "shortlisted": false,
+   "shortlist_why": null,
+   "has_chart": true,
+   "chart_date": "2026-12-03",
+   "fatal_challenges": []
+  },
+  {
+   "ticker": "DHR",
+   "name": "Danaher Corporation",
+   "sector": "Healthcare",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "ref": {
+    "close": 228.38,
+    "close_date": "2026-12-03",
+    "prev_close": 228.68,
+    "high": 228.86,
+    "low": 225.86,
+    "volume": 1671835,
+    "prev_vol": 2615662,
+    "avg20_vol": 3359830.35
+   },
+   "gate": {
+    "group": true,
+    "group_src": "the desk-wide strong-group list",
+    "theme": false,
+    "rs": false,
+    "industry_rank": null,
+    "es_group": true,
+    "themes": [],
+    "rs_rank": 0.66,
+    "rs_src": "the sector table's RS rank (desk-wide)",
+    "industry": "Medical - Diagnostics & Research"
+   },
+   "evidence": {
+    "odds": null,
+    "committee": 0,
+    "committee_voices": [],
+    "ts": [],
+    "ts_patterns": [],
+    "ts_themes": []
+   },
+   "exempt": {
+    "advance": false,
+    "rebound": false
+   },
+   "tags": {
+    "Entry Scanner": [
+     "setup"
+    ]
+   },
+   "aic": null,
+   "scan": null,
+   "entry": {
+    "setup": "Lines bunched (daily",
+    "triggered": false,
+    "status": "READY",
+    "stop_atr": 0.36,
+    "stop_limit": null,
+    "stop_ok": true
+   },
+   "blocked_by": [
+    {
+     "text": "Entry Scanner: its themes are all trending down.",
+     "source": "Entry Scanner"
+    }
+   ],
+   "shortlisted": false,
+   "shortlist_why": null,
+   "has_chart": true,
+   "chart_date": "2026-12-03",
+   "fatal_challenges": []
+  },
+  {
    "ticker": "ECO",
    "name": "Okeanis Eco Tankers Corp.",
    "sector": "Industrials",
@@ -2095,13 +3237,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": true,
     "industry_rank": 0.77,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.85,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.96,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Marine Shipping"
    },
    "evidence": {
@@ -2265,13 +3408,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.07,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.14,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Insurance - Life"
    },
    "evidence": {
@@ -2415,13 +3559,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.1,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.17,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Insurance - Specialty"
    },
    "evidence": {
@@ -2564,14 +3709,15 @@
     "avg20_vol": 4930582.9
    },
    "gate": {
-    "group": false,
+    "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": 0.68,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.0,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Information Technology Services"
    },
    "evidence": {
@@ -2702,161 +3848,6 @@
    "fatal_challenges": []
   },
   {
-   "ticker": "HIG",
-   "name": "The Hartford Insurance Group, Inc.",
-   "sector": "Financials",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "ref": {
-    "close": 134.15,
-    "close_date": "2026-12-03",
-    "prev_close": 136.62,
-    "high": 134.83,
-    "low": 132.76,
-    "volume": 1675800,
-    "prev_vol": 1307835,
-    "avg20_vol": 1613603.35
-   },
-   "gate": {
-    "group": false,
-    "theme": false,
-    "rs": false,
-    "industry_rank": null,
-    "es_group": false,
-    "themes": [],
-    "rs_rank": 0.38,
-    "rs_src": "the Entry Scanner's RS rank",
-    "industry": "Insurance - Diversified"
-   },
-   "evidence": {
-    "odds": null,
-    "committee": 0,
-    "committee_voices": [],
-    "ts": [],
-    "ts_patterns": [],
-    "ts_themes": []
-   },
-   "exempt": {
-    "advance": false,
-    "rebound": false
-   },
-   "tags": {
-    "Entry Scanner": [
-     "setup"
-    ]
-   },
-   "aic": {
-    "verdict": "PASS",
-    "strength": "Majority",
-    "counts": {
-     "ADVANCE": 0,
-     "HOLD": 2,
-     "PASS": 5
-    },
-    "voters": 7,
-    "flip": {
-     "dir": "up",
-     "need": 3,
-     "adv": 0,
-     "voices": [
-      {
-       "voice": "raschke",
-       "level": 135.14,
-       "text": "A close above 135.14 (the buy level)."
-      },
-      {
-       "voice": "wyckoff",
-       "level": 135.14,
-       "text": "A close above 135.14 (the reclaim) and then above 136.86 on volume above 1.5 times normal."
-      },
-      {
-       "voice": "livermore",
-       "level": 141.33,
-       "text": "Not a candidate now. A close above 141.33, the 20-day high, would restart it."
-      },
-      {
-       "voice": "seow",
-       "level": 141.33,
-       "text": "Not now; it would need a close above 141.33, its 20-day and 50-day high."
-      }
-     ],
-     "level": 141.33
-    },
-    "voices": [
-     {
-      "id": "oneil",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not a candidate for my method.",
-      "wrong_if": "A close above 135.14 with money flow turning positive and the price above its 200-day average."
-     },
-     {
-      "id": "minervini",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not yet. It needs to get above its 150- and 200-day averages first.",
-      "wrong_if": "A close above 141.33 (its 20-day and 50-day high) with the averages turning up would show I was too strict."
-     },
-     {
-      "id": "livermore",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not a candidate now. A close above 141.33, the 20-day high, would restart it.",
-      "wrong_if": "I am wrong if it closes above 135.14 and then above 141.33 on volume above 1.5 times normal."
-     },
-     {
-      "id": "elder-lens",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not applicable to a pass; I would need the red to give way and the weekly stage to turn up.",
-      "wrong_if": "A close above 135.14 (the scanner's buy trigger) with a non-red colour would show I am wrong."
-     },
-     {
-      "id": "seow",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not now; it would need a close above 141.33, its 20-day and 50-day high.",
-      "wrong_if": "I am wrong to pass if it closes above 135.14, the scan's trigger, with flow turning up."
-     },
-     {
-      "id": "raschke",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 135.14 (the buy level).",
-      "wrong_if": "A close under 132.76 (today's low, the stop)."
-     },
-     {
-      "id": "wyckoff",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "A close above 135.14 (the reclaim) and then above 136.86 on volume above 1.5 times normal.",
-      "wrong_if": "A close under 132.76 (the spring low and the stop) would fail the spring."
-     }
-    ]
-   },
-   "scan": null,
-   "entry": {
-    "setup": "Undercut and rally \u2014 Trendline",
-    "triggered": false,
-    "status": "WATCH",
-    "stop_atr": 0.9,
-    "stop_limit": 1.0,
-    "stop_ok": true
-   },
-   "blocked_by": [
-    {
-     "text": "Entry Scanner: below its 200-day line.",
-     "source": "Entry Scanner"
-    }
-   ],
-   "shortlisted": false,
-   "shortlist_why": null,
-   "has_chart": true,
-   "chart_date": "2026-12-03",
-   "fatal_challenges": []
-  },
-  {
    "ticker": "IOVA",
    "name": "Iovance Biotherapeutics, Inc.",
    "sector": "Healthcare",
@@ -2875,15 +3866,16 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": true,
-    "rs": false,
+    "rs": true,
     "industry_rank": 0.95,
     "es_group": true,
     "themes": [
      "Biotechnology"
     ],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.97,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Biotechnology"
    },
    "evidence": {
@@ -3037,13 +4029,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.73,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.63,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Drug Manufacturers - General"
    },
    "evidence": {
@@ -3174,6 +4167,74 @@
    "fatal_challenges": []
   },
   {
+   "ticker": "KBR",
+   "name": "KBR, Inc.",
+   "sector": "Industrials",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "ref": {
+    "close": 36.67,
+    "close_date": "2026-12-03",
+    "prev_close": 36.01,
+    "high": 38.23,
+    "low": 36.0,
+    "volume": 1649309,
+    "prev_vol": 1312440,
+    "avg20_vol": 1699590.0
+   },
+   "gate": {
+    "group": true,
+    "group_src": "the desk-wide strong-group list",
+    "theme": false,
+    "rs": false,
+    "industry_rank": null,
+    "es_group": true,
+    "themes": [],
+    "rs_rank": 0.31,
+    "rs_src": "the sector table's RS rank (desk-wide)",
+    "industry": "Engineering & Construction"
+   },
+   "evidence": {
+    "odds": null,
+    "committee": 0,
+    "committee_voices": [],
+    "ts": [],
+    "ts_patterns": [],
+    "ts_themes": []
+   },
+   "exempt": {
+    "advance": false,
+    "rebound": false
+   },
+   "tags": {
+    "Entry Scanner": [
+     "setup"
+    ]
+   },
+   "aic": null,
+   "scan": null,
+   "entry": {
+    "setup": "Lines bunched (weekly",
+    "triggered": true,
+    "status": "TRIGGERED",
+    "stop_atr": 0.63,
+    "stop_limit": null,
+    "stop_ok": true
+   },
+   "blocked_by": [
+    {
+     "text": "Entry Scanner: its themes are all trending down.",
+     "source": "Entry Scanner"
+    }
+   ],
+   "shortlisted": false,
+   "shortlist_why": null,
+   "has_chart": true,
+   "chart_date": "2026-12-03",
+   "fatal_challenges": []
+  },
+  {
    "ticker": "LBTYK",
    "name": "Liberty Global plc",
    "sector": "Communication Services",
@@ -3192,13 +4253,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.27,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.26,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Telecommunications Services"
    },
    "evidence": {
@@ -3324,6 +4386,69 @@
    "fatal_challenges": []
   },
   {
+   "ticker": "LECO",
+   "name": "Lincoln Electric Holdings, Inc.",
+   "sector": "Industrials",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "ref": {
+    "close": 269.08,
+    "close_date": "2026-12-03",
+    "prev_close": 264.97,
+    "high": 269.29,
+    "low": 264.6,
+    "volume": 352100,
+    "prev_vol": 395724,
+    "avg20_vol": 307345.05
+   },
+   "gate": {
+    "group": true,
+    "group_src": "the desk-wide strong-group list",
+    "theme": false,
+    "rs": false,
+    "industry_rank": null,
+    "es_group": true,
+    "themes": [],
+    "rs_rank": 0.48,
+    "rs_src": "the sector table's RS rank (desk-wide)",
+    "industry": "Manufacturing - Tools & Accessories"
+   },
+   "evidence": {
+    "odds": null,
+    "committee": 0,
+    "committee_voices": [],
+    "ts": [],
+    "ts_patterns": [],
+    "ts_themes": []
+   },
+   "exempt": {
+    "advance": false,
+    "rebound": false
+   },
+   "tags": {
+    "Entry Scanner": [
+     "setup"
+    ]
+   },
+   "aic": null,
+   "scan": null,
+   "entry": {
+    "setup": "Lines bunched (weekly",
+    "triggered": true,
+    "status": "TRIGGERED",
+    "stop_atr": 0.36,
+    "stop_limit": null,
+    "stop_ok": true
+   },
+   "blocked_by": [],
+   "shortlisted": false,
+   "shortlist_why": null,
+   "has_chart": true,
+   "chart_date": "2026-12-03",
+   "fatal_challenges": []
+  },
+  {
    "ticker": "LFST",
    "name": "LifeStance Health Group, Inc.",
    "sector": "Healthcare",
@@ -3342,13 +4467,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": true,
     "industry_rank": 0.91,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.85,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.97,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Medical - Care Facilities"
    },
    "evidence": {
@@ -3487,32 +4613,33 @@
    "fatal_challenges": []
   },
   {
-   "ticker": "MDLN",
-   "name": "Medline Inc.",
+   "ticker": "LNTH",
+   "name": "Lantheus Holdings, Inc.",
    "sector": "Healthcare",
    "sources": [
     "Entry Scanner"
    ],
    "ref": {
-    "close": 38.4,
+    "close": 102.33,
     "close_date": "2026-12-03",
-    "prev_close": 38.03,
-    "high": 39.06,
-    "low": 37.5,
-    "volume": 9144900,
-    "prev_vol": 10065456,
-    "avg20_vol": 12373429.75
+    "prev_close": 101.8,
+    "high": 102.33,
+    "low": 101.73,
+    "volume": 595851,
+    "prev_vol": 416500,
+    "avg20_vol": 901423.55
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": true,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": null,
-    "rs_src": "the Entry Scanner's leader layer (no RS rank)",
-    "industry": "Medical - Instruments & Supplies"
+    "rs_rank": 0.83,
+    "rs_src": "the sector table's RS rank (desk-wide)",
+    "industry": "Drug Manufacturers - Specialty & Generic"
    },
    "evidence": {
     "odds": null,
@@ -3531,120 +4658,80 @@
      "setup"
     ]
    },
-   "aic": {
-    "verdict": "HOLD",
-    "strength": "Strong",
-    "counts": {
-     "ADVANCE": 0,
-     "HOLD": 6,
-     "PASS": 1
-    },
-    "voters": 7,
-    "flip": {
-     "dir": "up",
-     "need": 3,
-     "adv": 0,
-     "voices": [
-      {
-       "voice": "minervini",
-       "level": 38.64,
-       "text": "A close above 38.64 (the reclaim level) on volume above 1.5 times normal, and a year of history to score the Template."
-      },
-      {
-       "voice": "livermore",
-       "level": 38.64,
-       "text": "A close above 38.64, the buy point, then above 42.5, the 20-day high, on volume above 1.5 times normal."
-      },
-      {
-       "voice": "elder-lens",
-       "level": 38.64,
-       "text": "The weekly stage turns up and the 13-day average rises; a close above 38.64 (the scanner's buy trigger) would confirm."
-      },
-      {
-       "voice": "seow",
-       "level": 38.64,
-       "text": "A close above 38.64, the scan's buy level, with flow above 0.1."
-      },
-      {
-       "voice": "raschke",
-       "level": 38.64,
-       "text": "A close above 38.64 (the buy level)."
-      },
-      {
-       "voice": "wyckoff",
-       "level": 39.36,
-       "text": "A close above 39.36 (value) on volume above 1.5 times normal, then above 41.4."
-      }
-     ],
-     "level": 38.64
-    },
-    "voices": [
-     {
-      "id": "oneil",
-      "stance": "PASS",
-      "conviction": 2,
-      "acts_when": "Not now: no leadership evidence to read.",
-      "wrong_if": "A close above 38.64 on volume above 1.4 times normal with a clean year of trading behind it."
-     },
-     {
-      "id": "minervini",
-      "stance": "HOLD",
-      "conviction": 1,
-      "acts_when": "A close above 38.64 (the reclaim level) on volume above 1.5 times normal, and a year of history to score the Template.",
-      "wrong_if": "A close under 36.94 (the undercut low and stop) would end the set-up."
-     },
-     {
-      "id": "livermore",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 38.64, the buy point, then above 42.5, the 20-day high, on volume above 1.5 times normal.",
-      "wrong_if": "A close under 36.94, the undercut low, would break the setup."
-     },
-     {
-      "id": "elder-lens",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "The weekly stage turns up and the 13-day average rises; a close above 38.64 (the scanner's buy trigger) would confirm.",
-      "wrong_if": "A close under 36.94 (the scanner's stop) would break the picture."
-     },
-     {
-      "id": "seow",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 38.64, the scan's buy level, with flow above 0.1.",
-      "wrong_if": "A close under 36.94, the scan's stop."
-     },
-     {
-      "id": "raschke",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 38.64 (the buy level).",
-      "wrong_if": "A close under 36.94 (the stop)."
-     },
-     {
-      "id": "wyckoff",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 39.36 (value) on volume above 1.5 times normal, then above 41.4.",
-      "wrong_if": "A close under 36.75 (the 20-day low) or 36.94 (the undercut low and the stop) would break the base."
-     }
-    ]
-   },
+   "aic": null,
    "scan": null,
    "entry": {
-    "setup": "Undercut and rally \u2014 Daily EMA21",
-    "triggered": false,
-    "status": "WATCH",
-    "stop_atr": 1.0,
-    "stop_limit": 1.0,
+    "setup": "Lines bunched (daily",
+    "triggered": true,
+    "status": "TRIGGERED",
+    "stop_atr": 3.57,
+    "stop_limit": null,
     "stop_ok": true
    },
-   "blocked_by": [
-    {
-     "text": "Entry Scanner: below its 200-day line.",
-     "source": "Entry Scanner"
-    }
+   "blocked_by": [],
+   "shortlisted": false,
+   "shortlist_why": null,
+   "has_chart": true,
+   "chart_date": "2026-12-03",
+   "fatal_challenges": []
+  },
+  {
+   "ticker": "MAC",
+   "name": "The Macerich Company",
+   "sector": "Real Estate",
+   "sources": [
+    "Entry Scanner"
    ],
+   "ref": {
+    "close": 24.02,
+    "close_date": "2026-12-03",
+    "prev_close": 23.75,
+    "high": 24.02,
+    "low": 23.41,
+    "volume": 2896006,
+    "prev_vol": 2348300,
+    "avg20_vol": 3105906.5
+   },
+   "gate": {
+    "group": true,
+    "group_src": "the desk-wide strong-group list",
+    "theme": false,
+    "rs": false,
+    "industry_rank": null,
+    "es_group": true,
+    "themes": [],
+    "rs_rank": 0.72,
+    "rs_src": "the sector table's RS rank (desk-wide)",
+    "industry": "REIT - Retail"
+   },
+   "evidence": {
+    "odds": null,
+    "committee": 0,
+    "committee_voices": [],
+    "ts": [],
+    "ts_patterns": [],
+    "ts_themes": []
+   },
+   "exempt": {
+    "advance": false,
+    "rebound": false
+   },
+   "tags": {
+    "Entry Scanner": [
+     "setup"
+    ]
+   },
+   "aic": null,
+   "scan": null,
+   "entry": {
+    "setup": "Lines bunched (weekly",
+    "triggered": true,
+    "status": "TRIGGERED",
+    "stop_atr": 0.54,
+    "stop_limit": null,
+    "stop_ok": true
+   },
+   "blocked_by": [],
    "shortlisted": false,
    "shortlist_why": null,
    "has_chart": true,
@@ -3670,13 +4757,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.36,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.5,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Regulated Electric"
    },
    "evidence": {
@@ -3824,14 +4912,15 @@
     "avg20_vol": 246953.8
    },
    "gate": {
-    "group": false,
+    "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.47,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.72,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Financial - Data & Stock Exchanges"
    },
    "evidence": {
@@ -3985,13 +5074,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.14,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.12,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "REIT - Residential"
    },
    "evidence": {
@@ -4135,13 +5225,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": 0.8,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 1.0,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Software - Application"
    },
    "evidence": {
@@ -4272,32 +5363,33 @@
    "fatal_challenges": []
   },
   {
-   "ticker": "NI",
-   "name": "NiSource Inc",
-   "sector": "Utilities",
+   "ticker": "OHI",
+   "name": "Omega Healthcare Investors, Inc.",
+   "sector": "Real Estate",
    "sources": [
     "Entry Scanner"
    ],
    "ref": {
-    "close": 44.81,
+    "close": 47.56,
     "close_date": "2026-12-03",
-    "prev_close": 45.08,
-    "high": 45.19,
-    "low": 44.49,
-    "volume": 5519455,
-    "prev_vol": 6218163,
-    "avg20_vol": 5411586.6
+    "prev_close": 46.75,
+    "high": 47.69,
+    "low": 46.54,
+    "volume": 1788341,
+    "prev_vol": 1978100,
+    "avg20_vol": 2133380.55
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.46,
-    "rs_src": "the Entry Scanner's RS rank",
-    "industry": "Regulated Gas"
+    "rs_rank": 0.51,
+    "rs_src": "the sector table's RS rank (desk-wide)",
+    "industry": "REIT - Healthcare Facilities"
    },
    "evidence": {
     "odds": null,
@@ -4316,105 +5408,17 @@
      "setup"
     ]
    },
-   "aic": {
-    "verdict": "PASS",
-    "strength": "Majority",
-    "counts": {
-     "ADVANCE": 0,
-     "HOLD": 3,
-     "PASS": 4
-    },
-    "voters": 7,
-    "flip": {
-     "dir": "up",
-     "need": 3,
-     "adv": 0,
-     "voices": [
-      {
-       "voice": "livermore",
-       "level": 44.97,
-       "text": "A close above 44.97, the buy point, then above 46.34, the 20-day high, on volume above 1.5 times normal."
-      },
-      {
-       "voice": "wyckoff",
-       "level": 44.97,
-       "text": "A close above 44.97 and then above 46.34 (the 20-day high) on volume above 1.5 times normal."
-      },
-      {
-       "voice": "seow",
-       "level": 46.34,
-       "text": "Not now; it would need a close above 46.34 (20-day and 50-day high) with flow above 0.1."
-      }
-     ],
-     "level": 46.34
-    },
-    "voices": [
-     {
-      "id": "oneil",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not a candidate for my method.",
-      "wrong_if": "A close above 44.97 on volume above 1.4 times normal and above its 200-day average."
-     },
-     {
-      "id": "minervini",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not yet. It needs to reclaim the 200-day average and show a rising trend.",
-      "wrong_if": "A close above 46.34 (its 20-day and 50-day high) with the averages turning up would change the read."
-     },
-     {
-      "id": "livermore",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 44.97, the buy point, then above 46.34, the 20-day high, on volume above 1.5 times normal.",
-      "wrong_if": "A close under 44.25, the undercut low, would break the setup."
-     },
-     {
-      "id": "elder-lens",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not applicable to a pass; I would need the red to give way and a rising weekly trend.",
-      "wrong_if": "A close above 44.97 (the scanner's buy trigger) with a non-red colour would show I am wrong."
-     },
-     {
-      "id": "seow",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not now; it would need a close above 46.34 (20-day and 50-day high) with flow above 0.1.",
-      "wrong_if": "I am wrong to pass if it closes above 44.97, the scan's trigger, with flow turning positive."
-     },
-     {
-      "id": "raschke",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "A move above 45.19 (today's high); the scan's buy level is 44.97.",
-      "wrong_if": "A close under 44.25 (the undercut low and stop)."
-     },
-     {
-      "id": "wyckoff",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 44.97 and then above 46.34 (the 20-day high) on volume above 1.5 times normal.",
-      "wrong_if": "A close under 44.25 (the undercut low and the stop) would break the base; 43.66 is the 20-day low."
-     }
-    ]
-   },
+   "aic": null,
    "scan": null,
    "entry": {
-    "setup": "Undercut and rally \u2014 Daily EMA9",
-    "triggered": false,
-    "status": "WATCH",
-    "stop_atr": 0.95,
-    "stop_limit": 1.0,
+    "setup": "Lines bunched (weekly",
+    "triggered": true,
+    "status": "TRIGGERED",
+    "stop_atr": 1.15,
+    "stop_limit": null,
     "stop_ok": true
    },
-   "blocked_by": [
-    {
-     "text": "Entry Scanner: below its 200-day line.",
-     "source": "Entry Scanner"
-    }
-   ],
+   "blocked_by": [],
    "shortlisted": false,
    "shortlist_why": null,
    "has_chart": true,
@@ -4440,6 +5444,7 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": true,
     "rs": true,
     "industry_rank": 0.84,
@@ -4447,8 +5452,8 @@
     "themes": [
      "Cyber Security"
     ],
-    "rs_rank": 0.85,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.99,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Software - Infrastructure"
    },
    "evidence": {
@@ -4659,13 +5664,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.3,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.33,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Beverages - Non-Alcoholic"
    },
    "evidence": {
@@ -4818,13 +5824,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.45,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.64,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Medical - Devices"
    },
    "evidence": {
@@ -4973,13 +5980,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
-    "rs": false,
+    "rs": true,
     "industry_rank": 0.89,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.99,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Medical - Instruments & Supplies"
    },
    "evidence": {
@@ -5143,13 +6151,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.28,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.23,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Telecommunications Services"
    },
    "evidence": {
@@ -5285,6 +6294,74 @@
    "fatal_challenges": []
   },
   {
+   "ticker": "RNW",
+   "name": "ReNew Energy Global Plc",
+   "sector": "Utilities",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "ref": {
+    "close": 6.93,
+    "close_date": "2026-12-03",
+    "prev_close": 6.91,
+    "high": 6.93,
+    "low": 6.9,
+    "volume": 1609000,
+    "prev_vol": 808941,
+    "avg20_vol": 1665181.6
+   },
+   "gate": {
+    "group": true,
+    "group_src": "the desk-wide strong-group list",
+    "theme": false,
+    "rs": false,
+    "industry_rank": null,
+    "es_group": true,
+    "themes": [],
+    "rs_rank": 0.57,
+    "rs_src": "the sector table's RS rank (desk-wide)",
+    "industry": "Renewable Utilities"
+   },
+   "evidence": {
+    "odds": null,
+    "committee": 0,
+    "committee_voices": [],
+    "ts": [],
+    "ts_patterns": [],
+    "ts_themes": []
+   },
+   "exempt": {
+    "advance": false,
+    "rebound": false
+   },
+   "tags": {
+    "Entry Scanner": [
+     "setup"
+    ]
+   },
+   "aic": null,
+   "scan": null,
+   "entry": {
+    "setup": "Lines bunched (daily",
+    "triggered": false,
+    "status": "READY",
+    "stop_atr": 1.15,
+    "stop_limit": null,
+    "stop_ok": true
+   },
+   "blocked_by": [
+    {
+     "text": "Entry Scanner: its themes are all trending down.",
+     "source": "Entry Scanner"
+    }
+   ],
+   "shortlisted": false,
+   "shortlist_why": null,
+   "has_chart": true,
+   "chart_date": "2026-12-03",
+   "fatal_challenges": []
+  },
+  {
    "ticker": "ROL",
    "name": "Rollins, Inc.",
    "sector": "Industrials",
@@ -5303,13 +6380,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.05,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.12,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Specialty Business Services"
    },
    "evidence": {
@@ -5435,159 +6513,6 @@
    "fatal_challenges": []
   },
   {
-   "ticker": "SDRL",
-   "name": "Seadrill Limited",
-   "sector": "Energy",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "ref": {
-    "close": 41.49,
-    "close_date": "2026-12-03",
-    "prev_close": 41.9,
-    "high": 42.66,
-    "low": 40.84,
-    "volume": 483200,
-    "prev_vol": 637516,
-    "avg20_vol": 659727.15
-   },
-   "gate": {
-    "group": false,
-    "theme": false,
-    "rs": false,
-    "industry_rank": null,
-    "es_group": false,
-    "themes": [],
-    "rs_rank": 0.71,
-    "rs_src": "the Entry Scanner's RS rank",
-    "industry": "Oil & Gas Drilling"
-   },
-   "evidence": {
-    "odds": null,
-    "committee": 0,
-    "committee_voices": [],
-    "ts": [],
-    "ts_patterns": [],
-    "ts_themes": []
-   },
-   "exempt": {
-    "advance": false,
-    "rebound": false
-   },
-   "tags": {
-    "Entry Scanner": [
-     "setup"
-    ]
-   },
-   "aic": {
-    "verdict": "PASS",
-    "strength": "Strong",
-    "counts": {
-     "ADVANCE": 0,
-     "HOLD": 0,
-     "PASS": 7
-    },
-    "voters": 7,
-    "flip": {
-     "dir": "up",
-     "need": 3,
-     "adv": 0,
-     "voices": [
-      {
-       "voice": "wyckoff",
-       "level": 42.27,
-       "text": "No long. It needs a spring under 38.55 that closes back above it, then a move above 42.27 (value)."
-      },
-      {
-       "voice": "livermore",
-       "level": 47.5,
-       "text": "Not a candidate now. A close above 47.5, the 20-day high, would be needed."
-      }
-     ],
-     "level": null
-    },
-    "voices": [
-     {
-      "id": "oneil",
-      "stance": "PASS",
-      "conviction": 5,
-      "acts_when": "Not a candidate for my method.",
-      "wrong_if": "A close above the buy trigger of 44.48 on volume above 1.4 times normal and back above its 50-day average."
-     },
-     {
-      "id": "minervini",
-      "stance": "PASS",
-      "conviction": 5,
-      "acts_when": "Not a candidate.",
-      "wrong_if": "A close above 47.50 (its 20-day high) with the trend turned up would be needed."
-     },
-     {
-      "id": "livermore",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not a candidate now. A close above 47.5, the 20-day high, would be needed.",
-      "wrong_if": "I am wrong if it closes above 44.48 and then above 47.5 on volume above 1.5 times normal."
-     },
-     {
-      "id": "elder-lens",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not applicable to a pass; I would need a rising weekly trend and the red to ease.",
-      "wrong_if": "A close above 44.48 (the scanner's buy trigger) with the weekly trend turning up would show I am wrong."
-     },
-     {
-      "id": "seow",
-      "stance": "PASS",
-      "conviction": 5,
-      "acts_when": "Not for my method.",
-      "wrong_if": "I am wrong to pass if it closes above 47.5, its 20-day high, with flow turning positive."
-     },
-     {
-      "id": "raschke",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not a setup now. A big up day through 44.48 (the buy level) would be the signal.",
-      "wrong_if": "I am wrong if it closes above 44.48 on a strong day and holds above 40.84."
-     },
-     {
-      "id": "wyckoff",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "No long. It needs a spring under 38.55 that closes back above it, then a move above 42.27 (value).",
-      "wrong_if": "A close above 44.48 on an expansion day with volume would show demand had returned."
-     }
-    ]
-   },
-   "scan": null,
-   "entry": {
-    "setup": "VCP",
-    "triggered": false,
-    "status": "WATCH",
-    "stop_atr": 1.88,
-    "stop_limit": null,
-    "stop_ok": true
-   },
-   "blocked_by": [
-    {
-     "text": "Entry Scanner: below its 200-day line.",
-     "source": "Entry Scanner"
-    },
-    {
-     "text": "Entry Scanner: its sector (Energy) is weak.",
-     "source": "Entry Scanner"
-    },
-    {
-     "text": "Entry Scanner: its themes are all trending down.",
-     "source": "Entry Scanner"
-    }
-   ],
-   "shortlisted": false,
-   "shortlist_why": null,
-   "has_chart": true,
-   "chart_date": "2026-12-03",
-   "fatal_challenges": []
-  },
-  {
    "ticker": "SHEL",
    "name": "Shell plc",
    "sector": "Energy",
@@ -5606,13 +6531,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.74,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.73,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Oil & Gas Integrated"
    },
    "evidence": {
@@ -5765,13 +6691,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": true,
     "industry_rank": 0.98,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.85,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.99,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Furnishings, Fixtures & Appliances"
    },
    "evidence": {
@@ -5904,166 +6831,6 @@
    "fatal_challenges": []
   },
   {
-   "ticker": "TGLS",
-   "name": "Tecnoglass Inc.",
-   "sector": "Materials",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "ref": {
-    "close": 56.09,
-    "close_date": "2026-12-03",
-    "prev_close": 54.66,
-    "high": 56.31,
-    "low": 53.91,
-    "volume": 851500,
-    "prev_vol": 640413,
-    "avg20_vol": 812854.2
-   },
-   "gate": {
-    "group": false,
-    "theme": false,
-    "rs": false,
-    "industry_rank": null,
-    "es_group": false,
-    "themes": [],
-    "rs_rank": 0.51,
-    "rs_src": "the Entry Scanner's RS rank",
-    "industry": "Construction Materials"
-   },
-   "evidence": {
-    "odds": null,
-    "committee": 0,
-    "committee_voices": [],
-    "ts": [],
-    "ts_patterns": [],
-    "ts_themes": []
-   },
-   "exempt": {
-    "advance": false,
-    "rebound": false
-   },
-   "tags": {
-    "Entry Scanner": [
-     "setup"
-    ]
-   },
-   "aic": {
-    "verdict": "HOLD",
-    "strength": "Majority",
-    "counts": {
-     "ADVANCE": 0,
-     "HOLD": 5,
-     "PASS": 2
-    },
-    "voters": 7,
-    "flip": {
-     "dir": "up",
-     "need": 3,
-     "adv": 0,
-     "voices": [
-      {
-       "voice": "oneil",
-       "level": 56.09,
-       "text": "A close above 56.09 (the trigger) with volume above 1.5 times normal and up/down volume above 1."
-      },
-      {
-       "voice": "raschke",
-       "level": 56.31,
-       "text": "A close above 56.31 (today's high), then 59.75 (the 20-day high)."
-      },
-      {
-       "voice": "minervini",
-       "level": 59.75,
-       "text": "Not yet. It needs 6 or more checks and a close above 59.75 (its 20-day and 50-day high)."
-      },
-      {
-       "voice": "livermore",
-       "level": 59.75,
-       "text": "A close above 59.75, the 20-day high, on volume above 1.5 times normal."
-      },
-      {
-       "voice": "seow",
-       "level": 59.75,
-       "text": "A close above 59.75 (20-day and 50-day high) with flow back above 0."
-      },
-      {
-       "voice": "wyckoff",
-       "level": 59.75,
-       "text": "A close above 59.75 on volume above 1.5 times normal, or a hold of the 52.72 value line."
-      }
-     ],
-     "level": 59.75
-    },
-    "voices": [
-     {
-      "id": "oneil",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 56.09 (the trigger) with volume above 1.5 times normal and up/down volume above 1.",
-      "wrong_if": "A close under the stop of 53.91."
-     },
-     {
-      "id": "minervini",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not yet. It needs 6 or more checks and a close above 59.75 (its 20-day and 50-day high).",
-      "wrong_if": "A close above 59.75 on volume above 1.5 times normal with the averages stacking correctly would change the read."
-     },
-     {
-      "id": "livermore",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "A close above 59.75, the 20-day high, on volume above 1.5 times normal.",
-      "wrong_if": "A close under 53.91, the undercut low, would break the pullback."
-     },
-     {
-      "id": "elder-lens",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not applicable to a pass; I would look after a pullback to the averages that turns force up again.",
-      "wrong_if": "A close above 59.75 (the 20-day high) that holds with no dip would show my value rule was too strict."
-     },
-     {
-      "id": "seow",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 59.75 (20-day and 50-day high) with flow back above 0.",
-      "wrong_if": "A close under 53.91, the scan's stop."
-     },
-     {
-      "id": "raschke",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "A close above 56.31 (today's high), then 59.75 (the 20-day high).",
-      "wrong_if": "A close under 53.91 (the undercut low and stop)."
-     },
-     {
-      "id": "wyckoff",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 59.75 on volume above 1.5 times normal, or a hold of the 52.72 value line.",
-      "wrong_if": "A close under 53.91 (the undercut low and the stop) would break the pullback."
-     }
-    ]
-   },
-   "scan": null,
-   "entry": {
-    "setup": "Undercut and rally \u2014 Daily EMA9",
-    "triggered": false,
-    "status": "WATCH",
-    "stop_atr": 0.91,
-    "stop_limit": 1.0,
-    "stop_ok": true
-   },
-   "blocked_by": [],
-   "shortlisted": false,
-   "shortlist_why": null,
-   "has_chart": true,
-   "chart_date": "2026-12-03",
-   "fatal_challenges": []
-  },
-  {
    "ticker": "TMUS",
    "name": "T-Mobile US, Inc.",
    "sector": "Communication Services",
@@ -6082,13 +6849,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.16,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.17,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Telecommunications Services"
    },
    "evidence": {
@@ -6223,166 +6991,6 @@
    "fatal_challenges": []
   },
   {
-   "ticker": "TSN",
-   "name": "Tyson Foods, Inc.",
-   "sector": "Consumer Staples",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "ref": {
-    "close": 62.68,
-    "close_date": "2026-12-03",
-    "prev_close": 62.87,
-    "high": 62.77,
-    "low": 61.46,
-    "volume": 3531860,
-    "prev_vol": 3686960,
-    "avg20_vol": 4629982.9
-   },
-   "gate": {
-    "group": true,
-    "theme": false,
-    "rs": false,
-    "industry_rank": null,
-    "es_group": true,
-    "themes": [],
-    "rs_rank": 0.51,
-    "rs_src": "the Entry Scanner's RS rank",
-    "industry": "Agricultural Farm Products"
-   },
-   "evidence": {
-    "odds": null,
-    "committee": 0,
-    "committee_voices": [],
-    "ts": [],
-    "ts_patterns": [],
-    "ts_themes": []
-   },
-   "exempt": {
-    "advance": false,
-    "rebound": false
-   },
-   "tags": {
-    "Entry Scanner": [
-     "setup"
-    ]
-   },
-   "aic": {
-    "verdict": "HOLD",
-    "strength": "Majority",
-    "counts": {
-     "ADVANCE": 1,
-     "HOLD": 4,
-     "PASS": 2
-    },
-    "voters": 7,
-    "flip": {
-     "dir": "up",
-     "need": 2,
-     "adv": 1,
-     "voices": [
-      {
-       "voice": "oneil",
-       "level": 62.72,
-       "text": "Not now; I would need a rank above 80 and a close above 62.72 on volume above 1.4 times normal."
-      },
-      {
-       "voice": "livermore",
-       "level": 62.72,
-       "text": "A close above 62.72, the buy point, then above 65.75, the 20-day high, on volume above 1.5 times normal."
-      },
-      {
-       "voice": "elder-lens",
-       "level": 62.72,
-       "text": "The weekly stage turns up and the colour turns green; a close above 62.72 (the scanner's buy trigger) would confirm."
-      },
-      {
-       "voice": "minervini",
-       "level": 65.75,
-       "text": "Not yet. It needs 6 or more checks and a close above 65.75 (its 20-day and 50-day high)."
-      },
-      {
-       "voice": "seow",
-       "level": 65.75,
-       "text": "A close above 65.75 (20-day and 50-day high) with flow above 0.1."
-      },
-      {
-       "voice": "wyckoff",
-       "level": 65.75,
-       "text": "A close above 65.75 (the 20-day and 50-day high) on volume above 1.5 times normal, or above 62.72 (the reclaim)."
-      }
-     ],
-     "level": 62.72
-    },
-    "voices": [
-     {
-      "id": "oneil",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not now; I would need a rank above 80 and a close above 62.72 on volume above 1.4 times normal.",
-      "wrong_if": "A close above 62.72 on strong volume with the weekly stage turning to a rising trend."
-     },
-     {
-      "id": "minervini",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not yet. It needs 6 or more checks and a close above 65.75 (its 20-day and 50-day high).",
-      "wrong_if": "A close above 65.75 on volume above 1.5 times normal with the averages stacking correctly would change the read."
-     },
-     {
-      "id": "livermore",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 62.72, the buy point, then above 65.75, the 20-day high, on volume above 1.5 times normal.",
-      "wrong_if": "A close under 61.17, the undercut low, would break the setup."
-     },
-     {
-      "id": "elder-lens",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "The weekly stage turns up and the colour turns green; a close above 62.72 (the scanner's buy trigger) would confirm.",
-      "wrong_if": "A close under 61.17 (the scanner's stop) would break the picture."
-     },
-     {
-      "id": "seow",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 65.75 (20-day and 50-day high) with flow above 0.1.",
-      "wrong_if": "A close under 61.17, the scan's stop."
-     },
-     {
-      "id": "raschke",
-      "stance": "ADVANCE",
-      "conviction": 3,
-      "acts_when": "A move above 62.77 (today's high); the scan's buy level is 62.72.",
-      "wrong_if": "A close under 61.17 (the undercut low and stop)."
-     },
-     {
-      "id": "wyckoff",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "A close above 65.75 (the 20-day and 50-day high) on volume above 1.5 times normal, or above 62.72 (the reclaim).",
-      "wrong_if": "A close under 61.17 (the undercut low and the stop) would break the base."
-     }
-    ]
-   },
-   "scan": null,
-   "entry": {
-    "setup": "Undercut and rally \u2014 Daily EMA9",
-    "triggered": false,
-    "status": "WATCH",
-    "stop_atr": 0.94,
-    "stop_limit": 1.0,
-    "stop_ok": true
-   },
-   "blocked_by": [],
-   "shortlisted": false,
-   "shortlist_why": null,
-   "has_chart": true,
-   "chart_date": "2026-12-03",
-   "fatal_challenges": []
-  },
-  {
    "ticker": "VSXY",
    "name": "Victoria's Secret & Company",
    "sector": "Consumer Discretionary",
@@ -6401,13 +7009,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": 0.56,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.25,
-    "rs_src": "the scan's RS rank",
+    "rs_rank": 0.75,
+    "rs_src": "the scan's RS leader flag",
     "industry": "Apparel - Retail"
    },
    "evidence": {
@@ -6561,13 +7170,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.34,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.27,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "REIT - Diversified"
    },
    "evidence": {
@@ -6711,13 +7321,14 @@
    },
    "gate": {
     "group": false,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
-    "rs": true,
+    "rs": false,
     "industry_rank": null,
     "es_group": false,
     "themes": [],
-    "rs_rank": 0.8,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.65,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Oil & Gas Integrated"
    },
    "evidence": {
@@ -6875,13 +7486,14 @@
    },
    "gate": {
     "group": true,
+    "group_src": "the desk-wide strong-group list",
     "theme": false,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
     "themes": [],
-    "rs_rank": 0.06,
-    "rs_src": "the Entry Scanner's RS rank",
+    "rs_rank": 0.17,
+    "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Drug Manufacturers - Specialty & Generic"
    },
    "evidence": {
@@ -7444,61 +8056,6 @@
    }
   },
   {
-   "ticker": "AMTM",
-   "name": "Amentum Holdings, Inc.",
-   "sector": "Industrials",
-   "valid_until": "2026-12-17",
-   "session": "2026-12-03",
-   "role": "acts",
-   "kind": "close_above",
-   "level": 25.35,
-   "vol_mult": null,
-   "vol_ref": null,
-   "plain": "Episodic pivot (delayed): a close above the buy point 25.35 (the gap day itself, or a later close above the gap-day high (delayed)); volume gap-day volume at least 3 times normal.",
-   "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (the gap day itself, or a later close above the gap-day high (delayed)) is not met",
-   "scanner_status": "WATCH",
-   "stop_atr": 1.64,
-   "stop_limit": 1.5,
-   "scope": "stock",
-   "id": "04de65e263",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "texts": [
-    "Episodic pivot (delayed): a close above the buy point 25.35 (the gap day itself, or a later close above the gap-day high (delayed)); volume gap-day volume at least 3 times normal."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 3339673,
-    "avg20_vol": 2682721.95
-   }
-  },
-  {
-   "ticker": "AMTM",
-   "name": "Amentum Holdings, Inc.",
-   "sector": "Industrials",
-   "valid_until": "2026-12-17",
-   "session": "2026-12-03",
-   "role": "wrong",
-   "kind": "price_below",
-   "level": 23.56,
-   "plain": "Wrong if it trades under the stop 23.56 (7.1% under the buy point).",
-   "scope": "stock",
-   "id": "cff4fc279a",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "texts": [
-    "Wrong if it trades under the stop 23.56 (7.1% under the buy point)."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 3339673,
-    "avg20_vol": 2682721.95
-   }
-  },
-  {
    "ticker": "AON",
    "name": "Aon plc",
    "sector": "Financials",
@@ -7859,6 +8416,116 @@
    }
   },
   {
+   "ticker": "DAL",
+   "name": "Delta Air Lines, Inc.",
+   "sector": "Industrials",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "acts",
+   "kind": "close_above",
+   "level": 83.12,
+   "vol_mult": null,
+   "vol_ref": null,
+   "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 83.12.",
+   "scanner_triggered": true,
+   "gate": null,
+   "scanner_status": "TRIGGERED",
+   "stop_atr": 0.72,
+   "stop_limit": null,
+   "scope": "stock",
+   "id": "a6ea8dcaec",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 83.12."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 3909992,
+    "avg20_vol": 5725202.8
+   }
+  },
+  {
+   "ticker": "DAL",
+   "name": "Delta Air Lines, Inc.",
+   "sector": "Industrials",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "wrong",
+   "kind": "price_below",
+   "level": 81.98,
+   "plain": "Wrong if it trades under the stop 81.98 (2.4% under the buy point).",
+   "scope": "stock",
+   "id": "7cc13848ec",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Wrong if it trades under the stop 81.98 (2.4% under the buy point)."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 3909992,
+    "avg20_vol": 5725202.8
+   }
+  },
+  {
+   "ticker": "DHR",
+   "name": "Danaher Corporation",
+   "sector": "Healthcare",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "acts",
+   "kind": "close_above",
+   "level": 229.12,
+   "vol_mult": null,
+   "vol_ref": null,
+   "plain": "Lines bunched (daily: 10-day / 20-day / 50-day): a close above the buy point 229.12.",
+   "scanner_triggered": false,
+   "gate": "the Entry Scanner's own entry test (its set-up rule) is not met",
+   "scanner_status": "READY",
+   "stop_atr": 0.36,
+   "stop_limit": null,
+   "scope": "stock",
+   "id": "f0dc0e6abf",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Lines bunched (daily: 10-day / 20-day / 50-day): a close above the buy point 229.12."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 2615662,
+    "avg20_vol": 3359830.35
+   }
+  },
+  {
+   "ticker": "DHR",
+   "name": "Danaher Corporation",
+   "sector": "Healthcare",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "wrong",
+   "kind": "price_below",
+   "level": 226.97,
+   "plain": "Wrong if it trades under the stop 226.97 (0.9% under the buy point).",
+   "scope": "stock",
+   "id": "625295bc50",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Wrong if it trades under the stop 226.97 (0.9% under the buy point)."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 2615662,
+    "avg20_vol": 3359830.35
+   }
+  },
+  {
    "ticker": "ECO",
    "name": "Okeanis Eco Tankers Corp.",
    "session": "2026-12-03",
@@ -8061,61 +8728,6 @@
    }
   },
   {
-   "ticker": "HIG",
-   "name": "The Hartford Insurance Group, Inc.",
-   "sector": "Financials",
-   "valid_until": "2026-12-17",
-   "session": "2026-12-03",
-   "role": "acts",
-   "kind": "close_above",
-   "level": 135.14,
-   "vol_mult": null,
-   "vol_ref": null,
-   "plain": "Undercut and rally \u2014 Trendline: a close above the buy point 135.14 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
-   "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
-   "scanner_status": "WATCH",
-   "stop_atr": 0.9,
-   "stop_limit": 1.0,
-   "scope": "stock",
-   "id": "b9293f0d8a",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "texts": [
-    "Undercut and rally \u2014 Trendline: a close above the buy point 135.14 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 1307835,
-    "avg20_vol": 1613603.35
-   }
-  },
-  {
-   "ticker": "HIG",
-   "name": "The Hartford Insurance Group, Inc.",
-   "sector": "Financials",
-   "valid_until": "2026-12-17",
-   "session": "2026-12-03",
-   "role": "wrong",
-   "kind": "price_below",
-   "level": 132.76,
-   "plain": "Wrong if it trades under the stop 132.76 (1.8% under the buy point).",
-   "scope": "stock",
-   "id": "aa4fb6674f",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "texts": [
-    "Wrong if it trades under the stop 132.76 (1.8% under the buy point)."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 1307835,
-    "avg20_vol": 1613603.35
-   }
-  },
-  {
    "ticker": "IOVA",
    "name": "Iovance Biotherapeutics, Inc.",
    "session": "2026-12-03",
@@ -8217,6 +8829,61 @@
    }
   },
   {
+   "ticker": "KBR",
+   "name": "KBR, Inc.",
+   "sector": "Industrials",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "acts",
+   "kind": "close_above",
+   "level": 36.12,
+   "vol_mult": null,
+   "vol_ref": null,
+   "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 36.12.",
+   "scanner_triggered": true,
+   "gate": null,
+   "scanner_status": "TRIGGERED",
+   "stop_atr": 0.63,
+   "stop_limit": null,
+   "scope": "stock",
+   "id": "ed70ef99d7",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 36.12."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 1312440,
+    "avg20_vol": 1699590.0
+   }
+  },
+  {
+   "ticker": "KBR",
+   "name": "KBR, Inc.",
+   "sector": "Industrials",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "wrong",
+   "kind": "price_below",
+   "level": 35.75,
+   "plain": "Wrong if it trades under the stop 35.75 (2.5% under the buy point).",
+   "scope": "stock",
+   "id": "07facb2028",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Wrong if it trades under the stop 35.75 (2.5% under the buy point)."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 1312440,
+    "avg20_vol": 1699590.0
+   }
+  },
+  {
    "ticker": "LBTYK",
    "name": "Liberty Global plc",
    "sector": "Communication Services",
@@ -8272,6 +8939,61 @@
    }
   },
   {
+   "ticker": "LECO",
+   "name": "Lincoln Electric Holdings, Inc.",
+   "sector": "Industrials",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "acts",
+   "kind": "close_above",
+   "level": 266.56,
+   "vol_mult": null,
+   "vol_ref": null,
+   "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 266.56.",
+   "scanner_triggered": true,
+   "gate": null,
+   "scanner_status": "TRIGGERED",
+   "stop_atr": 0.36,
+   "stop_limit": null,
+   "scope": "stock",
+   "id": "1d52dd153a",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 266.56."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 395724,
+    "avg20_vol": 307345.05
+   }
+  },
+  {
+   "ticker": "LECO",
+   "name": "Lincoln Electric Holdings, Inc.",
+   "sector": "Industrials",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "wrong",
+   "kind": "price_below",
+   "level": 265.98,
+   "plain": "Wrong if it trades under the stop 265.98 (1.2% under the buy point).",
+   "scope": "stock",
+   "id": "4d01574575",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Wrong if it trades under the stop 265.98 (1.2% under the buy point)."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 395724,
+    "avg20_vol": 307345.05
+   }
+  },
+  {
    "ticker": "LFST",
    "name": "LifeStance Health Group, Inc.",
    "session": "2026-12-03",
@@ -8318,58 +9040,113 @@
    }
   },
   {
-   "ticker": "MDLN",
-   "name": "Medline Inc.",
+   "ticker": "LNTH",
+   "name": "Lantheus Holdings, Inc.",
    "sector": "Healthcare",
    "valid_until": "2026-12-17",
    "session": "2026-12-03",
    "role": "acts",
    "kind": "close_above",
-   "level": 38.64,
+   "level": 102.06,
    "vol_mult": null,
    "vol_ref": null,
-   "plain": "Undercut and rally \u2014 Daily EMA21: a close above the buy point 38.64 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
-   "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
-   "scanner_status": "WATCH",
-   "stop_atr": 1.0,
-   "stop_limit": 1.0,
+   "plain": "Lines bunched (daily: 10-day / 20-day / 50-day): a close above the buy point 102.06.",
+   "scanner_triggered": true,
+   "gate": null,
+   "scanner_status": "TRIGGERED",
+   "stop_atr": 3.57,
+   "stop_limit": null,
    "scope": "stock",
-   "id": "76b98e345c",
+   "id": "dfb0ef1895",
    "sources": [
     "Entry Scanner"
    ],
    "texts": [
-    "Undercut and rally \u2014 Daily EMA21: a close above the buy point 38.64 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut."
+    "Lines bunched (daily: 10-day / 20-day / 50-day): a close above the buy point 102.06."
    ],
    "active_from": "2026-12-04",
    "ref": {
-    "prev_vol": 10065456,
-    "avg20_vol": 12373429.75
+    "prev_vol": 416500,
+    "avg20_vol": 901423.55
    }
   },
   {
-   "ticker": "MDLN",
-   "name": "Medline Inc.",
+   "ticker": "LNTH",
+   "name": "Lantheus Holdings, Inc.",
    "sector": "Healthcare",
    "valid_until": "2026-12-17",
    "session": "2026-12-03",
    "role": "wrong",
    "kind": "price_below",
-   "level": 36.94,
-   "plain": "Wrong if it trades under the stop 36.94 (4.4% under the buy point).",
+   "level": 100.73,
+   "plain": "Wrong if it trades under the stop 100.73 (1.6% under the buy point).",
    "scope": "stock",
-   "id": "e3299b34e2",
+   "id": "960087b29d",
    "sources": [
     "Entry Scanner"
    ],
    "texts": [
-    "Wrong if it trades under the stop 36.94 (4.4% under the buy point)."
+    "Wrong if it trades under the stop 100.73 (1.6% under the buy point)."
    ],
    "active_from": "2026-12-04",
    "ref": {
-    "prev_vol": 10065456,
-    "avg20_vol": 12373429.75
+    "prev_vol": 416500,
+    "avg20_vol": 901423.55
+   }
+  },
+  {
+   "ticker": "MAC",
+   "name": "The Macerich Company",
+   "sector": "Real Estate",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "acts",
+   "kind": "close_above",
+   "level": 23.98,
+   "vol_mult": null,
+   "vol_ref": null,
+   "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 23.98.",
+   "scanner_triggered": true,
+   "gate": null,
+   "scanner_status": "TRIGGERED",
+   "stop_atr": 0.54,
+   "stop_limit": null,
+   "scope": "stock",
+   "id": "792e59e9f6",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 23.98."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 2348300,
+    "avg20_vol": 3105906.5
+   }
+  },
+  {
+   "ticker": "MAC",
+   "name": "The Macerich Company",
+   "sector": "Real Estate",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "wrong",
+   "kind": "price_below",
+   "level": 23.7,
+   "plain": "Wrong if it trades under the stop 23.70 (1.3% under the buy point).",
+   "scope": "stock",
+   "id": "8b778309f8",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Wrong if it trades under the stop 23.70 (1.3% under the buy point)."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 2348300,
+    "avg20_vol": 3105906.5
    }
   },
   {
@@ -8585,58 +9362,58 @@
    }
   },
   {
-   "ticker": "NI",
-   "name": "NiSource Inc",
-   "sector": "Utilities",
+   "ticker": "OHI",
+   "name": "Omega Healthcare Investors, Inc.",
+   "sector": "Real Estate",
    "valid_until": "2026-12-17",
    "session": "2026-12-03",
    "role": "acts",
    "kind": "close_above",
-   "level": 44.97,
+   "level": 47.12,
    "vol_mult": null,
    "vol_ref": null,
-   "plain": "Undercut and rally \u2014 Daily EMA9: a close above the buy point 44.97 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
-   "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
-   "scanner_status": "WATCH",
-   "stop_atr": 0.95,
-   "stop_limit": 1.0,
+   "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 47.12.",
+   "scanner_triggered": true,
+   "gate": null,
+   "scanner_status": "TRIGGERED",
+   "stop_atr": 1.15,
+   "stop_limit": null,
    "scope": "stock",
-   "id": "e4611e81b2",
+   "id": "30768509fb",
    "sources": [
     "Entry Scanner"
    ],
    "texts": [
-    "Undercut and rally \u2014 Daily EMA9: a close above the buy point 44.97 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut."
+    "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 47.12."
    ],
    "active_from": "2026-12-04",
    "ref": {
-    "prev_vol": 6218163,
-    "avg20_vol": 5411586.6
+    "prev_vol": 1978100,
+    "avg20_vol": 2133380.55
    }
   },
   {
-   "ticker": "NI",
-   "name": "NiSource Inc",
-   "sector": "Utilities",
+   "ticker": "OHI",
+   "name": "Omega Healthcare Investors, Inc.",
+   "sector": "Real Estate",
    "valid_until": "2026-12-17",
    "session": "2026-12-03",
    "role": "wrong",
    "kind": "price_below",
-   "level": 44.25,
-   "plain": "Wrong if it trades under the stop 44.25 (1.6% under the buy point).",
+   "level": 46.47,
+   "plain": "Wrong if it trades under the stop 46.47 (2.3% under the buy point).",
    "scope": "stock",
-   "id": "aa3ba46725",
+   "id": "b14d8cd225",
    "sources": [
     "Entry Scanner"
    ],
    "texts": [
-    "Wrong if it trades under the stop 44.25 (1.6% under the buy point)."
+    "Wrong if it trades under the stop 46.47 (2.3% under the buy point)."
    ],
    "active_from": "2026-12-04",
    "ref": {
-    "prev_vol": 6218163,
-    "avg20_vol": 5411586.6
+    "prev_vol": 1978100,
+    "avg20_vol": 2133380.55
    }
   },
   {
@@ -8907,6 +9684,61 @@
    }
   },
   {
+   "ticker": "RNW",
+   "name": "ReNew Energy Global Plc",
+   "sector": "Utilities",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "acts",
+   "kind": "close_above",
+   "level": 6.93,
+   "vol_mult": null,
+   "vol_ref": null,
+   "plain": "Lines bunched (daily: 10-day / 20-day / 50-day): a close above the buy point 6.93.",
+   "scanner_triggered": false,
+   "gate": "the Entry Scanner's own entry test (its set-up rule) is not met",
+   "scanner_status": "READY",
+   "stop_atr": 1.15,
+   "stop_limit": null,
+   "scope": "stock",
+   "id": "772b155cae",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Lines bunched (daily: 10-day / 20-day / 50-day): a close above the buy point 6.93."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 808941,
+    "avg20_vol": 1665181.6
+   }
+  },
+  {
+   "ticker": "RNW",
+   "name": "ReNew Energy Global Plc",
+   "sector": "Utilities",
+   "valid_until": "2026-12-17",
+   "session": "2026-12-03",
+   "role": "wrong",
+   "kind": "price_below",
+   "level": 6.89,
+   "plain": "Wrong if it trades under the stop 6.89 (0.6% under the buy point).",
+   "scope": "stock",
+   "id": "dcbc2a4e40",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Wrong if it trades under the stop 6.89 (0.6% under the buy point)."
+   ],
+   "active_from": "2026-12-04",
+   "ref": {
+    "prev_vol": 808941,
+    "avg20_vol": 1665181.6
+   }
+  },
+  {
    "ticker": "ROL",
    "name": "Rollins, Inc.",
    "sector": "Industrials",
@@ -8959,61 +9791,6 @@
    "ref": {
     "prev_vol": 4140211,
     "avg20_vol": 5268452.6
-   }
-  },
-  {
-   "ticker": "SDRL",
-   "name": "Seadrill Limited",
-   "sector": "Energy",
-   "valid_until": "2026-12-17",
-   "session": "2026-12-03",
-   "role": "acts",
-   "kind": "close_above",
-   "level": 44.48,
-   "vol_mult": 1.0,
-   "vol_ref": "prev",
-   "plain": "VCP: a close above the buy point 44.48 (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)); volume above the day before, on the trigger day.",
-   "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)) is not met",
-   "scanner_status": "WATCH",
-   "stop_atr": 1.88,
-   "stop_limit": null,
-   "scope": "stock",
-   "id": "a7414b0fde",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "texts": [
-    "VCP: a close above the buy point 44.48 (a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)); volume above the day before, on the trigger day."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 637516,
-    "avg20_vol": 659727.15
-   }
-  },
-  {
-   "ticker": "SDRL",
-   "name": "Seadrill Limited",
-   "sector": "Energy",
-   "valid_until": "2026-12-17",
-   "session": "2026-12-03",
-   "role": "wrong",
-   "kind": "price_below",
-   "level": 40.84,
-   "plain": "Wrong if it trades under the stop 40.84 (8.2% under the buy point).",
-   "scope": "stock",
-   "id": "9f8964bf4e",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "texts": [
-    "Wrong if it trades under the stop 40.84 (8.2% under the buy point)."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 637516,
-    "avg20_vol": 659727.15
    }
   },
   {
@@ -9176,62 +9953,6 @@
    }
   },
   {
-   "ticker": "TGLS",
-   "name": "Tecnoglass Inc.",
-   "sector": "Materials",
-   "valid_until": "2026-12-17",
-   "session": "2026-12-03",
-   "role": "acts",
-   "kind": "close_above",
-   "level": 54.15,
-   "vol_mult": null,
-   "vol_ref": null,
-   "plain": "Undercut and rally \u2014 Daily EMA9: a close above the buy point 54.15 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
-   "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
-   "scanner_status": "WATCH",
-   "stop_atr": 0.91,
-   "stop_limit": 1.0,
-   "scope": "stock",
-   "id": "1f76fdd5ce",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "texts": [
-    "Undercut and rally \u2014 Daily EMA9: a close above the buy point 54.15 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 640413,
-    "avg20_vol": 812854.2
-   },
-   "note": "The last close 56.09 is already above 54.15, yet the Entry Scanner still reads this set-up as not triggered (its rule asks for more than the close, see its entry rule). Both are shown; check the chart."
-  },
-  {
-   "ticker": "TGLS",
-   "name": "Tecnoglass Inc.",
-   "sector": "Materials",
-   "valid_until": "2026-12-17",
-   "session": "2026-12-03",
-   "role": "wrong",
-   "kind": "price_below",
-   "level": 53.91,
-   "plain": "Wrong if it trades under the stop 53.91 (3.9% under the buy point).",
-   "scope": "stock",
-   "id": "f97e34d067",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "texts": [
-    "Wrong if it trades under the stop 53.91 (3.9% under the buy point)."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 640413,
-    "avg20_vol": 812854.2
-   }
-  },
-  {
    "ticker": "TMUS",
    "name": "T-Mobile US, Inc.",
    "sector": "Communication Services",
@@ -9284,61 +10005,6 @@
    "ref": {
     "prev_vol": 4223395,
     "avg20_vol": 5112822.3
-   }
-  },
-  {
-   "ticker": "TSN",
-   "name": "Tyson Foods, Inc.",
-   "sector": "Consumer Staples",
-   "valid_until": "2026-12-17",
-   "session": "2026-12-03",
-   "role": "acts",
-   "kind": "close_above",
-   "level": 62.72,
-   "vol_mult": null,
-   "vol_ref": null,
-   "plain": "Undercut and rally \u2014 Daily EMA9: a close above the buy point 62.72 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut.",
-   "scanner_triggered": false,
-   "gate": "the Entry Scanner's own entry test (a close back above the undercut level (the reclaim)) is not met",
-   "scanner_status": "WATCH",
-   "stop_atr": 0.94,
-   "stop_limit": 1.0,
-   "scope": "stock",
-   "id": "c6d875b082",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "texts": [
-    "Undercut and rally \u2014 Daily EMA9: a close above the buy point 62.72 (a close back above the undercut level (the reclaim)); volume drying up on the way down into the undercut."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 3686960,
-    "avg20_vol": 4629982.9
-   }
-  },
-  {
-   "ticker": "TSN",
-   "name": "Tyson Foods, Inc.",
-   "sector": "Consumer Staples",
-   "valid_until": "2026-12-17",
-   "session": "2026-12-03",
-   "role": "wrong",
-   "kind": "price_below",
-   "level": 61.17,
-   "plain": "Wrong if it trades under the stop 61.17 (2.5% under the buy point).",
-   "scope": "stock",
-   "id": "0bbee2d21f",
-   "sources": [
-    "Entry Scanner"
-   ],
-   "texts": [
-    "Wrong if it trades under the stop 61.17 (2.5% under the buy point)."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 3686960,
-    "avg20_vol": 4629982.9
    }
   },
   {
@@ -9978,7 +10644,7 @@
    ]
   },
   "sp_now": 7405.98,
-  "asof": "Fri 04 Dec 21:17 SGT",
+  "asof": "Fri 04 Dec 21:58 SGT",
   "mas": {
    "ma50": 7569.1274,
    "ma200": 7365.084150000001
@@ -9989,26 +10655,16 @@
   "note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here.",
   "stale_ref": [],
   "summary": {
-   "headline": "0 of 42 acts-when triggers are met, on 0 of 40 stocks; 0 wrong-if levels are hit; 13 more are within 1.5% or waiting on the close or on volume; 10 are manual checks.",
-   "acts_total": 42,
+   "headline": "0 of 43 acts-when triggers are met, on 0 of 41 stocks; 0 wrong-if levels are hit; 10 more are within 1.5% or waiting on the close or on volume; 10 are manual checks.",
+   "acts_total": 43,
    "acts_met": 0,
    "wrong_hit": 0,
-   "near": 13,
+   "near": 10,
    "manual": 10,
    "stocks_met": 0,
-   "stocks_total": 40,
+   "stocks_total": 41,
    "stocks": {
     "AKR": {
-     "acts": 1,
-     "acts_met": 0,
-     "wrong_hit": 0,
-     "near": 0,
-     "block": 0,
-     "manual": 0,
-     "state": "NOT_YET",
-     "text": "no acts-when level met yet"
-    },
-    "AMTM": {
      "acts": 1,
      "acts_met": 0,
      "wrong_hit": 0,
@@ -10088,6 +10744,26 @@
      "state": "NOT_YET",
      "text": "no acts-when level met yet"
     },
+    "DAL": {
+     "acts": 1,
+     "acts_met": 0,
+     "wrong_hit": 0,
+     "near": 0,
+     "block": 0,
+     "manual": 0,
+     "state": "NOT_YET",
+     "text": "no acts-when level met yet"
+    },
+    "DHR": {
+     "acts": 1,
+     "acts_met": 0,
+     "wrong_hit": 0,
+     "near": 1,
+     "block": 0,
+     "manual": 0,
+     "state": "NEAR",
+     "text": "within reach of an acts-when level"
+    },
     "ECO": {
      "acts": 1,
      "acts_met": 0,
@@ -10128,16 +10804,6 @@
      "state": "NOT_YET",
      "text": "no acts-when level met yet"
     },
-    "HIG": {
-     "acts": 1,
-     "acts_met": 0,
-     "wrong_hit": 0,
-     "near": 1,
-     "block": 0,
-     "manual": 0,
-     "state": "NEAR",
-     "text": "within reach of an acts-when level"
-    },
     "IOVA": {
      "acts": 1,
      "acts_met": 0,
@@ -10158,6 +10824,16 @@
      "state": "NOT_YET",
      "text": "no acts-when level met yet"
     },
+    "KBR": {
+     "acts": 1,
+     "acts_met": 0,
+     "wrong_hit": 0,
+     "near": 0,
+     "block": 0,
+     "manual": 0,
+     "state": "NOT_YET",
+     "text": "no acts-when level met yet"
+    },
     "LBTYK": {
      "acts": 1,
      "acts_met": 0,
@@ -10167,6 +10843,16 @@
      "manual": 0,
      "state": "NEAR",
      "text": "within reach of an acts-when level"
+    },
+    "LECO": {
+     "acts": 1,
+     "acts_met": 0,
+     "wrong_hit": 0,
+     "near": 0,
+     "block": 0,
+     "manual": 0,
+     "state": "NOT_YET",
+     "text": "no acts-when level met yet"
     },
     "LFST": {
      "acts": 1,
@@ -10178,15 +10864,25 @@
      "state": "NOT_YET",
      "text": "no acts-when level met yet"
     },
-    "MDLN": {
+    "LNTH": {
      "acts": 1,
      "acts_met": 0,
      "wrong_hit": 0,
-     "near": 1,
+     "near": 0,
      "block": 0,
      "manual": 0,
-     "state": "NEAR",
-     "text": "within reach of an acts-when level"
+     "state": "NOT_YET",
+     "text": "no acts-when level met yet"
+    },
+    "MAC": {
+     "acts": 1,
+     "acts_met": 0,
+     "wrong_hit": 0,
+     "near": 0,
+     "block": 0,
+     "manual": 0,
+     "state": "NOT_YET",
+     "text": "no acts-when level met yet"
     },
     "MGEE": {
      "acts": 1,
@@ -10228,15 +10924,15 @@
      "state": "NOT_YET",
      "text": "no acts-when level met yet"
     },
-    "NI": {
+    "OHI": {
      "acts": 1,
      "acts_met": 0,
      "wrong_hit": 0,
-     "near": 1,
+     "near": 0,
      "block": 0,
      "manual": 0,
-     "state": "NEAR",
-     "text": "within reach of an acts-when level"
+     "state": "NOT_YET",
+     "text": "no acts-when level met yet"
     },
     "PANW": {
      "acts": 1,
@@ -10288,7 +10984,7 @@
      "state": "NOT_YET",
      "text": "no acts-when level met yet"
     },
-    "ROL": {
+    "RNW": {
      "acts": 1,
      "acts_met": 0,
      "wrong_hit": 0,
@@ -10298,7 +10994,7 @@
      "state": "NOT_YET",
      "text": "no acts-when level met yet"
     },
-    "SDRL": {
+    "ROL": {
      "acts": 1,
      "acts_met": 0,
      "wrong_hit": 0,
@@ -10328,27 +11024,7 @@
      "state": "NEAR",
      "text": "within reach of an acts-when level"
     },
-    "TGLS": {
-     "acts": 1,
-     "acts_met": 0,
-     "wrong_hit": 0,
-     "near": 0,
-     "block": 0,
-     "manual": 0,
-     "state": "NOT_YET",
-     "text": "no acts-when level met yet"
-    },
     "TMUS": {
-     "acts": 1,
-     "acts_met": 0,
-     "wrong_hit": 0,
-     "near": 1,
-     "block": 0,
-     "manual": 0,
-     "state": "NEAR",
-     "text": "within reach of an acts-when level"
-    },
-    "TSN": {
      "acts": 1,
      "acts_met": 0,
      "wrong_hit": 0,
@@ -10401,63 +11077,81 @@
    }
   },
   "items": {
-   "04de65e263": {
+   "dfb0ef1895": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 24.97,
-    "dist_pct": 1.52,
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 102.33,
+    "dist_pct": -0.26,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
     "label": "Applies from 2026-12-04"
    },
-   "cff4fc279a": {
+   "960087b29d": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 24.97,
-    "dist_pct": 5.65,
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 102.33,
+    "dist_pct": 1.56,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
     "label": "Applies from 2026-12-04"
    },
-   "c6d875b082": {
-    "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 62.68,
-    "dist_pct": 0.06,
-    "vol_ratio": null,
-    "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
-   },
-   "0bbee2d21f": {
+   "792e59e9f6": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 62.68,
-    "dist_pct": 2.41,
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 24.02,
+    "dist_pct": -0.17,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
     "label": "Applies from 2026-12-04"
    },
-   "e4611e81b2": {
+   "8b778309f8": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 44.81,
-    "dist_pct": 0.36,
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 24.02,
+    "dist_pct": 1.33,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
     "label": "Applies from 2026-12-04"
    },
-   "aa3ba46725": {
+   "a6ea8dcaec": {
+    "state": "NOT_YET",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 84.0,
+    "dist_pct": -1.05,
+    "vol_ratio": null,
+    "pending_from": "2026-12-04",
+    "label": "Applies from 2026-12-04"
+   },
+   "7cc13848ec": {
+    "state": "NOT_YET",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 84.0,
+    "dist_pct": 2.4,
+    "vol_ratio": null,
+    "pending_from": "2026-12-04",
+    "label": "Applies from 2026-12-04"
+   },
+   "1d52dd153a": {
+    "state": "NOT_YET",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 269.08,
+    "dist_pct": -0.94,
+    "vol_ratio": null,
+    "pending_from": "2026-12-04",
+    "label": "Applies from 2026-12-04"
+   },
+   "4d01574575": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 44.81,
-    "dist_pct": 1.25,
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 269.08,
+    "dist_pct": 1.15,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
     "label": "Applies from 2026-12-04"
    },
    "a97c196ca8": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 29.72,
     "dist_pct": 0.3,
     "vol_ratio": null,
@@ -10466,16 +11160,52 @@
    },
    "206f8da251": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 29.72,
     "dist_pct": 1.11,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
     "label": "Applies from 2026-12-04"
    },
+   "30768509fb": {
+    "state": "NOT_YET",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 47.56,
+    "dist_pct": -0.93,
+    "vol_ratio": null,
+    "pending_from": "2026-12-04",
+    "label": "Applies from 2026-12-04"
+   },
+   "b14d8cd225": {
+    "state": "NOT_YET",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 47.56,
+    "dist_pct": 2.29,
+    "vol_ratio": null,
+    "pending_from": "2026-12-04",
+    "label": "Applies from 2026-12-04"
+   },
+   "f0dc0e6abf": {
+    "state": "NEAR",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 228.38,
+    "dist_pct": 0.32,
+    "vol_ratio": null,
+    "pending_from": "2026-12-04",
+    "label": "Applies from 2026-12-04"
+   },
+   "625295bc50": {
+    "state": "NEAR",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 228.38,
+    "dist_pct": 0.62,
+    "vol_ratio": null,
+    "pending_from": "2026-12-04",
+    "label": "Applies from 2026-12-04"
+   },
    "bb7468fad3": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 79.79,
     "dist_pct": -0.45,
     "vol_ratio": null,
@@ -10484,16 +11214,52 @@
    },
    "9a35490f59": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 79.79,
     "dist_pct": 1.59,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
     "label": "Applies from 2026-12-04"
    },
+   "772b155cae": {
+    "state": "NOT_YET",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 6.93,
+    "dist_pct": 0.0,
+    "vol_ratio": null,
+    "pending_from": "2026-12-04",
+    "label": "Applies from 2026-12-04"
+   },
+   "dcbc2a4e40": {
+    "state": "NEAR",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 6.93,
+    "dist_pct": 0.58,
+    "vol_ratio": null,
+    "pending_from": "2026-12-04",
+    "label": "Applies from 2026-12-04"
+   },
+   "ed70ef99d7": {
+    "state": "NOT_YET",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 36.67,
+    "dist_pct": -1.5,
+    "vol_ratio": null,
+    "pending_from": "2026-12-04",
+    "label": "Applies from 2026-12-04"
+   },
+   "07facb2028": {
+    "state": "NOT_YET",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
+    "price": 36.67,
+    "dist_pct": 2.51,
+    "vol_ratio": null,
+    "pending_from": "2026-12-04",
+    "label": "Applies from 2026-12-04"
+   },
    "05fb1cc301": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 78.59,
     "dist_pct": 0.05,
     "vol_ratio": null,
@@ -10502,34 +11268,16 @@
    },
    "6ee4e0a083": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 78.59,
     "dist_pct": 2.79,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
     "label": "Applies from 2026-12-04"
    },
-   "76b98e345c": {
-    "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 38.4,
-    "dist_pct": 0.63,
-    "vol_ratio": null,
-    "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
-   },
-   "e3299b34e2": {
-    "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 38.4,
-    "dist_pct": 3.8,
-    "vol_ratio": null,
-    "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
-   },
    "927d52fb3c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 461.91,
     "dist_pct": 2.68,
     "vol_ratio": null,
@@ -10538,7 +11286,7 @@
    },
    "83f1e282b2": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 461.91,
     "dist_pct": 3.68,
     "vol_ratio": null,
@@ -10547,7 +11295,7 @@
    },
    "b8c5c7ee67": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 264.38,
     "dist_pct": 5.86,
     "vol_ratio": 0.73,
@@ -10556,7 +11304,7 @@
    },
    "575ab0b53e": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 264.38,
     "dist_pct": 0.67,
     "vol_ratio": null,
@@ -10565,7 +11313,7 @@
    },
    "eef0aa0072": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 20.27,
     "dist_pct": -0.44,
     "vol_ratio": null,
@@ -10574,7 +11322,7 @@
    },
    "135b5cc2ea": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 20.27,
     "dist_pct": 1.53,
     "vol_ratio": null,
@@ -10583,7 +11331,7 @@
    },
    "e6f1560205": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 65.63,
     "dist_pct": 0.24,
     "vol_ratio": null,
@@ -10592,7 +11340,7 @@
    },
    "433b01498f": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 65.63,
     "dist_pct": 1.04,
     "vol_ratio": null,
@@ -10601,7 +11349,7 @@
    },
    "67a493f2c6": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 139.51,
     "dist_pct": 0.65,
     "vol_ratio": null,
@@ -10610,7 +11358,7 @@
    },
    "b3ac730757": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 139.51,
     "dist_pct": 0.51,
     "vol_ratio": null,
@@ -10619,7 +11367,7 @@
    },
    "0e1d1f5fd1": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 266.19,
     "dist_pct": 1.31,
     "vol_ratio": null,
@@ -10628,7 +11376,7 @@
    },
    "2ef74af59e": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 266.19,
     "dist_pct": 0.33,
     "vol_ratio": null,
@@ -10637,7 +11385,7 @@
    },
    "5a501754f7": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 25.11,
     "dist_pct": 1.27,
     "vol_ratio": null,
@@ -10646,7 +11394,7 @@
    },
    "028a6d0dbb": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 25.11,
     "dist_pct": 1.15,
     "vol_ratio": null,
@@ -10655,7 +11403,7 @@
    },
    "4f63c8af55": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 36.86,
     "dist_pct": 1.52,
     "vol_ratio": null,
@@ -10664,7 +11412,7 @@
    },
    "e20646614d": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 36.86,
     "dist_pct": 0.57,
     "vol_ratio": null,
@@ -10673,7 +11421,7 @@
    },
    "29d54f2adf": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 48.69,
     "dist_pct": -0.14,
     "vol_ratio": null,
@@ -10682,34 +11430,16 @@
    },
    "c40e6d12dd": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 48.69,
     "dist_pct": 0.74,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
     "label": "Applies from 2026-12-04"
    },
-   "1f76fdd5ce": {
-    "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 56.09,
-    "dist_pct": -3.46,
-    "vol_ratio": null,
-    "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
-   },
-   "f97e34d067": {
-    "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 56.09,
-    "dist_pct": 3.89,
-    "vol_ratio": null,
-    "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
-   },
    "379a1e161d": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 233.42,
     "dist_pct": 3.29,
     "vol_ratio": 1.16,
@@ -10718,7 +11448,7 @@
    },
    "9274b05055": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 233.42,
     "dist_pct": 0.69,
     "vol_ratio": null,
@@ -10727,7 +11457,7 @@
    },
    "9f33edeb90": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 334.87,
     "dist_pct": -0.18,
     "vol_ratio": null,
@@ -10736,7 +11466,7 @@
    },
    "4d3f868e86": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 334.87,
     "dist_pct": 0.78,
     "vol_ratio": null,
@@ -10745,7 +11475,7 @@
    },
    "c87ec9087b": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 35.13,
     "dist_pct": -0.4,
     "vol_ratio": null,
@@ -10754,7 +11484,7 @@
    },
    "9e10913009": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 35.13,
     "dist_pct": 0.88,
     "vol_ratio": null,
@@ -10763,7 +11493,7 @@
    },
    "b1b106adb3": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 10.35,
     "dist_pct": 0.1,
     "vol_ratio": null,
@@ -10772,7 +11502,7 @@
    },
    "47b05496ea": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 10.35,
     "dist_pct": 2.71,
     "vol_ratio": null,
@@ -10781,7 +11511,7 @@
    },
    "9788a4eb76": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 212.33,
     "dist_pct": 2.59,
     "vol_ratio": 0.68,
@@ -10790,7 +11520,7 @@
    },
    "15bdb34e69": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 212.33,
     "dist_pct": 0.4,
     "vol_ratio": null,
@@ -10799,7 +11529,7 @@
    },
    "e24192e1c6": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 161.37,
     "dist_pct": 2.89,
     "vol_ratio": 0.93,
@@ -10808,7 +11538,7 @@
    },
    "1f6b7cb64c": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 161.37,
     "dist_pct": 0.21,
     "vol_ratio": null,
@@ -10817,7 +11547,7 @@
    },
    "9d45049af0": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 97.73,
     "dist_pct": 2.46,
     "vol_ratio": 0.85,
@@ -10826,52 +11556,16 @@
    },
    "912872e079": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 97.73,
     "dist_pct": 0.15,
     "vol_ratio": null,
     "pending_from": "2026-12-04",
     "label": "Applies from 2026-12-04"
    },
-   "a7414b0fde": {
-    "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 41.49,
-    "dist_pct": 7.21,
-    "vol_ratio": 0.76,
-    "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
-   },
-   "9f8964bf4e": {
-    "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 41.49,
-    "dist_pct": 1.57,
-    "vol_ratio": null,
-    "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
-   },
-   "b9293f0d8a": {
-    "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 134.15,
-    "dist_pct": 0.74,
-    "vol_ratio": null,
-    "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
-   },
-   "aa4fb6674f": {
-    "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
-    "price": 134.15,
-    "dist_pct": 1.04,
-    "vol_ratio": null,
-    "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
-   },
    "319fde4f7e": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 168.72,
     "dist_pct": 0.37,
     "vol_ratio": null,
@@ -10880,7 +11574,7 @@
    },
    "723220fae3": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 168.72,
     "dist_pct": 1.68,
     "vol_ratio": null,
@@ -10889,7 +11583,7 @@
    },
    "93d8c40c0c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 42.74,
     "dist_pct": 2.29,
     "vol_ratio": null,
@@ -10898,7 +11592,7 @@
    },
    "2ef1080314": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 42.74,
     "dist_pct": 0.56,
     "vol_ratio": null,
@@ -10907,7 +11601,7 @@
    },
    "d92f1e3542": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 22.07,
     "dist_pct": 1.63,
     "vol_ratio": null,
@@ -10916,7 +11610,7 @@
    },
    "f5473411c1": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 22.07,
     "dist_pct": 1.5,
     "vol_ratio": null,
@@ -10925,7 +11619,7 @@
    },
    "bc05433c2c": {
     "state": "NEAR",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 257.99,
     "dist_pct": 0.38,
     "vol_ratio": 0.76,
@@ -10934,7 +11628,7 @@
    },
    "f4bacac41e": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 257.99,
     "dist_pct": 4.81,
     "vol_ratio": null,
@@ -10943,7 +11637,7 @@
    },
    "2f2b7d5685": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -10951,7 +11645,7 @@
    },
    "14e84e2688": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -10959,7 +11653,7 @@
    },
    "6f11b73d97": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -10967,7 +11661,7 @@
    },
    "63d98b4502": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 70.96,
     "dist_pct": 14.02,
     "vol_ratio": null,
@@ -10976,7 +11670,7 @@
    },
    "7976a987d6": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -10984,7 +11678,7 @@
    },
    "490def9bc9": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 45.61,
     "dist_pct": 11.29,
     "vol_ratio": null,
@@ -10993,7 +11687,7 @@
    },
    "5047385370": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11001,7 +11695,7 @@
    },
    "905e7c62ec": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 7.19,
     "dist_pct": 7.51,
     "vol_ratio": null,
@@ -11010,7 +11704,7 @@
    },
    "35a949c714": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11018,7 +11712,7 @@
    },
    "35009afbb8": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 13.5,
     "dist_pct": 14.15,
     "vol_ratio": null,
@@ -11027,7 +11721,7 @@
    },
    "50bbdee6bc": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11035,7 +11729,7 @@
    },
    "d39796b09b": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 69.26,
     "dist_pct": 13.59,
     "vol_ratio": null,
@@ -11044,7 +11738,7 @@
    },
    "cddc1ab1b4": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11052,7 +11746,7 @@
    },
    "59b48c17d3": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 18.17,
     "dist_pct": 9.96,
     "vol_ratio": null,
@@ -11061,7 +11755,7 @@
    },
    "4f8f5a521e": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11069,7 +11763,7 @@
    },
    "2e002e6ee4": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 47.56,
     "dist_pct": 7.46,
     "vol_ratio": null,
@@ -11078,7 +11772,7 @@
    },
    "12d553242b": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11086,7 +11780,7 @@
    },
    "fce87ea83c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 13.78,
     "dist_pct": 7.33,
     "vol_ratio": null,
@@ -11095,7 +11789,7 @@
    },
    "21d26b7865": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11103,7 +11797,7 @@
    },
    "f1b5aaa27c": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 79.99,
     "dist_pct": 5.26,
     "vol_ratio": null,
@@ -11112,7 +11806,7 @@
    },
    "500e593a81": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11120,7 +11814,7 @@
    },
    "d430533021": {
     "state": "NOT_YET",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": 106.89,
     "dist_pct": 4.98,
     "vol_ratio": null,
@@ -11129,7 +11823,7 @@
    },
    "11319086ab": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11137,7 +11831,7 @@
    },
    "3289b90b91": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11145,7 +11839,7 @@
    },
    "10c8baa734": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11153,7 +11847,7 @@
    },
    "a71a1ca0ba": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11161,7 +11855,7 @@
    },
    "5005b6e320": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11169,7 +11863,7 @@
    },
    "894ed3f671": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11177,7 +11871,7 @@
    },
    "8760a78c4f": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11185,7 +11879,7 @@
    },
    "a4f03593f7": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11193,7 +11887,7 @@
    },
    "ece1bdcf84": {
     "state": "NO_QUOTE",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11201,7 +11895,7 @@
    },
    "a759507cf4": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11209,7 +11903,7 @@
    },
    "55d629a5b0": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11217,7 +11911,7 @@
    },
    "c9eebb42fb": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11225,7 +11919,7 @@
    },
    "c4d31f977e": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -11233,7 +11927,7 @@
    },
    "e5f3656f21": {
     "state": "MANUAL",
-    "last_checked": "Fri 04 Dec 21:17 SGT",
+    "last_checked": "Fri 04 Dec 21:58 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
