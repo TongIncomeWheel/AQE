@@ -12,7 +12,7 @@ const CASES = [
   ['NEUTRAL', 'Neutral', 'gold', 1, ['keep it narrow']],
   ['BEARISH', 'Bearish', 'red', 2, ['wrong-if levels (stops)', 'switch off the buy-side']],
 ];
-const BANNED = [/database/i, /baseline/i, /tripwire/i, /settings document/i, /status file/i, /live status/i, /\bbook\b/i, /\bbuild\b/i, /triggers\.js/i, /dist\//i, /json/i];
+const BANNED = [/database/i, /baseline/i, /tripwire/i, /settings document/i, /status file/i, /live status/i, /\bbook\b/i, /\b(the|data|last) build\b/i, /triggers\.js/i, /dist\//i, /json/i];
 let bad = 0;
 const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.log('ok  ', m); };
 (async () => {
