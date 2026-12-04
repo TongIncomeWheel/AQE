@@ -31,6 +31,7 @@ itself a reason to PASS; say where your own view would be wrong, from the struct
   of your OWN stance; 5 = very sure; never inflate to fit a crowd). Keep each field to one or two sentences.
 - Do not pad ADVANCE. A committee that advances most of the book has said nothing. Most names in a 97-name list should
   not be ADVANCE for any single method. A name you ADVANCE should be one your method would pick out of a crowd.
+- **Numbers in the conditions (PM, for the Triggers module).** On every ADVANCE and HOLD name, `acts_when` and `wrong_if` must carry the price level or reading as a NUMBER wherever your method gives one ("a close above 32.21", "a close under 27.91", "volume above 1.5 times normal"), using levels printed in your slice (`levels`, the pivot, the 20-day high or low, a moving-average-based level, the scan's stop). If your method gives no number for a name, say so plainly rather than inventing one.
 - `voice_note`: 2-4 sentences on what you see across the whole book today and which names your method likes best.
 - Never write about the other voices, the committee, the tally, or "consensus".
 
