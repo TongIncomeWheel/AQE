@@ -76,3 +76,9 @@ ONE card at the top of the Trigger book and of Control replaces the Weather band
 - **Level hit: Market read to re-rate** when a watched level is crossed that was NOT already crossed when the current call was written (the baseline is kept in `triggers.json`/`triggers_status.json` and resets when the Market read writes a new call).
 - **Show all checks** (one click) holds the 16 Weather checks and every Macro watch line.
 - Computed twice with the same code: at the build (S&P history from FMP when reachable, daily numbers) and by the monitor every 30 minutes (live S&P quote, live VIX, same daily numbers); without a live status file the card says "No live check". A number that cannot be read is said (`sp_missing`, "not read"), never guessed.
+
+## Two pages (PM 4 Dec, very clear)
+Under Triggers in the rail there are exactly TWO pages:
+- **Control**: controls ONLY. Monitoring on/off; "Watch my shortlist only" / "Watch everything" (picked automatically from whether the shortlist is empty until the PM chooses); one switch per source (Weather, Entry Scanner, Daily Scan, AIC, TrendScan, Market read, Adhoc insights); Turn everything on / Turn every level off / Unmute everything I muted. No cards, tables, status text or banners.
+- **Monitor** (was Trigger book): the one-card market flag; the green "act now" strip (or "Nothing to act on" with the last check time); "Getting close" (the 5 nearest names that are not yet met, plus any shortlist name whose wrong-if was hit); ONE line of what is being watched ("Watching 16 Weather checks; 9 met; next check 22:33 SGT"); a single small stale-check / no-live-check line. Everything else (the 16 Weather checks, Macro and Adhoc lines, the full "Being monitored today" list and "Not being watched, and why", the Log, the source table, every stock with its chart, levels and per-level switches) sits behind ONE click, "Details".
+The separate Macro watch and Log rail items are gone; their content lives in Details.

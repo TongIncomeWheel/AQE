@@ -214,9 +214,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#aic-voices"><span class="ic">&#9786;</span>Voices</a>
     <div class="lab">Triggers</div>
     <a href="#trig-control"><span class="ic">&#9881;</span>Control</a>
-    <a href="#triggers"><span class="ic">&#9873;</span>Trigger book <span class="chip c-n" id="trcount" style="margin-left:4px">–</span></a>
-    <a href="#trig-market"><span class="ic">&#9678;</span>Macro watch</a>
-    <a href="#trig-log"><span class="ic">&#9776;</span>Log</a>
+    <a href="#triggers"><span class="ic">&#9873;</span>Monitor <span class="chip c-n" id="trcount" style="margin-left:4px">–</span></a>
     <div class="lab">EV Finder</div>
     <a href="#ev-finder"><span class="ic">&#8721;</span>EV Finder</a>
     <!-- Journal hidden by PM request (2026-11-30) until he asks for it back: restore these two lines and 'journal' in VIEWS.
@@ -247,8 +245,6 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-entry-scanner"></section>
 <section class="view" id="v-trig-control"></section>
 <section class="view" id="v-triggers"></section>
-<section class="view" id="v-trig-market"></section>
-<section class="view" id="v-trig-log"></section>
 <section class="view" id="v-aic"></section>
 <section class="view" id="v-aic-verdicts"></section>
 <section class="view" id="v-aic-voices"></section>
@@ -1569,7 +1565,7 @@ function aicVoicesTab(){const el=$("v-aic-voices"),A=AICD();if(!A){el.innerHTML=
 const TRG=()=>window.AQE_TRIGGERS||null;
 const TR_URL='https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/triggers_status.json';
 let TRS=null,TRNOTE='Live check not loaded yet.';
-const TR_VIEWS=['trig-control','triggers','trig-market','trig-log'];
+const TR_VIEWS=['trig-control','triggers'];
 const TR_ROLE={acts:['Acts when','var(--g)'],wrong:['Wrong if','var(--red)'],block:['Do not chase above','var(--o)'],target:['Mark to watch','var(--gold)'],market:['Macro','var(--blue)']};
 const TR_KIND={close_above:'a close above',close_below:'a close below',price_above:'a trade above',price_below:'a trade below',relative_return:'big-cap beats equal-weight over 21 sessions, above',manual:'a judgement'};
 const TR_SRC=['Weather','Entry Scanner','Daily Scan','AIC','TrendScan','Market read','Adhoc insights'];
@@ -1590,9 +1586,9 @@ async function trcPull(){const db=await slDb();if(!db){TRCSYNC='no database in t
 /* PM 3 Dec: today only the Weather is switched on; every other source starts OFF until the PM turns it on */
 const trSrcOn=k=>TRC.sources[k]!==undefined?!!TRC.sources[k]:k==='Weather';
 const trStockSrcOn=()=>['Entry Scanner','Daily Scan','AIC','TrendScan'].some(trSrcOn);
-const trModeEff=()=>TRC.mode||(slAll().length?'shortlist':'shortlist_aic');
-const TR_MODES={shortlist:['Shortlist only','only the stocks you sent to today\'s shortlist'],shortlist_aic:['Shortlist + AIC advance and hold + Entry Scanner set-ups','the shortlist, the committee\'s advance and hold names and every Entry Scanner set-up'],all:['Everything','every stock from all six sources, one line per level']};
-function trCovers(s,m){if(m==='all')return true;if(slHas(s.ticker))return true;return m==='shortlist_aic'&&!!((s.aic&&['ADVANCE','HOLD'].includes(s.aic.verdict))||s.entry)}
+const trModeEff=()=>(TRC.mode==='shortlist'||TRC.mode==='all')?TRC.mode:(slAll().length?'shortlist':'all');
+const TR_MODES={shortlist:['Watch my shortlist only','only the stocks you sent to today\'s shortlist'],all:['Watch everything','every stock from every source switched on below']};
+function trCovers(s,m){return m==='all'||slHas(s.ticker)}
 /* is this trigger being watched, and if not why */
 function trWatch(t){const B=TRG();
   if(!TRC.monitoring)return{on:false,why:'monitoring is switched off'};
@@ -1632,8 +1628,7 @@ function trFlagCard(A){const B=TRG(),{f,live}=trFlagData();
    <div class="fc-flag"><span class="trp trp-fc-${f.tone}">${E(f.flag)}</span> ${E(f.flag_line)}</div>${hit}
    <div class="fc-near">${f.nearest?`<b>Nearest change:</b> ${E(f.nearest.text)}`:'<b>Nearest change:</b> not read: the numbers it needs are missing.'}</div>
    ${f.sp_missing?`<div class="small" style="color:var(--o);margin-top:4px"><b>${E(f.sp_missing)}.</b></div>`:''}
-   <div class="small mute" style="margin-top:6px">${src} S&amp;P 500 ${f.sp_now!=null?trNum(f.sp_now):'not read'}. Readings and levels only: AQEv2 makes no decision.</div>
-   <details style="margin-top:8px"><summary class="small"><b>Show all checks</b> <span class="mute"> · the 16 Weather checks and every Macro watch line</span></summary><div style="margin-top:8px">${trWeather()}${trMacroBand(A)}</div></details></div>`}
+   <div class="small mute" style="margin-top:6px">${src} S&amp;P 500 ${f.sp_now!=null?trNum(f.sp_now):'not read'}.</div></div>`}
 /* ---------- readings */
 function trItem(t){const B=TRG();return (TRS&&TRS.items&&TRS.items[t.id])||((B.at_build||{}).items||{})[t.id]||{state:'NO_QUOTE',label:'No price: not checked'}}
 const trLive=()=>!!TRS&&TRS.status!=='FAILED';
@@ -1666,12 +1661,12 @@ function trStock(s,rows){const W=rows.map(t=>({t,it:trItem(t),w:trWatch(t)})),on
     if(s.entry&&s.entry.stop_ok===false)why.push(`stop is ${s.entry.stop_atr} daily ranges away, over the ${s.entry.stop_limit} limit`);
     if(stop==null)why.push('no stop level under the price');else if(risk>10)why.push(`nearest stop ${trNum(stop)} is ${risk.toFixed(0)}% below: too wide`);
     if(mac.length)why.push('the macro backdrop contradicts the view');
-    if(why.length)return{cls:'amber',rank:1,word:'Met, not clean',reason:why[0],acts:metA,lvl:best.a.t.level,stop};
+    if(why.length)return{cls:'amber',rank:1,word:'Met, not clean',reason:why[0],acts:metA,lvl:best.a.t.level,stop,d:0};
     return{cls:'green',rank:0,word:'ACT',reason:'every condition is met',acts:metA,lvl:best.a.t.level,stop}}
-  if(aw.length)return{cls:'amber',rank:1,word:'Close decides',reason:`through ${trNum(aw[0].t.level)} now; the close decides`,acts:[]};
-  if(pa.length)return{cls:'amber',rank:1,word:'Volume short',reason:`through ${trNum(pa[0].t.level)}; volume is short`,acts:[]};
-  if(near.length)return{cls:'near',rank:2,word:'Near',reason:`${near[0].it.dist_pct.toFixed(1)}% under ${trNum(near[0].t.level)}`,acts:[]};
-  return{cls:'grey',rank:3,word:'Not yet',reason:nextA?`next level ${trNum(nextA.t.level)}, ${nextA.it.dist_pct.toFixed(1)}% away`:'no acts-when level near',acts:[]}}
+  if(aw.length)return{cls:'amber',rank:1,word:'Close decides',reason:`through ${trNum(aw[0].t.level)} now; the close decides`,acts:[],d:0};
+  if(pa.length)return{cls:'amber',rank:1,word:'Volume short',reason:`through ${trNum(pa[0].t.level)}; volume is short`,acts:[],d:0};
+  if(near.length)return{cls:'near',rank:2,word:'Near',reason:`${near[0].it.dist_pct.toFixed(1)}% under ${trNum(near[0].t.level)}`,acts:[],d:near[0].it.dist_pct};
+  return{cls:'grey',rank:3,word:'Not yet',reason:nextA?`next level ${trNum(nextA.t.level)}, ${nextA.it.dist_pct.toFixed(1)}% away`:'no acts-when level near',acts:[],d:nextA?nextA.it.dist_pct:null}}
 function trStops(s,rows,price){const w=rows.filter(t=>t.role==='wrong'&&t.level!=null&&trWatch(t).on&&(price==null||t.level<price)).map(t=>t.level);return w.length?Math.max(...w):null}
 function trAll(){const B=TRG(),by={};B.triggers.forEach(t=>{if(t.scope!=='market')(by[t.ticker]=by[t.ticker]||[]).push(t)});
   const st={};B.stocks.forEach(s=>{const rows=by[s.ticker]||[];st[s.ticker]={s,rows,res:trStock(s,rows)}});
@@ -1697,11 +1692,10 @@ function trMacroBand(A){const B=TRG(),M=A.mac,y=(TRS&&TRS.macro_yesterday)||{};
     return`<div class="mrow"><span class="trp trp-${sw.cls}">${E(sw.txt)}</span> <span>${E(t.effect||t.plain)}${t.level!=null?` <b>${t.kind==='relative_return'?'':trNum(t.level,0)}</b>`:''}</span> <span class="small mute">${it.price!=null?'S&P 500 '+trNum(it.price):it.value!=null?`gap ${it.value>0?'+':''}${it.value}%`:''} · ${E((t.who||'').split(';')[0])}</span></div>`}).join('');
   return`<div class="panel macro-band"><div style="font-weight:700;margin-bottom:4px">${E(first)}</div>${rows||'<div class="small mute">No macro check is switched on.</div>'}<div class="small" style="margin-top:6px"><a href="#trig-market">All macro checks and who asked for each →</a> <span class="mute">· set the weather the stock triggers live in; never an order cue</span></div></div>`}
 function trGreenStrip(A){const g=A.green,t=TRS?TRS.checked_at:null;
-  if(!TRC.monitoring)return`<div class="panel gstrip gs-off"><div class="gs-big">Monitoring is switched off</div><div class="small">Nothing is being checked for you. Switch it on in the Control tab.</div></div>`;
-  if(!trStockSrcOn())return`<div class="panel gstrip gs-none"><div class="gs-big">Nothing to act on: only the Weather is switched on today</div><div class="small">The stock sources are off, so no stock level is being watched. Weather is information, never an action. Switch the stock sources on in the Control tab when you want them.</div></div>`;
-  if(!g.length)return`<div class="panel gstrip gs-none"><div class="gs-big">Nothing to act on right now</div><div class="small">${t?`Last check ${E(t)}.`:'No live check yet.'} ${A.watched.length?`Watching ${A.watched.length} levels.`:'Nothing is being watched: see the Control tab.'}</div></div>`;
-  const bits=g.map(x=>{const lv=x.res.lvl,sp=x.res.stop;return`<a href="#triggers" data-trfocus="${E(x.s.ticker)}"><b>${E(x.s.ticker)}</b> above ${trNum(lv)}${sp!=null?`, stop ${trNum(sp)}`:''}</a>`});
-  return`<div class="panel gstrip gs-on"><div class="gs-big">${g.length} to act on: ${bits.join(' · ')}</div><div class="small">Every condition is met right now: the level, the volume test, no wrong-if level hit, not past the scan's do-not-chase line, not blocked, the stop fits and the macro backdrop does not contradict. ${t?`Last check ${E(t)}.`:''} The PM decides and sizes; AQEv2 does neither.</div></div>`}
+  if(!TRC.monitoring)return`<div class="panel gstrip gs-off"><div class="gs-big">Monitoring is switched off</div></div>`;
+  if(!g.length)return`<div class="panel gstrip gs-none"><div class="gs-big">Nothing to act on</div><div class="small">${t?`Last check ${E(t)}.`:'No live check yet.'}${trStockSrcOn()?'':' Stock watching is off (see Control).'}</div></div>`;
+  const bits=g.map(x=>`<a href="#triggers" data-trfocus="${E(x.s.ticker)}"><b>${E(x.s.ticker)}</b> above ${trNum(x.res.lvl)}${x.res.stop!=null?`, stop ${trNum(x.res.stop)}`:''}</a>`);
+  return`<div class="panel gstrip gs-on"><div class="gs-big">${g.length} to act on: ${bits.join(' · ')}</div><div class="small">${t?`Last check ${E(t)}. `:''}Every condition is met. The PM decides and sizes; AQEv2 does neither.</div></div>`}
 document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('[data-trfocus]');if(a)trFocus(a.dataset.trfocus)});
 function trFocus(t){const f=store.get('tr-f',{});store.set('tr-f',Object.assign(f,{q:t,state:''}));drawn.triggers=0}
 /* ---------- one stock as a quiet row that opens into its card (chart + legend + every level) */
@@ -1724,17 +1718,7 @@ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.targ
 function trRedraw(){TR_VIEWS.forEach(v=>{drawn[v]=0});trChipCount();const h=(location.hash||'').slice(1);if(TR_VIEWS.includes(h)){const keep=document.activeElement&&document.activeElement.id;route();if(keep){const k=document.getElementById(keep);if(k&&k.focus)k.focus()}}}
 function trChipCount(){const c=document.getElementById('trcount');if(!c||!TRG())return;const A=trAll();c.textContent=A.green.length;c.className='chip '+(A.green.length?'c-g':'c-n')}
 const TRF=()=>Object.assign({state:'',src:'',sl:false,q:''},store.get('tr-f',{}));
-/* ---------- Control tab */
-function trControl(){const el=$('v-trig-control'),B=TRG();
-  if(!B){el.innerHTML='<h2>Control</h2><div class="warn"><b>No trigger book.</b> triggers.js is missing: run aqev2/triggers/book.py (the build does it).</div>';return}
-  const A=trAll(),sl=slAll().length,m=trModeEff(),auto=!TRC.mode,next=trNext(),
-    wStocks=new Set(A.watched.filter(t=>t.scope!=='market').map(t=>t.ticker)).size,wMac=A.watched.filter(t=>t.scope==='market').length,nTot=B.triggers.length,nMet=A.met.length+A.watched.filter(t=>t.cls==='macro'&&trItem(t).state==='MET').length;
-  const wxW=trWxRows().filter(r=>trWxWatch(r).on),wxMet=wxW.filter(r=>trItem(r).state==='MET').length,wxLive=wxW.filter(r=>r.cadence==='live').length,nStock=A.watched.length-wMac;
-  const parts=[];if(wxW.length)parts.push(`${wxW.length} Weather check${wxW.length===1?'':'s'} (${wxLive} live every 30 minutes, ${wxW.length-wxLive} once a day; ${wxMet} met)`);
-  if(nStock||trStockSrcOn())parts.push(`${nStock} stock trigger${nStock===1?'':'s'} on ${wStocks} stock${wStocks===1?'':'s'} (${A.met.length} met)`);if(wMac)parts.push(`${wMac} macro level${wMac===1?'':'s'}`);
-  const sent=!TRC.monitoring?'Monitoring is switched off: nothing is being checked for you.':(parts.length?`Watching ${parts.join(', plus ')}.`:'Nothing is switched on.')+(trStockSrcOn()?` Stock coverage: ${TR_MODES[m][0]}${auto?' (chosen automatically)':' (your choice)'}; ${sl} stock${sl===1?'':'s'} on today's shortlist.`:' Only the Weather is being watched today; switch on the stock sources below to watch stocks.')+(next?` The next check is ${trWhen(next.toISOString())}.`:'');
-  const cnt=k=>k==='Weather'?trWxRows().length:B.triggers.filter(t=>t.sources.some(s=>trTag(s)===k)).length;
-  const emptyNote=(!sl&&trStockSrcOn())?`<div class="panel" style="border-color:var(--gold);margin-bottom:12px"><b>You have not sent anything to today's shortlist,</b> so I am watching ${m==='shortlist_aic'?"the AIC advance and hold names and the Entry Scanner set-ups":m==='all'?'everything':'nothing on the shortlist (it is empty)'}. Switch to Everything, or tick stocks on the Entry Scanner, Daily Scan or TrendScan to change it.</div>`:'';
+function trMonitoredHtml(A){const B=TRG(),wxW=trWxRows().filter(r=>trWxWatch(r).on);
   /* being monitored today: the exact data this page applies to the monitor's status, grouped by stock */
   const groups={};A.watched.filter(t=>t.scope!=='market').forEach(t=>(groups[t.ticker]=groups[t.ticker]||[]).push(t));
   const stockRows=Object.keys(groups).sort().map(tk=>{const x=A.st[tk],res=x.res;return`<tr class="grp"><td colspan="7"><b>${E(tk)}</b> <span class="small mute">${E(x.s.name||'')}</span> ${trPill({cls:res.cls==='amber'||res.cls==='near'?'amber':res.cls==='green'?'green':res.cls==='red'?'red':'mute',txt:res.word})} <span class="small mute">${E(res.reason)}</span></td></tr>`+groups[tk].map(t=>{const it=trItem(t),sw=trStatusWord(t,it,{on:true});return`<tr><td>${trSw(t.id,true)}</td><td class="small">${E(TR_ROLE[t.role][0])}: ${E(TR_KIND[t.kind])} ${trNum(t.level)}</td><td class="num">${trNum(t.level)}</td><td class="num small">${it.price!=null?trNum(it.price):'–'}${it.dist_pct!=null?`<div class="mute">${it.dist_pct>0?it.dist_pct.toFixed(1)+'% away':'through '+Math.abs(it.dist_pct).toFixed(1)+'%'}</div>`:''}</td><td>${trPill(sw)}</td><td class="small mute">${[...new Set(t.sources.map(trTag))].join(', ')}</td><td class="small mute">${E(it.last_checked||'')}</td></tr>`}).join('')}).join('');
@@ -1744,58 +1728,78 @@ function trControl(){const el=$('v-trig-control'),B=TRG();
   const nw={};B.triggers.forEach(t=>{const w=trWatch(t);if(!w.on){const k=w.manual?'Not checkable by code':w.why.replace(/^not checkable by code.*/,'Not checkable by code');(nw[k]=nw[k]||[]).push(t)}});
   const nwRows=Object.entries(nw).sort((a,b)=>b[1].length-a[1].length).map(([why,L])=>{const tk=[...new Set(L.map(t=>t.scope==='market'?'macro: '+(t.effect||'').slice(0,40):t.ticker))];
     return`<tr><td class="small"><b>${E(why)}</b></td><td class="num">${L.length}</td><td class="small">${tk.slice(0,14).map(E).join(', ')}${tk.length>14?`<details><summary class="mute">and ${tk.length-14} more</summary>${tk.slice(14).map(E).join(', ')}</details>`:''}</td><td>${why.startsWith('muted')||why.startsWith('you ')?`<button class="tbtn" data-trun="${L.map(t=>E(t.id)).join(',')}">Turn these on</button>`:''}</td></tr>`}).join('');
-  el.innerHTML=`<h2>Control</h2>${trFlagCard(A)}${trGreenStrip(A)}${trSource()}
-  <div class="panel" style="margin-bottom:12px"><div style="font-size:17px;font-weight:700;margin-bottom:6px">Being monitored today</div><p style="margin:0 0 6px"><b>${E(sent)}</b></p><div id="trc-sync" style="margin-bottom:8px"></div>
-   ${stockRows||macRows||wxRowsMon?`<div class="scroll" style="max-height:520px;overflow:auto"><table class="trmon"><thead><tr><th>Watch</th><th>What</th><th class="num">Level</th><th class="num">Price now</th><th>Status</th><th>Asked by</th><th>Last check</th></tr></thead><tbody>${wxRowsMon?`<tr class="grp"><td colspan="7"><b>Weather</b> <span class="small mute">information only; never green</span></td></tr>`+wxRowsMon:''}${stockRows}${macRows?`<tr class="grp"><td colspan="7"><b>Macro levels</b> <span class="small mute">the weather the stock triggers live in</span></td></tr>`+macRows:''}</tbody></table></div>`:'<p class="small mute"><b>Nothing is switched on.</b> Change the coverage below.</p>'}</div>
-  <div class="panel" style="margin-bottom:12px"><div style="font-size:17px;font-weight:700;margin-bottom:6px">Not being watched, and why</div>${nwRows?`<div class="scroll"><table><thead><tr><th>Reason</th><th class="num">Levels</th><th>Which</th><th></th></tr></thead><tbody>${nwRows}</tbody></table></div>`:'<p class="small mute">Everything the book holds is being watched.</p>'}</div>
-  ${emptyNote}
-  <div class="panel" style="margin-bottom:12px"><div style="font-size:17px;font-weight:700;margin-bottom:8px">Switches</div>
-   <label class="trbig"><span class="trsw"><input type="checkbox" id="trc-master"${TRC.monitoring?' checked':''}><span></span></span> <b>Monitoring is ${TRC.monitoring?'ON':'OFF'}</b> <span class="small mute">the master switch</span></label>
-   <div style="margin:12px 0 4px"><b>Coverage</b> <span class="small mute">${auto?'chosen automatically because '+(sl?'you have a shortlist':'your shortlist is empty'):'your choice'}${auto?'':` · <a href="#" id="trc-auto">go back to automatic</a>`}</span></div>
-   <div class="trmodes">${Object.entries(TR_MODES).map(([k,v])=>`<label class="trmode${m===k?' on':''}"><input type="radio" name="trc-mode" value="${k}"${m===k?' checked':''}> <b>${E(v[0])}</b><div class="small mute">${E(v[1])}</div></label>`).join('')}</div>
-   <div style="margin:12px 0 4px"><b>Sources</b> <span class="small mute">a level asked for by several sources stays on while any of them is on</span></div>
-   <div class="trsrcs">${TR_SRC.map(k=>`<label class="trbig"><span class="trsw"><input type="checkbox" data-trsrc="${E(k)}"${trSrcOn(k)?' checked':''}><span></span></span> ${E(k)} <span class="small mute">${cnt(k)} ${k==='Weather'?'checks':'levels'}</span></label>`).join('')}</div>
-   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="tbtn" id="trc-allon">Turn everything on</button><button class="tbtn" id="trc-alloff">Turn every level off</button><span class="small mute" style="align-self:center">Turn individual levels on or off with the switches in the lists above and on each stock's card. Muted levels stay visible, faded, with the reason.</span></div></div>`;
-  trcNote();
+  return`<h3>Being monitored today</h3><div id="trc-sync" style="margin-bottom:8px"></div>
+   ${stockRows||macRows||wxRowsMon?`<div class="scroll" style="max-height:520px;overflow:auto"><table class="trmon"><thead><tr><th>Watch</th><th>What</th><th class="num">Level</th><th class="num">Price now</th><th>Status</th><th>Asked by</th><th>Last check</th></tr></thead><tbody>${wxRowsMon?`<tr class="grp"><td colspan="7"><b>Weather</b> <span class="small mute">information only; never green</span></td></tr>`+wxRowsMon:''}${stockRows}${macRows?`<tr class="grp"><td colspan="7"><b>Macro levels</b> <span class="small mute">the weather the stock triggers live in</span></td></tr>`+macRows:''}</tbody></table></div>`:'<p class="small mute"><b>Nothing is switched on.</b> Change the switches on the Control page.</p>'}
+  <h3 style="margin-top:14px">Not being watched, and why</h3>${nwRows?`<div class="scroll"><table><thead><tr><th>Reason</th><th class="num">Levels</th><th>Which</th><th></th></tr></thead><tbody>${nwRows}</tbody></table></div>`:'<p class="small mute">Everything the book holds is being watched.</p>'}`}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-trun]');if(!b)return;const B=TRG(),ids=b.dataset.trun.split(',');if(TRC.allOff)ids.forEach(i=>{if(!TRC.exceptions.includes(i))TRC.exceptions.push(i)});else TRC.muted=TRC.muted.filter(x=>!ids.includes(x));TRC.mutedStocks=TRC.mutedStocks.filter(t=>!B.triggers.some(x=>ids.includes(x.id)&&x.ticker===t));trcSave()});
+/* ---------- Control page: controls ONLY (PM 4 Dec). Nothing to read here: no cards, tables, status text or banners. */
+function trControl(){const el=$('v-trig-control'),B=TRG();
+  if(!B){el.innerHTML='<h2>Control</h2><div class="warn"><b>No trigger book.</b> triggers.js is missing.</div>';return}
+  const m=trModeEff(),auto=!(TRC.mode==='shortlist'||TRC.mode==='all');
+  el.innerHTML=`<h2>Control</h2><div class="panel">
+   <label class="trbig"><span class="trsw"><input type="checkbox" id="trc-master"${TRC.monitoring?' checked':''}><span></span></span> <b>Monitoring ${TRC.monitoring?'ON':'OFF'}</b></label>
+   <div style="margin:14px 0 6px"><b>What to watch</b></div>
+   <div class="trmodes">${Object.entries(TR_MODES).map(([k,v])=>`<label class="trmode${m===k?' on':''}"><input type="radio" name="trc-mode" value="${k}"${m===k?' checked':''}> <b>${E(v[0])}</b><div class="small mute">${E(v[1])}${m===k&&auto?' · picked automatically':''}</div></label>`).join('')}</div>
+   <div style="margin:14px 0 4px"><b>Sources</b></div>
+   <div class="trsrcs">${TR_SRC.map(k=>`<label class="trbig"><span class="trsw"><input type="checkbox" data-trsrc="${E(k)}"${trSrcOn(k)?' checked':''}><span></span></span> ${E(k)}</label>`).join('')}</div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="tbtn" id="trc-allon">Turn everything on</button><button class="tbtn" id="trc-alloff">Turn every level off</button><button class="tbtn" id="trc-unmute">Unmute everything I muted</button></div></div>`;
   $('trc-master').onchange=e=>{TRC.monitoring=e.target.checked;trcSave()};
   el.querySelectorAll('input[name=trc-mode]').forEach(i=>i.onchange=()=>{TRC.mode=i.value;trcSave()});
-  const au=$('trc-auto');if(au)au.onclick=e=>{e.preventDefault();TRC.mode=null;trcSave()};
   el.querySelectorAll('[data-trsrc]').forEach(i=>i.onchange=()=>{TRC.sources[i.dataset.trsrc]=i.checked;trcSave()});
   $('trc-allon').onclick=()=>{TRC=Object.assign(TRC_DEF(),{mode:TRC.mode});TR_SRC.forEach(k=>TRC.sources[k]=true);trcSave()};
   $('trc-alloff').onclick=()=>{TRC.allOff=true;TRC.exceptions=[];TRC.muted=[];trcSave()};
-  el.querySelectorAll('[data-trun]').forEach(b=>b.onclick=()=>{const ids=b.dataset.trun.split(',');if(TRC.allOff)ids.forEach(i=>{if(!TRC.exceptions.includes(i))TRC.exceptions.push(i)});else TRC.muted=TRC.muted.filter(x=>!ids.includes(x));TRC.mutedStocks=TRC.mutedStocks.filter(t=>!B.triggers.some(x=>ids.includes(x.id)&&x.ticker===t));trcSave()})}
-/* ---------- Trigger book tab */
+  $('trc-unmute').onclick=()=>{TRC.allOff=false;TRC.exceptions=[];TRC.muted=[];TRC.mutedStocks=[];trcSave()}}
+function trWatchedLine(A){const wxW=trWxRows().filter(r=>trWxWatch(r).on),wxMet=wxW.filter(r=>trItem(r).state==='MET').length,next=trNext(),
+    wMac=A.watched.filter(t=>t.scope==='market').length,nStock=A.watched.length-wMac,wStocks=new Set(A.watched.filter(t=>t.scope!=='market').map(t=>t.ticker)).size,parts=[];
+  if(!TRC.monitoring)return'Monitoring is switched off.';
+  if(wxW.length)parts.push(`${wxW.length} Weather check${wxW.length===1?'':'s'}; ${wxMet} met`);
+  if(nStock)parts.push(`${nStock} stock level${nStock===1?'':'s'} on ${wStocks} stock${wStocks===1?'':'s'}; ${A.met.length} met`);if(wMac)parts.push(`${wMac} macro level${wMac===1?'':'s'}`);
+  return(parts.length?`Watching ${parts.join(' · ')}`:'Nothing is switched on')+(next?`; next check ${trWhen(next.toISOString())}.`:'.')}
+function trSourceLine(){const B=TRG();
+  if(TRS){const a=trAge(),late=TRS.phase==='open'&&a!=null&&a>75;
+    return late?`<p class="small" style="color:var(--o);margin:2px 0">The last check is ${a} minutes old while the market is open: the monitor may be late.</p>`:(TRS.status!=='OK'?`<p class="small" style="color:var(--o);margin:2px 0">Check ${E(TRS.status.toLowerCase())}: ${E((TRS.reason||'').slice(0,160))}</p>`:'')}
+  return`<p class="small" style="color:var(--o);margin:2px 0">No live check yet, so nothing can be green: showing the build-time reading.</p>`}
+function trGettingClose(A){const sl=Object.values(A.st).filter(x=>slHas(x.s.ticker)&&x.res.cls==='red'),
+    near=Object.values(A.st).filter(x=>x.res.cls!=='green'&&x.res.cls!=='off'&&x.res.cls!=='red'&&x.res.word!=='Met, not clean'&&x.res.d!=null).sort((a,b)=>a.res.d-b.res.d).slice(0,5);
+  const row=x=>`<tr><td><b>${E(x.s.ticker)}</b> <span class="small mute">${E((x.s.name||'').slice(0,28))}</span></td><td class="small">${E(x.res.reason)}</td><td>${trPill({cls:x.res.cls==='red'?'red':x.res.cls==='grey'?'mute':'amber',txt:x.res.word})}</td></tr>`;
+  const rows=sl.map(row).join('')+near.map(row).join('');
+  return`<div class="panel" style="margin-bottom:10px;padding:10px 14px"><div style="font-weight:700;margin-bottom:4px">Getting close</div>${rows?`<table><tbody>${rows}</tbody></table>`:'<div class="small mute">No stock is near a level.</div>'}</div>`}
+/* ---------- Monitor page (PM 4 Dec): everything you read. The flag, then green, then getting close, one watching line; all else behind ONE click */
 function triggersTab(){const el=$('v-triggers'),B=TRG();
-  if(!B){el.innerHTML='<h2>Trigger book</h2><div class="warn"><b>No trigger book.</b> triggers.js is missing: run aqev2/triggers/book.py (the build does it).</div>';return}
-  const A=trAll(),F=TRF(),n=A.watched.length,tot=B.triggers.length;
+  if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>No trigger book.</b> triggers.js is missing: run aqev2/triggers/book.py (the build does it).</div>';return}
+  const A=trAll(),F=TRF();
   const srcs=Object.entries(B.sources).map(([k,v])=>`<tr><td><b>${E(k)}</b></td><td><span class="chip ${v.status==='OK'?'c-g':'c-r'}">${E(v.status)}</span></td><td class="num">${v.count??0}</td><td class="small">${E(v.reason||v.note||'')}</td></tr>`).join('');
-  el.innerHTML=`<h2>Trigger book</h2>${trFlagCard(A)}${trGreenStrip(A)}${trSource()}
-  <p class="lede" style="margin-bottom:6px">Watching ${n} of ${tot} triggers: ${A.met.length} met (stocks only; macro checks are counted in the band above). Only <b style="color:var(--g)">green</b> is for action; everything else is quiet.</p>
-  <p class="small mute">Every level is one a source already wrote. "Near" means within ${B.near_pct}% of the level. A close-based level is only confirmed by the close. AQEv2 makes no decision and sets no size: the PM executes. <a href="#trig-control">Switches and the full list of what is watched →</a></p>
-  <details class="panel" style="margin-bottom:12px"${B.status!=='OK'?' open':''}><summary><b>Where the triggers come from</b> ${B.status==='OK'?'<span class="small mute">all sources read</span>':`<span class="chip c-r">PARTIAL</span> <span class="small">${E(B.reason||'')}</span>`}</summary><div class="scroll"><table><thead><tr><th>Source</th><th>Status</th><th class="num">Stocks</th><th>Note</th></tr></thead><tbody>${srcs}</tbody></table></div></details>
-  <div class="panel" style="padding:10px 14px;margin-bottom:12px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center" class="small">
-   <label>Show <select id="trf-state"><option value="">every stock</option><option value="green">green: act</option><option value="amber">amber: met but not clean, or waiting</option><option value="near">near</option><option value="grey">not yet</option><option value="red">invalidated</option><option value="off">not watched</option></select></label>
-   <label>Source <select id="trf-src"><option value="">any</option>${['Entry Scanner','Daily Scan','AIC','TrendScan'].map(x=>`<option>${x}</option>`).join('')}</select></label>
-   <label><input type="checkbox" id="trf-sl"> On my shortlist only</label><input id="trf-q" placeholder="Search ticker or name" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"><span id="trf-n" class="mute"></span></div></div><div id="tr-list"></div>`;
+  el.innerHTML=`<h2>Monitor</h2>${trFlagCard(A)}${trGreenStrip(A)}${trGettingClose(A)}<p style="margin:6px 0 2px">${E(trWatchedLine(A))}${B.status!=='OK'?' <span class="small" style="color:var(--o)">Some sources are missing: see Details.</span>':''}</p>${trSourceLine()}
+  <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the 16 Weather checks, Macro lines, everything being monitored, the log, and every stock with its chart and levels</span></summary><div style="margin-top:10px">
+   ${trSource()}${trMonitoredHtml(A)}<div style="margin-top:16px">${trWeather()}</div><div style="margin-top:16px">${trMacroHtml()}</div><div style="margin-top:16px">${trLogHtml()}</div>
+   <h3 style="margin-top:16px">Where the triggers come from</h3><div class="scroll"><table><thead><tr><th>Source</th><th>Status</th><th class="num">Stocks</th><th>Note</th></tr></thead><tbody>${srcs}</tbody></table></div>
+   <h3 style="margin-top:16px">Every stock, with its chart and levels</h3>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px" class="small">
+    <label>Show <select id="trf-state"><option value="">every stock</option><option value="green">green: act</option><option value="amber">amber: met but not clean, or waiting</option><option value="near">near</option><option value="grey">not yet</option><option value="red">invalidated</option><option value="off">not watched</option></select></label>
+    <label>Source <select id="trf-src"><option value="">any</option>${['Entry Scanner','Daily Scan','AIC','TrendScan'].map(x=>`<option>${x}</option>`).join('')}</select></label>
+    <label><input type="checkbox" id="trf-sl"> On my shortlist only</label><input id="trf-q" placeholder="Search ticker or name" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"><span id="trf-n" class="mute"></span></div><div id="tr-list"></div></div></details>`;
+  trcNote();
   $('trf-state').value=F.state;$('trf-src').value=F.src;$('trf-sl').checked=F.sl;$('trf-q').value=F.q;
   const draw=()=>{const f={state:$('trf-state').value,src:$('trf-src').value,sl:$('trf-sl').checked,q:$('trf-q').value.trim().toLowerCase()};store.set('tr-f',f);
     let L=Object.values(A.st).filter(x=>(x.rows.length||x.s.no_levels)&&(!f.state||x.res.cls===f.state)&&(!f.src||x.s.sources.includes(f.src))&&(!f.sl||slHas(x.s.ticker))&&(!f.q||(x.s.ticker+' '+(x.s.name||'')).toLowerCase().includes(f.q)));
     L.sort((a,b)=>(slHas(b.s.ticker)-slHas(a.s.ticker))||(a.res.rank-b.res.rank)||a.s.ticker.localeCompare(b.s.ticker));
     $('trf-n').textContent=`${L.length} of ${B.stocks.length} stocks`;const CQ=[];CATQ=CQ;
     $('tr-list').innerHTML=L.map(x=>`<details class="trrow trr-${x.res.cls}"${x.res.cls==='green'||L.length===1?' open':''}><summary><b class="trt">${E(x.s.ticker)}</b><span class="small mute trn">${E(x.s.name||'')}</span>${slHas(x.s.ticker)?'<span class="small" style="color:var(--gold)">★</span>':''}<span class="trp trp-${x.res.cls==='near'?'amber':x.res.cls==='grey'||x.res.cls==='off'?'mute':x.res.cls}">${E(x.res.word)}</span><span class="small trw">${E(x.res.reason)}</span></summary>${trCard(x,CQ)}</details>`).join('')||'<p class="small mute">No stock matches the filters.</p>';
-    document.querySelectorAll('#tr-list details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)catDraw(d)}));catDraw($('tr-list'))};
-  ['trf-state','trf-src','trf-sl'].forEach(i=>$(i).onchange=draw);$('trf-q').oninput=draw;draw()}
+    document.querySelectorAll('#tr-list details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)catDraw(d)}));if($('tr-more')&&$('tr-more').open)catDraw($('tr-list'))};
+  ['trf-state','trf-src','trf-sl'].forEach(i=>$(i).onchange=draw);$('trf-q').oninput=draw;draw();
+  $('tr-more').addEventListener('toggle',()=>{if($('tr-more').open)catDraw($('tr-list'))});
+  if(F.q||F.state){$('tr-more').open=true}}
 /* ---------- Macro watch tab */
-function trMarket(){const el=$('v-trig-market'),B=TRG();if(!B){el.innerHTML='<h2>Macro watch</h2><div class="warn">No trigger book.</div>';return}
+function trMacroHtml(){const B=TRG();if(!B)return'';
   const A=trAll(),y=(TRS&&TRS.macro_yesterday)||{},M=A.mac;
   const rows=M.slice().sort((a,b)=>(a.kind==='manual')-(b.kind==='manual')||(b.level||0)-(a.level||0)).map(t=>{const it=trItem(t),w=trWatch(t),sw=trStatusWord(t,it,w);
     return`<tr style="${w.on||w.manual?'':'opacity:.5'}"><td>${t.kind==='manual'?'':trSw(t.id,w.on,'')}</td><td><b>${E(t.effect||'Macro check')}</b><div class="small mute">${E(t.who||'')}</div></td><td class="num">${t.level!=null&&t.kind!=='relative_return'?trNum(t.level,0):'0% gap'}</td><td>${trPill(sw)}${y[t.id]&&y[t.id]!==it.label?`<div class="small mute">was: ${E(y[t.id])}</div>`:''}${!w.on&&!w.manual?`<div class="small mute">${E(w.why)}</div>`:''}</td><td class="small">${it.price!=null?`S&amp;P 500 ${trNum(it.price)}${it.dist_pct!=null?` · ${it.dist_pct>0?it.dist_pct.toFixed(1)+'% to go':'through by '+Math.abs(it.dist_pct).toFixed(1)+'%'}`:''}`:it.value!=null?`SPY minus RSP, 21 sessions: ${it.value>0?'+':''}${it.value} points`:''}</td><td class="small">${E(t.plain)}${t.kind==='manual'?`<div class="mute">Manual check: ${E(t.manual_reason)}.</div>`:''}</td><td class="small mute">${t.sources.map(E).join('; ')}<br>to ${E(t.valid_until)}</td></tr>`}).join('');
-  el.innerHTML=`<h2>Macro watch</h2>${trMacroBand(A)}${trSource()}<p class="small mute">These are the lines that set the weather the stock triggers live in: the Market read's "what would change the call" levels and every "food for consideration" line of the Adhoc insights. They are never green and never an order cue. "Confirms the view" and "Contradicts the view" are relative to the source's own call; "Unchanged" means the line has not been met. A new Adhoc insight's lines appear here on the next daily build.</p>
+  return`<h3>Macro watch</h3>${trMacroBand(A)}<p class="small mute">These are the lines that set the weather the stock triggers live in: the Market read's "what would change the call" levels and every "food for consideration" line of the Adhoc insights. They are never green and never an order cue. "Confirms the view" and "Contradicts the view" are relative to the source's own call; "Unchanged" means the line has not been met. A new Adhoc insight's lines appear here on the next daily build.</p>
   <div class="panel"><div class="scroll"><table><thead><tr><th>Watch</th><th>Check, and who asked</th><th class="num">Level</th><th>State</th><th>Today's reading</th><th>In words</th><th>Source</th></tr></thead><tbody>${rows||'<tr><td colspan="7"><b>No macro check could be read.</b></td></tr>'}</tbody></table></div></div>
   <p class="small mute">Index levels are checked on the S&amp;P 500 itself. The credit spread, the 2-year yield, breadth and group strength read once a day with the build, so they stay manual checks. The Market read tab holds the argument.</p>`}
-function trLog(){const el=$('v-trig-log'),B=TRG();if(!B){el.innerHTML='<h2>Log</h2><div class="warn">No trigger book.</div>';return}
+function trLogHtml(){const B=TRG();if(!B)return'';
   const L=(TRS&&TRS.log)||[];
-  el.innerHTML=`<h2>Log</h2><p class="lede"><b>${TRS?`${L.length} change${L.length===1?'':'s'} so far in the ${E(TRS.session_date)} session.`:'No live log: the monitor status could not be read.'}</b></p>${trSource()}
+  return`<h3>Log</h3><p class="lede"><b>${TRS?`${L.length} change${L.length===1?'':'s'} so far in the ${E(TRS.session_date)} session.`:'No live log: the monitor status could not be read.'}</b></p>
   <div class="panel"><div class="scroll"><table><thead><tr><th>Checked (Singapore)</th><th>Stock</th><th>What changed</th><th class="num">Level</th><th class="num">Price</th><th>In words</th></tr></thead><tbody>${L.slice().reverse().map(e=>`<tr><td class="small">${E(e.at)}</td><td><b>${E(e.ticker==='^GSPC'||e.ticker==='SPY/RSP'?'Macro':e.ticker)}</b></td><td class="small">${E((TR_ROLE[e.role]||[e.role])[0])}: ${E(e.from)} → ${E(e.label)}</td><td class="num">${e.level!=null?trNum(e.level):'–'}</td><td class="num">${e.price!=null?trNum(e.price):'–'}</td><td class="small">${E(e.plain)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Nothing has changed state yet this session.</td></tr>'}</tbody></table></div></div>
   <div class="panel" style="margin-top:12px"><b>How it runs</b><ul class="small"><li>The book is built once a day with the desk build. A job on GitHub checks every level every 30 minutes while the US market is open (22:30 to 05:00 Singapore in winter) and once more just after the close, then writes the status file this page reads. It is plain code: it pulls prices, compares, and writes the result. This page applies your switches and decides what is green.</li><li>Prices are FMP quotes, one per stock; after the close the official end-of-day bar settles every close-based level. Volume tests compare the day's volume so far with a typical day's pattern, so they are approximate until the close.</li><li>A level met earlier in the session stays marked MET with the time it was first met; a close-based level met on a close stays met until it expires.</li>${(B.rules||[]).map(r=>`<li>${E(r)}</li>`).join('')}</ul></div>`}
 async function trLoad(){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
@@ -1814,7 +1818,7 @@ async function slPull(){const db=await slDb();if(!db){SLSYNC='no database: this 
     for(const x of L)if(!remote.some(r=>r.t===x.t))await db.collection('shortlist').doc(slId(x.t)).set(x);
     if(ch){store.set(SLK,L);slCount();drawn.shortlist=0}SLSYNC='ok'}catch(e){SLSYNC='the database could not be read ('+(e.code||e.message)+'): this list is only in this browser'}slCloudNote()}
 function slCloudNote(){const n=document.getElementById('sl-cloud');if(n)n.innerHTML=SLSYNC==='ok'?`<span class="chip c-g">Saved to the cloud</span> <span class="small mute">the Triggers book can see this list (it is read at the next build)</span>`:`<span class="chip c-r">Not saved to the cloud</span> <span class="small">${E(SLSYNC)}</span>`}
-const VIEWS={'trig-control':trControl,triggers:triggersTab,'trig-market':trMarket,'trig-log':trLog,aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
+const VIEWS={'trig-control':trControl,triggers:triggersTab,aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));

@@ -40,3 +40,4 @@ Branch `claude/triggers-flag`: `flag.py`, one card (call word, flag line, neares
 - 3 Dec 2026: design approved; package, monitor, workflow, desk section and tests built; dry run on the 2 Dec session (104 stocks, 569 triggers).
 - 3 Dec 2026 (evening): Weather source built (16 checks, 3 live, 13 daily); defaults Weather only. PR from `claude/triggers-weather`.
 - 4 Dec 2026: market flag card built (flag.py, 6 tests incl. a tripwire that the levels still come from the Market read / Weather checks).
+- 4 Dec 2026 (later): PM correction: exactly two pages, Control (controls only) and Monitor (everything you read; the rest behind one 'Details' click); Macro watch and Log rail items removed; coverage is now 'Watch my shortlist only' / 'Watch everything'.
