@@ -69,6 +69,27 @@ Where no v2 source exists yet (options data for put/call walls), the item is lef
   (`archive/ev_finder/2026-11-21_published.json`); tunes ONLY `ASSUMPTIONS`; writes `archive/ev_finder/calibration_2026-11-21.json`.
 - `ev_view.py` packs ours + his + the calibration into `dist/ev_finder.js` for the page.
 
+## Where the money is, live (market hours, every 5 minutes)
+
+The PM (4 Dec) wants to see during the US session where money is going: each sector and theme against today's open,
+the last close and last week's close. `aqev2/money_live.py` does the data; the Triggers > Monitor page shows it.
+
+- **At the build** (`build.py` runs `python aqev2/money_live.py`, no network, about a second): picks the groups and
+  writes their reference closes to `dist/money_live_ref.json` (+ `.js`, `window.AQE_MONEY_REF`). Watched: the market
+  (S&P 500, Nasdaq 100, Russell 2000 funds), all 11 sector funds ranked as the Summary ranks them (share of stocks
+  above their 50-day; top 5 strong, bottom 5 weak), and the 8 strongest and 5 weakest themes by the Summary's score
+  (1-month strength + this week's thrust), each followed through its 5 largest members, equal weight. About 77 symbols.
+- **While the market is open** the Triggers monitor job on GitHub runs it right after the trigger check:
+  `python aqev2/money_live.py --ref aqev2/dist/money_live_ref.json --prev tdata/money_status.json --out tdata/money_status.json`.
+  One FMP quote per symbol, 4 a second (about 78 calls, 25-30 seconds). Writes `money_status.json` to branch
+  `triggers-data`. Outside market hours it writes nothing. A failure never stops the triggers (`continue-on-error`).
+- **What the file says:** a one-sentence headline (where money is going since the open, any turn against the build
+  ranking, the S&P 500 on the day); per group the move since the open, on the day and on the week, its rank at the
+  close and now; `into` / `out_of` = the 2 sectors and 2 themes up or down the most since the open, only if the move is
+  0.5% or more; `changes` = each time a group enters or leaves those lists today. Missing prices: status `PARTIAL` or
+  `MISSING` with the reason, and each group says how many of its members were priced.
+- Tests: `python -m pytest aqev2/triggers/tests -q` (no network).
+
 ## Claude's house view
 
 `dist/house_view.json` (`weeks[monday]`, `days[session]`, `money[session]`) is written by the

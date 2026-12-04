@@ -334,6 +334,11 @@ def main():
                        capture_output=True, text=True, timeout=30 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
     print(f"  entry_scan  {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last Entry Scanner): '}{tail[:300]}")
+    # Where the money is, live (aqev2/money_live.py): picks the sectors and themes the market-hours job watches and stores
+    # their reference closes (dist/money_live_ref.json). No network, about a second. LOUD on failure: the reference then carries status + reason.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "money_live.py")], capture_output=True, text=True, timeout=5 * 60)
+    tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or r.stdout.strip().splitlines() or ["no output"])[-1]
+    print(f"  money_live  {'OK · ' if r.returncode == 0 else 'FAILED (the live money card will say why): '}{tail[:300]}")
     # Triggers (aqev2/triggers/): the trigger book from the six sources, read once against the last close. Last, so it
     # sees this build's scan, Entry Scanner and TrendScan. The 30-minute monitor (GitHub job) refreshes it live.
     r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "triggers", "book.py")], capture_output=True, text=True, timeout=5 * 60)

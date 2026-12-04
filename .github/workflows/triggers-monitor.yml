@@ -1,6 +1,8 @@
 # AQEv2 Triggers monitor: every 5 minutes while the US market is open (PM, 4 Dec: was 30), plus one settling run after the close.
 # PLAIN PYTHON, NO AI. Reads aqev2/dist/triggers.json (the book, built with the desk) from main, fetches FMP prices,
 # and writes triggers_status.json to the separate branch `triggers-data`. It NEVER writes to main.
+# Second step (4 Dec): aqev2/money_live.py writes money_status.json there too (sectors and themes live; ~78 calls a run;
+# continue-on-error, so a money failure never blocks the triggers).
 # v1's workflows were removed from main on purpose (2026-11-30); this is the only one, and it is narrow:
 #   - repo token can write contents only so it can push triggers-data; the job never checks out or pushes main
 #   - one secret: FMP_API_KEY (PM adds it in GitHub: Settings > Secrets and variables > Actions)
@@ -54,6 +56,14 @@ jobs:
           args=""
           if [ "${{ github.event.inputs.force }}" = "true" ]; then args="--force"; fi
           python aqev2/triggers/monitor.py $args --book aqev2/dist/triggers.json --prev tdata/triggers_status.json --out tdata/triggers_status.json
+      - name: Where the money is, live (sectors and themes vs the open, last close and last week)
+        continue-on-error: true
+        env:
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+        run: |
+          args=""
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then args="--force"; fi
+          python aqev2/money_live.py $args --ref aqev2/dist/money_live_ref.json --prev tdata/money_status.json --out tdata/money_status.json
       - name: Publish to the data branch
         run: |
           cd tdata
@@ -61,5 +71,6 @@ jobs:
           git config user.name "aqev2-triggers"
           git config user.email "aqev2-triggers@users.noreply.github.com"
           git add triggers_status.json
+          if [ -f money_status.json ]; then git add money_status.json; fi
           git commit -q -m "Triggers status $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q origin HEAD:triggers-data
