@@ -42,7 +42,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     ok(rows.length === 11, `${call}: Market read row lists 11 levels (${rows.length})`);
     ok((await mr.$$('tbody input[data-trm]')).length === 11, `${call}: a switch on every level`);
     const mtxt = await mr.textContent();
-    ['7,575', '7,362', '7,183', '7,000', '360bp', '2-year yield', '45%', '50%', 'VIX', 'QQQ'].forEach((x) => ok(mtxt.includes(x), `${call}: level "${x}" listed`));
+    ['50-day average', '200-day average', '7,183', '7,000', '360bp', '2-year yield', '45%', '50%', 'VIX', 'QQQ'].forEach((x) => ok(mtxt.includes(x), `${call}: level "${x}" listed`));
     ok(/Met|Not met/.test(mtxt), `${call}: each level shows its state`);
     // the Weather row lists 16 checks with a switch each
     const wx = (await p.$$('#v-trig-control .trmod'))[0];
@@ -71,7 +71,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     ok((await p.$$('#trb-strip .lvlist, #trb-strip details, #trb-strip li')).length === 0, `${call}: top strip carries no checklist`);
     ok(!/Levels being watched|\d+ met, \d+ not met/.test(card), `${call}: top strip does not list the levels`);
     const monAll = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
-    ['Being monitored today', 'Where the watches come from', 'Not being watched', 'QQQ daily trend up', 'Macro watch', '7,575'].forEach((x) => ok(!monAll.includes(x), `${call}: Monitor does not list "${x}"`));
+    ['Being monitored today', 'Where the watches come from', 'Not being watched', 'QQQ daily trend up', 'Macro watch', '7,569'].forEach((x) => ok(!monAll.includes(x), `${call}: Monitor does not list "${x}"`));
     ok((await p.$$('#v-triggers input[data-trm]')).length === 0, `${call}: no per-level switches on Monitor`);
     const mon = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
     BANNED.forEach((re) => ok(!re.test(mon), `${call}: Monitor has no "${re}"`));
@@ -93,7 +93,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     await p.goto('http://localhost:8765/index.html#triggers');
     await p.waitForTimeout(1200);
     const near2 = (await p.textContent('.tb-near')) || '';
-    ok(!near2.includes('7,362'), `${call}: muting the 7,362 level takes it out of the nearest change (${near2.slice(0, 80)})`);
+    ok(!near2.includes('200-day'), `${call}: muting the 200-day level takes it out of the nearest change (${near2.slice(0, 80)})`);
     if (call === 'BULLISH') {
       await p.setViewportSize({ width: 390, height: 800 });
       await p.goto('http://localhost:8765/index.html#trig-control');

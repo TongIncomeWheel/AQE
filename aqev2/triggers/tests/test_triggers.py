@@ -176,10 +176,39 @@ NUMS = {"spread_bp": 351, "spread_chg_bp": -21, "y2_chg_bp": 21, "a50": 54.5, "v
 CL = [("2026-11-25", 7182.78), ("2026-11-27", 7297.49), ("2026-11-30", 7344.73), ("2026-12-01", 7404.2), ("2026-12-02", 7401.26), ("2026-12-03", 7405.98)]
 
 
-def test_flag_turned_bullish_with_date_and_nearest_level():
+# 200 sessions of S&P history: 150 at 7,291, 44 at 7,575, then the last six closes; the 200-day average lands near 7,355 and the 50-day near 7,547
+LONG = [(f"2026-{i // 28 + 1:02d}-{i % 28 + 1:02d}", 7291.0) for i in range(150)] + [(f"2026-{i // 28 + 7:02d}-{i % 28 + 1:02d}", 7575.0) for i in range(44)] + CL
+
+
+def test_flag_moving_average_levels_are_computed_from_the_closes_not_typed():
+    mas = flag.ma_levels(LONG)
+    assert mas["ma200"] == sum(c for _, c in LONG[-200:]) / 200 and mas["ma50"] == sum(c for _, c in LONG[-50:]) / 50
+    f = flag.compute(DAYS, LONG, 7405.98, NUMS)
+    lv = {x["id"]: x for x in f["levels"]}
+    assert lv["sp200d"]["thr"] == mas["ma200"] and lv["sp50d"]["thr"] == mas["ma50"]
+    assert f"{mas['ma200']:,.0f}" in lv["sp200d"]["plain"] and f"{mas['ma50']:,.0f}" in lv["sp50d"]["plain"]
+    assert "708" in lv["qqqwk"]["plain"]  # the QQQ average comes from the weather numbers, not the wording
+    longer = LONG + [("2027-03-01", 7600.0)] * 5
+    assert flag.compute(DAYS, longer, 7600.0, NUMS)["levels"][1]["thr"] != mas["ma200"]  # the line moves as sessions are added
+
+
+def test_flag_short_history_says_so_instead_of_guessing():
     f = flag.compute(DAYS, CL, 7405.98, NUMS)
+    lv = {x["id"]: x for x in f["levels"]}
+    assert lv["sp200d"]["hit"] is None and lv["sp200d"]["thr"] is None and lv["sp50d"]["hit"] is None
+    assert "200-day" in f["sp_missing"]
+    g = flag.compute(DAYS, None, 7405.98, NUMS, fallback_mas={"ma50": 7569.0, "ma200": 7365.0})  # closes unreadable: the last build's lines are used
+    lg = {x["id"]: x for x in g["levels"]}
+    assert lg["sp200d"]["thr"] == 7365.0 and lg["sp50d"]["thr"] == 7569.0 and "7,365" in lg["sp200d"]["plain"]
+
+
+LOW = [(f"2026-{i // 28 + 1:02d}-{i % 28 + 1:02d}", 7100.0) for i in range(194)] + CL  # a quiet history with no crossings, so no U-turn
+
+
+def test_flag_turned_bullish_with_date_and_nearest_level():
+    f = flag.compute(DAYS, LOW, 7405.98, NUMS)
     assert f["word"] == "Mildly bullish" and f["tone"] == "blue" and f["flag"] == "Turned bullish" and f["flag_since"] == "2026-12-02"
-    assert f["nearest"]["id"] == "sp7362" and f["nearest"]["dist_pct"] == 0.6 and not f["level_hit"]
+    assert f["nearest"]["id"] == "spread360" and f["nearest"]["dist_pct"] == 2.5 and not f["level_hit"]
 
 
 def test_flag_no_change_once_the_turn_is_old():
@@ -200,11 +229,11 @@ def test_flag_u_turn_needs_break_and_recovery_within_three_sessions():
 
 
 def test_flag_level_hit_only_for_levels_crossed_since_the_call():
-    base = flag.compute(DAYS, CL, 7405.98, NUMS)["baseline"]
+    base = flag.compute(DAYS, LONG, 7405.98, NUMS)["baseline"]
     assert "y2jump" in base["hit_ids"] and "sp7354" in base["hit_ids"]  # already hit when the call was written: not a new hit
-    f = flag.compute(DAYS, CL, 7350.0, NUMS, baseline=base)
-    assert f["level_hit"] and any(h["id"] == "sp7362" for h in f["hits"])
-    assert flag.compute(DAYS, CL, 7405.98, NUMS, baseline=base)["level_hit"] is False
+    f = flag.compute(DAYS, LONG, 7350.0, NUMS, baseline=base)
+    assert f["level_hit"] and any(h["id"] == "sp200d" for h in f["hits"])
+    assert flag.compute(DAYS, LONG, 7405.98, NUMS, baseline=base)["level_hit"] is False
 
 
 def test_flag_missing_numbers_are_said_not_guessed():
@@ -217,5 +246,6 @@ def test_flag_thresholds_come_from_the_market_read_and_weather_checks():
     """Tripwire: no level of our own. If the Market read changes its lines, this fails and LEVELS must be updated with it."""
     hv = _json.loads((Path(__file__).resolve().parents[2] / "dist" / "house_view.json").read_text(encoding="utf-8"))
     text = " ".join(x for d in list(hv["days"].values()) + list(hv["weeks"].values()) for x in d.get("wrong_if", []))
-    for needle in ("7,575", "7,362", "7,183", "7,000", "7,354", "360bp", "45%", "10bp"):
+    # the 50-day and 200-day lines are computed daily (test above); these are the fixed numbers the Market read wrote
+    for needle in ("7,183", "7,000", "7,354", "360bp", "45%", "10bp"):
         assert needle in text, f"{needle} is no longer in the Market read's wrong-if lines"

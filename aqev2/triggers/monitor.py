@@ -181,7 +181,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             nums.update(vx.get("nums") or {})
             pb = (prev.get("flag") or {}).get("baseline")
             base = pb if (pb and pb.get("call_for") == bf.get("call_for")) else bf.get("baseline")
-            mflag = F.compute(hv["days"], closes, sp, nums, baseline=base, now_label=checked)
+            mflag = F.compute(hv["days"], closes, sp, nums, baseline=base, now_label=checked, fallback_mas=bf.get("mas"))
             if not closes:
                 mflag["sp_missing"] = "the S&P 500 price history could not be read, so U-turns are not checked this time"
         except Exception as exc:  # noqa: BLE001

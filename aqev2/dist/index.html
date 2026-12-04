@@ -1966,7 +1966,8 @@ function trTopStrip(A){const{f}=trFlagData(),B=TRG(),a=trAge(),ph=trPhaseNow(),f
     call=`<span class="tb-call">${E(f.word)}</span><span class="trp trp-fc-${E(f.tone)}">${E(f.flag)}</span>`;
     near=!on?'Market read levels are switched off':V.hits.length&&on?`<b style="color:var(--o)">Level hit:</b> ${V.hits.map(h=>E(h.plain)).join('; ')}`:V.near?`<b>Nearest change:</b> ${E(V.near.plain)}, ${V.near.dist_pct}% away`:'<b>Nearest change:</b> not read'}
   else near='<b style="color:var(--red)">The market card is not available.</b>';
-  const warn=!TRS?'':(TRS.status!=='OK'?`<span class="tb-warn">price check problem</span>`:(ph==='open'&&a!=null&&a>75?`<span class="tb-warn">check late: ${a} min old</span>`:''));
+  const sp_warn=f&&f.sp_missing?`<span class="tb-warn">S&amp;P history missing</span>`:'';
+  const warn=sp_warn+(!TRS?'':(TRS.status!=='OK'?`<span class="tb-warn">price check problem</span>`:(ph==='open'&&a!=null&&a>75?`<span class="tb-warn">check late: ${a} min old</span>`:'')));
   const pc=TRS?`<span class="tb-pc" title="${fresh?'Fresh: checked less than 35 minutes ago':'Not fresh'}"><i class="tb-dot${fresh?' live':''}"></i>Price check ${E(trSgtStamp(TRS.checked_at_iso))}${next?` · next ${E(trSgtStamp(next))}`:''}</span>`:`<span class="tb-pc"><i class="tb-dot"></i>No price check yet${next?` · next ${E(trSgtStamp(next))}`:''}</span>`;
   return`<div class="panel tb-strip tb-${f&&f.status==='OK'?E(f.tone):'none'}">${call}<span class="tb-near">${near}</span>${warn}${pc}</div>`}
 function trBoardHtml(A){const T=trTiers(A),n=k=>T[k].length,
