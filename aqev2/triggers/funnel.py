@@ -163,7 +163,8 @@ def open_rebounds():
             continue
         base = {"ticker": t, "name": r.get("name"), "source": f"Daily Scan open rebound ({r['setup']})", "session": ses}
         items.append({**base, "role": "acts", "kind": "open_gap", "level": round(skip, 2), "valid_until": nxt,
-                      "plain": f"Open rebound ({r['setup']}): enter at the open only if it opens under {skip:.2f}, {OPEN_GAP_PCT:.0f}% above the prior close. Checked once at the open; over the line is a SKIP."})
+                      "plain": f"Open rebound ({r['setup']}): skip if it opens over {skip:.2f}, {OPEN_GAP_PCT:.0f}% above the prior close. Checked once at the open. "
+                               "This is a skip filter only, never a buy signal: the name is GO only on a real buy level (Entry Scanner or a voice on ADVANCE)."})
         if p.get("stop_if_open_at_close"):
             items.append({**base, "role": "wrong", "kind": "price_below", "level": p["stop_if_open_at_close"], "valid_until": add_sessions(ses, 20),
                           "plain": f"Wrong if it trades under the scan's stop {p['stop_if_open_at_close']:.2f}."})

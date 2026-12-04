@@ -123,7 +123,7 @@ def premarket_block(book: dict, quotes: dict, pm_q: dict, now: datetime, pm_trad
             if t["kind"] == "open_gap":
                 lv.append({"id": t["id"], "kind": "open_gap", "level": t["level"], "would_skip": (r["mid"] >= float(t["level"])) if r["reliable"] else None})
             elif t["role"] == "acts" and t["kind"] in ("close_above", "price_above"):
-                e = {"id": t["id"], "kind": t["kind"], "level": t["level"], "above": None, "dist_pct": None}
+                e = {"id": t["id"], "kind": t["kind"], "level": t["level"], "above": None, "dist_pct": None, **({"already_through": True} if t.get("through_at_build") else {})}
                 if r["reliable"]:
                     e["above"] = r["mid"] > float(t["level"])
                     e["dist_pct"] = round((float(t["level"]) / r["mid"] - 1) * 100, 1)   # + = still has to rise this far; - = already indicated above
@@ -138,7 +138,7 @@ def premarket_block(book: dict, quotes: dict, pm_q: dict, now: datetime, pm_trad
     summary = {"read": len(good), "of": len(names), "unreliable": sorted(k for k, v in names.items() if not v["reliable"]),
                "gaps": [{"ticker": k, "gap_pct": v["gap_pct"], "mid": v["mid"]} for k, v in sorted(good.items(), key=lambda kv: -abs(kv[1]["gap_pct"])) if k in watched][:5],
                "over_skip": sorted(k for k, v in good.items() if any(l["kind"] == "open_gap" and l.get("would_skip") for l in v["levels"])),
-               "above_buy": sorted(k for k, v in good.items() if any(l["kind"] != "open_gap" and l.get("above") for l in v["levels"]))}
+               "above_buy": sorted(k for k, v in good.items() if any(l["kind"] != "open_gap" and l.get("above") and not l.get("already_through") for l in v["levels"]))}
     return {"names": names, "summary": summary}
 
 
@@ -223,6 +223,15 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     stale = [s for s, q in quotes.items() if q.get("stale")]
     for s in stale:
         quotes[s] = None
+    # volume pace for every name (PM, 4 Dec): volume so far against its 30-day average stretched to this time of day (the U-curve; on an early close the curve is stretched)
+    vols = {}
+    for st in book["stocks"]:
+        q = quotes.get(st["ticker"]) or {}
+        a = (st.get("ref") or {}).get("avg30_vol")
+        if not q and not a:
+            continue
+        vols[st["ticker"]] = {"phase": ph["phase"] if ph["phase"] in ("open", "premarket") else "closed", "volume": q.get("volume"), "avg30": a,
+                              "frac": round(frac, 4), "pace": None if pre else check.vol_pace(q.get("volume"), a, frac), "price": q.get("price"), "open": q.get("open")}
     rel = {}
     for t in book["triggers"]:
         if t["kind"] != "relative_return":
@@ -314,7 +323,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     if pre and prev.get("names"):
         status["names"] = prev["names"]   # premarket is not a tier change: the history only records the open and the close
     else:
-        status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED")
+        status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED", vols=vols)
+    status["vol"] = vols
     if pre:
         status["premarket"] = premarket_block(book, quotes, pm_q, now, pm_trade)
     for k, v in wx_items.items():

@@ -56,11 +56,13 @@ def test_stop_at_todays_low_is_not_a_break():
     assert check.evaluate(t, {"price": 170, "high": 176.5, "low": 168.0, "volume": 1}, CTX)["label"] == "INVALIDATED"
 
 
-def test_volume_short_is_partial_not_met():
+def test_volume_never_holds_a_cross():
+    """PM, 4 Dec: a light volume is a warning, never a hold. The ratio is still measured and flagged."""
     t = T(vol_mult=1.5, vol_ref="avg20")
     r = check.evaluate(t, {"price": 102, "high": 102, "low": 99, "volume": 600}, {**CTX, "phase": "closed", "frac": 0.5})
-    assert r["state"] == "PARTIAL" and r["vol_ratio"] == 1.2
-    assert check.evaluate(t, {"price": 102, "high": 102, "low": 99, "volume": 800}, {**CTX, "phase": "closed", "frac": 0.5})["state"] == "MET"
+    assert r["state"] == "MET" and r["vol_ratio"] == 1.2 and r["vol_light"] is True and r["vol_need"] == 1.5
+    r = check.evaluate(t, {"price": 102, "high": 102, "low": 99, "volume": 800}, {**CTX, "phase": "closed", "frac": 0.5})
+    assert r["state"] == "MET" and r["vol_light"] is False
 
 
 def test_met_stays_met_and_keeps_first_time():
@@ -318,11 +320,11 @@ def test_open_gap_is_judged_once_at_the_open_from_that_days_own_bar():
     t = {"id": "g", "ticker": "X", "role": "acts", "kind": "open_gap", "level": 10.2, "valid_until": "2026-12-04"}
     ctx = {"phase": "open", "session_date": "2026-12-04", "frac": 0.1, "checked_at": "Fri 04 Dec 22:33 SGT"}
     ok = check.evaluate(t, {"price": 10.1, "open": 10.05, "prev_close": 10.0, "date": "2026-12-04"}, ctx)
-    assert ok["state"] == "MET" and ok["gap_pct"] == 0.5
+    assert ok["state"] == "OPEN_OK" and ok["gap_pct"] == 0.5 and ok["label"].startswith("Opened under the skip line")   # a skip filter: never "met"
     skip = check.evaluate(t, {"price": 10.5, "open": 10.4, "prev_close": 10.0, "date": "2026-12-04"}, ctx)
     assert skip["state"] == "SKIPPED" and skip["gap_pct"] == 4.0
     again = check.evaluate(t, {"price": 10.9, "open": 10.9, "prev_close": 10.0, "date": "2026-12-04"}, ctx, ok)
-    assert again["state"] == "MET"                                     # decided once; a later price does not change it
+    assert again["state"] == "OPEN_OK" and again["price"] == 10.9 and again["vs_open_pct"] == 8.46   # decided once; the price is still read every check
     stale = check.evaluate(t, {"price": 10.1, "open": 10.05, "prev_close": 10.0, "date": "2026-12-03"}, ctx)
     assert stale["state"] == "NOT_YET"                                 # yesterday's bar is not today's open
     before = check.evaluate(t, {"price": 10.1, "open": 10.05, "prev_close": 10.0, "date": "2026-12-04"}, {**ctx, "session_date": "2026-12-03"})

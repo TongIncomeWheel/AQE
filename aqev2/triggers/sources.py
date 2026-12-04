@@ -40,7 +40,9 @@ def _chart_ref(ch: dict | None) -> dict:
     return {"close": ch["c"][-1], "close_date": ch["d"][-1], "prev_close": ch["c"][-2] if len(ch["c"]) > 1 else None,
             "high": ch["h"][-1], "low": ch["l"][-1], "volume": v[-1] if v else None,
             "prev_vol": v[-2] if len(v) > 1 else None,
-            "avg20_vol": (sum(v[-21:-1]) / len(v[-21:-1])) if len(v) > 5 else None}
+            # the 30 full sessions up to the last close in the desk's files = the 30 sessions before the session the monitor watches (PM, 4 Dec)
+            "avg30_vol": round(sum(v[-30:]) / 30, 1) if len(v) >= 30 else None,
+            "avg30_to": ch["d"][-1] if len(v) >= 30 else None}
 
 
 # ---------------------------------------------------------------- Entry Scanner
@@ -76,7 +78,13 @@ def entry_scanner(allowed: set | None = None):
         items.append({**base, "role": "acts", "kind": "close_above", "level": r["pivot"], "vol_mult": vm, "vol_ref": vref,
                       "plain": f"{r['setup']}: a close above the buy point {r['pivot']:.2f}" + (f" ({rule.get('trigger')})" if rule.get("trigger") else "")
                       + (f"; {rule.get('volume') if str(rule.get('volume')).startswith('volume') else 'volume ' + str(rule.get('volume'))}" if rule.get("volume") else "") + ".",
-                      "scanner_triggered": bool(r.get("triggered")), "gate": None if r.get("triggered") else "the Entry Scanner's own entry test (" + (rule.get("trigger") or "its set-up rule") + ") is not met", "scanner_status": r.get("setup_status"),
+                      # the set-up type travels with the level (PM, 4 Dec): an Undercut and rally level is triggered by a live RECLAIM, a breakout by a live cross
+                      "setup": r["setup"], "setup_family": "unr" if r["setup"].startswith("Undercut and rally") else ("breakout" if fam in VOL_BY_SETUP else "other"),
+                      # the scanner's "triggered" flag is a snapshot of the last close: it only means something when that close was already above the buy point
+                      # (a fresh cross today is judged live). Undercut and rally levels ignore it: their reclaim is read live.
+                      "scanner_triggered": bool(r.get("triggered")),
+                      "gate": None if (r.get("triggered") or r["setup"].startswith("Undercut and rally") or (r.get("close") is not None and r["close"] <= r["pivot"]))
+                      else "the Entry Scanner's own entry test (" + (rule.get("trigger") or "its set-up rule") + ") is not met", "scanner_status": r.get("setup_status"),
                       "stop_atr": r.get("stop_atr"), "stop_limit": r.get("stop_limit")})
         items.append({**base, "role": "wrong", "kind": "price_below", "level": r["stop"],
                       "plain": f"Wrong if it trades under the stop {r['stop']:.2f} ({r.get('risk_pct')}% under the buy point)."})
@@ -147,7 +155,7 @@ def aic():
                     if role == "wrong" and lv["kind"].endswith("above"):
                         r_ = "acts"  # "I am wrong to wait if it closes above N": the break is what makes it actionable
                     items.append({"ticker": t, "role": r_, "kind": lv["kind"], "level": lv["level"], "vol_mult": lv["vol_mult"],
-                                  "vol_ref": "avg20" if lv["vol_mult"] else None, "source": f"AIC {vid} ({s['stance'].lower()})", "session": ses,
+                                  "vol_ref": "avg30" if lv["vol_mult"] else None, "source": f"AIC {vid} ({s['stance'].lower()})", "session": ses,
                                   "valid_until": add_sessions(ses, lv["window"] or HORIZON), "plain": f"{vid.capitalize()}: {txt}"})
                 if not lvls:
                     if ver == "ADVANCE":
