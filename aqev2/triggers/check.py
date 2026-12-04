@@ -103,7 +103,7 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
     if t.get("cls") == "macro" and out["state"] in ("MET", "NOT_YET", "NEAR", "AWAITING_CLOSE", "PARTIAL"):
         out["label"] = ("Confirms the view" if t.get("dir") == "confirms" else "Contradicts the view") if out["state"] == "MET" else "Unchanged"
     if out.get("gated") and out["state"] == "PARTIAL":
-        out["label"] = "Price through; the scanner's own trigger test is not met"
+        out["label"] = "Price through; the scanner's own entry test is not met"
     if out.get("pending_from") and out["state"] in ("NOT_YET", "NEAR"):
         out["label"] = f"Applies from {out['pending_from']}"
     return out
