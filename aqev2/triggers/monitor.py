@@ -325,6 +325,12 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     else:
         status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED", vols=vols)
     status["vol"] = vols
+    # the headline leads with the same tiers the tiles show (a live cross or a reclaim is GO without a MET item)
+    by = {k: sorted(n for n, v in (status.get("names") or {}).items() if (v or {}).get("tier") == k) for k in ("go", "ready", "broken")}
+    lead = (f"GO {len(by['go'])}" + (f" ({', '.join(by['go'])})" if by["go"] else "") + f", READY {len(by['ready'])}, BROKEN {len(by['broken'])}"
+            + (f" ({', '.join(by['broken'])})" if by["broken"] else "") + ". ")
+    status["summary"]["headline"] = lead + status["summary"]["headline"]
+    status["summary"]["tiers"] = {k: v for k, v in by.items()}
     if pre:
         status["premarket"] = premarket_block(book, quotes, pm_q, now, pm_trade)
     for k, v in wx_items.items():
