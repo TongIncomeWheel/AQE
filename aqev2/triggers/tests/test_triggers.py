@@ -176,10 +176,39 @@ NUMS = {"spread_bp": 351, "spread_chg_bp": -21, "y2_chg_bp": 21, "a50": 54.5, "v
 CL = [("2026-11-25", 7182.78), ("2026-11-27", 7297.49), ("2026-11-30", 7344.73), ("2026-12-01", 7404.2), ("2026-12-02", 7401.26), ("2026-12-03", 7405.98)]
 
 
-def test_flag_turned_bullish_with_date_and_nearest_level():
+# 200 sessions of S&P history: 150 at 7,291, 44 at 7,575, then the last six closes; the 200-day average lands near 7,355 and the 50-day near 7,547
+LONG = [(f"2026-{i // 28 + 1:02d}-{i % 28 + 1:02d}", 7291.0) for i in range(150)] + [(f"2026-{i // 28 + 7:02d}-{i % 28 + 1:02d}", 7575.0) for i in range(44)] + CL
+
+
+def test_flag_moving_average_levels_are_computed_from_the_closes_not_typed():
+    mas = flag.ma_levels(LONG)
+    assert mas["ma200"] == sum(c for _, c in LONG[-200:]) / 200 and mas["ma50"] == sum(c for _, c in LONG[-50:]) / 50
+    f = flag.compute(DAYS, LONG, 7405.98, NUMS)
+    lv = {x["id"]: x for x in f["levels"]}
+    assert lv["sp200d"]["thr"] == mas["ma200"] and lv["sp50d"]["thr"] == mas["ma50"]
+    assert f"{mas['ma200']:,.0f}" in lv["sp200d"]["plain"] and f"{mas['ma50']:,.0f}" in lv["sp50d"]["plain"]
+    assert "708" in lv["qqqwk"]["plain"]  # the QQQ average comes from the weather numbers, not the wording
+    longer = LONG + [("2027-03-01", 7600.0)] * 5
+    assert flag.compute(DAYS, longer, 7600.0, NUMS)["levels"][1]["thr"] != mas["ma200"]  # the line moves as sessions are added
+
+
+def test_flag_short_history_says_so_instead_of_guessing():
     f = flag.compute(DAYS, CL, 7405.98, NUMS)
+    lv = {x["id"]: x for x in f["levels"]}
+    assert lv["sp200d"]["hit"] is None and lv["sp200d"]["thr"] is None and lv["sp50d"]["hit"] is None
+    assert "200-day" in f["sp_missing"]
+    g = flag.compute(DAYS, None, 7405.98, NUMS, fallback_mas={"ma50": 7569.0, "ma200": 7365.0})  # closes unreadable: the last build's lines are used
+    lg = {x["id"]: x for x in g["levels"]}
+    assert lg["sp200d"]["thr"] == 7365.0 and lg["sp50d"]["thr"] == 7569.0 and "7,365" in lg["sp200d"]["plain"]
+
+
+LOW = [(f"2026-{i // 28 + 1:02d}-{i % 28 + 1:02d}", 7100.0) for i in range(194)] + CL  # a quiet history with no crossings, so no U-turn
+
+
+def test_flag_turned_bullish_with_date_and_nearest_level():
+    f = flag.compute(DAYS, LOW, 7405.98, NUMS)
     assert f["word"] == "Mildly bullish" and f["tone"] == "blue" and f["flag"] == "Turned bullish" and f["flag_since"] == "2026-12-02"
-    assert f["nearest"]["id"] == "sp7362" and f["nearest"]["dist_pct"] == 0.6 and not f["level_hit"]
+    assert f["nearest"]["id"] == "spread360" and f["nearest"]["dist_pct"] == 2.5 and not f["level_hit"]
 
 
 def test_flag_no_change_once_the_turn_is_old():
@@ -200,11 +229,11 @@ def test_flag_u_turn_needs_break_and_recovery_within_three_sessions():
 
 
 def test_flag_level_hit_only_for_levels_crossed_since_the_call():
-    base = flag.compute(DAYS, CL, 7405.98, NUMS)["baseline"]
-    assert "y2jump" in base["hit_ids"] and "sp7354" in base["hit_ids"]  # already hit when the call was written: not a new hit
-    f = flag.compute(DAYS, CL, 7350.0, NUMS, baseline=base)
-    assert f["level_hit"] and any(h["id"] == "sp7362" for h in f["hits"])
-    assert flag.compute(DAYS, CL, 7405.98, NUMS, baseline=base)["level_hit"] is False
+    base = flag.compute(DAYS, LONG, 7405.98, NUMS)["baseline"]
+    assert "y2jump" in base["hit_ids"] and "sp7354" not in {l["id"] for l in flag.LEVELS}  # already hit when the call was written: not a new hit
+    f = flag.compute(DAYS, LONG, 7350.0, NUMS, baseline=base)
+    assert f["level_hit"] and any(h["id"] == "sp200d" for h in f["hits"])
+    assert flag.compute(DAYS, LONG, 7405.98, NUMS, baseline=base)["level_hit"] is False
 
 
 def test_flag_missing_numbers_are_said_not_guessed():
@@ -217,5 +246,107 @@ def test_flag_thresholds_come_from_the_market_read_and_weather_checks():
     """Tripwire: no level of our own. If the Market read changes its lines, this fails and LEVELS must be updated with it."""
     hv = _json.loads((Path(__file__).resolve().parents[2] / "dist" / "house_view.json").read_text(encoding="utf-8"))
     text = " ".join(x for d in list(hv["days"].values()) + list(hv["weeks"].values()) for x in d.get("wrong_if", []))
-    for needle in ("7,575", "7,362", "7,183", "7,000", "7,354", "360bp", "45%", "10bp"):
+    # the 50-day and 200-day lines are computed daily (test above); these are the fixed numbers the Market read wrote
+    for needle in ("7,183", "7,000", "360bp", "45%", "10bp"):
         assert needle in text, f"{needle} is no longer in the Market read's wrong-if lines"
+
+
+# --- valid-until and expiry (PM, 4 Dec): a level whose date has passed drops off the board and leaves one Log line per stock
+import monitor  # noqa: E402
+
+
+def test_expired_levels_leave_one_log_line_per_stock():
+    trig = [{"id": "a", "ticker": "AAA", "scope": "stock", "role": "acts", "level": 10.0, "valid_until": "2026-12-03"},
+            {"id": "b", "ticker": "AAA", "scope": "stock", "role": "wrong", "level": 9.0, "valid_until": "2026-12-03"},
+            {"id": "c", "ticker": "BBB", "scope": "stock", "role": "acts", "level": 5.0, "valid_until": "2026-12-03"},
+            {"id": "d", "ticker": "CCC", "scope": "stock", "role": "acts", "level": 7.0, "valid_until": "2026-12-20"},
+            {"id": "e", "ticker": "DDD", "scope": "stock", "role": "acts", "level": 3.0, "valid_until": "2026-12-03"}]
+    prev = {"a": {"state": "NEAR"}, "b": {"state": "NOT_YET"}, "c": {"state": "MET"}, "d": {"state": "NOT_YET"}, "e": {"state": "EXPIRED"}}
+    now = {"a": {"state": "EXPIRED"}, "b": {"state": "EXPIRED"}, "c": {"state": "EXPIRED"}, "d": {"state": "NOT_YET"}, "e": {"state": "EXPIRED"}}
+    out = monitor.expired_log(trig, prev, now, "2026-12-04", "Fri 04 Dec 22:33 SGT")
+    assert [e["ticker"] for e in out] == ["AAA", "BBB"]                      # DDD was already expired, CCC is still valid
+    assert "2 levels passed their valid-until date and dropped off the board" in out[0]["plain"] and out[0]["role"] == "expired"
+    assert monitor.expired_log(trig, {}, now, "2026-12-04", "x") == []      # no earlier check to compare with: nothing is claimed
+
+
+# --- the gate, the buy levels and the evidence (PM design, 4 Dec night)
+import funnel  # noqa: E402
+import check  # noqa: E402
+
+TH = ["Lidar", "Biotechnology"]
+
+
+def test_gate_group_or_theme_and_rs_leader():
+    scan = {"industry_rank": 0.84, "rs_rank": 0.85, "industry": "Biotechnology"}
+    g = funnel.gate_for(scan, None, {"themes": ["Biotechnology"]}, TH)
+    assert g["group"] and g["theme"] and g["rs"] and g["themes"] == ["Biotechnology"]
+    g = funnel.gate_for({"industry_rank": 0.69, "rs_rank": 0.79}, None, {"themes": ["Cruise"]}, TH)
+    assert not g["group"] and not g["theme"] and not g["rs"]      # just under the top 30% and the top 20%, and not in a top-8 theme
+    es = {"layers": {"groups": {"ok": True}, "leader": {"ok": True}}}
+    g = funnel.gate_for(None, es, None, TH)                       # no scan row, no RS rank: the Entry Scanner's groups and leader layers decide
+    assert g["group"] and g["rs"] and "leader layer" in g["rs_src"]
+    g = funnel.gate_for(None, {"rs_rank": 91, "layers": {}}, None, TH)   # the Entry Scanner's RS rank is a percentile out of 100
+    assert g["rs"] and abs(g["rs_rank"] - 0.91) < 1e-9
+    assert funnel.gate_for(None, None, {"rs": 85}, TH)["rs"]       # the sector table's RS rank is the last fallback
+
+
+def test_evidence_ranks_and_never_counts_a_pass_vote():
+    per = {"X": {"conviction_voices": ["a", "b"]}, "Y": {"conviction_voices": []}}
+    e = funnel.evidence_for("X", {"rise15": 40, "drop10": 25}, per, {"X": {"via": ["avwap"], "patterns": ["First test of an anchored VWAP"], "themes": ["Lidar"]}})
+    assert e["odds"]["up"] and e["committee"] == 2 and e["ts"] == ["avwap"]
+    e = funnel.evidence_for("Y", {"rise15": 20, "drop10": 30}, per, {})
+    assert e["odds"]["up"] is False and e["committee"] == 0 and e["ts"] == []
+    assert funnel.evidence_for("Z", None, per, {})["odds"] is None   # no scan row: no odds claimed
+
+
+def test_funnel_verdict_flip_uses_each_voices_own_levels_nearest_first():
+    n = {"ticker": "X", "verdict": "HOLD", "close": 30.0, "counts": {"ADVANCE": 2},
+         "stances": {"a": {"stance": "ADVANCE", "acts_when": "close above 29"}, "b": {"stance": "ADVANCE", "acts_when": "close above 28"},
+                     "livermore": {"stance": "HOLD", "acts_when": "A close above 31.34 on volume."}, "c": {"stance": "PASS", "acts_when": "A close above 36."}}}
+    f = funnel._flip(n)
+    assert f["dir"] == "up" and f["need"] == 1 and f["level"] == 31.34 and f["voices"][0]["voice"] == "livermore"   # 2 of 7 on ADVANCE: one more voice is needed
+    n["counts"]["ADVANCE"] = 0
+    g0 = funnel._flip(n)
+    assert g0["need"] == 3 and g0["level"] is None   # three voices are needed but only two non-ADVANCE voices gave a level: no level is invented
+    up = {"ticker": "S", "verdict": "ADVANCE", "close": 258.0, "counts": {"ADVANCE": 4},
+          "stances": {"o": {"stance": "ADVANCE", "wrong_if": "A close under 245.58."}, "m": {"stance": "ADVANCE", "wrong_if": "A close under 250."}, "h": {"stance": "HOLD", "wrong_if": "close under 240"}}}
+    g = funnel._flip(up)
+    assert g["dir"] == "down" and g["need"] == 2 and [v["voice"] for v in g["voices"]] == ["m", "o"] and g["level"] == 245.58   # 4 of 7 drops to HOLD when 2 backers go
+
+
+def test_open_gap_is_judged_once_at_the_open_from_that_days_own_bar():
+    t = {"id": "g", "ticker": "X", "role": "acts", "kind": "open_gap", "level": 10.2, "valid_until": "2026-12-04"}
+    ctx = {"phase": "open", "session_date": "2026-12-04", "frac": 0.1, "checked_at": "Fri 04 Dec 22:33 SGT"}
+    ok = check.evaluate(t, {"price": 10.1, "open": 10.05, "prev_close": 10.0, "date": "2026-12-04"}, ctx)
+    assert ok["state"] == "MET" and ok["gap_pct"] == 0.5
+    skip = check.evaluate(t, {"price": 10.5, "open": 10.4, "prev_close": 10.0, "date": "2026-12-04"}, ctx)
+    assert skip["state"] == "SKIPPED" and skip["gap_pct"] == 4.0
+    again = check.evaluate(t, {"price": 10.9, "open": 10.9, "prev_close": 10.0, "date": "2026-12-04"}, ctx, ok)
+    assert again["state"] == "MET"                                     # decided once; a later price does not change it
+    stale = check.evaluate(t, {"price": 10.1, "open": 10.05, "prev_close": 10.0, "date": "2026-12-03"}, ctx)
+    assert stale["state"] == "NOT_YET"                                 # yesterday's bar is not today's open
+    before = check.evaluate(t, {"price": 10.1, "open": 10.05, "prev_close": 10.0, "date": "2026-12-04"}, {**ctx, "session_date": "2026-12-03"})
+    assert before["state"] == "NOT_YET"
+    assert check.evaluate(t, None, {**ctx, "session_date": "2026-12-05"})["state"] == "EXPIRED"
+
+
+def test_book_buy_levels_come_from_two_places_and_every_stock_carries_its_gate_and_evidence():
+    b = _json.loads((Path(__file__).resolve().parents[2] / "dist" / "triggers.json").read_text(encoding="utf-8"))
+    assert list(b["sections"]) == ["Daily Scan", "TrendScan", "Entry Scanner", "AIC"] and all(v["status"] == "OK" for v in b["sections"].values())
+    stocks = {s["ticker"]: s for s in b["stocks"]}
+    for t in b["triggers"]:
+        if t["scope"] == "market" or t["role"] != "acts":
+            continue
+        for src in t["sources"]:      # a buy level is an Entry Scanner set-up, a voice on ADVANCE, or the open check: nothing else
+            assert src.startswith("Entry Scanner") or (src.startswith("AIC") and "(advance)" in src) or src.startswith("Daily Scan open rebound"), src
+    for tk, s in stocks.items():
+        assert {"group", "theme", "rs"} <= set(s["gate"]) and {"odds", "committee", "ts"} <= set(s["evidence"]) and {"advance", "rebound"} <= set(s["exempt"]), tk
+    for tk, s in stocks.items():
+        if s["exempt"]["advance"]:
+            assert s["aic"]["verdict"] == "ADVANCE"
+    for v in b["sections"].values():
+        assert v["role"] and v["contributes"] and v["validity"] and v["filters"]
+    for s in b["stocks"]:       # a PASS vote never counts toward the committee evidence
+        voices = {v["id"]: v for v in (s.get("aic") or {}).get("voices", [])}
+        for vid in s["evidence"]["committee_voices"]:
+            assert voices[vid]["stance"] in ("ADVANCE", "HOLD") and (voices[vid]["conviction"] or 0) >= 4

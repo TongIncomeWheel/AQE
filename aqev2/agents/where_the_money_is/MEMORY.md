@@ -18,6 +18,25 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 - **Stage functions** in `aqev2/market_v2.py`: `stage(df)` for one ticker's daily frame, `stages(panel, symbols)` for a list → `{sym: {stage, stage_name, weeks_in_stage, ...}}`. Sectors use `stages()` via `brief.py` (`stage = {"sectors": stg}` → `_sectors`). The overlay on groups, themes and leaders should call `stages()` the same way.
 - Docstrings in `engine/baskets.py` / `engine/themes.py` corrected (155 group ETFs; no fallback basket set in v2).
 
+### Where the money is, live (built 4 Dec, PM: watch it intraday on Triggers > Monitor)
+- Module `aqev2/money_live.py` (section-owned; DATA only, the Triggers agent owns the card on the page).
+  `build_ref()` runs in `build.py` (subprocess after the Entry Scanner, before the trigger book; no network, ~1 s) ->
+  `dist/money_live_ref.json` + `.js` (`window.AQE_MONEY_REF`), COMMITTED (the GitHub job reads it from main).
+  `run_live()` runs in `.github/workflows/triggers-monitor.yml` after "Check every trigger" (`continue-on-error`) ->
+  `money_status.json` on branch `triggers-data`. Market-open only (monitor.market_phase + FMP holidays); writes nothing otherwise.
+- Groups: market SPY/QQQ/IWM; 11 sector funds ranked by share above the 50-day (the Summary/Entry Scanner rule; 5 strong,
+  1 middle, 5 weak); themes = top 8 + bottom 5 by the Summary score rs_1m + thrust (tie: 1-month return), each its
+  5 largest members by market value from universe.json (off-list members by dollar volume), equal weight.
+  NOTE: the Entry Scanner ranks themes by rs_1m then thrust (not the sum), so its top 5 differ (3 Dec: ES Lidar, Ad Tech,
+  Payments, Autonomous Driving, Coal; Summary score Lidar, Quantum, Autonomous Driving, Fuel Cell, Cyber Security).
+- Per symbol in the ref: prev_close, week_close (last close of the previous calendar week, for the next session), last 12 closes.
+- Live: vs_open (quote open), vs_prev_close (quote previousClose, else ref close), vs_week; live_rank by day move within kind;
+  rank_move = build rank among the watched (build_rank_watched) - live_rank; into/out_of = top/bottom 2 by vs_open within
+  sectors and within themes if |move| >= 0.5%; changes on entering/leaving, today only, max 50. ~78 calls a run, ~27 s.
+- Status: PARTIAL if any symbol unpriced or stale (quote dated another day), MISSING if over half, or no reference.
+  A group needs half its members priced, else no reading + note. `ref_stale` when the desk was not rebuilt since yesterday's close.
+- Tests: `aqev2/triggers/tests/test_money_live.py` (14).
+
 ## PM decisions that bind this section
 - **Writing rule (PM 30 Nov, binding; full text `.claude/skills/market-brief/SKILL.md`)** for the Money Summary write-up (`house_view.json` `money[session]`), written after each daily note: bottom line first with the call in bold; plain headers; tables for comparisons; say what every number means; no trading shorthand (no fund ticker without its name); end with what would change the read.
 - Stages are an **overlay** here (PM 30 Nov): stage column per sector ETF and group ETF; per theme: basket stage + share of members in Stage 2 and Stage 4; per leader row: the stock's stage, weeks in stage, Trend Template pass. Not a separate tab.
@@ -32,6 +51,8 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 ## Open items
 1. Watch the first nightly build after merge (expect ~+7 s; see the 2 Dec log for the baseline counts).
 2. Money Summary write-up under the PM writing rule after each daily note (market-brief skill); stages can now feed it.
+3. Live money (4 Dec): watch the first market-hours runs on `triggers-data` (money_status.json); the Triggers agent builds the card.
+   Decide with the PM whether themes should follow the Entry Scanner's theme order instead of the Summary score (they differ).
 
 ## Log
 - 2026-11-30 — Section carried over from the VALEN desk (renamed AQEv2); theme engine vendored into `aqev2/engine`; EV Finder tab built; EV engine handed to its own session.
@@ -40,3 +61,8 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 
 - 2026-12-01 — Conductor (PM: "a Query Module which helps me understand the top counters within a sector ... I was struggling to think of what fell under XLC, and where the movers are"): new tab **Sector drill-down** (`#sector-q`), builder `aqev2/sector_query.py` (runs in build.py after the scans) -> `dist/sector_query.js` (window.AQE_SECTORQ). Per sector fund: summary paragraph, the 10 largest by value (what drives the fund; weights are shares of the sector's value on our list, uncapped, so Alphabet shows ~49% of XLC), biggest risers/fallers this week, industries ranked by month, full member table (sortable; filters: industry, held / Daily Scan / chart scans / leading theme, above 50-day, trend template, search). Sectors tab links to it. Also carries each stock's 8 trend-template checks, used by the Daily Scan filter.
 - 2026-12-02 — Stage overlay built (PM "Go"; conductor approved the build.py hook: never raise, None-with-reason, no data files committed). Verified on a fresh pull (prices to 1 Dec): full build 76 s, overlay ~7 s of it (groups 0.6 s, 1,407 stocks 5.3 s, themes 1.1 s). Group funds 154: 57 topping, 55 falling, 32 rising, 8 basing, 2 not read (under 35 weeks of history). Themes 96 all read: 50 falling, 23 topping, 18 rising, 5 basing. Leader rows 1,882: stage read on all but 12; template read on 1,331 (539 are below the $2B stock list, so no 12-month strength rank), 184 pass all eight. Industry rank, Theme leaders and Sector drill-down checked in Chromium, no console errors.
+- 2026-12-04 — **Where the money is, live** (PM: monitor sectors and themes intraday vs the open, last close and last week, on
+  Triggers > Monitor). Built the data side: `aqev2/money_live.py` (build_ref in build.py; run_live in the 5-minute GitHub job
+  after the trigger check, continue-on-error, publishes money_status.json to `triggers-data`), ref files committed, 14 tests,
+  README section. 3 Dec ref: 3 market funds, 11 sectors, 13 themes, 77 symbols = 78 FMP calls a run (with the holiday read).
+  Branch `claude/money-live`, draft PR (not merged). The card on the page is the Triggers agent's.

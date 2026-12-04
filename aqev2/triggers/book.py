@@ -19,6 +19,7 @@ import check  # noqa: E402
 import sources as S  # noqa: E402
 import weather as W  # noqa: E402
 import flag as F  # noqa: E402
+import funnel as FN  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
 DIST = S.DIST
@@ -42,19 +43,22 @@ def build(write: bool = True) -> dict:
     items: list[dict] = []
     ctx_aic: dict = {}
 
-    info["Entry Scanner"], es = S.entry_scanner()
-    info["Daily Scan"], ds = S.daily_scan()
-    info["AIC"], ai = S.aic()
-    if ai and "_ctx" in ai[-1]:
-        ctx_aic = ai.pop()["_ctx"]
+    # the gate, the buy levels and the evidence (PM design, 4 Dec night): see funnel.py
+    themes = FN.top_themes()
+    scan_d, _ = S._load("scan.json")
+    srows = {r["ticker"]: r for r in (scan_d or {}).get("rows", [])}
+    mem = FN.sq_members()
+    info["Entry Scanner"], es, es_rows = FN.entry_scanner()
+    info["AIC"], ai, aic_per = FN.aic()
+    info["Daily Scan"], rb, rb_names, _ = FN.open_rebounds()
+    info["TrendScan"], ts_ev = FN.trendscan_evidence(themes)
+    ctx_aic = aic_per
     info["Today's shortlist"], sl = S.shortlist()
-    base = es + ds + ai
-    focus = {i["ticker"] for i in base} | {s["t"] for s in sl if s.get("t")}
-    info["TrendScan"], ts = S.trendscan(focus)
+    base = es + ai + rb
     info["Market read"], mk = S.market_read()
     info["Adhoc insights"], ins = S.insights()
     info["Weather"], wx = W.build()
-    items = base + ts + mk + ins
+    items = base + mk + ins
 
     scan_ctx = S.scan_context()
     charts = _ref_charts()
@@ -110,9 +114,19 @@ def build(write: bool = True) -> dict:
         c = ctx_aic.get(tk, {})
         d = scan_ctx.get(tk, {})
         e = next((i for i in es if i["ticker"] == tk), None)
-        s["name"] = c.get("name") or d.get("name") or (e or {}).get("name") or (sl_set.get(tk) or {}).get("name")
+        s["name"] = c.get("name") or d.get("name") or (e or {}).get("name") or (sl_set.get(tk) or {}).get("name") or (ts_ev.get(tk) or {}).get("name")
+        s["gate"] = FN.gate_for(srows.get(tk), es_rows.get(tk), mem.get(tk), themes)
+        s["evidence"] = FN.evidence_for(tk, srows.get(tk), aic_per, ts_ev)
+        s["exempt"] = {"advance": (aic_per.get(tk) or {}).get("verdict") == "ADVANCE", "rebound": tk in rb_names}
+        f_ = (aic_per.get(tk) or {}).get("flip") or {}
+        s["tags"] = {k: v for k, v in (
+            ("Entry Scanner", ["setup"] if e else []),
+            ("AIC", (["advance"] if s["exempt"]["advance"] else []) + (["flip"] if (aic_per.get(tk) or {}).get("verdict") == "HOLD" and f_.get("need") == 1 else [])),
+            ("Daily Scan", ["rebound"] if s["exempt"]["rebound"] else []),
+            ("TrendScan", s["evidence"]["ts"])) if v}
         s["sector"] = c.get("sector") or d.get("sector") or (e or {}).get("sector")
-        s["aic"] = {"verdict": c["verdict"], "strength": c.get("strength"), "counts": c.get("counts"), "voters": c.get("voters")} if c else None
+        s["aic"] = {"verdict": c["verdict"], "strength": c.get("strength"), "counts": c.get("counts"), "voters": c.get("voters"),
+                    "flip": c.get("flip"), "voices": c.get("voices")} if c else None
         s["scan"] = d or None
         s["entry"] = {"setup": e.get("plain", "").split(":")[0], "triggered": e.get("scanner_triggered"), "status": e.get("scanner_status"),
                       "stop_atr": e.get("stop_atr"), "stop_limit": e.get("stop_limit"),
@@ -123,6 +137,47 @@ def build(write: bool = True) -> dict:
         s["has_chart"] = tk in charts
         s["chart_date"] = (charts.get(tk) or {}).get("d", [None])[-1]
         s["fatal_challenges"] = [x for x in (c.get("challenges") or []) if str(x.get("severity", "")).lower() == "fatal"] if c else []
+    # the four cards on Control: what each section contributes, its switches, and the names on the board it touches
+    def _names(pred):
+        return [{"t": tk, "name": s["name"], "via": pred(s)} for tk, s in sorted(stocks.items()) if pred(s)]
+    def _cnt(fs, ns):
+        for f in fs:
+            f["count"] = sum(1 for n in ns if f["id"] in n["via"])
+    ds_f = [{"id": "group", "label": "Strong group", "detail": "industry rank in the top 30%, or the Entry Scanner's groups layer says strong", "default": True},
+            {"id": "theme", "label": "Strong theme", "detail": "in one of the top 8 themes: " + ", ".join(themes), "default": True},
+            {"id": "rs", "label": "RS leader", "detail": "RS rank in the top 20% (the Entry Scanner's leader layer when there is no RS rank)", "default": True},
+            {"id": "rebound", "label": "Open rebounds lane", "detail": "Flush or Retrace set-ups, checked once at the open: SKIP if it opens 2% or more above the prior close. Skips the gate.", "default": True},
+            {"id": "odds", "label": "Evidence: odds leaning up", "detail": "the scan's chance of +15% beats its chance of -10%: one dot", "default": True}]
+    ds_n = _names(lambda s: [x for x, ok in (("group", s["gate"]["group"]), ("theme", s["gate"]["theme"]), ("rs", s["gate"]["rs"]), ("rebound", s["exempt"]["rebound"]),
+                                              ("odds", bool((s["evidence"]["odds"] or {}).get("up")))) if ok])
+    ts_f = [{"id": "avwap", "label": "First test of an anchored VWAP", "detail": "evidence: one dot when the name is also in a top-8 theme", "default": True},
+            {"id": "tri_w", "label": "Triangle or wedge (weekly)", "detail": "evidence: one dot, top-8 theme only", "default": True},
+            {"id": "stage2", "label": "Back into a rising trend (Stage 2)", "detail": "evidence: one dot, top-8 theme only", "default": True},
+            {"id": "broke_up", "label": "Any pattern that broke up", "detail": "evidence: one dot, top-8 theme only", "default": True}]
+    ts_n = _names(lambda s: s["evidence"]["ts"])
+    es_f = [{"id": "setup", "label": "Set-ups are buy levels", "detail": "the Entry Scanner's buy point and stop, for every set-up that passes its own tests; the gate then decides if the name is watched", "default": True}]
+    es_n = _names(lambda s: ["setup"] if "Entry Scanner" in s.get("tags", {}) else [])
+    ai_f = [{"id": "advance", "label": "ADVANCE names", "detail": "the voices on ADVANCE give the acts-when levels; always watched, no gate", "default": True},
+            {"id": "flip", "label": "Verdict flip badge", "detail": "what would move a name between ADVANCE and HOLD (ADVANCE needs 3 of 7 voices); a HOLD one vote short shows it only if it passes the gate", "default": True},
+            {"id": "comm", "label": "Evidence: committee conviction", "detail": "voices on ADVANCE or HOLD at conviction 4 or 5: one dot each, up to 3 (a PASS vote never counts)", "default": True}]
+    ai_n = _names(lambda s: [x for x, ok in (("advance", s["exempt"]["advance"]), ("flip", "flip" in s.get("tags", {}).get("AIC", [])), ("comm", s["evidence"]["committee"] > 0)) if ok])
+    for fs, ns in ((ds_f, ds_n), (ts_f, ts_n), (es_f, es_n), (ai_f, ai_n)):
+        _cnt(fs, ns)
+    def _sec(k, role, contributes, fs, ns, validity, note=None):
+        i = info[k]
+        return {"status": i["status"], "reason": i.get("reason"), "session": i.get("session"), "role": role, "contributes": contributes, "filters": fs, "names": ns, "count": len(ns), "validity": validity, "note": note}
+    sec = {
+        "Daily Scan": _sec("Daily Scan", "gate + evidence + lane", "The gate (strong group or top-8 theme, and RS leader), the odds evidence, and the Open rebounds lane. It sets no buy level except the lane's open check.", ds_f, ds_n,
+                           "The open check is valid for the next session only and is made once, at the open; the gate and the evidence are read from the latest scan."),
+        "TrendScan": _sec("TrendScan", "evidence", "Evidence only: a hit (AVWAP test, weekly triangle, Stage 2, broke up) in a top-8 theme adds a dot to a name that is already on the board. It adds no name and no level.", ts_f, ts_n,
+                          "Read from the latest weekly scan; it carries no levels, so nothing expires."),
+        "Entry Scanner": _sec("Entry Scanner", "buy levels", "Buy levels: each set-up's buy point and stop. A name must still pass the gate to be watched.", es_f, es_n,
+                              f"A buy point and stop are valid for {FN.HORIZON} sessions from the scan; after that date they drop off the board."),
+        "AIC": _sec("AIC", "buy levels + evidence", "Buy levels from the voices on ADVANCE (always watched), the flip badge, and conviction evidence. A HOLD name appears only if the Entry Scanner gives it a level and it passes the gate.", ai_f, ai_n,
+                    f"A voice's level is valid for the window the voice names, otherwise {FN.HORIZON} sessions from the committee run; after that date it drops off the board."),
+    }
+    for k, v in sec.items():
+        info[k]["count"] = v["count"]
     for tk, e in sl_set.items():  # a shortlisted name with no level in any source is named, loudly
         if tk not in stocks:
             stocks[tk] = {"ticker": tk, "name": e.get("name"), "sector": None, "sources": [], "shortlisted": True, "shortlist_why": e.get("why"),
@@ -139,7 +194,7 @@ def build(write: bool = True) -> dict:
 
     book = {"status": "OK", "reason": None, "built_at": sgt_stamp(now), "built_at_iso": now.isoformat(timespec="seconds"),
             "session": max([v.get("session") or "" for v in info.values()] or [""]), "sources": info,
-            "market_note": None, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
+            "market_note": None, "sections": sec, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
             "triggers": sorted(trig, key=lambda t: (t["scope"] != "market", t["ticker"], t["role"], t["level"] or 0)),
             "near_pct": check.NEAR_PCT, "holidays": sorted(__import__("common").HOLIDAYS),
             "rules": ["Every level comes from a module that already wrote it: the Market read, the scans, the committee or TrendScan.",

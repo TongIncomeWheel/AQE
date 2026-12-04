@@ -47,13 +47,25 @@ def _chart_ref(ch: dict | None) -> dict:
 VOL_BY_SETUP = {"VCP": ("prev", 1.0), "High tight flag": ("prev", 1.0), "Undercut and rally": (None, None), "Episodic pivot": (None, None)}
 
 
-def entry_scanner():
+def entry_scanner(allowed: set | None = None):
+    """allowed = the tickers the funnel brings in (set-up in a strong group); None = every set-up name."""
     d, why = _load("entry_scanner.json")
     if d is None or d.get("status") not in ("OK", "PARTIAL"):
         return _bad(why or f"Entry Scanner is {d.get('status')}: {d.get('reason')}")
     ses, items, charts = d["session"], [], d.get("charts", {})
     for r in d["rows"]:
         if not (r.get("layers", {}).get("setup", {}).get("ok") and r.get("pivot") and r.get("stop")):
+            continue
+        if allowed is not None and r["ticker"] not in allowed:
+            continue
+        # Moving-average set-ups (lines bunched, crossing soon = projected crosses, UnR on a weekly line; Daily Scan agent,
+        # 4 Dec) enter the book only when they also clear the strong-group and leader layers (the catalyst is a bonus, not a
+        # gate), so the monitor's one-quote-per-stock budget is not swamped. The archived set-ups are taken as before.
+        if r.get("ma") and not all((r.get("layers", {}).get(k) or {}).get("ok") for k in ("groups", "leader")):
+            continue
+        # "Crossing soon" (a cross still to come) enters the book only once price has closed above the slower line (triggered);
+        # it stays a set-up on the Entry Scanner either way (conductor, 4 Dec: "go 91").
+        if (r.get("ma") or {}).get("kind") == "cross" and r.get("setup_status") != "TRIGGERED":
             continue
         fam = next((k for k in VOL_BY_SETUP if r["setup"].startswith(k)), None)
         vref, vm = VOL_BY_SETUP.get(fam, (None, None))
