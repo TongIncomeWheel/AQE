@@ -24,6 +24,8 @@ Read `aqev2/agents/SHARED.md` first. Owns the **AIC** section (left rail): CIO w
   Zero advance is a real outcome of the 4-of-7 rule in a topping market; PM may want to review the bar.
   Voice files moved to slices as folders of 25-name chunks (a whole slice is too big for one Read); forms are written in parts, merged by run.py.
 
+- 3 Dec 2026 (run 2): session 2026-12-03, 78 names (50 scan + 29 entry set-up, 1 both), bar 3 of 7. Result: ADVANCE 1 (SN, 4 of 7, Narrow) / HOLD 52 / PASS 25. QA: 6 contested, 3 fatal (NTSK, PANW, ZTS: no-buy stretch / below 200-day), all three fell back to hold after concessions. Near-misses at 2 of 7: ADPT, CAKE, CHT, CRWD, GEO, LFST, TGTX. Voices now registered as agent types (aqev2-aic-*, Read/Write only) so no scripting. Conductor asked for numbers in acts_when/wrong_if (added to _common.md). run_charts() now falls back to the scan/entry-scanner chart bars when the price file is not on disk (cloud).
+
 ## Open
 - Voices sometimes write a figure the validator rejects or a field over the length limit: fix by SendMessage to the same voice agent (cheaper than a re-spawn).
 - Round-1 note: voices see only their slice; the QA seat is the only one reading all forms.
