@@ -6,13 +6,13 @@
 # v1's workflows were removed from main on purpose (2026-11-30); this is the only one, and it is narrow:
 #   - repo token can write contents only so it can push triggers-data; the job never checks out or pushes main
 #   - one secret: FMP_API_KEY (PM adds it in GitHub: Settings > Secrets and variables > Actions)
-#   - cron is in UTC and covers both winter (14:30-21:00 UTC) and summer (13:30-20:00 UTC) US hours; monitor.py itself
+#   - cron is in UTC and covers both winter (premarket from 13:00, open 14:30-21:00 UTC) and summer (premarket from 12:00, open 13:30-20:00 UTC) US hours; monitor.py itself
 #     decides whether the market is open (it reads FMP's exchange holidays and early closes) and skips weekends and holidays.
 # GitHub may delay a scheduled run by several minutes; the page shows how old the last check is.
 name: Triggers monitor
 on:
   schedule:
-    - cron: '*/5 13-21 * * 1-5'
+    - cron: '*/5 12-21 * * 1-5'   # from 12:00 UTC so the first sync of a summer day is the 08:00 ET premarket read (in winter 12:xx UTC is before 08:00 ET and monitor.py skips it)
   workflow_dispatch:
     inputs:
       force:

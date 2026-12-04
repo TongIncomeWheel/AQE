@@ -91,7 +91,7 @@ HOL = {"2026-12-25": {"closed": True}, "2026-11-27": {"closed": False, "close": 
 def test_session_hours_in_winter_are_2230_to_0500_singapore():
     open_ = datetime(2026, 12, 3, 14, 30, tzinfo=timezone.utc)  # 22:30 SGT = 09:30 EST
     assert monitor.market_phase(open_, HOL)["phase"] == "open"
-    assert monitor.market_phase(datetime(2026, 12, 3, 14, 29, tzinfo=timezone.utc), HOL)["phase"] == "closed"
+    assert monitor.market_phase(datetime(2026, 12, 3, 12, 59, tzinfo=timezone.utc), HOL)["phase"] == "closed"
     assert monitor.market_phase(datetime(2026, 12, 3, 21, 0, tzinfo=timezone.utc), HOL)["phase"] == "settle"  # 16:00 EST
     assert monitor.market_phase(datetime(2026, 12, 3, 21, 50, tzinfo=timezone.utc), HOL)["phase"] == "closed"
 

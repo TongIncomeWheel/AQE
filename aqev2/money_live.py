@@ -218,6 +218,12 @@ def fmp_quote(sym: str) -> dict | None:
     return r[0] if r else None
 
 
+def fmp_aftermarket(sym: str) -> dict | None:
+    r = M._get("aftermarket-quote?symbol=" + urllib.parse.quote(sym))
+    time.sleep(PACE_S)
+    return r[0] if isinstance(r, list) and r else None
+
+
 def _ref_close(info: dict, before: date, must_be: date) -> float | None:
     """The reference close dated on `must_be` (the last session before `before`), or None if the reference is older."""
     rows = [(d, c) for d, c in (info or {}).get("closes") or [] if d < before.isoformat()]
@@ -248,16 +254,17 @@ def _state(name: str, into: list, out_of: list) -> str:
 
 
 def run_live(ref_path: Path, out_path: Path, prev_path: Path | None = None, force: bool = False, now: datetime | None = None,
-             holidays: dict | None = None, quote=fmp_quote) -> dict | None:
+             holidays: dict | None = None, quote=fmp_quote, pm_quote=fmp_aftermarket) -> dict | None:
     now = now or datetime.now(timezone.utc)
     ph = M.market_phase(now, M.load_holidays() if holidays is None else holidays)
-    if ph["phase"] != "open" and not force:
+    pre = ph["phase"] == "premarket"   # 08:00-09:30 ET: sectors and themes against the last close, from the bid/ask mid (no open yet)
+    if ph["phase"] not in ("open", "premarket") and not force:
         print(f"skip: {ph.get('why') or 'the market has closed for the day'}")
         return None
     session = date.fromisoformat(ph["session_date"])
     checked = sgt_stamp(now)
     out = {"status": "OK", "reason": None, "checked_at": checked, "checked_at_iso": now.isoformat(timespec="seconds"),
-           "session_date": ph["session_date"], "ref_session": None, "phase": ph["phase"], "forced": bool(force and ph["phase"] != "open"),
+           "session_date": ph["session_date"], "ref_session": None, "phase": ph["phase"], "forced": bool(force and ph["phase"] not in ("open", "premarket")),
            "headline": None, "groups": [], "into": [], "out_of": [], "changes": []}
     try:
         prev = json.loads(Path(prev_path).read_text(encoding="utf-8")) if prev_path and Path(prev_path).exists() else {}
@@ -278,6 +285,14 @@ def run_live(ref_path: Path, out_path: Path, prev_path: Path | None = None, forc
     syms = sorted({m for g in ref["groups"] for m in g["members"]})
     px, missing, stale = {}, [], []
     for s in syms:
+        if pre:
+            r = M.premarket_price(pm_quote(s), now)
+            if not r["reliable"]:
+                missing.append(s)
+                continue
+            info = ref["symbols"].get(s) or {}
+            px[s] = {"price": r["mid"], "vs_open": None, "vs_prev": _pct(r["mid"], _ref_close(info, session, prev_day)), "vs_week": _pct(r["mid"], _ref_close(info, _monday(session), week_day))}
+            continue
         q = quote(s)
         price = (q or {}).get("price")
         if not q or price in (None, 0):
@@ -317,12 +332,13 @@ def run_live(ref_path: Path, out_path: Path, prev_path: Path | None = None, forc
             if r.get("build_rank_watched") is not None:
                 r["rank_move"] = r["build_rank_watched"] - i
     into, out_of, open_rank = [], [], {}
+    mk = "vs_prev_close_pct" if pre else "vs_open_pct"   # premarket there is no open: movers are read against the last close
     for kind in ("sector", "theme"):
-        ks = sorted([r for r in groups if r["kind"] == kind and r["vs_open_pct"] is not None], key=lambda r: -r["vs_open_pct"])
+        ks = sorted([r for r in groups if r["kind"] == kind and r[mk] is not None], key=lambda r: -r[mk])
         for i, r in enumerate(ks, 1):
             open_rank[r["name"]] = (i, len([x for x in groups if x["kind"] == kind]), kind)
-        into += [r["name"] for r in ks[:INTO_N] if r["vs_open_pct"] >= MOVE_MIN]
-        out_of += [r["name"] for r in ks[::-1][:INTO_N] if r["vs_open_pct"] <= -MOVE_MIN and r["name"] not in into]
+        into += [r["name"] for r in ks[:INTO_N] if r[mk] >= MOVE_MIN]
+        out_of += [r["name"] for r in ks[::-1][:INTO_N] if r[mk] <= -MOVE_MIN and r["name"] not in into]
     by = {r["name"]: r for r in groups}
     # changes: only when a group enters or leaves into / out_of; today's only, newest last, at most 50
     same_day = prev.get("session_date") == ph["session_date"]
@@ -335,14 +351,17 @@ def run_live(ref_path: Path, out_path: Path, prev_path: Path | None = None, forc
         if a == b:
             continue
         rk = open_rank.get(r["name"])
-        where = f", now {_ord(rk[0])} of {rk[1]} {rk[2]}s since the open" if rk else ""
-        mv = f"{_sgn(r['vs_open_pct'])} since the open" if r["vs_open_pct"] is not None else "no live price"
+        since = "in the premarket" if pre else "since the open"
+        where = f", now {_ord(rk[0])} of {rk[1]} {rk[2]}s {since}" if rk else ""
+        mv = f"{_sgn(r[mk])} {since}" if r[mk] is not None else "no live price"
         why = mv + where + ("" if b != "middle" else "; back inside the 0.5% band or no longer among the two biggest movers")
         changes.append({"at": checked, "name": r["name"], "kind": r["kind"], "from": a, "to": b, "why": why})
     out.update(groups=groups, into=into, out_of=out_of, changes=changes[-CHANGES_MAX:],
                quotes_ok=len(px), quotes_wanted=len(syms), quotes_missing=missing, quotes_stale=stale, calls=len(syms) + 1,
                ranking=ref.get("ranking"))
-    out["headline"] = headline(by, into, out_of, out["forced"])
+    out["headline"] = headline(by, into, out_of, out["forced"], pre)
+    if pre:
+        out["premarket"] = True   # the page's third column reads "Premarket" (vs last close) instead of "Since the open"
     bad = missing + stale
     if bad:
         out["status"] = "MISSING" if len(bad) > 0.5 * len(syms) else "PARTIAL"
@@ -358,20 +377,21 @@ def run_live(ref_path: Path, out_path: Path, prev_path: Path | None = None, forc
     return out
 
 
-def headline(by: dict, into: list, out_of: list, forced: bool = False) -> str:
+def headline(by: dict, into: list, out_of: list, forced: bool = False, pre: bool = False) -> str:
     """One plain sentence, answer first: where money is going since the open, then any turn, then the market on the day."""
     spy = (by.get("S&P 500") or {}).get("vs_prev_close_pct")
-    mkt = f"The S&P 500 is {_sgn(spy)} on the day." if spy is not None else "The S&P 500 has no live price."
-    mv = lambda n: f"{n} ({_sgn(by[n]['vs_open_pct'])})"  # noqa: E731
+    mkt = (f"The S&P 500 is indicated {_sgn(spy)} in the premarket." if pre else f"The S&P 500 is {_sgn(spy)} on the day.") if spy is not None else "The S&P 500 has no live price."
+    since = "in the premarket" if pre else "since the open"
+    mv = lambda n: f"{n} ({_sgn(by[n]['vs_prev_close_pct' if pre else 'vs_open_pct'])})"  # noqa: E731
     be = lambda xs: "is" if len(xs) == 1 else "are"  # noqa: E731
     if into and out_of:
-        s = f"Money is going into {_names([mv(n) for n in into])} since the open; {_names([mv(n) for n in out_of])} {be(out_of)} being sold."
+        s = f"Money is going into {_names([mv(n) for n in into])} {since}; {_names([mv(n) for n in out_of])} {be(out_of)} being sold."
     elif into:
-        s = f"Money is going into {_names([mv(n) for n in into])} since the open; nothing is being sold hard (no group down 0.5% or more)."
+        s = f"Money is going into {_names([mv(n) for n in into])} {since}; nothing is being sold hard (no group down 0.5% or more)."
     elif out_of:
-        s = f"{_names([mv(n) for n in out_of])} {be(out_of)} being sold since the open; no group is up 0.5% or more."
+        s = f"{_names([mv(n) for n in out_of])} {be(out_of)} being sold {since}; no group is up 0.5% or more."
     else:
-        s = "No sector or watched theme has moved 0.5% either way since the open."
+        s = f"No sector or watched theme has moved 0.5% either way {since}."
     up_weak = [n for n in into if by[n].get("build_side") == "weak"]
     down_strong = [n for n in out_of if by[n].get("build_side") == "strong"]
     if up_weak:

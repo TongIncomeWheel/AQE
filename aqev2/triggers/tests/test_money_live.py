@@ -175,3 +175,26 @@ def test_headline_names_a_turn(tmp_path):
     assert "A turn: Utilities was among the strongest at the last close." in s["headline"]
     s, _ = run(tmp_path, t, force=True, now=CLOSED_NOW)
     assert s["forced"] and s["headline"].startswith("Dry run outside market hours")
+
+
+# --- premarket (PM, 4 Dec): sectors and themes against the last close from the bid/ask mid
+PRE_NOW = datetime(2026, 12, 4, 13, 15, tzinfo=timezone.utc)   # 08:15 ET
+PRE_TS = int(datetime(2026, 12, 4, 13, 10, tzinfo=timezone.utc).timestamp())
+
+
+def test_premarket_reads_vs_last_close_from_the_mid(tmp_path):
+    mids = {"SPY": (101.0, 101.4), "XLU": (104.0, 104.4), "XLY": (100.0, 100.2), "XLK": (97.0, 97.4), "A1": (106.0, 106.4), "A2": (104.0, 104.4), "B1": (98.0, 98.4), "B2": (99.0, 99.4)}
+    pm = lambda s: ({"symbol": s, "bidPrice": mids[s][0], "askPrice": mids[s][1], "timestamp": PRE_TS} if s in mids else None)  # noqa: E731
+    out = tmp_path / "ms.json"
+    s = ML.run_live(ref_file(tmp_path), out, None, now=PRE_NOW, holidays={}, quote=lambda x: (_ for _ in ()).throw(AssertionError("the regular quote is not used")), pm_quote=pm)
+    g = {r["name"]: r for r in s["groups"]}
+    assert s["premarket"] is True and s["phase"] == "premarket" and s["status"] == "OK"
+    assert g["Utilities"]["vs_open_pct"] is None and g["Utilities"]["vs_prev_close_pct"] is not None      # no open yet: only the move against the last close
+    assert g["Utilities"]["vs_prev_close_pct"] > 0 > g["Technology"]["vs_prev_close_pct"]
+    assert "premarket" in s["headline"] and "since the open" not in s["headline"]
+    assert "Utilities" in s["into"] and "Technology" in s["out_of"]
+    # an unreliable quote (no bid) leaves that symbol out and says so
+    mids2 = dict(mids)
+    pm2 = lambda s: ({"symbol": s, "bidPrice": 0 if s == "XLU" else mids2[s][0], "askPrice": mids2[s][1], "timestamp": PRE_TS} if s in mids2 else None)  # noqa: E731
+    s2 = ML.run_live(ref_file(tmp_path), out, None, now=PRE_NOW, holidays={}, quote=None, pm_quote=pm2)
+    assert s2["status"] in ("PARTIAL", "MISSING") and "XLU" in s2["quotes_missing"]
