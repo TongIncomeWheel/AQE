@@ -2226,6 +2226,7 @@ document.addEventListener('input',e=>{const x=e.target;if(x&&x.id==='trv-q'){TRV
 /* ---------- Highlights, the intraday money card, Refresh now (PM 4 Dec night) */
 let TRM=null,TRMX={q:{},iso:null,missing:[]},TRMOPEN=true,TRLAST=null;   /* TRM: money_status.json from GitHub; TRMX: sector and index quotes read by Refresh now */
 const trMoneyRef=()=>window.AQE_MONEY_REF||null;
+const trBuildRank=x=>x.build_rank_watched!=null?x.build_rank_watched:x.build_rank;   /* the money file ranks the build among the groups it watches */
 const trOrd=n=>{const v=n%100,x=['th','st','nd','rd'];return n+(x[(v-20)%10]||x[v]||x[0])};
 const trPct=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+Number(v).toFixed(2)+'%';
 const trPctC=v=>v==null||!isFinite(v)?'<span class="mute">–</span>':`<span class="${v>0?'up':v<0?'dn':''}">${trPct(v)}</span>`;
@@ -2244,11 +2245,11 @@ function trMoneyGroups(){const R=trMoneyRef(),live=TRMX.iso?TRMX.q:{};let g=((TR
   g.forEach(x=>{if(!x.symbol||x.kind==='theme'||!live[x.symbol])return;const q=live[x.symbol],r=trRefFor(x.symbol),pc=r.prev_close!=null?r.prev_close:q.prev_close;
     x.vs_open_pct=q.open?(q.price/q.open-1)*100:x.vs_open_pct;x.vs_prev_close_pct=pc?(q.price/pc-1)*100:x.vs_prev_close_pct;x.vs_week_pct=r.week_close?(q.price/r.week_close-1)*100:x.vs_week_pct;x.live=true});
   const sec=g.filter(x=>x.kind==='sector'&&x.vs_prev_close_pct!=null).sort((a,b)=>b.vs_prev_close_pct-a.vs_prev_close_pct);
-  if(sec.some(x=>x.live))sec.forEach((x,i)=>{x.live_rank=i+1;x.rank_move=x.build_rank!=null?x.build_rank-(i+1):null});
+  if(sec.some(x=>x.live))sec.forEach((x,i)=>{x.live_rank=i+1;const br=trBuildRank(x);x.rank_move=br!=null?br-(i+1):null});
   return g}
 function trMoneyTable(title,rows,rank){if(!rows.length)return'';rows=rows.slice().sort((a,b)=>(b.vs_prev_close_pct==null?-1e9:b.vs_prev_close_pct)-(a.vs_prev_close_pct==null?-1e9:a.vs_prev_close_pct));
   return`<div class="small" style="margin-top:8px"><b>${E(title)}</b></div><div class="scroll"><table><thead><tr><th>${E(title==='Themes'?'Theme':'Name')}</th><th class="num">Since the open</th><th class="num">Since last close</th><th class="num">Since last week's close</th>${rank?'<th>Rank now vs at the build</th>':''}</tr></thead><tbody>`+
-   rows.map(x=>`<tr><td><b>${E(x.name)}</b>${x.symbol?` <span class="small mute">${E(x.symbol)}</span>`:''}${x.live?' <span class="small" title="read by you just now">●</span>':''}${x.of&&x.priced!=null&&x.priced<x.of?` <span class="small mute">${x.priced} of ${x.of} priced</span>`:''}</td><td class="num">${trPctC(x.vs_open_pct)}</td><td class="num">${trPctC(x.vs_prev_close_pct)}</td><td class="num">${trPctC(x.vs_week_pct)}</td>${rank?`<td class="small">${x.live_rank!=null?trOrd(x.live_rank)+(x.build_rank!=null?', was '+trOrd(x.build_rank):''):(x.build_rank!=null?'was '+trOrd(x.build_rank):'–')}</td>`:''}</tr>`).join('')+`</tbody></table></div>`}
+   rows.map(x=>`<tr><td><b>${E(x.name)}</b>${x.symbol?` <span class="small mute">${E(x.symbol)}</span>`:''}${x.live?' <span class="small" title="read by you just now">●</span>':''}${x.of&&x.priced!=null&&x.priced<x.of?` <span class="small mute">${x.priced} of ${x.of} priced</span>`:''}</td><td class="num">${trPctC(x.vs_open_pct)}</td><td class="num">${trPctC(x.vs_prev_close_pct)}</td><td class="num">${trPctC(x.vs_week_pct)}</td>${rank?`<td class="small">${x.live_rank!=null?trOrd(x.live_rank)+(trBuildRank(x)!=null?', was '+trOrd(trBuildRank(x)):''):(trBuildRank(x)!=null?'was '+trOrd(trBuildRank(x)):'–')}</td>`:''}</tr>`).join('')+`</tbody></table></div>`}
 function trMoneyHtml(){const g=trMoneyGroups(),R=trMoneyRef(),T=TRM,live=!!TRMX.iso;
   const missing=!T||T.status==='MISSING',summ=T&&T.headline?T.headline:(live?'Sector funds re-priced by you just now.':'No intraday money read yet.');
   let body='';
