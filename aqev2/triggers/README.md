@@ -97,3 +97,6 @@ The separate Macro watch and Log rail items are gone; their content lives in Det
 
 ## Monitor is read-only (PM 4 Dec, correction)
 The Monitor market card is the call word, the flag line and the nearest change (plus the "Level hit" notice when one is crossed). It does not list the levels. Monitor shows no list of what is watched beyond the single watching line, and no switches: the module rows, the 11 Market read levels with state and value, the Weather checks, the Adhoc lines and every per-stock level switch live only on Control. Monitor's Details holds the price check, the log, and every stock with its chart and read-only levels. `tests/ui_suggestions.js` asserts all of this.
+
+## Control page: one open card per module (PM 4 Dec)
+Control shows seven cards, always open, no dropdowns. Each card header has the module name, a count ("8 of 11 on") and one big switch for the whole module; the body lists every item with its own switch. Weather (16 checks) and Market read levels (11, with state and current value) sit in a two-column grid on desktop (one column on a phone). Adhoc insights scrolls inside a fixed height. The four stock cards (Entry Scanner, Daily Scan, AIC, TrendScan) span the full width, list stocks with a switch each, and say in words when the shortlist leaves none. Control carries no status banner.
