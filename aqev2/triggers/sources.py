@@ -21,11 +21,11 @@ HORIZON = 10  # sessions a level stays live when its source gave no window of it
 def _load(name: str):
     p = DIST / name
     if not p.exists():
-        return None, f"{name} is missing"
+        return None, "its data file is missing: ask Claude to refresh the desk"
     try:
         return json.loads(p.read_text(encoding="utf-8")), None
     except Exception as e:  # noqa: BLE001
-        return None, f"{name} cannot be read ({e})"
+        return None, "its data file cannot be read: ask Claude to refresh the desk"
 
 
 def _bad(reason: str) -> tuple[dict, list]:
@@ -64,7 +64,7 @@ def entry_scanner():
         items.append({**base, "role": "acts", "kind": "close_above", "level": r["pivot"], "vol_mult": vm, "vol_ref": vref,
                       "plain": f"{r['setup']}: a close above the buy point {r['pivot']:.2f}" + (f" ({rule.get('trigger')})" if rule.get("trigger") else "")
                       + (f"; {rule.get('volume') if str(rule.get('volume')).startswith('volume') else 'volume ' + str(rule.get('volume'))}" if rule.get("volume") else "") + ".",
-                      "scanner_triggered": bool(r.get("triggered")), "gate": None if r.get("triggered") else "the Entry Scanner's own trigger test (" + (rule.get("trigger") or "its set-up rule") + ") is not met", "scanner_status": r.get("setup_status"),
+                      "scanner_triggered": bool(r.get("triggered")), "gate": None if r.get("triggered") else "the Entry Scanner's own entry test (" + (rule.get("trigger") or "its set-up rule") + ") is not met", "scanner_status": r.get("setup_status"),
                       "stop_atr": r.get("stop_atr"), "stop_limit": r.get("stop_limit")})
         items.append({**base, "role": "wrong", "kind": "price_below", "level": r["stop"],
                       "plain": f"Wrong if it trades under the stop {r['stop']:.2f} ({r.get('risk_pct')}% under the buy point)."})
@@ -141,11 +141,11 @@ def aic():
                     if ver == "ADVANCE":
                         items.append({"ticker": t, "role": role, "kind": "manual", "level": None, "source": f"AIC {vid} ({s['stance'].lower()})", "session": ses,
                                       "valid_until": add_sessions(ses, HORIZON), "plain": f"{vid.capitalize()}: {txt}",
-                                      "manual_reason": "a judgement in words: the sentence has no price level code can check"})
+                                      "manual_reason": "a judgement in words: the sentence has no price level the desk can check"})
                     else:
                         skipped += 1
     from datetime import date
-    note = f"The committee reviewed the {ses} session; levels are re-checked against the latest close. {skipped} judgement sentences on hold names have no level and are not turned into records."
+    note = f"The committee last met on the {ses} session. Its levels are re-checked against the latest close. {skipped} of its comments have no price level and are left out."
     return {"status": "OK", "reason": None, "session": ses, "count": len(ctx), "note": note}, items + [{"_ctx": ctx}]
 
 
@@ -172,7 +172,7 @@ def trendscan(focus: set[str], near_pct: float = 12.0):
                                        )})
     on_book = sum(1 for sc in d["scans"] for h in sc.get("hits", []) if h["ticker"] in focus)
     return {"status": "OK", "reason": None, "session": d["session"], "count": len({i['ticker'] for i in items}),
-            "note": f"{on_book} TrendScan hits are on book stocks; only drawn levels within {near_pct:.0f}% of the close become triggers ({len(items)} found)."}, items
+            "note": f"{on_book} TrendScan hits are on stocks the desk watches; only drawn levels within {near_pct:.0f}% of the close are used ({len(items)} found)."}, items
 
 
 # ---------------------------------------------------------------- Market read
@@ -224,16 +224,15 @@ def market_read():
                 items.append({"ticker": "^GSPC", "scope": "market", "role": "market", "cls": "macro", "effect": effect, "kind": "manual", "level": None,
                               "dir": _dir(effect, call), "call": call, "who": f"the desk's own call, {stamp}",
                               "source": f"Market read ({stamp})", "session": dk, "valid_until": add_sessions(dk, 5), "plain": plain,
-                              "manual_reason": f"{what} has no intraday source on the desk: it reads once a day with the build"})
-    return {"status": "OK", "reason": None, "session": dk, "count": len(items), "note": "Index levels are checked on the S&P 500 (^GSPC)."}, items
+                              "manual_reason": f"{what} has no intraday source on the desk: it is read once a day with the data refresh"})
+    return {"status": "OK", "reason": None, "session": dk, "count": len(items), "note": "S&P 500 levels are checked on the S&P 500 itself."}, items
 
 
 # ---------------------------------------------------------------- Shortlist
 def shortlist():
     p = DIST / "shortlist.json"
     if not p.exists():
-        return {"status": "MISSING", "reason": "dist/shortlist.json is missing: the shortlist has not been copied from the desk's database yet. "
-                "Until then the book covers the committee, Entry Scanner and Daily Scan names only.", "count": 0}, []
+        return {"status": "MISSING", "reason": "Your shortlist has not been shared with the watch list yet, so only the other modules are covered.", "count": 0}, []
     d = json.loads(p.read_text(encoding="utf-8"))
     return {"status": d.get("status", "OK"), "reason": d.get("reason"), "count": len(d.get("items", [])), "updated": d.get("updated"),
             "session": d.get("session")}, d.get("items", [])
@@ -263,7 +262,7 @@ def insights():
                 n_manual += 1
                 reason = ("the junk-bond spread comes from a table that publishes a day late, with no intraday source" if re.search(r"spread", line, re.I)
                           else "the 2-year yield comes from a table that publishes a day late" if re.search(r"2-year|yield", line, re.I)
-                          else "a judgement about groups or themes; the rule has no number code can check")
+                          else "a judgement about groups or themes; the rule has no number the desk can check")
                 out.append({**base, "ticker": "^GSPC", "kind": "manual", "level": None, "manual_reason": reason})
     return {"status": "OK", "reason": None, "session": ses, "count": len(out),
-            "note": f"{len(out) - n_manual} macro checks code can read, {n_manual} manual. Every 'consider' line of every Adhoc insight is listed."}, out
+            "note": f"{len(out) - n_manual} lines can be checked by the desk; {n_manual} you check yourself. Every 'food for consideration' line of every Adhoc insight is listed."}, out
