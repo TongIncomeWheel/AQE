@@ -135,7 +135,7 @@ def daily_scan(themes: list[str], inds: list[str], secs: list[str]):
         {"id": "group", "label": "Strong group", "detail": f"in one of the top {len(inds)} industries by industry rank: " + "; ".join(inds), "default": True},
         {"id": "sector", "label": "Strong sector instead of industry", "detail": f"in one of the top {len(secs)} sectors: " + ", ".join(secs), "default": False},
         {"id": "rs", "label": "RS leader", "detail": f"RS rank in the top {round((1 - RS_TOP) * 100)}% of the universe", "default": True}]
-    sec = _mk(filters, names, session=ses, note=("The 150-day average and the 52-week-low line are not in the scan's files, so the trend template carries the 50-day, "
+    sec = _mk(filters, names, session=ses, validity=f"A level is valid for the scan's own check window (usually 5 sessions) and the trend-template lines for {TT_HORIZON} sessions from the {ses} close; after its date it drops off the board.", note=("The 150-day average and the 52-week-low line are not in the scan's files, so the trend template carries the 50-day, "
                                                   "200-day and 52-week-high lines only." + (f" No chart for: {', '.join(no_tt)}." if no_tt else "")))
     sec["top"] = {"themes": themes, "industries": inds, "sectors": secs}
     return sec, items
@@ -187,7 +187,8 @@ def trendscan(themes: list[str]):
                                        + (f", {h['status']}" if h.get("status") else "") + f"): {'wrong if it closes below' if above else 'acts when it closes back above'} it."})
     filters = [{"id": f, "label": lab, "detail": "TrendScan hit, and the name is in a top-8 theme", "default": True} for f, lab, _ in TS_FILTERS]
     filters.append({"id": "broke_up", "label": "Any pattern that broke up", "detail": "a triangle or wedge that has broken up, and the name is in a top-8 theme", "default": True})
-    return _mk(filters, names, session=ses, note="Only names in a top-8 theme; the drawn level is the trigger, with no distance cut."), items
+    return _mk(filters, names, session=ses, validity=f"A drawn level is valid for {HORIZON} sessions from the {d['session']} scan; after its date it drops off the board.",
+               note="Only names in a top-8 theme; the drawn level is the trigger, with no distance cut."), items
 
 
 # ------------------------------------------------------------------ Entry Scanner
@@ -203,7 +204,7 @@ def entry_scanner():
                                   "group": ((r.get("origin") or [{}])[0].get("label") or "")[:120]}
     info, items = S.entry_scanner(allowed)
     filters = [{"id": "setup_strong", "label": "Set-up in a strong group", "detail": "a tight coil, high tight flag, undercut-and-rally or episodic pivot, in one of the five strongest sectors or a strong theme", "default": True}]
-    return _mk(filters, names, session=d["session"]), items
+    return _mk(filters, names, session=d["session"], validity=f"A buy point and stop are valid for {HORIZON} sessions from the {d['session']} scan; after its date they drop off the board."), items
 
 
 # ------------------------------------------------------------------ AIC
@@ -268,7 +269,7 @@ def aic():
     for n in d["names"]:
         t, st = n["ticker"], n.get("stances") or {}
         advv = [v for v, s in st.items() if s["stance"] == "ADVANCE"]
-        c45 = [v for v, s in st.items() if (s.get("conviction") or 0) >= 4]
+        c45 = [v for v, s in st.items() if (s.get("conviction") or 0) >= 4 and s["stance"] in ("ADVANCE", "HOLD")]   # a PASS vote at conviction 4 does not count (PM, 4 Dec)
         via = []
         if n["verdict"] in ("ADVANCE", "HOLD"):
             via.append("adv_hold")
@@ -291,7 +292,7 @@ def aic():
         {"id": "adv_hold", "label": "Every ADVANCE and HOLD name", "detail": "the committee's final verdict is ADVANCE or HOLD; every voice's own levels", "default": True},
         {"id": "flip", "label": "Verdict flip levels", "detail": "what would move a name between ADVANCE and HOLD (ADVANCE needs 3 of 7 voices), from the voices' own words", "default": True},
         {"id": "any_adv", "label": "Any voice voted ADVANCE", "detail": "one voice on ADVANCE is enough, even at 1 of 7", "default": True},
-        {"id": "conv45", "label": "Any voice at conviction 4 or 5", "detail": "at least one voice is 4 or 5 out of 5 sure", "default": True}]
-    sec = _mk(filters, names, session=ses, flip_names=flips)
+        {"id": "conv45", "label": "Any voice at conviction 4 or 5", "detail": "at least one voice on ADVANCE or HOLD is 4 or 5 out of 5 sure (a PASS vote does not count)", "default": True}]
+    sec = _mk(filters, names, session=ses, flip_names=flips, validity=f"A voice's level is valid for the window the voice names, otherwise {HORIZON} sessions from the {ses} committee run; after its date it drops off the board.")
     sec["_ctx"] = ctx
     return sec, items

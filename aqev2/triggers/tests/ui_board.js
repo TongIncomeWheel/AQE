@@ -48,6 +48,13 @@ const pickActs = (n) => {
   return out;
 };
 const [r2, r3] = pickActs(2);
+/* the committee's one ADVANCE name: READY, but the furthest from its level, so only the ADVANCE-first sort puts it at the front */
+let adv = null;
+for (const s of book.stocks) {
+  if (used.has(s.ticker) || !s.aic || s.aic.verdict !== 'ADVANCE') continue;
+  const a = (by[s.ticker] || []).find((t) => t.role === 'acts' && t.kind === 'close_above' && t.level != null);
+  if (a) { adv = { tk: s.ticker, a }; used.add(s.ticker); break; }
+}
 let brk = null;
 for (const [tk, rows] of Object.entries(by)) {
   if (used.has(tk)) continue;
@@ -66,10 +73,13 @@ function mock(ageMin, tierChange) {
   st.items = {};
   book.triggers.forEach((t) => { st.items[t.id] = { state: 'NOT_YET', label: 'Not yet', price: null, dist_pct: null, last_checked: 'now' }; });
   st.items[go.a.id] = { state: 'MET', label: 'Met', price: +(go.a.level * 1.01).toFixed(2), dist_pct: -1, first_met_at: 'Fri 04 Dec 22:40 SGT', last_checked: 'now' };
+  if (adv) st.items[adv.a.id] = { state: 'NEAR', label: 'Near', price: +(adv.a.level * 0.991).toFixed(2), dist_pct: 0.9, last_checked: 'now' };
   st.items[r1.a.id] = { state: 'NEAR', label: 'Near', price: +(r1.a.level * 0.992).toFixed(2), dist_pct: 0.8, last_checked: 'now' };
   st.items[r2.a.id] = { state: 'AWAITING_CLOSE', label: 'Through, close decides', price: +(r2.a.level * 1.004).toFixed(2), dist_pct: -0.4, last_checked: 'now' };
   st.items[r3.a.id] = { state: 'PARTIAL', label: 'Through, volume short', price: +(r3.a.level * 1.006).toFixed(2), dist_pct: -0.6, last_checked: 'now' };
   st.items[brk.w.id] = { state: 'MET', label: 'Met', price: +(brk.w.level * 0.99).toFixed(2), dist_pct: -1, last_checked: 'now' };
+  if (tierChange) st.items[brk.w.id] = { state: 'EXPIRED', label: 'Expired', price: null, dist_pct: null, last_checked: 'now' };
+  if (tierChange) st.log = [{ session_date: st.session_date, at: 'Fri 04 Dec 22:33 SGT', ticker: brk.tk, role: 'expired', level: brk.w.level, from: 'live', to: 'EXPIRED', label: 'Expired', plain: '1 level passed its valid-until date and dropped off the board.', price: null }];
   if (tierChange) st.items[r1.a.id] = { state: 'MET', label: 'Met', price: +(r1.a.level * 1.01).toFixed(2), dist_pct: -1, last_checked: 'now' };
   return st;
 }
@@ -96,8 +106,8 @@ function mock(ageMin, tierChange) {
     ok((await p.$$('#trb-strip .flagcard, #trb-strip details')).length === 0, `${name}: strip is one line, no card`);
     // tiers
     const sum = (await p.textContent('.tbd-sum')).trim();
-    ok(sum === 'GO 1 · READY 3 · BROKEN 1', `${name}: counts "${sum}"`);
-    ok((await p.$$('.tier-go .tile')).length === 1 && (await p.$$('.tier-ready .tile')).length === 3 && (await p.$$('.tier-broken .tile')).length === 1, `${name}: tile counts per tier`);
+    ok(sum === `GO 1 · READY ${3 + (adv ? 1 : 0)} · BROKEN 1`, `${name}: counts "${sum}"`);
+    ok((await p.$$('.tier-go .tile')).length === 1 && (await p.$$('.tier-ready .tile')).length === 3 + (adv ? 1 : 0) && (await p.$$('.tier-broken .tile')).length === 1, `${name}: tile counts per tier`);
     const goTile = (await p.textContent('.tier-go .tile')).replace(/\s+/g, ' ');
     ok(goTile.includes(go.tk) && goTile.includes('above') && goTile.includes('✓'), `${name}: GO tile shows ticker and "above level ✓" (${goTile})`);
     const px = +(go.a.level * 1.01).toFixed(2), risk = px - go.stop, shares = Math.floor(620 / risk);
@@ -109,13 +119,21 @@ function mock(ageMin, tierChange) {
     const page = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
     ok(/Watching \d+ names? · \d+ levels?/.test(page), `${name}: one muted watching line`);
     ok(!(await p.$(".gstrip")) && !/Getting close/.test(page), `${name}: no old green strip or getting-close table`);
-    ok((await p.$$('.tier-go .tile, .tier-ready .tile, .tier-broken .tile')).length === 5, `${name}: only the three tiers carry tiles`);
+    ok((await p.$$('.tier-go .tile, .tier-ready .tile, .tier-broken .tile')).length === 5 + (adv ? 1 : 0), `${name}: only the three tiers carry tiles`);
     if (name === 'phone') {
       const cols = await p.evaluate(() => getComputedStyle(document.querySelector('.tier-ready .tiles')).gridTemplateColumns.split(' ').length);
       ok(cols === 2, `${name}: tiles 2-up on a phone`);
       ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)), `${name}: no sideways scroll`);
     }
     if (shots) await p.screenshot({ path: path.join(shots, `board-${name}.png`), fullPage: false });
+    // verdict badge with the price state, ADVANCE first, valid-until on every tile
+    const tiles = await p.$$eval('.tile', (els) => els.map((e) => ({ t: e.dataset.tk, verd: (e.querySelector('.tl-verd') || {}).textContent || '', until: /valid until \d+ \w+/.test(e.textContent) })));
+    ok(tiles.every((x) => x.until), `${name}: every tile says when it is valid until`);
+    if (adv) {
+      const first = await p.$eval('.tier-ready .tile', (e) => ({ t: e.dataset.tk, v: (e.querySelector('.tl-verd') || {}).textContent || '' }));
+      ok(first.t === adv.tk, `${name}: the ADVANCE name is first in READY (${first.t})`);
+      ok(/^ADVANCE \d\/7 · READY · \d+\.\d% to [\d,.]+$/.test(first.v), `${name}: verdict badge with the price state "${first.v}"`);
+    }
     // drawer
     await p.click('.tier-go .tile');
     await p.waitForTimeout(700);
@@ -138,7 +156,10 @@ function mock(ageMin, tierChange) {
       await p.evaluate(() => AQE_TR.load(true));
       await p.waitForTimeout(800);
       const s2 = (await p.textContent('.tbd-sum')).trim();
-      ok(s2 === 'GO 2 · READY 2 · BROKEN 1', `${name}: board updates in place after a re-read: "${s2}"`);
+      ok(s2 === `GO 2 · READY ${2 + (adv ? 1 : 0)} · BROKEN 0`, `${name}: board updates in place after a re-read: "${s2}"`);
+      ok(!(await p.$$eval('.tile', (els) => els.map((e) => e.dataset.tk))).includes(brk.tk), `${name}: an expired level drops its tile off the board`);
+      await p.evaluate(() => { document.querySelector('#tr-more').open = true; });
+      ok(/dropped off the board/.test(await p.textContent('#tr-more')), `${name}: the Log carries the expiry line`);
       ok((await p.$$('.tile.tl-flip')).length >= 1, `${name}: the tile that changed tier animates`);
       // stale: a check from 3 hours ago -> grey dot
       current = mock(180, false);

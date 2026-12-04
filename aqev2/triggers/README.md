@@ -114,3 +114,10 @@ The S&P 500's 50-day and 200-day averages (levels `sp50d` and `sp200d`) are work
 - **Entry Scanner:** a set-up that passes, in a strong group (the scanner's `side` is strong). Buy point and stop. The scanner has no do-not-chase line of its own, so none is added.
 - **AIC:** every ADVANCE and HOLD name with every voice's own levels; the verdict-flip levels (ADVANCE needs 3 of 7 voices: for a HOLD, the non-ADVANCE voices' own acts-when levels nearest first, for an ADVANCE the backing voices' wrong-if levels); any name where a voice voted ADVANCE; any name where a voice's conviction is 4 or 5. A PASS name is on the board only through the voices that qualified it. The flip badge reads "1 vote from ADVANCE at 31.34 (Livermore)" or "drops to HOLD under X".
 Tests: `tests/test_triggers.py` (funnel tests) and `tests/ui_suggestions.js`, `tests/ui_board.js`.
+
+### Verdict badge, valid-until and expiry (PM, 4 Dec, late)
+- A tile for an AIC name carries the verdict badge with the price state, e.g. "ADVANCE 4/7 · READY · 0.4% to 258.98", and ADVANCE names sort first inside each tier.
+- Every tile says "valid until <date>" (the valid-until date of the level it shows). A level whose date has passed is not watched: its tile drops off the board, and the monitor writes one Log line per stock ("2 levels passed their valid-until date and dropped off the board: ..."). The Details panel (price check and Log) follows every 60-second re-read.
+- Each section card on Control states its validity rule in one line.
+- "Any voice at conviction 4 or 5" counts only voices on ADVANCE or HOLD, never a PASS vote.
+- The four-section build is on hold while the PM reviews a tighter design.

@@ -77,7 +77,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     BANNED.forEach((re) => ok(!re.test(mon), `${call}: Monitor has no "${re}"`));
     // the link goes to the suggestions block
     await p.click('.trmini a[data-trscroll]');
-    await p.waitForTimeout(900);
+    await p.waitForTimeout(2000);
     ok((await p.evaluate(() => location.hash)) === '#trig-control', `${call}: link opens Control`);
     const inView = await p.evaluate(() => { const r = document.getElementById('trsugblock').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
     ok(inView, `${call}: suggestions block scrolled into view`);

@@ -65,6 +65,22 @@ def load_holidays() -> dict:
     return {r["date"]: {"closed": bool(r.get("isFullyClosed")), "close": r.get("adjCloseTime")} for r in rows if r.get("date")}
 
 
+def expired_log(triggers: list, pitems: dict, items: dict, session_date: str, checked: str) -> list:
+    """One Log line per stock whose levels passed their valid-until date since the last check: they drop off the board, and the PM can read why."""
+    gone: dict[str, list] = {}
+    for t in triggers:
+        a, b = (pitems.get(t["id"]) or {}).get("state"), (items.get(t["id"]) or {}).get("state")
+        if b == "EXPIRED" and a is not None and a != "EXPIRED" and t["scope"] != "market":
+            gone.setdefault(t["ticker"], []).append(t)
+    out = []
+    for tk, L in sorted(gone.items()):
+        words = "; ".join(f"{t['role']} {t['level']:.2f} (valid until {t['valid_until']})" if t.get("level") is not None else f"{t['role']} (valid until {t['valid_until']})" for t in L[:4])
+        out.append({"session_date": session_date, "at": checked, "ticker": tk, "role": "expired", "level": L[0].get("level"), "from": "live", "to": "EXPIRED", "label": "Expired",
+                    "plain": f"{len(L)} level{'s' if len(L) != 1 else ''} passed {'its' if len(L) == 1 else 'their'} valid-until date and dropped off the board: {words}" + (f" and {len(L) - 4} more" if len(L) > 4 else "") + ".",
+                    "price": None})
+    return out
+
+
 def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: datetime | None = None) -> dict | None:
     now = now or datetime.now(timezone.utc)
     book = json.loads(book_path.read_text(encoding="utf-8"))
@@ -155,10 +171,11 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     log = [e for e in prev.get("log", []) if e.get("session_date") == ph["session_date"]]
     for t in book["triggers"]:
         a, b = (pitems.get(t["id"]) or {}).get("state"), items[t["id"]]["state"]
-        if a != b and not (a is None and b in ("NOT_YET", "MANUAL", "STATIC")) and b not in ("EXPIRED",):
+        if a != b and not (a is None and b in ("NOT_YET", "MANUAL", "STATIC")) and b not in ("EXPIRED",):  # (expiries are logged below, one line per stock)
             log.append({"session_date": ph["session_date"], "at": checked, "ticker": t["ticker"], "role": t["role"], "level": t.get("level"),
                         "from": a or "first check", "to": b, "label": items[t["id"]]["label"], "plain": t["plain"], "price": items[t["id"]].get("price")})
-    # yesterday's macro labels, kept so the page can say "N of M macro checks changed since yesterday"
+    log += expired_log(book["triggers"], pitems, items, ph["session_date"], checked)
+        # yesterday's macro labels, kept so the page can say "N of M macro checks changed since yesterday"
     mac = [t["id"] for t in book["triggers"] if t.get("cls") == "macro"]
     yest = prev.get("macro_yesterday") or {}
     if prev.get("session_date") and prev["session_date"] != ph["session_date"]:

@@ -310,3 +310,33 @@ def test_funnel_book_sections_match_the_filters_on_the_3_dec_data():
     for n in sec["AIC"]["names"]:
         if n["verdict"] == "PASS":
             assert set(n["via"]) <= {"any_adv", "conv45"}   # a PASS name is on the board only for a voice that voted ADVANCE or is 4-5 sure
+
+
+# --- valid-until and expiry (PM, 4 Dec): a level whose date has passed drops off the board and leaves one Log line per stock
+import monitor  # noqa: E402
+
+
+def test_expired_levels_leave_one_log_line_per_stock():
+    trig = [{"id": "a", "ticker": "AAA", "scope": "stock", "role": "acts", "level": 10.0, "valid_until": "2026-12-03"},
+            {"id": "b", "ticker": "AAA", "scope": "stock", "role": "wrong", "level": 9.0, "valid_until": "2026-12-03"},
+            {"id": "c", "ticker": "BBB", "scope": "stock", "role": "acts", "level": 5.0, "valid_until": "2026-12-03"},
+            {"id": "d", "ticker": "CCC", "scope": "stock", "role": "acts", "level": 7.0, "valid_until": "2026-12-20"},
+            {"id": "e", "ticker": "DDD", "scope": "stock", "role": "acts", "level": 3.0, "valid_until": "2026-12-03"}]
+    prev = {"a": {"state": "NEAR"}, "b": {"state": "NOT_YET"}, "c": {"state": "MET"}, "d": {"state": "NOT_YET"}, "e": {"state": "EXPIRED"}}
+    now = {"a": {"state": "EXPIRED"}, "b": {"state": "EXPIRED"}, "c": {"state": "EXPIRED"}, "d": {"state": "NOT_YET"}, "e": {"state": "EXPIRED"}}
+    out = monitor.expired_log(trig, prev, now, "2026-12-04", "Fri 04 Dec 22:33 SGT")
+    assert [e["ticker"] for e in out] == ["AAA", "BBB"]                      # DDD was already expired, CCC is still valid
+    assert "2 levels passed their valid-until date and dropped off the board" in out[0]["plain"] and out[0]["role"] == "expired"
+    assert monitor.expired_log(trig, {}, now, "2026-12-04", "x") == []      # no earlier check to compare with: nothing is claimed
+
+
+def test_aic_conviction_filter_ignores_a_pass_vote():
+    import json as j
+    b = j.loads((Path(__file__).resolve().parents[2] / "dist" / "triggers.json").read_text(encoding="utf-8"))
+    aic_names = {n["t"]: n for n in b["sections"]["AIC"]["names"]}
+    for s in b["stocks"]:
+        a = s.get("aic")
+        if not a or s["ticker"] not in aic_names or "conv45" not in aic_names[s["ticker"]]["via"]:
+            continue
+        v = a["voices"]
+        assert any((x.get("conviction") or 0) >= 4 and x["stance"] in ("ADVANCE", "HOLD") for x in v), s["ticker"]
