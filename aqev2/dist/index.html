@@ -176,6 +176,9 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .flagcard{margin-bottom:12px;padding:16px 18px}.fc-big{font-size:34px;font-weight:800;line-height:1.1}.fc-flag{margin:8px 0 4px;font-size:15px}.fc-near{margin-top:4px;font-size:15px}.fc-hit{margin:8px 0;padding:8px 12px;border:1px solid var(--gold);border-radius:10px;background:var(--goldd);font-size:15px}
 .fc-blue{border-color:#2f6fb5;background:rgba(47,111,181,.12)}.fc-blue .fc-big{color:#5aa4ee}.fc-gold{border-color:var(--gold);background:var(--goldd)}.fc-gold .fc-big{color:var(--goldb)}.fc-red{border-color:var(--red);background:rgba(255,80,0,.10)}.fc-red .fc-big{color:var(--rfg)}
 .trp-fc-blue{background:#2f6fb5;color:#fff}.trp-fc-gold{background:var(--gold);color:#111}.trp-fc-red{background:var(--red);color:#fff}
+.trmini{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin-bottom:10px}.trmini .trbig{padding:0}.trseg label{margin-right:14px;cursor:pointer;white-space:nowrap}
+.trblock{margin-bottom:14px}.trblock h3{margin:0 0 6px;font-size:17px}.trblock .num-tag{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--hi);margin-right:8px;font-size:13px}
+.trsug{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}.trsug:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -1573,22 +1576,29 @@ const trTag=s=>s.startsWith('Entry Scanner')?'Entry Scanner':s.startsWith('Daily
 const trNum=(x,d=2)=>x==null?'–':Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const trWhen=iso=>{try{return new Date(iso).toLocaleString('en-GB',{timeZone:'Asia/Singapore',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})+' SGT'}catch(e){return ''}};
 /* ---------- the PM's switches: saved in the browser and in the artifact database (collection triggers_control, doc settings) */
-const TRC_DEF=()=>({monitoring:true,mode:null,sources:{},muted:[],mutedStocks:[],allOff:false,exceptions:[]});
-let TRC=(()=>{const d=TRC_DEF(),s=store.get('tr-ctl',{});return Object.assign(d,s,{sources:Object.assign({},s.sources||{})})})();
+const TRC_DEF=()=>({monitoring:true,mode:null,sources:{},muted:[],mutedStocks:[],allOff:false,exceptions:[],extras:{es:false,aic_adv:false,aic_near:false,held:false,wrongOnly:false}});
+const trMerge=(r)=>{const d=TRC_DEF();return Object.assign(d,r||{},{sources:Object.assign({},(r||{}).sources||{}),extras:Object.assign(d.extras,(r||{}).extras||{})})};
+let TRC=trMerge(store.get('tr-ctl',{}));
 let TRCSYNC='checking',TRCAT='',trcTimer=null;
 function trcNote(){const n=document.getElementById('trc-sync');if(n)n.innerHTML=TRCSYNC==='ok'?`<span class="chip c-g">Switches saved to the cloud</span> <span class="small mute">${E(TRCAT)}</span>`:TRCSYNC==='checking'?'<span class="small mute">Checking where your switches are saved…</span>':`<span class="chip c-r">Switches saved on this device only</span> <span class="small">${E(TRCSYNC)}. The monitor itself does not read your switches (it checks every trigger every time); this page applies them, so only another device or browser would show the defaults.</span>`}
 function trcSave(){store.set('tr-ctl',TRC);clearTimeout(trcTimer);trcTimer=setTimeout(async()=>{const db=await slDb();
   if(!db){TRCSYNC='no database in this view';trcNote();return}
   try{await db.collection('triggers_control').doc('settings').set(Object.assign({},TRC,{updated_at:new Date().toISOString()}));TRCSYNC='ok';TRCAT='saved '+trWhen(new Date().toISOString())}catch(e){TRCSYNC='the database refused the write ('+(e.code||e.message)+')'}trcNote()},400);trRedraw()}
 async function trcPull(){const db=await slDb();if(!db){TRCSYNC='no database in this view';trcNote();return}
-  try{const d=await db.collection('triggers_control').doc('settings').get();if(d.exists){const r=d.data();TRC=Object.assign(TRC_DEF(),r,{sources:Object.assign({},r.sources||{})});store.set('tr-ctl',TRC);TRCAT='last saved '+trWhen(r.updated_at||'')}else TRCAT='nothing saved yet: defaults';TRCSYNC='ok';trRedraw()}
+  try{const d=await db.collection('triggers_control').doc('settings').get();if(d.exists){const r=d.data();TRC=trMerge(r);store.set('tr-ctl',TRC);TRCAT='last saved '+trWhen(r.updated_at||'')}else TRCAT='nothing saved yet: defaults';TRCSYNC='ok';trRedraw()}
   catch(e){TRCSYNC='the database could not be read ('+(e.code||e.message)+')'}trcNote()}
 /* PM 3 Dec: today only the Weather is switched on; every other source starts OFF until the PM turns it on */
-const trSrcOn=k=>TRC.sources[k]!==undefined?!!TRC.sources[k]:k==='Weather';
+const trSrcOn=k=>TRC.sources[k]!==undefined?!!TRC.sources[k]:['Weather','Entry Scanner','Daily Scan','AIC','TrendScan'].includes(k);
 const trStockSrcOn=()=>['Entry Scanner','Daily Scan','AIC','TrendScan'].some(trSrcOn);
-const trModeEff=()=>(TRC.mode==='shortlist'||TRC.mode==='all')?TRC.mode:(slAll().length?'shortlist':'all');
+const trModeEff=()=>TRC.mode==='all'?'all':'shortlist';
 const TR_MODES={shortlist:['Watch my shortlist only','only the stocks you sent to today\'s shortlist'],all:['Watch everything','every stock from every source switched on below']};
-function trCovers(s,m){return m==='all'||slHas(s.ticker)}
+function trHeldSet(){try{return new Set(((window.AQE_CHARTSCAN||{}).held_book||{}).held||[])}catch(e){return new Set()}}
+function trNearLevel(s){return TRG().triggers.some(t=>t.ticker===s.ticker&&t.role==='acts'&&t.level!=null&&['NEAR','AWAITING_CLOSE','PARTIAL','MET'].includes(trItem(t).state))}
+function trCovers(s,m){if(m==='all'||slHas(s.ticker))return true;const x=TRC.extras;
+  if(x.es&&s.entry)return true;
+  if(x.aic_adv&&s.aic&&s.aic.verdict==='ADVANCE')return true;
+  if(x.aic_near&&s.aic&&s.aic.verdict==='ADVANCE'&&trNearLevel(s))return true;
+  return !!(x.held&&trHeldSet().has(s.ticker))}
 /* is this trigger being watched, and if not why */
 function trWatch(t){const B=TRG();
   if(!TRC.monitoring)return{on:false,why:'monitoring is switched off'};
@@ -1596,7 +1606,8 @@ function trWatch(t){const B=TRG();
   if(!tags.some(trSrcOn))return{on:false,why:`the source${tags.length>1?'s':''} (${tags.join(', ')}) ${tags.length>1?'are':'is'} switched off`};
   if(t.scope!=='market'){const s=B.stocks.find(x=>x.ticker===t.ticker);
     if(s&&!trCovers(s,trModeEff()))return{on:false,why:`not in today's coverage (${TR_MODES[trModeEff()][0]})`};
-    if(TRC.mutedStocks.includes(t.ticker))return{on:false,why:'you muted this stock'}}
+    if(TRC.mutedStocks.includes(t.ticker))return{on:false,why:'you muted this stock'};
+    if(TRC.extras.wrongOnly&&t.role!=='wrong')return{on:false,why:'wrong-if levels only (the Market read suggestion you added)'}}
   if(TRC.allOff?!TRC.exceptions.includes(t.id):TRC.muted.includes(t.id))return{on:false,why:TRC.allOff?'you turned everything off':'muted by you'};
   if(t.kind==='manual'||t.kind==='static')return{on:false,why:'not checkable by code: '+(t.manual_reason||'a judgement'),manual:true};
   return{on:true}}
@@ -1693,7 +1704,7 @@ function trMacroBand(A){const B=TRG(),M=A.mac,y=(TRS&&TRS.macro_yesterday)||{};
   return`<div class="panel macro-band"><div style="font-weight:700;margin-bottom:4px">${E(first)}</div>${rows||'<div class="small mute">No macro check is switched on.</div>'}<div class="small" style="margin-top:6px"><a href="#trig-market">All macro checks and who asked for each →</a> <span class="mute">· set the weather the stock triggers live in; never an order cue</span></div></div>`}
 function trGreenStrip(A){const g=A.green,t=TRS?TRS.checked_at:null;
   if(!TRC.monitoring)return`<div class="panel gstrip gs-off"><div class="gs-big">Monitoring is switched off</div></div>`;
-  if(!g.length)return`<div class="panel gstrip gs-none"><div class="gs-big">Nothing to act on</div><div class="small">${t?`Last check ${E(t)}.`:'No live check yet.'}${trStockSrcOn()?'':' Stock watching is off (see Control).'}</div></div>`;
+  if(!g.length)return`<div class="panel gstrip gs-none"><div class="gs-big">Nothing to act on</div><div class="small">${t?`Last check ${E(t)}.`:'No live check yet.'}${A.watched.some(t=>t.scope!=='market')?'':' No stock is being watched yet (see Control).'}</div></div>`;
   const bits=g.map(x=>`<a href="#triggers" data-trfocus="${E(x.s.ticker)}"><b>${E(x.s.ticker)}</b> above ${trNum(x.res.lvl)}${x.res.stop!=null?`, stop ${trNum(x.res.stop)}`:''}</a>`);
   return`<div class="panel gstrip gs-on"><div class="gs-big">${g.length} to act on: ${bits.join(' · ')}</div><div class="small">${t?`Last check ${E(t)}. `:''}Every condition is met. The PM decides and sizes; AQEv2 does neither.</div></div>`}
 document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('[data-trfocus]');if(a)trFocus(a.dataset.trfocus)});
@@ -1732,28 +1743,66 @@ function trMonitoredHtml(A){const B=TRG(),wxW=trWxRows().filter(r=>trWxWatch(r).
    ${stockRows||macRows||wxRowsMon?`<div class="scroll" style="max-height:520px;overflow:auto"><table class="trmon"><thead><tr><th>Watch</th><th>What</th><th class="num">Level</th><th class="num">Price now</th><th>Status</th><th>Asked by</th><th>Last check</th></tr></thead><tbody>${wxRowsMon?`<tr class="grp"><td colspan="7"><b>Weather</b> <span class="small mute">information only; never green</span></td></tr>`+wxRowsMon:''}${stockRows}${macRows?`<tr class="grp"><td colspan="7"><b>Macro levels</b> <span class="small mute">the weather the stock triggers live in</span></td></tr>`+macRows:''}</tbody></table></div>`:'<p class="small mute"><b>Nothing is switched on.</b> Change the switches on the Control page.</p>'}
   <h3 style="margin-top:14px">Not being watched, and why</h3>${nwRows?`<div class="scroll"><table><thead><tr><th>Reason</th><th class="num">Levels</th><th>Which</th><th></th></tr></thead><tbody>${nwRows}</tbody></table></div>`:'<p class="small mute">Everything the book holds is being watched.</p>'}`}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-trun]');if(!b)return;const B=TRG(),ids=b.dataset.trun.split(',');if(TRC.allOff)ids.forEach(i=>{if(!TRC.exceptions.includes(i))TRC.exceptions.push(i)});else TRC.muted=TRC.muted.filter(x=>!ids.includes(x));TRC.mutedStocks=TRC.mutedStocks.filter(t=>!B.triggers.some(x=>ids.includes(x.id)&&x.ticker===t));trcSave()});
-/* ---------- Control page: controls ONLY (PM 4 Dec). Nothing to read here: no cards, tables, status text or banners. */
+/* ---------- Suggestions (PM 4 Dec): a FIXED code table keyed on the Market read's call word. No judgment text. Never auto-enabled: the PM presses Add. */
+function trCallKey(){const f=trFlagData().f;if(!f||f.status!=='OK')return null;return /BULLISH/.test(f.call)?'bull':f.call==='NEUTRAL'?'neutral':'bear'}
+const TR_SUGG={
+  bull:[{id:'es',line:'The call is bullish, so entries are working: also watch every Entry Scanner set-up.',on:()=>TRC.extras.es,add:x=>{x.es=true}},
+        {id:'aicnear',line:'The call is bullish: also watch the committee\'s ADVANCE names that are near their level.',on:()=>TRC.extras.aic_near,add:x=>{x.aic_near=true}}],
+  neutral:[{id:'aicadv',line:'The call is neutral, so keep it narrow: your shortlist plus the committee\'s ADVANCE names only.',on:()=>TRC.extras.aic_adv&&!TRC.extras.es,add:x=>{x.aic_adv=true;x.es=false;x.aic_near=false}}],
+  bear:[{id:'wrong',line:'The call is bearish: watch only the wrong-if levels (stops) on your shortlist and held names.',on:()=>TRC.extras.wrongOnly,add:x=>{x.wrongOnly=true;x.held=true}},
+        {id:'dropbuy',line:'The call is bearish: switch off the buy-side extras (Entry Scanner set-ups and ADVANCE names).',on:()=>!TRC.extras.es&&!TRC.extras.aic_adv&&!TRC.extras.aic_near,add:x=>{x.es=false;x.aic_adv=false;x.aic_near=false}}]};
+function trSuggest(){const k=trCallKey(),f=trFlagData().f;if(!k)return{rows:[],pending:0,note:null,word:null};
+  const rows=(TR_SUGG[k]||[]).map(r=>({id:r.id,line:r.line,on:!!r.on(),add:r.add}));
+  return{rows,pending:rows.filter(r=>!r.on).length,word:f.word,call:f.call,note:f.level_hit?'Level hit: Market read to re-rate. Re-check the wrong-if levels on your shortlist now.':null}}
+/* ---------- the small control card on the Monitor page: quick changes only */
+function trMiniControl(){const m=trModeEff(),n=TR_SRC.filter(trSrcOn).length,sg=trSuggest();
+  return`<div class="panel trmini"><label class="trbig"><span class="trsw"><input type="checkbox" id="trm-master"${TRC.monitoring?' checked':''}><span></span></span> <b>Monitoring ${TRC.monitoring?'ON':'OFF'}</b></label>
+   <span class="trseg"><label><input type="radio" name="trm-mode" value="shortlist"${m==='shortlist'?' checked':''}> Shortlist only</label><label><input type="radio" name="trm-mode" value="all"${m==='all'?' checked':''}> Everything</label></span>
+   <span class="small">${n} of ${TR_SRC.length} sources on</span>${sg.pending?'<span class="chip c-y">Suggestion pending</span>':''}<a class="small" href="#trig-control">More control →</a></div>`}
+function trMiniWire(el){const mm=el.querySelector('#trm-master');if(mm)mm.onchange=e=>{TRC.monitoring=e.target.checked;trcSave()};
+  el.querySelectorAll('input[name=trm-mode]').forEach(i=>i.onchange=()=>{TRC.mode=i.value;trcSave()})}
+/* ---------- Control page (PM 4 Dec): three clearly separate blocks */
 function trControl(){const el=$('v-trig-control'),B=TRG();
   if(!B){el.innerHTML='<h2>Control</h2><div class="warn"><b>No trigger book.</b> triggers.js is missing.</div>';return}
-  const m=trModeEff(),auto=!(TRC.mode==='shortlist'||TRC.mode==='all');
-  el.innerHTML=`<h2>Control</h2><div class="panel">
+  const A=trAll(),m=trModeEff(),sl=slAll().length,sg=trSuggest(),nSrc=TR_SRC.filter(trSrcOn).length,
+    wxAll=trWxRows(),wxW=wxAll.filter(r=>trWxWatch(r).on),stocks=Object.values(A.st).filter(x=>x.rows.some(t=>trWatch(t).on)).sort((a,b)=>a.s.ticker.localeCompare(b.s.ticker)),
+    nLev=A.watched.filter(t=>t.scope!=='market').length,nMac=A.watched.filter(t=>t.scope==='market').length;
+  const lvRow=t=>{const it=trItem(t),sw=trStatusWord(t,it,{on:true});return`<tr><td>${trSw(t.id,true)}</td><td class="small">${E(TR_ROLE[t.role][0])}: ${E(TR_KIND[t.kind])} ${trNum(t.level)}</td><td>${trPill(sw)}</td><td class="small mute">${[...new Set(t.sources.map(trTag))].join(', ')}</td></tr>`};
+  const stockRows=stocks.map(x=>{const L=x.rows.filter(t=>trWatch(t).on);return`<details class="trrow"><summary style="grid-template-columns:90px 1fr auto"><b class="trt">${E(x.s.ticker)}</b><span class="small mute trn">${E(x.s.name||'')} · ${L.length} level${L.length===1?'':'s'}</span><button class="tbtn" data-trstock="${E(x.s.ticker)}">Mute this stock</button></summary><div class="trbody"><div class="scroll"><table><tbody>${L.map(lvRow).join('')}</tbody></table></div></div></details>`}).join('');
+  const wxRows=wxAll.map(r=>{const it=trItem(r),w=trWxWatch(r),sw=trWxPill(r,it,w);return`<tr style="${w.on?'':'opacity:.5'}"><td>${trSw(r.id,w.on,'')}</td><td class="small">${E(r.label)}</td><td>${trPill(sw)}</td><td class="small mute">${r.cadence==='live'?'every 30 min':'once a day'}</td></tr>`}).join('');
+  const sug=sg.rows.map(r=>`<div class="trsug"><span>${E(r.line)}</span>${r.on?'<span class="chip c-n">On</span>':`<button class="tbtn" data-trsug="${r.id}">Add</button>`}</div>`).join('');
+  el.innerHTML=`<h2>Control</h2>
+  <div class="panel trblock"><h3><span class="num-tag">1</span>Watching now</h3>
+   <p style="margin:0 0 8px"><b>${TRC.monitoring?`${wxW.length} Weather check${wxW.length===1?'':'s'} · ${nLev} stock level${nLev===1?'':'s'} on ${stocks.length} stock${stocks.length===1?'':'s'}${nMac?` · ${nMac} macro level${nMac===1?'':'s'}`:''}`:'Monitoring is off: nothing is being watched.'}</b></p><div id="trc-sync" style="margin-bottom:8px"></div>
    <label class="trbig"><span class="trsw"><input type="checkbox" id="trc-master"${TRC.monitoring?' checked':''}><span></span></span> <b>Monitoring ${TRC.monitoring?'ON':'OFF'}</b></label>
-   <div style="margin:14px 0 6px"><b>What to watch</b></div>
-   <div class="trmodes">${Object.entries(TR_MODES).map(([k,v])=>`<label class="trmode${m===k?' on':''}"><input type="radio" name="trc-mode" value="${k}"${m===k?' checked':''}> <b>${E(v[0])}</b><div class="small mute">${E(v[1])}${m===k&&auto?' · picked automatically':''}</div></label>`).join('')}</div>
-   <div style="margin:14px 0 4px"><b>Sources</b></div>
+   <div style="margin:10px 0 6px"><b>What to watch</b></div>
+   <div class="trmodes">${Object.entries(TR_MODES).map(([k,v])=>`<label class="trmode${m===k?' on':''}"><input type="radio" name="trc-mode" value="${k}"${m===k?' checked':''}> <b>${E(v[0])}</b><div class="small mute">${E(v[1])}</div></label>`).join('')}</div>
+   <div style="margin:12px 0 4px"><b>Sources</b> <span class="small mute">${nSrc} of ${TR_SRC.length} on</span></div>
    <div class="trsrcs">${TR_SRC.map(k=>`<label class="trbig"><span class="trsw"><input type="checkbox" data-trsrc="${E(k)}"${trSrcOn(k)?' checked':''}><span></span></span> ${E(k)}</label>`).join('')}</div>
-   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="tbtn" id="trc-allon">Turn everything on</button><button class="tbtn" id="trc-alloff">Turn every level off</button><button class="tbtn" id="trc-unmute">Unmute everything I muted</button></div></div>`;
+   <details style="margin-top:10px"><summary><b>Weather checks</b> <span class="small mute"> · ${wxW.length} of ${wxAll.length} on</span></summary><div class="scroll"><table><tbody>${wxRows}</tbody></table></div></details>
+   <details style="margin-top:8px"><summary><b>Stocks</b> <span class="small mute"> · ${stocks.length} watched; open one for its levels and switches</span></summary><div style="margin-top:8px">${stockRows||'<p class="small mute">No stock is being watched yet.</p>'}</div></details>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="tbtn" id="trc-allon">Turn everything on</button><button class="tbtn" id="trc-alloff">Turn every level off</button><button class="tbtn" id="trc-unmute">Unmute everything I muted</button></div></div>
+  <div class="panel trblock"><h3><span class="num-tag">2</span>Default today</h3>
+   <p style="margin:0 0 8px">If you touch nothing: the Weather checks (${wxAll.length}), plus the stocks on your shortlist once there are any (${sl} now). Nothing else is watched.</p><button class="tbtn" id="trc-reset">Go back to the default</button></div>
+  <div class="panel trblock"><h3><span class="num-tag">3</span>Suggested by the Market read</h3>
+   <p class="small mute" style="margin:0 0 6px">${sg.word?`The call is ${E(sg.word)}. These are suggestions only: nothing is turned on until you press Add.`:'The Market read has no call to suggest from.'}</p>
+   ${sg.note?`<div class="fc-hit" style="margin:4px 0 8px"><b>${E(sg.note)}</b> <a href="#triggers" data-trfocus-sl="1">Open the shortlist's levels →</a></div>`:''}${sug||'<p class="small mute">No suggestion.</p>'}</div>`;
+  trcNote();
   $('trc-master').onchange=e=>{TRC.monitoring=e.target.checked;trcSave()};
   el.querySelectorAll('input[name=trc-mode]').forEach(i=>i.onchange=()=>{TRC.mode=i.value;trcSave()});
   el.querySelectorAll('[data-trsrc]').forEach(i=>i.onchange=()=>{TRC.sources[i.dataset.trsrc]=i.checked;trcSave()});
-  $('trc-allon').onclick=()=>{TRC=Object.assign(TRC_DEF(),{mode:TRC.mode});TR_SRC.forEach(k=>TRC.sources[k]=true);trcSave()};
+  $('trc-allon').onclick=()=>{TRC=trMerge({mode:TRC.mode});TR_SRC.forEach(k=>TRC.sources[k]=true);trcSave()};
   $('trc-alloff').onclick=()=>{TRC.allOff=true;TRC.exceptions=[];TRC.muted=[];trcSave()};
-  $('trc-unmute').onclick=()=>{TRC.allOff=false;TRC.exceptions=[];TRC.muted=[];TRC.mutedStocks=[];trcSave()}}
+  $('trc-unmute').onclick=()=>{TRC.allOff=false;TRC.exceptions=[];TRC.muted=[];TRC.mutedStocks=[];trcSave()};
+  $('trc-reset').onclick=()=>{TRC=trMerge({});trcSave()};
+  el.querySelectorAll('[data-trsug]').forEach(b=>b.onclick=()=>{const r=sg.rows.find(x=>x.id===b.dataset.trsug);if(r){r.add(TRC.extras);trcSave()}});
+  el.querySelectorAll('summary .tbtn').forEach(b=>b.addEventListener('click',e=>e.stopPropagation()))}
+document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('[data-trfocus-sl]');if(a){const f=store.get('tr-f',{});store.set('tr-f',Object.assign(f,{sl:true,state:'',q:''}));drawn.triggers=0}});
 function trWatchedLine(A){const wxW=trWxRows().filter(r=>trWxWatch(r).on),wxMet=wxW.filter(r=>trItem(r).state==='MET').length,next=trNext(),
     wMac=A.watched.filter(t=>t.scope==='market').length,nStock=A.watched.length-wMac,wStocks=new Set(A.watched.filter(t=>t.scope!=='market').map(t=>t.ticker)).size,parts=[];
   if(!TRC.monitoring)return'Monitoring is switched off.';
   if(wxW.length)parts.push(`${wxW.length} Weather check${wxW.length===1?'':'s'}; ${wxMet} met`);
-  if(nStock)parts.push(`${nStock} stock level${nStock===1?'':'s'} on ${wStocks} stock${wStocks===1?'':'s'}; ${A.met.length} met`);if(wMac)parts.push(`${wMac} macro level${wMac===1?'':'s'}`);
+  if(nStock)parts.push(`${nStock} stock level${nStock===1?'':'s'} on ${wStocks} stock${wStocks===1?'':'s'}; ${A.met.length} met`);else if(trStockSrcOn()&&trModeEff()==='shortlist')parts.push('no stocks yet: your shortlist is empty');if(wMac)parts.push(`${wMac} macro level${wMac===1?'':'s'}`);
   return(parts.length?`Watching ${parts.join(' · ')}`:'Nothing is switched on')+(next?`; next check ${trWhen(next.toISOString())}.`:'.')}
 function trSourceLine(){const B=TRG();
   if(TRS){const a=trAge(),late=TRS.phase==='open'&&a!=null&&a>75;
@@ -1769,7 +1818,7 @@ function triggersTab(){const el=$('v-triggers'),B=TRG();
   if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>No trigger book.</b> triggers.js is missing: run aqev2/triggers/book.py (the build does it).</div>';return}
   const A=trAll(),F=TRF();
   const srcs=Object.entries(B.sources).map(([k,v])=>`<tr><td><b>${E(k)}</b></td><td><span class="chip ${v.status==='OK'?'c-g':'c-r'}">${E(v.status)}</span></td><td class="num">${v.count??0}</td><td class="small">${E(v.reason||v.note||'')}</td></tr>`).join('');
-  el.innerHTML=`<h2>Monitor</h2>${trFlagCard(A)}${trGreenStrip(A)}${trGettingClose(A)}<p style="margin:6px 0 2px">${E(trWatchedLine(A))}${B.status!=='OK'?' <span class="small" style="color:var(--o)">Some sources are missing: see Details.</span>':''}</p>${trSourceLine()}
+  el.innerHTML=`<h2>Monitor</h2>${trFlagCard(A)}${trMiniControl()}${trGreenStrip(A)}${trGettingClose(A)}<p style="margin:6px 0 2px">${E(trWatchedLine(A))}${B.status!=='OK'?' <span class="small" style="color:var(--o)">Some sources are missing: see Details.</span>':''}</p>${trSourceLine()}
   <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the 16 Weather checks, Macro lines, everything being monitored, the log, and every stock with its chart and levels</span></summary><div style="margin-top:10px">
    ${trSource()}${trMonitoredHtml(A)}<div style="margin-top:16px">${trWeather()}</div><div style="margin-top:16px">${trMacroHtml()}</div><div style="margin-top:16px">${trLogHtml()}</div>
    <h3 style="margin-top:16px">Where the triggers come from</h3><div class="scroll"><table><thead><tr><th>Source</th><th>Status</th><th class="num">Stocks</th><th>Note</th></tr></thead><tbody>${srcs}</tbody></table></div>
@@ -1778,7 +1827,7 @@ function triggersTab(){const el=$('v-triggers'),B=TRG();
     <label>Show <select id="trf-state"><option value="">every stock</option><option value="green">green: act</option><option value="amber">amber: met but not clean, or waiting</option><option value="near">near</option><option value="grey">not yet</option><option value="red">invalidated</option><option value="off">not watched</option></select></label>
     <label>Source <select id="trf-src"><option value="">any</option>${['Entry Scanner','Daily Scan','AIC','TrendScan'].map(x=>`<option>${x}</option>`).join('')}</select></label>
     <label><input type="checkbox" id="trf-sl"> On my shortlist only</label><input id="trf-q" placeholder="Search ticker or name" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"><span id="trf-n" class="mute"></span></div><div id="tr-list"></div></div></details>`;
-  trcNote();
+  trcNote();trMiniWire(el);
   $('trf-state').value=F.state;$('trf-src').value=F.src;$('trf-sl').checked=F.sl;$('trf-q').value=F.q;
   const draw=()=>{const f={state:$('trf-state').value,src:$('trf-src').value,sl:$('trf-sl').checked,q:$('trf-q').value.trim().toLowerCase()};store.set('tr-f',f);
     let L=Object.values(A.st).filter(x=>(x.rows.length||x.s.no_levels)&&(!f.state||x.res.cls===f.state)&&(!f.src||x.s.sources.includes(f.src))&&(!f.sl||slHas(x.s.ticker))&&(!f.q||(x.s.ticker+' '+(x.s.name||'')).toLowerCase().includes(f.q)));
