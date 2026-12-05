@@ -253,7 +253,7 @@ def sector_funnel(rows: list[dict]) -> dict:
         elif stg is None:
             fail = "the fund's stage could not be read"
         elif not trend:
-            fail = f"the fund is {STAGE_NAME.get(stg, 'not in a rising trend').lower()}, not in a rising trend"
+            fail = f"the fund is {({1: 'basing', 3: 'topping', 4: 'in a falling trend'}).get(stg, 'not in a rising trend')}, not in a rising trend"
         elif rsu is None:
             fail = "strength against the S&P 500 could not be read"
         elif not lead:
