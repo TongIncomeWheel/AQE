@@ -53,8 +53,9 @@ def _context():
     sect = {}
     for r in ((d.get("brief") or {}).get("sectors") or {}).get("rows") or []:
         a, st = r.get("assessment"), r.get("stage")
-        word = ("Strong" if a == "STRONG" and st == "Rising trend" else
-                "Weak" if a == "WEAK" or (st == "Falling trend" and a != "STRONG") else "Mixed")
+        strong = bool((r.get("strength") or {}).get("strong"))   # the desk's ONE strong-sector test (market_v2.sector_funnel)
+        word = ("Strong" if strong else
+                "Weak" if a == "WEAK" or st == "Falling trend" else "Mixed")
         a50 = (r.get("breadth") or {}).get("above_50")
         sect[r["etf"]] = {"name": r["name"], "word": word, "breadth": a, "stage": st, "above_50": a50,
                           "plain": f"{r['name']}: {('%.0f%%' % a50) if a50 is not None else '–'} of its stocks above the 50-day, "
@@ -235,9 +236,9 @@ def build(rows: list, bars: pd.DataFrame, session: str) -> dict:
     return {"status": "OK", "session": session, "summary": summary, "rules": RULES, "one_r_usd": one_r,
             "plans": plans, "open_signals": opened, "moved_up": moved_up,
             "sectors": [dict(etf=k, **v) for k, v in sect.items()],
-            "strength_rule": ("Sector: strong = at least half its stocks above the 50-day AND the sector fund in a rising trend "
-                              "(weekly close above a rising 30-week average); weak = under 30% above the 50-day, or a falling "
-                              "trend without strong breadth; otherwise mixed. Theme: strong = in a leading theme basket; mixed = "
+            "strength_rule": ("Sector: strong = passes the desk's strong-sector test (at least half its stocks above the 50-day; "
+                              "the sector fund in a rising trend with strength against the S&P 500 rising; top 5 of those on "
+                              "breadth); weak = under 30% above the 50-day, or the fund in a falling trend; otherwise mixed. Theme: strong = in a leading theme basket; mixed = "
                               "in a basket trending up; weak = baskets trending down. Overall strong = strong sector AND strong "
                               "theme; weak = weak sector AND weak or no theme."),
             "note": ("A view, not a filter: over 3 years a leading sector did not improve these set-ups, so strength never "

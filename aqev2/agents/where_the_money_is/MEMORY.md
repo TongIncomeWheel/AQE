@@ -71,3 +71,4 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
   the change log worked (Coal Coking left "out of", Argentina entered). Fixes on `claude/money-live-fix` (draft PR):
   "since the open" was written twice in each change line; with fewer than 13 baskets a theme could be picked as both strong
   and weak; a theme named like a sector gets " (theme)"; an FMP error reply reads as no price. 62 triggers tests pass.
+- 2026-12-05 — PM: ONE definition of a strong sector (see SHARED.md). market_v2.sector_funnel builds it; data.json brief.sectors carries strong / strong_etfs / funnel / rows[].strength; assessment STRONG = passes the test, BROAD = half+ above the 50-day but not strong. Where the money is: Summary carries the strong line + rule above the breadth ranking (the ranking stays as participation). money_live: sector build_side strong = the test, weak = bottom 5.

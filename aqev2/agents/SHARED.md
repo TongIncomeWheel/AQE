@@ -55,6 +55,13 @@ File cards sent in chat are snapshots and do NOT update; the PM does not want ne
 - The repo is public and the PM has ruled that CS Weekly facts and Adhoc insights ARE committed and the pinned
   page MAY be public with everything on it (not copyright).
 - Show full lists when asked; never cap at 25.
+- **ONE definition of a strong sector (PM 5 Dec 2026):** "All of 1, 2 and 3 are the funnel to find strong. That is the funnel
+  top, so that is the definition of strong to be used in downstream assessments." Strong = (1) at least half the sector's
+  stocks above their 50-day; (2) the sector fund in a rising trend AND its strength against the S&P 500 rising (4 weeks);
+  (3) top 5 of the survivors on breadth. Built once in `market_v2.sector_funnel`, published in `data.json brief.sectors`
+  (`strong`, `strong_etfs`, `funnel`, `rows[].strength`). Every section that calls a sector strong reads it (Where the money
+  is, Daily Scan chip, Top picks, Entry Scanner gate 2 + `strong_sector`, live money, Triggers UnR watch); none ranks sectors
+  on its own. The breadth label for half-or-more-above-the-50-day but not strong is BROAD. An empty list is a valid answer.
 - Before shipping a page change: `node --check` every inline script of index.html, open it in a browser
   (Playwright pre-installed), then republish. Commits end with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.

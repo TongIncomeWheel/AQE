@@ -214,6 +214,72 @@ def stages(panel: pd.DataFrame, symbols) -> dict:
     return out
 
 
+def mansfield(stock_w: pd.Series, spy_w: pd.Series):
+    """Strength against the S&P 500: the price ratio vs its own 52-week average, in %; and whether it rose over 4 weeks.
+    Weekly closes in, (value, rising) out; (None, None) with under 56 weeks of history."""
+    ratio = (stock_w / spy_w).dropna()
+    if len(ratio) < 56:
+        return None, None
+    rs = (ratio / ratio.rolling(52).mean() - 1) * 100
+    v = float(rs.iloc[-1])
+    return (round(v, 1) if np.isfinite(v) else None), bool(rs.iloc[-1] > rs.iloc[-5])
+
+
+# ---- THE desk's one definition of a strong sector (PM, 5 Dec 2026) --------------------------------------------------
+# "All of 1, 2 and 3 are the funnel to find strong. That is the funnel top, so that is the definition of strong to be
+# used in downstream assessments." Every section that calls a sector strong reads this funnel's result (brief.sectors
+# rows -> strength.strong); none ranks sectors on its own.
+STRONG_BREADTH_MIN = 50.0   # step 1: at least half the sector's stocks above their 50-day average
+STRONG_TOP_N = 5            # step 3: of those that pass steps 1 and 2, the 5 with the broadest participation
+STRONG_RULE = ("A strong sector passes all three steps: (1) at least half its stocks are above their 50-day average; "
+               "(2) its sector fund is in a rising trend (weekly close above a rising 30-week average) and its strength "
+               "against the S&P 500 is rising (4-week change); (3) it ranks in the top 5 on the share of stocks above the "
+               "50-day among the sectors that pass 1 and 2.")
+
+
+def sector_funnel(rows: list[dict]) -> dict:
+    """rows: [{etf, name, above_50, stage (1-4 or None), rs, rs_rising}] -> {rule, steps, strong [etf...], by_etf}.
+    A sector with a reading missing fails the step that needs it, and says so (never silently strong)."""
+    by = {}
+    for r in rows:
+        a50, stg, rsu = r.get("above_50"), r.get("stage"), r.get("rs_rising")
+        s1 = a50 is not None and a50 >= STRONG_BREADTH_MIN
+        trend, lead = stg == 2, rsu is True
+        s2 = s1 and trend and lead
+        if a50 is None:
+            fail = "breadth not read"
+        elif not s1:
+            fail = f"only {a50:.0f}% of its stocks are above their 50-day (needs half)"
+        elif stg is None:
+            fail = "the fund's stage could not be read"
+        elif not trend:
+            fail = f"the fund is {STAGE_NAME.get(stg, 'not in a rising trend').lower()}, not in a rising trend"
+        elif rsu is None:
+            fail = "strength against the S&P 500 could not be read"
+        elif not lead:
+            fail = "its strength against the S&P 500 is falling"
+        else:
+            fail = None
+        by[r["etf"]] = {"etf": r["etf"], "name": r.get("name"), "breadth": s1, "trend": trend, "leadership": lead,
+                        "above_50": a50, "rs": r.get("rs"), "rs_rising": rsu, "stage": stg, "rank": None, "strong": False,
+                        "why": fail}
+    passed = sorted([v for v in by.values() if v["why"] is None], key=lambda v: -v["above_50"])
+    for i, v in enumerate(passed, 1):
+        v["rank"] = i
+        if i <= STRONG_TOP_N:
+            v["strong"] = True
+            v["why"] = (f"strong: {v['above_50']:.0f}% of its stocks above their 50-day, the fund in a rising trend, "
+                        f"strength against the S&P 500 rising; {i} of {len(passed)} that pass")
+        else:
+            v["why"] = f"passes steps 1 and 2 but ranks {i}, outside the top {STRONG_TOP_N}"
+    n1 = sum(1 for v in by.values() if v["breadth"])
+    strong = [v["etf"] for v in passed[:STRONG_TOP_N]]
+    return {"rule": STRONG_RULE, "strong": strong, "by_etf": by,
+            "steps": [{"label": "At least half its stocks above their 50-day", "count": n1, "of": len(by)},
+                      {"label": "...and the fund in a rising trend with strength against the S&P 500 rising", "count": len(passed)},
+                      {"label": f"...and in the top {STRONG_TOP_N} of those on breadth: strong", "count": len(strong)}]}
+
+
 def stage_read(st: dict) -> dict:
     """Plain read of the market's stage from SPY / QQQ / IWM (for the briefs)."""
     s = st.get("SPY") or {}

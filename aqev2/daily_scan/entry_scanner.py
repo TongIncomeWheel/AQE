@@ -7,8 +7,9 @@ PM 1 Dec 2026 (via the conductor): ONE tab, "Entry Scanner". It is the archived 
 nothing to do with the AQEv2 scan or the backtest (no scan gate, no scan odds). It walks the Playbook's six layers in order:
 
     1 Macro and Weather   the desk's ONE Weather reading (dist/data.json weather_one)
-    2 Sectors and themes  the stock sits in one of the 5 strongest or 5 weakest sectors (share of members above their
-                          50-day) or theme baskets (1-month strength rank); labelled with where it came from
+    2 Sectors and themes  the stock sits in a strong sector (the desk's ONE strong-sector test, market_v2.sector_funnel,
+                          PM 5 Dec) or one of the 5 weakest sectors (share of members above their 50-day), or one of the 5
+                          strongest or weakest theme baskets (1-month strength rank); labelled with where it came from
     3 Leaders             above both its 50- and 150-day lines (the Playbook's leader test, the desk's "strong" dot)
     4 Catalyst            a fresh reason in the last 10 sessions: a gap of 10%+ or a 4%+ day on an earnings date
                           (the Playbook's episodic-pivot catalyst test)
@@ -181,21 +182,29 @@ def earnings_calendar(session: date) -> tuple[dict, dict]:
 
 
 def groups(d: dict, uni: dict) -> tuple[dict, list, list, dict]:
-    """The 5 strongest and 5 weakest sectors (share of members above their 50-day) and theme baskets (1-month strength
-    rank). -> ({ticker: [origin dicts]}, sector table, theme table, sector word by fund)."""
-    rows = ((d.get("brief") or {}).get("sectors") or {}).get("rows") or []
+    """Strong sectors = the desk's ONE strong-sector test (brief.sectors.strong_etfs, market_v2.sector_funnel, PM 5 Dec);
+    weak sectors = the 5 with the lowest share of members above their 50-day (never a strong one); themes = the 5
+    strongest and 5 weakest baskets by 1-month strength rank.
+    -> ({ticker: [origin dicts]}, sector table, theme table, sector word by fund)."""
+    sx = (d.get("brief") or {}).get("sectors") or {}
+    rows = sx.get("rows") or []
     sec = sorted([r for r in rows if (r.get("breadth") or {}).get("above_50") is not None],
                  key=lambda r: -r["breadth"]["above_50"])
+    strong_e = list(sx.get("strong_etfs") or [])
     bs = sorted((d.get("themes") or {}).get("baskets") or [], key=lambda b: (-(b.get("rs_1m") or 0), -(b.get("thrust") or 0)))
-    pick_s = [("strong", i + 1, r) for i, r in enumerate(sec[:TOP_N])] + [("weak", i + 1, r) for i, r in enumerate(sec[::-1][:TOP_N])]
+    by_e = {r["etf"]: r for r in sec}
+    pick_s = [("strong", i + 1, by_e[e]) for i, e in enumerate(strong_e) if e in by_e] + \
+             [("weak", i + 1, r) for i, r in enumerate([r for r in sec[::-1] if r["etf"] not in strong_e][:TOP_N])]
     pick_t = [("strong", i + 1, b) for i, b in enumerate(bs[:TOP_N])] + [("weak", i + 1, b) for i, b in enumerate(bs[::-1][:TOP_N])]
 
     def sec_label(side, n, r):
         # plain rank from the top, and what the group counts as (PM, 2 Dec: no "5th weakest ... but still strong")
         a50 = r["breadth"]["above_50"]
-        pos = n if side == "strong" else len(sec) - n + 1
-        return (f"ranked {pos} of {len(sec)} sectors, {a50:.0f}% of its stocks above their 50-day; "
-                f"{'top five, so a strong group' if side == 'strong' else 'bottom five, so a weak group'}")
+        if side == "strong":
+            return (f"a strong sector: {a50:.0f}% of its stocks above their 50-day, the fund in a rising trend, "
+                    f"strength against the S&P 500 rising (the desk's strong-sector test)")
+        pos = len(sec) - n + 1
+        return f"ranked {pos} of {len(sec)} sectors, {a50:.0f}% of its stocks above their 50-day; bottom five, so a weak group"
     origin = {}
     for side, n, r in pick_s:
         for t, v in uni.items():
@@ -419,13 +428,19 @@ def run(day: str | None = None) -> dict:
     # desk-wide strong group (PM 4 Dec): one of the 5 strongest sectors or themes (layer 2), or an industry in the top 30%
     st_tk = {t for t, o in origin.items() if any(x["side"] == "strong" for x in o)}
     st_tk |= {t for t, v in uni.items() if v.get("industry") in strong_ind}
-    strong_group = {"definition": "in one of the 5 strongest sectors or themes (the Entry Scanner's layer 2), or its industry is in the "
+    # strong sector only (PM 5 Dec): the desk's one strong-sector test; the Triggers' undercut-and-rally watch reads this list
+    ss_e = [x["etf"] for x in sec_tab if x["side"] == "strong"]
+    strong_sector = {"definition": "in a strong sector: at least half its stocks above their 50-day, the sector fund in a rising trend "
+                                   "with strength against the S&P 500 rising, and in the top 5 of those on breadth",
+                     "sectors": [x["name"] for x in sec_tab if x["side"] == "strong"],
+                     "tickers": sorted(t for t, v in uni.items() if v.get("gics_etf") in ss_e)}
+    strong_group = {"definition": "in a strong sector (the desk's strong-sector test) or one of the 5 strongest themes (the Entry Scanner's layer 2), or its industry is in the "
                                   "top 30% of industries by the mean 6-month gain of its stocks (industries with 3 or more stocks)",
                     "industries": [{"name": k, "gain_6m_pct": round(float(v["mean"]) * 100, 1), "n": int(v["count"])}
                                    for k, v in itab[itab["pct"] >= STRONG_IND_PCT].iterrows()],
                     "tickers": sorted(st_tk)}
     # the funnel, in the Playbook's order
-    steps = [{"label": "Stocks in the 5 strongest and 5 weakest sectors and themes", "count": len(rows)}]
+    steps = [{"label": "Stocks in the strong sectors, the 5 weakest sectors and the 5 strongest and 5 weakest themes", "count": len(rows)}]
     # the funnel runs through the five gates; the catalyst is a bonus shown on each step (PM 4 Dec 2026)
     alive = rows
     for k, lbl in (("groups", "...in a strong sector or theme"), ("leader", "...that are leaders"), ("setup", "...in a set-up"),
@@ -465,7 +480,7 @@ def run(day: str | None = None) -> dict:
                          "cross_badges": {"stocks": sum(1 for r in rows if r["badges"]),
                                           "up": sum(1 for r in rows if any("above" in b for b in r["badges"])),
                                           "down": sum(1 for r in rows if any("below" in b for b in r["badges"]))}},
-           "strong_group": strong_group,
+           "strong_group": strong_group, "strong_sector": strong_sector,
            "rules": {"stretch_atr": STRETCH_ATR,
                      "earnings_sessions": EARN_SESSIONS, "catalyst_window": CATALYST_WINDOW},
            "inputs": {"earnings": earn_st, "weather": {"status": "OK" if word else "UNAVAILABLE"}},
@@ -473,8 +488,9 @@ def run(day: str | None = None) -> dict:
                       "Five are gates; the catalyst is a bonus (PM 4 Dec).",
                       "Catalyst reads prices and the earnings calendar only (no news feed): a 10%+ gap, or a 4%+ day on an earnings date. "
                       "It is a bonus, not a gate (PM 4 Dec): it ranks a name higher.",
-                      "Strongest and weakest groups use the desk's own rankings: sectors by the share of members above their 50-day, "
-                      "themes by the 1-month strength rank. Stocks from the weakest groups are shown and labelled; they do not clear layer 2.",
+                      "Strong sectors are the desk's one strong-sector test (half the stocks above the 50-day, the fund in a rising "
+                      "trend with strength against the S&P 500 rising, top 5 of those); weak sectors are the 5 with the lowest share "
+                      "above the 50-day; themes by the 1-month strength rank. Stocks from the weakest groups are shown and labelled; they do not clear layer 2.",
                       "Shares at your 1R are arithmetic on your own $%s, never a size." % f"{one_r:,.0f}"]}
     doc["seconds"] = round(time.time() - t0, 1)
     OUT.write_text(json.dumps(doc, separators=(",", ":"), default=str), encoding="utf-8")
@@ -484,7 +500,7 @@ def run(day: str | None = None) -> dict:
     (AQ / "dist" / "entry_scanner_ma.js").write_text("window.AQE_ESMA=" + json.dumps({"session": doc["session"], "charts": ma_charts},
                                                      separators=(",", ":")).replace("</", "<\\/") + ";\n", encoding="utf-8")
     ARCH.mkdir(parents=True, exist_ok=True)
-    rec = {k: v for k, v in doc.items() if k not in ("charts", "strong_group")}
+    rec = {k: v for k, v in doc.items() if k not in ("charts", "strong_group", "strong_sector")}
     rec["rows"] = [{k: r[k] for k in ("ticker", "cleared", "gates_cleared", "catalyst", "failed", "setup", "setup_status", "side",
                                       "setups_all", "strong_any", "badges")} for r in rows]
     (ARCH / f"{doc['session']}.json").write_text(json.dumps(rec, separators=(",", ":"), default=str), encoding="utf-8")

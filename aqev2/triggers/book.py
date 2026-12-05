@@ -52,6 +52,7 @@ def build(write: bool = True) -> dict:
     info["Entry Scanner"], es, es_rows = FN.entry_scanner()
     es_raw, _ = S._load("entry_scanner.json")
     strong_group = ((es_raw or {}).get("strong_group") or {}).get("tickers")   # the Entry Scanner's one desk-wide list (when it publishes it); the page falls back to the gate's own flag
+    strong_sector = ((es_raw or {}).get("strong_sector") or {}).get("tickers")  # stocks in a strong sector: the desk's ONE strong-sector test (PM 5 Dec)
     info["AIC"], ai, aic_per = FN.aic()
     info["Daily Scan"], rb, rb_names, _ = FN.open_rebounds()
     info["TrendScan"], ts_ev = FN.trendscan_evidence(themes)
@@ -190,20 +191,23 @@ def build(write: bool = True) -> dict:
     }
     for k, v in sec.items():
         info[k]["count"] = v["count"]
-    # Undercut and rally (PM, 4 Dec: "you only need to watch those in the entry scanner and in strong sectors"): an Entry Scanner UnR set-up is watched only
-    # when its stock is in a strong group (the Entry Scanner's desk-wide list when published, else the gate's own flag). Those names skip the RS-leader
-    # requirement; the rest are kept in the book, marked "not watched", so Details can still list them with the reason.
-    sg_set = set(strong_group) if strong_group is not None else None
+    # Undercut and rally (PM, 4 Dec: "you only need to watch those in the entry scanner and in strong sectors"; PM, 5 Dec: strong = the desk's ONE
+    # strong-sector test): an Entry Scanner UnR set-up is watched only when its stock is in a strong sector (the Entry Scanner's strong_sector list).
+    # Those names skip the RS-leader requirement; the rest are kept in the book, marked "not watched", so Details can still list them with the reason.
+    # No list published (an older Entry Scanner file): no UnR is watched, and the book says why (loud, never a silent fallback).
+    ss_set = set(strong_sector) if strong_sector is not None else set()
+    unr_note = None if strong_sector is not None else "The Entry Scanner file carries no strong-sector list, so no undercut-and-rally set-up is watched."
     for tk in sorted({t["ticker"] for t in trig if t.get("setup_family") == "unr" and t["role"] == "acts"}):
         st_ = stocks.get(tk) or {}
-        strong = (tk in sg_set) if sg_set is not None else bool((st_.get("gate") or {}).get("group"))
+        strong = tk in ss_set
         if strong:
             st_.setdefault("exempt", {})["unr"] = True
             continue
         for t in trig:
             if t["ticker"] == tk and t["scope"] != "market" and all(z.startswith("Entry Scanner") for z in t["sources"]):
-                t["unwatched"] = "Undercut and rally set-up not in a strong group: not watched"
-        st_["not_watched"] = "Undercut and rally set-up, but the stock is not in a strong group: not watched (PM, 4 Dec)"
+                t["unwatched"] = "Undercut and rally set-up not in a strong sector: not watched"
+        st_["not_watched"] = ("Undercut and rally set-up, but the stock is not in a strong sector: not watched (PM, 4-5 Dec)"
+                              if strong_sector is not None else unr_note)
     for tk, e in sl_set.items():  # a shortlisted name with no level in any source is named, loudly
         if tk not in stocks:
             stocks[tk] = {"ticker": tk, "name": e.get("name"), "sector": None, "sources": [], "shortlisted": True, "shortlist_why": e.get("why"),
@@ -220,7 +224,7 @@ def build(write: bool = True) -> dict:
 
     book = {"status": "OK", "reason": None, "built_at": sgt_stamp(now), "built_at_iso": now.isoformat(timespec="seconds"),
             "session": max([v.get("session") or "" for v in info.values()] or [""]), "sources": info,
-            "market_note": None, "sections": sec, "strong_group": strong_group, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
+            "market_note": None, "sections": sec, "strong_group": strong_group, "strong_sector": strong_sector, "unr_note": unr_note, "stocks": sorted(stocks.values(), key=lambda s: (not s.get("shortlisted"), s["ticker"])),
             "triggers": sorted(trig, key=lambda t: (t["scope"] != "market", t["ticker"], t["role"], t["level"] or 0)),
             "near_pct": check.NEAR_PCT, "holidays": sorted(__import__("common").HOLIDAYS),
             "rules": ["Every level comes from a module that already wrote it: the Market read, the scans, the committee or TrendScan.",
