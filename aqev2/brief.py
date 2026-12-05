@@ -321,34 +321,59 @@ def _closes(panel, tickers):
 
 
 def _sectors(panel, smap, stage):
+    import market_v2 as MV
     c = _closes(panel, [s for s, _ in SECTORS] + ["SPY"])
     br = _sector_breadth(panel, smap)
-    rows = []
+    try:
+        spy_w = MV._weekly(MV._series(panel, "SPY"))
+    except Exception:  # noqa: BLE001
+        spy_w = None
+    rows, frows = [], []
     for etf, name in SECTORS:
         if etf not in c:
             continue
         s = c[etf]
         b = br.get(etf, {})
         a5, a50 = b.get("above_5"), b.get("above_50")
+        st = ((stage or {}).get("sectors") or {}).get(etf) or {}
+        rs, rs_up = (None, None)
+        if spy_w is not None:
+            try:
+                rs, rs_up = MV.mansfield(MV._weekly(MV._series(panel, etf)), spy_w)
+            except Exception:  # noqa: BLE001
+                rs, rs_up = None, None
+        frows.append({"etf": etf, "name": name, "above_50": a50, "stage": st.get("stage") if st.get("status") == "OK" else None,
+                      "rs": rs, "rs_rising": rs_up})
+        rows.append({"etf": etf, "name": name, "chg_1d": _chg(s, 1), "chg_1w": _wk(s), "chg_1m": _chg(s, 21),
+                     "chg_3m": _chg(s, 63), "ytd": _ytd(s), "vs_spy_1m": _num((_chg(s, 21) or 0) - (_chg(c["SPY"], 21) or 0)),
+                     "breadth": b, "a5": a5, "rs_vs_spy": rs, "rs_rising": rs_up,
+                     "stage": st.get("stage_name") or st.get("stage"), "stage_weeks": st.get("weeks_in_stage")})
+    # THE strong-sector funnel (market_v2.sector_funnel, PM 5 Dec): the one definition every section reads
+    fun = MV.sector_funnel(frows)
+    for r in rows:
+        f = fun["by_etf"].get(r["etf"]) or {}
+        a5, a50 = r.pop("a5"), (r["breadth"] or {}).get("above_50")
         if a50 is None:
             label = "N/A"
-        elif a50 >= 50:
+        elif f.get("strong"):
             label = "STRONG"
+        elif a50 >= MV.STRONG_BREADTH_MIN:
+            label = "BROAD"
         elif (a5 or 0) >= 80 and a50 < 40:
             label = "SHORT-TERM BOUNCE"
         elif a50 < 30:
             label = "WEAK"
         else:
             label = "MIXED"
-        st = ((stage or {}).get("sectors") or {}).get(etf) or {}
-        rows.append({"etf": etf, "name": name, "chg_1d": _chg(s, 1), "chg_1w": _wk(s), "chg_1m": _chg(s, 21),
-                     "chg_3m": _chg(s, 63), "ytd": _ytd(s), "vs_spy_1m": _num((_chg(s, 21) or 0) - (_chg(c["SPY"], 21) or 0)),
-                     "breadth": b, "assessment": label,
-                     "stage": st.get("stage_name") or st.get("stage"), "stage_weeks": st.get("weeks_in_stage")})
+        r["assessment"] = label
+        r["strength"] = {k: f.get(k) for k in ("strong", "breadth", "trend", "leadership", "rank", "why")}
     rows.sort(key=lambda r: -(r["chg_1w"] or -999))
+    names = {r["etf"]: r["name"] for r in rows}
     return {"status": "OK", "rows": rows,
-            "rule": "STRONG = at least half of members above their 50-day; SHORT-TERM BOUNCE = 80%+ above the 5-day but under "
-                    "40% above the 50-day; WEAK = under 30% above the 50-day; otherwise MIXED. Members from AQE's sector map."}
+            "strong": [names[e] for e in fun["strong"]], "strong_etfs": fun["strong"], "funnel": fun["steps"], "strong_rule": fun["rule"],
+            "rule": "STRONG = passes the desk's strong-sector test (" + fun["rule"] + ") BROAD = at least half of its stocks above "
+                    "their 50-day but not strong; SHORT-TERM BOUNCE = 80%+ above the 5-day but under 40% above the 50-day; "
+                    "WEAK = under 30% above the 50-day; otherwise MIXED. Members from AQE's sector map."}
 
 
 def _pairs(panel):

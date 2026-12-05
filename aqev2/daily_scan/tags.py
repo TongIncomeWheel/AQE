@@ -5,8 +5,8 @@ Per row (written into scan.json rows, read by the Daily Scan page and by the Tri
   the same ranking the Entry Scanner and Theme leaders use; ties broken by thrust).
 - strong_group (bool) + strong_group_name: its industry is one of the 8 strongest industries (mean 6-month gain of the
   industry's stocks in the AQEv2 universe, the same measure as the scan's own industry rank; industries with 3+ stocks).
-  strong_sector (bool) + strong_sector_name: its sector fund is one of the 8 strongest of the 11 (share of stocks above
-  their 50-day, the Entry Scanner's sector ranking). The page switches the group chip between industries and sectors.
+  strong_sector (bool) + strong_sector_name: its sector passes the desk's ONE strong-sector test (market_v2.sector_funnel,
+  PM 5 Dec: half its stocks above the 50-day; fund in a rising trend with strength vs the S&P rising; top 5 of those). The page switches the group chip between industries and sectors.
 - rs_leader (bool) + rs_pct: 12-month weighted strength in the top 20% of the universe (rs_pct >= 80), the same strength
   percentile the Sector drill-down and the trend template use.
 - tt_pass (0-8): how many of the 8 trend-template checks pass (sector_query.trend_checks, the same rule as the Sector
@@ -33,7 +33,7 @@ from sector_query import trend_checks, TT_RULES  # noqa: E402
 
 TOP_THEMES = 8
 TOP_INDUSTRIES = 8
-TOP_SECTORS = 8
+TOP_SECTORS = None   # retired 5 Dec: sectors use the desk's one strong-sector test (brief.sectors.strong_etfs)
 MIN_INDUSTRY = 3
 RS_LEADER = 80.0
 
@@ -41,7 +41,8 @@ DEFS = {
     "strong_theme": f"in one of the {TOP_THEMES} strongest theme baskets on 1-month strength (the Theme leaders ranking)",
     "strong_group": f"its industry is one of the {TOP_INDUSTRIES} strongest, by the mean 6-month gain of its stocks "
                     f"(industries with {MIN_INDUSTRY} or more stocks in the AQEv2 universe)",
-    "strong_sector": f"its sector is one of the {TOP_SECTORS} strongest of the 11, by the share of its stocks above their 50-day",
+    "strong_sector": "its sector passes the desk's strong-sector test: at least half its stocks above their 50-day, the sector "
+                     "fund in a rising trend with strength against the S&P 500 rising, and in the top 5 of those on breadth",
     "rs_leader": "12-month strength in the top 20% of the AQEv2 universe (strength percentile 80 or more)",
     "tt": "the 8 trend-template checks: " + "; ".join(TT_RULES),
 }
@@ -90,6 +91,9 @@ def build(rows: list[dict], bars: pd.DataFrame, D: pd.Timestamp, uni: dict, data
     if not sec:
         missing.append("sectors: the sector breadth is missing from dist/data.json")
     sec_rank = {r["etf"]: (i + 1, r["name"], r["breadth"]["above_50"]) for i, r in enumerate(sec)}
+    strong_etfs = list(((data.get("brief") or {}).get("sectors") or {}).get("strong_etfs") or [])
+    if sec and "strong_etfs" not in ((data.get("brief") or {}).get("sectors") or {}):
+        missing.append("sectors: the strong-sector test is missing from dist/data.json (rebuild the brief)")
 
     # industries: mean 6-month gain of the industry's stocks (the scan's industry measure), 3+ stocks
     gi = industry_table(b, uni)
@@ -109,8 +113,8 @@ def build(rows: list[dict], bars: pd.DataFrame, D: pd.Timestamp, uni: dict, data
         r["strong_group"] = ig is not None
         r["strong_group_name"] = r.get("industry") if ig else None
         sr = sec_rank.get(r.get("sector_etf"))
-        r["strong_sector"] = bool(sr and sr[0] <= TOP_SECTORS)
-        r["strong_sector_name"] = sr[1] if sr and sr[0] <= TOP_SECTORS else None
+        r["strong_sector"] = bool(sr and r.get("sector_etf") in strong_etfs)
+        r["strong_sector_name"] = sr[1] if r["strong_sector"] else None
         rsv = rs_now.get(t)
         rsv = float(rsv) if rsv is not None and np.isfinite(rsv) else None
         r["rs_pct"] = None if rsv is None else int(round(rsv))
@@ -131,7 +135,7 @@ def build(rows: list[dict], bars: pd.DataFrame, D: pd.Timestamp, uni: dict, data
     return {"status": "PARTIAL" if missing else "OK", "reason": "; ".join(missing) or None, "definitions": DEFS,
             "top_themes": [{"rank": i + 1, "name": x.get("display_name") or x.get("name"), "rs_1m": x.get("rs_1m")} for i, x in enumerate(top_t)],
             "top_industries": [{"rank": v[0], "name": k, "gain_6m_pct": v[1], "n": v[2]} for k, v in top_i.items()],
-            "top_sectors": [{"rank": v[0], "name": v[1], "etf": e, "above_50": v[2]} for e, v in sec_rank.items() if v[0] <= TOP_SECTORS],
+            "top_sectors": [{"rank": i + 1, "name": sec_rank[e][1], "etf": e, "above_50": sec_rank[e][2]} for i, e in enumerate(strong_etfs) if e in sec_rank],
             "counts": {"rows": len(rows), "strong_theme": cnt("strong_theme"), "strong_group": cnt("strong_group"),
                        "strong_sector": cnt("strong_sector"), "rs_leader": cnt("rs_leader"), "tt_all": cnt("tt_all"),
                        "tt_6plus": sum(1 for r in rows if (r.get("tt_pass") or 0) >= 6)}}

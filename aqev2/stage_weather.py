@@ -81,13 +81,8 @@ def distribution_days(df: pd.DataFrame):
     return len(days), days
 
 
-def mansfield(stock_w: pd.Series, spy_w: pd.Series):
-    """Strength against the S&P 500: the price ratio vs its own 52-week average, in %; and whether it rose over 4 weeks."""
-    ratio = (stock_w / spy_w).dropna()
-    if len(ratio) < 56:
-        return None, None
-    rs = (ratio / ratio.rolling(52).mean() - 1) * 100
-    return _r(rs.iloc[-1]), bool(rs.iloc[-1] > rs.iloc[-5])
+# Strength against the S&P 500: ONE rule for the desk, in market_v2 (it also feeds the strong-sector test).
+mansfield = MV.mansfield
 
 
 def build():
