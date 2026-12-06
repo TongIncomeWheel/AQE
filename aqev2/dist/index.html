@@ -421,7 +421,7 @@ function industry(){
   rows=sortable('ig',rows,ICOLS);
   const nm=t=>(I.groups.find(g=>g.ticker===t)||{}).name||t;
   const top=(I.leading||[]).slice(0,5);
-  el.innerHTML=`<h2>${top.length?`Leading groups: ${E(top.map(nm).join(', '))}`:'No group is leading on both reads today'}</h2>
+  el.innerHTML=`<h2>Industry rank: ${(D.stock_industries||{}).status==='OK'?`${D.stock_industries.strong.length} strong industries`:'strong-industry test missing'}${top.length?`; fund money leading in ${E(top.map(nm).join(', '))}`:''}</h2>
   <p class="lede">Every group ETF ranked on two reads: <b>Thrust %</b> is this week's push, <b>1M RS %</b> is this month's strength against the market (both 0 to 100, darker green = stronger). High on both = leading; high thrust, weak month = fresh money not yet proven; strong month, low thrust = a leader resting.</p>
   <div class="tiles">${[['Leading + accelerating',cnt('lead'),'var(--g)'],['Fresh week surge',cnt('fresh'),'var(--y)'],['Strong month, cool week',cnt('cool'),'#ff7a1a'],['Groups ranked',base.length,'var(--ink)']].map(([h,v,c])=>`<div class="tile"><div class="v" style="color:${c}">${v}</div><div class="small mute">${h}</div></div>`).join('')}</div>
   <div class="tools">${['',...unis].map(u=>`<button data-uni="${E(u)}" aria-pressed="${u===iUni}">${u?E(u):'All funds'}</button>`).join('')}</div>
