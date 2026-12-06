@@ -2281,9 +2281,19 @@ const trChangeLine=c=>`${TR_TIERW2[c.from]||c.from} → ${TR_TIERW2[c.to]||c.to}
 const trNamesOf=()=>(TRS&&TRS.names)||{};
 function trLastChange(tk){const c=((trNamesOf()[tk]||{}).changes||[]);return c.length?c[c.length-1]:null}
 function trChangesToday(){const out=[],sd=TRS&&TRS.session_date;Object.entries(trNamesOf()).forEach(([tk,v])=>(v.changes||[]).forEach(c=>{if(!sd||c.session_date===sd)out.push({tk,c})}));return out.sort((a,b)=>b.c.at_iso<a.c.at_iso?-1:1)}
-function trChangesHtml(){if(!TRS||!TRS.names)return`<div class="panel trchg"><b>Changes today</b> <span class="small mute">· no history yet: it starts with the next price check.</span></div>`;
-  const L=trChangesToday();
-  return`<div class="panel trchg"><b>Changes today</b> <span class="small mute">· ${L.length} · latest first; tap a line to open the name</span>${L.length?`<div class="trchg-l">${L.map(x=>`<button type="button" class="chg" data-tk="${E(x.tk)}"><b>${E(x.tk)}</b> ${E(trChangeLine(x.c))}</button>`).join('')}</div>`:'<div class="small mute" style="margin-top:4px">No name has changed tier yet today.</div>'}</div>`}
+/* What changed (PM 6 Dec: "We only need to see what changed, no need do much slop"): bottom of the Monitor, closed until tapped,
+   the last 2 hours before the latest price check only, one line per change: time, name, from -> to, price vs level.
+   Each name's own History still holds the whole day. */
+const TR_CHG_WINDOW_MIN=120;let TRCHGOPEN=false;
+function trChangesRecent(){const ref=TRS&&TRS.checked_at_iso?Date.parse(TRS.checked_at_iso):Date.now(),from=ref-TR_CHG_WINDOW_MIN*60000,out=[];
+  Object.entries(trNamesOf()).forEach(([tk,v])=>(v.changes||[]).forEach(c=>{const t=Date.parse(c.at_iso);if(t>=from&&t<=ref+60000)out.push({tk,c})}));
+  return out.sort((a,b)=>b.c.at_iso<a.c.at_iso?-1:1)}
+const trChgTerse=x=>{const c=x.c,pl=c.price!=null&&c.level!=null?`${trNum(c.price)} vs ${trNum(c.level)}`:c.price!=null?trNum(c.price):'';
+  return`<span class="mute">${E(trSgtHM(c.at_iso))}</span> <b>${E(x.tk)}</b> ${E(TR_TIERW2[c.from]||c.from)} → ${E(TR_TIERW2[c.to]||c.to)}${pl?` <span class="mute">·</span> ${E(pl)}`:''}`};
+function trChangesHtml(){if(!TRS||!TRS.names)return`<div class="panel trchg small mute">What changed: no history yet; it starts with the next price check.</div>`;
+  const L=trChangesRecent();
+  return`<details class="panel trchg" id="trb-chg-d"${TRCHGOPEN?' open':''}><summary><b>What changed in the last 2 hours</b> <span class="small mute"> · ${L.length}</span></summary>${L.length?`<div class="trchg-l">${L.map(x=>`<button type="button" class="chg" data-tk="${E(x.tk)}">${trChgTerse(x)}</button>`).join('')}</div>`:'<div class="small mute" style="margin-top:4px">Nothing changed in the 2 hours before the last check.</div>'}</details>`}
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='trb-chg-d')TRCHGOPEN=e.target.open},true);
 const TR_CHK_LABEL={level:'The level',open:'The open check (skip filter only)',volume:'Volume',extension:'Not stretched',stop:'The stop',committee:'Committee and odds',market:'The market',live:'A live price',clean:'Source and blocks'};
 function trHistoryHtml(tk){const c=((trNamesOf()[tk]||{}).changes||[]).slice().reverse();
   if(!TRS||!TRS.names)return'';
@@ -2389,7 +2399,7 @@ function trHighlights(A){const T=trTiers(A),{f}=trFlagData(),L=[],name=tk=>`<but
   L.push(['Last check',iso?`<button type="button" class="hl-t" data-hl="changes">${E(trSgtDT(iso))} SGT</button> (by ${byYou?'you':'the monitor'})${beat}`:'none yet.']);
   return`<div class="panel trhl">${L.map(([k,v])=>`<div class="hl-l"><span class="hl-k">${E(k)}</span> ${v}</div>`).join('')}</div>`}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-hl]');if(!b)return;const k=b.dataset.hl,id=k==='money'?'trm-d':k==='changes'?'trb-changes':'trb-strip',el=document.getElementById(id);if(!el)return;
-  if(k==='money'){TRMOPEN=true;el.open=true}el.scrollIntoView({behavior:'smooth',block:'start'})});
+  if(k==='money'){TRMOPEN=true;el.open=true}if(k==='changes'){TRCHGOPEN=true;const d=document.getElementById('trb-chg-d');if(d)d.open=true}el.scrollIntoView({behavior:'smooth',block:'start'})});
 
 /* ---------- Premarket (PM, 4 Dec night): the first sync of the day reads bid and ask. It never marks a level MET and never turns GO: the open and the close decide. */
 const TR_PM_MAX_SPREAD=2.0;
@@ -2461,14 +2471,14 @@ async function trRefreshNow(){if(TRBUSY)return;const B=TRG(),mcp=await trMcp();i
 function triggersTab(){const el=$('v-triggers'),B=TRG();
   if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>The watch list could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
   const A=trAll(),F=TRF();
-  el.innerHTML=`<h2>Monitor</h2><div id="trb-loud">${trLoud()}</div><div id="trb-hl"></div><div id="trb-strip"></div>${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-money"></div><div id="trb-changes"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
+  el.innerHTML=`<h2>Monitor</h2><div id="trb-loud">${trLoud()}</div><div id="trb-hl"></div><div id="trb-strip"></div>${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-money"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
   <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the price check, the log, and every stock. What is watched is on the Control page.</span></summary><div style="margin-top:10px">
    <div id="trb-src">${trSource()}</div><div id="trb-log" style="margin-top:16px">${trLogHtml()}</div>
    <h3 style="margin-top:16px">Every stock, with its chart and levels</h3>
    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px" class="small">
     <label>Show <select id="trf-state"><option value="">every stock</option><option value="green">green: act</option><option value="amber">amber: met but not clean, or waiting</option><option value="near">near</option><option value="grey">not yet</option><option value="red">invalidated</option><option value="off">not watched</option></select></label>
     <label>Source <select id="trf-src"><option value="">any</option>${['Entry Scanner','Daily Scan','AIC','TrendScan'].map(x=>`<option>${x}</option>`).join('')}</select></label>
-    <label><input type="checkbox" id="trf-sl"> On my shortlist only</label><input id="trf-q" placeholder="Search ticker or name" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"><span id="trf-n" class="mute"></span></div><div id="tr-list"></div></div></details>`;
+    <label><input type="checkbox" id="trf-sl"> On my shortlist only</label><input id="trf-q" placeholder="Search ticker or name" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"><span id="trf-n" class="mute"></span></div><div id="tr-list"></div></div></details><div id="trb-changes" style="margin-top:12px"></div>`;
   trcNote();trMiniWire(el);trBoardUpdate();
   $('trf-state').value=F.state;$('trf-src').value=F.src;$('trf-sl').checked=F.sl;$('trf-q').value=F.q;
   const draw=()=>{const f={state:$('trf-state').value,src:$('trf-src').value,sl:$('trf-sl').checked,q:$('trf-q').value.trim().toLowerCase()};store.set('tr-f',f);
