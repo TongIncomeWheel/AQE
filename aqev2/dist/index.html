@@ -738,7 +738,7 @@ function money(){
   const strongS=((B&&B.sectors)||{}).strong;
   const auto=[sec.length&&`<b>Sectors.</b> ${strongS?(strongS.length?`Strong: ${E(strongS.join(', '))}.`:'No sector passes the strong test.'):''} Broadest participation in ${E(lst(sec.slice(0,3)))}; weakest breadth in ${E(lst(sec.slice(-3).reverse()))}.`,
     ind.length&&`<b>Industry groups.</b> Strongest: ${E(lst(ind.slice(0,5)))}. Weakest: ${E(lst(ind.slice(-5).reverse()))}.`,
-    th.length&&`<b>Themes.</b> Strongest: ${E(lst(th.slice(0,5)))}. Weakest: ${E(lst(th.slice(-5).reverse()))}.`].filter(Boolean);
+    th.length&&`<b>Themes.</b> ${th.filter(x=>x.leading).length} leading (the strong themes every section reads). Strongest: ${E(lst(th.slice(0,5)))}. Weakest: ${E(lst(th.slice(-5).reverse()))}.`].filter(Boolean);
   const row=(x,rk,kind)=>{const w=kind==='sec'?x.chg_1w:wk(x),m=kind==='sec'?x.chg_1m:mo(x);
     const right=kind==='sec'?`${N((x.breadth||{}).above_50,0)}% above 50-day`:`score ${sc(x)}`;
     return`<tr><td class="num mute" style="width:1.8em">${rk}</td><td>${kind==='ind'?`<b>${E(x.ticker)}</b> `:''}${E(kind==='ind'?x.name:nm(x))}</td><td class="num">${pc(w)}</td><td class="num">${pc(m)}</td><td class="num small mute">${right}</td></tr>`};
@@ -994,7 +994,7 @@ function scanCard(r,big){
    (daily_scan/tags.py; the Triggers module reads the same fields). Falls back to the Sector drill-down file if a row has none. */
 function scTags(r){const t=[];if(r.strong_theme)t.push(`Strong theme: <b>${E(r.strong_theme_name)}</b>`);if(r.strong_group)t.push(`Strong industry: <b>${E(r.strong_group_name)}</b>`);
   if(r.strong_sector)t.push(`Strong sector: <b>${E(r.strong_sector_name)}</b>`);if(r.rs_leader)t.push(`RS leader: <b>${E(r.rs_pct)}</b> of 100`);
-  return t.length?`<div class="small" style="margin-top:4px">${t.join(' · ')}</div>`:(r.rs_pct!=null?`<div class="small mute" style="margin-top:4px">Not in a top-8 theme or industry; 12-month strength ${E(r.rs_pct)} of 100.</div>`:'')}
+  return t.length?`<div class="small" style="margin-top:4px">${t.join(' · ')}</div>`:(r.rs_pct!=null?`<div class="small mute" style="margin-top:4px">Not in a leading theme or industry; 12-month strength ${E(r.rs_pct)} of 100.</div>`:'')}
 function scTT(r){let n=r.tt_pass,all=r.tt_all,miss=r.tt_missing,L=r.tt_levels;
   if(n==null){const m=sqTTmap(),x=m&&m[r.ticker];if(!x||x.tt_checks==null)return'';n=x.tt_checks;all=x.tt_pass;miss=x.tt_missing}
   return`<div class="small" style="margin-top:4px">Trend template: <b>${n} of 8</b> checks pass${all?' <span class="chip c-g" style="font-size:11px;padding:1px 7px">passes</span>':`<span class="mute"> (misses: ${E((miss||[]).join('; '))})</span>`}</div>`+
@@ -1023,10 +1023,10 @@ function scanFilterBar(rows){const f=scanFilters(),pm=PBmap();
   const T=(SCN()||{}).tags||{},cn=k=>rows.filter(r=>k==='grp'?scGrp(r,f):r[k]).length,has=rows.some(r=>r.rs_pct!==undefined);
   const chip=(k,lab,n,tip)=>`<button class="tbtn${f[k]?' gold':''}" data-sc="${k}" style="min-height:34px">${f[k]?'✓ ':''}${E(lab)} <span class="mute">(${n})</span></button>`;
   const chips=has?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
-    ${chip('th','Strong theme (top 8)',cn('strong_theme'))}${chip('grp',f.gby==='sec'?'Strong group (top 8 sectors)':f.gby==='ind'?'Strong group (top 8 industries)':'Strong group only',cn('grp'))}
-    <select data-sf="gby" aria-label="Strong group by" style="min-height:34px"><option value="desk"${f.gby!=='sec'&&f.gby!=='ind'?' selected':''}>the desk's strong groups</option><option value="ind"${f.gby==='ind'?' selected':''}>top 8 industries</option><option value="sec"${f.gby==='sec'?' selected':''}>top 8 sectors</option></select>
+    ${chip('th','Strong theme (leading)',cn('strong_theme'))}${chip('grp',f.gby==='sec'?'Strong group (strong sectors)':f.gby==='ind'?'Strong group (top 8 industries)':'Strong group only',cn('grp'))}
+    <select data-sf="gby" aria-label="Strong group by" style="min-height:34px"><option value="desk"${f.gby!=='sec'&&f.gby!=='ind'?' selected':''}>the desk's strong groups</option><option value="ind"${f.gby==='ind'?' selected':''}>top 8 industries</option><option value="sec"${f.gby==='sec'?' selected':''}>strong sectors</option></select>
     ${chip('rsl','RS leader (top 20%)',cn('rs_leader'))}<span class="small mute">Tick any mix: a name must meet every chip you tick. Counts are out of all ${rows.length} scan names.</span></div>
-    <details class="small" style="margin:-4px 0 10px"><summary class="mute">What the chips mean${T.top_themes?', and today\'s top 8':''}</summary>
+    <details class="small" style="margin:-4px 0 10px"><summary class="mute">What the chips mean${T.top_themes?', and today\'s lists':''}</summary>
     <div style="margin:4px 0"><b>Strong theme:</b> ${E((T.definitions||{}).strong_theme||'')}.${T.top_themes?' Today: '+E(T.top_themes.map(x=>x.name).join(', '))+'.':''}</div>
     <div style="margin:4px 0"><b>Strong group, by industry:</b> ${E((T.definitions||{}).strong_group||'')}.${T.top_industries?' Today: '+E(T.top_industries.map(x=>x.name+' '+(x.gain_6m_pct>=0?'+':'')+x.gain_6m_pct+'%').join(', '))+'.':''}</div>
     <div style="margin:4px 0"><b>Strong group, by sector:</b> ${E((T.definitions||{}).strong_sector||'')}.${T.top_sectors?(T.top_sectors.length?' Today: '+E(T.top_sectors.map(x=>x.name+' '+x.above_50+'%').join(', '))+'.':' Today: no sector passes.'):''}</div>
@@ -1750,13 +1750,13 @@ const trSecs=()=>(TRG()&&TRG().sections)||{};
 const trFilterDef=(sec,id)=>{const f=((trSecs()[sec]||{}).filters||[]).find(x=>x.id===id);return f?f.default!==false:true};
 const trFilterOn=(sec,id)=>{const v=TRC.filters[sec+':'+id];return v!==undefined?!!v:trFilterDef(sec,id)};
 const trTagsOn=s=>Object.keys(s.tags||{}).filter(sec=>trSrcOn(sec));
-/* THE GATE (PM, 4 Dec night): a name is watched only if it is in a strong group OR a top-8 theme, AND it is an RS leader.
+/* THE GATE (PM, 4 Dec night): a name is watched only if it is in a strong group OR a leading theme, AND it is an RS leader.
    The committee's ADVANCE names and the Open rebounds lane skip it. Switching a gate filter off removes that requirement; switching the Daily Scan off removes the whole gate. */
 function trGateParts(s){const g=s.gate||{},on=trSrcOn('Daily Scan'),grp=on&&trFilterOn('Daily Scan','group'),th=on&&trFilterOn('Daily Scan','theme'),rs=on&&trFilterOn('Daily Scan','rs');
   return{grp,th,rs,pass:(!(grp||th)||((grp&&!!g.group)||(th&&!!g.theme)))&&(!rs||!!g.rs)}}
 function trExempt(s){const e=s.exempt||{};return !!((e.advance&&trSrcOn('AIC')&&trFilterOn('AIC','advance'))||(e.rebound&&trSrcOn('Daily Scan')&&trFilterOn('Daily Scan','rebound'))||(e.unr&&trSrcOn('Entry Scanner')))}   /* e.unr: an Undercut and rally set-up in a strong group (PM, 4 Dec) */
 const trGatePass=s=>trExempt(s)||trGateParts(s).pass;
-const TR_MODES={sections:['Watch the gate','names that pass the gate (strong group or top-8 theme, and RS leader), the committee\'s ADVANCE names, the open rebounds and your shortlist'],shortlist:['Watch my shortlist only','only the stocks you sent to today\'s shortlist'],all:['Watch everything','every stock from every module switched on below']};
+const TR_MODES={sections:['Watch the gate','names that pass the gate (strong group or leading theme, and RS leader), the committee\'s ADVANCE names, the open rebounds and your shortlist'],shortlist:['Watch my shortlist only','only the stocks you sent to today\'s shortlist'],all:['Watch everything','every stock from every module switched on below']};
 function trHeldSet(){try{return new Set(((window.AQE_CHARTSCAN||{}).held_book||{}).held||[])}catch(e){return new Set()}}
 function trNearLevel(s){return TRG().triggers.some(t=>t.ticker===s.ticker&&t.role==='acts'&&t.level!=null&&['NEAR','AWAITING_CLOSE','PARTIAL','MET'].includes(trItem(t).state))}
 function trCovers(s,m){if(m==='all'||slHas(s.ticker))return true;if(m==='sections'&&trGatePass(s))return true;const x=TRC.extras;
@@ -2087,7 +2087,7 @@ function trFlipText(s){const f=s.aic&&s.aic.flip;if(!f||!trSrcOn('AIC')||!trFilt
   if(s.aic.verdict==='ADVANCE'){return{dn:true,txt:`drops to HOLD under ${f.level!=null?trNum(f.level):'the backing voices levels'}`}}
   if(s.aic.verdict==='HOLD'&&f.need===1&&trGateParts(s).pass)return{dn:false,txt:`1 vote from ADVANCE${f.level!=null?' at '+trNum(f.level):''}${f.voices&&f.voices[0]?' ('+f.voices[0].voice[0].toUpperCase()+f.voices[0].voice.slice(1)+')':''}`};
   return null}
-/* EVIDENCE ranks, never adds: one dot for odds leaning up, up to three for committee voices (ADVANCE or HOLD) at conviction 4 or 5, one for a TrendScan hit in a top-8 theme */
+/* EVIDENCE ranks, never adds: one dot for odds leaning up, up to three for committee voices (ADVANCE or HOLD) at conviction 4 or 5, one for a TrendScan hit in a leading theme */
 function trScore(s){const e=s.evidence||{},parts=[];let n=0;
   if(trSrcOn('Daily Scan')&&trFilterOn('Daily Scan','odds')&&e.odds&&e.odds.up){n++;parts.push(`the scan's odds lean up (+15% ${e.odds.rise15}% against -10% ${e.odds.drop10}%)`)}
   if(trSrcOn('AIC')&&trFilterOn('AIC','comm')&&e.committee){const k=Math.min(e.committee,3);n+=k;parts.push(`${e.committee} committee voice${e.committee===1?'':'s'} at conviction 4 or 5`)}
@@ -2156,7 +2156,7 @@ function trWhyIn(s){const g=s.gate||{},ev=s.evidence||{},ex=s.exempt||{},P=trGat
   const exW=[ex.advance?'a committee ADVANCE name':'',ex.rebound?'on the open rebounds lane':''].filter(Boolean);
   rows.push(L('The gate: '+(trGatePass(s)?'passes':'does not pass')+(exW.length?' (skipped: '+exW.join(' and ')+')':''),
     [`strong group: ${g.group?'yes':'no'}${g.industry?' ('+g.industry+(g.industry_rank!=null?', industry rank '+Math.round(g.industry_rank*100)+'%':'')+')':''}`,
-     `top-8 theme: ${(g.themes||[]).length?g.themes.join(', '):'no'}`,
+     `leading theme: ${(g.themes||[]).length?g.themes.join(', '):'no'}`,
      `RS leader: ${g.rs?'yes':'no'}${g.rs_rank!=null?' (rank '+Math.round(g.rs_rank*100)+'%, '+g.rs_src+')':''}`].join('; ')));
   rows.push(L(`Evidence: ${sc.n} dot${sc.n===1?'':'s'}`, sc.parts.length?sc.parts.join('; '):'none of the three kinds yet'));
   if(s.entry)rows.push(L('Buy levels from the Entry Scanner',s.entry.setup||''));

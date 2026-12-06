@@ -1,15 +1,15 @@
 {
  "status": "PARTIAL",
  "reason": "Today's shortlist: Your shortlist has not been shared with the watch list yet, so only the other modules are covered.",
- "built_at": "Sat 05 Dec 16:46 SGT",
- "built_at_iso": "2026-12-05T16:46:00+08:00",
+ "built_at": "Mon 07 Dec 01:52 SGT",
+ "built_at_iso": "2026-12-07T01:52:25+08:00",
  "session": "2026-12-04",
  "sources": {
   "Entry Scanner": {
    "status": "OK",
    "reason": null,
    "session": "2026-12-04",
-   "count": 15
+   "count": 17
   },
   "AIC": {
    "status": "OK",
@@ -21,7 +21,7 @@
    "status": "OK",
    "reason": null,
    "session": "2026-12-04",
-   "count": 21
+   "count": 23
   },
   "TrendScan": {
    "status": "OK",
@@ -63,21 +63,21 @@
    "reason": null,
    "session": "2026-12-04",
    "role": "gate + evidence + lane",
-   "contributes": "The gate (strong group or top-8 theme, and RS leader), the odds evidence, and the Open rebounds lane. It sets no buy level except the lane's open check.",
+   "contributes": "The gate (strong group or leading theme, and RS leader), the odds evidence, and the Open rebounds lane. It sets no buy level except the lane's open check.",
    "filters": [
     {
      "id": "group",
      "label": "Strong group",
      "detail": "industry rank in the top 30%, or the Entry Scanner's groups layer says strong",
      "default": true,
-     "count": 18
+     "count": 20
     },
     {
      "id": "theme",
      "label": "Strong theme",
-     "detail": "in one of the top 8 themes: Cyber Security, Lidar, Fuel Cell, Coal Coking, Cruise, Biotechnology, Oil and Gas Equipment and Services, Engineering & Construction",
+     "detail": "in a leading theme (Theme leaders): Cyber Security, Lidar, Coal Coking, Cruise, Biotechnology, IT Services & Consulting, Government Contractors, GLP1, Advertising Technology, Oil and Gas Midstream, LNG, Restaurants, Payment Processing, Pharmaceuticals, Railroad, Agribusiness",
      "default": true,
-     "count": 3
+     "count": 7
     },
     {
      "id": "rs",
@@ -146,6 +146,7 @@
      "name": "The Cheesecake Factory Incorporated",
      "via": [
       "group",
+      "theme",
       "rs",
       "rebound",
       "lane_gate"
@@ -211,7 +212,8 @@
      "t": "JNJ",
      "name": "Johnson & Johnson",
      "via": [
-      "group"
+      "group",
+      "theme"
      ]
     },
     {
@@ -231,6 +233,14 @@
      ]
     },
     {
+     "t": "MPLX",
+     "name": "MPLX Lp",
+     "via": [
+      "group",
+      "theme"
+     ]
+    },
+    {
      "t": "MSTR",
      "name": "Strategy Inc",
      "via": [
@@ -238,6 +248,14 @@
       "rebound",
       "lane_gate",
       "odds"
+     ]
+    },
+    {
+     "t": "OKE",
+     "name": "ONEOK, Inc.",
+     "via": [
+      "group",
+      "theme"
      ]
     },
     {
@@ -291,7 +309,7 @@
      ]
     }
    ],
-   "count": 21,
+   "count": 23,
    "validity": "The open check is valid for the next session only and is made once, at the open; the gate and the evidence are read from the latest scan.",
    "note": null
   },
@@ -300,33 +318,33 @@
    "reason": null,
    "session": "2026-12-04",
    "role": "evidence",
-   "contributes": "Evidence only: a hit (AVWAP test, weekly triangle, Stage 2, broke up) in a top-8 theme adds a dot to a name that is already on the board. It adds no name and no level.",
+   "contributes": "Evidence only: a hit (AVWAP test, weekly triangle, Stage 2, broke up) in a leading theme adds a dot to a name that is already on the board. It adds no name and no level.",
    "filters": [
     {
      "id": "avwap",
      "label": "First test of an anchored VWAP",
-     "detail": "evidence: one dot when the name is also in a top-8 theme",
+     "detail": "evidence: one dot when the name is also in a leading theme",
      "default": true,
      "count": 0
     },
     {
      "id": "tri_w",
      "label": "Triangle or wedge (weekly)",
-     "detail": "evidence: one dot, top-8 theme only",
+     "detail": "evidence: one dot, leading theme only",
      "default": true,
      "count": 0
     },
     {
      "id": "stage2",
      "label": "Back into a rising trend (Stage 2)",
-     "detail": "evidence: one dot, top-8 theme only",
+     "detail": "evidence: one dot, leading theme only",
      "default": true,
      "count": 0
     },
     {
      "id": "broke_up",
      "label": "Any pattern that broke up",
-     "detail": "evidence: one dot, top-8 theme only",
+     "detail": "evidence: one dot, leading theme only",
      "default": true,
      "count": 0
     }
@@ -348,7 +366,7 @@
      "label": "Set-ups are buy levels",
      "detail": "the Entry Scanner's buy point and stop, for every set-up that passes its own tests; the gate then decides if the name is watched",
      "default": true,
-     "count": 15
+     "count": 17
     }
    ],
    "names": [
@@ -409,8 +427,22 @@
      ]
     },
     {
+     "t": "MPLX",
+     "name": "MPLX Lp",
+     "via": [
+      "setup"
+     ]
+    },
+    {
      "t": "NXST",
      "name": "Nexstar Media Group, Inc.",
+     "via": [
+      "setup"
+     ]
+    },
+    {
+     "t": "OKE",
+     "name": "ONEOK, Inc.",
      "via": [
       "setup"
      ]
@@ -458,7 +490,7 @@
      ]
     }
    ],
-   "count": 15,
+   "count": 17,
    "validity": "A buy point and stop are valid for 10 sessions from the scan; after that date they drop off the board.",
    "note": null
   },
@@ -542,6 +574,8 @@
   "ADT",
   "ADUS",
   "AFG",
+  "AFRM",
+  "AGCO",
   "AGYS",
   "AIZ",
   "AJG",
@@ -554,6 +588,7 @@
   "ALMR",
   "ALNY",
   "ALRM",
+  "AM",
   "AMBP",
   "AMC",
   "AMCR",
@@ -588,6 +623,7 @@
   "AWK",
   "AWR",
   "AXGN",
+  "AXP",
   "AXSM",
   "AZN",
   "AZTA",
@@ -598,6 +634,7 @@
   "BB",
   "BBIO",
   "BCO",
+  "BCPC",
   "BDX",
   "BEAM",
   "BF-B",
@@ -651,6 +688,7 @@
   "CDW",
   "CELC",
   "CELH",
+  "CF",
   "CGON",
   "CHA",
   "CHD",
@@ -672,6 +710,8 @@
   "CMG",
   "CNA",
   "CNC",
+  "CNH",
+  "CNI",
   "CNK",
   "COAG",
   "COCO",
@@ -686,8 +726,10 @@
   "CORZ",
   "COST",
   "COTY",
+  "CP",
   "CPAY",
   "CPB",
+  "CQP",
   "CRL",
   "CRM",
   "CRSP",
@@ -695,6 +737,7 @@
   "CRWD",
   "CRWV",
   "CSQR",
+  "CSX",
   "CTSH",
   "CVI",
   "CVLT",
@@ -710,6 +753,7 @@
   "DAVE",
   "DBX",
   "DDOG",
+  "DE",
   "DEO",
   "DFTX",
   "DG",
@@ -719,6 +763,7 @@
   "DINO",
   "DIS",
   "DK",
+  "DKL",
   "DLB",
   "DLO",
   "DLTR",
@@ -733,15 +778,18 @@
   "DRI",
   "DSGX",
   "DT",
+  "DTM",
   "DUOL",
   "DV",
   "DVA",
   "DXC",
   "DXCM",
   "DYN",
+  "E",
   "EAT",
   "ECO",
   "EDU",
+  "EE",
   "EEFT",
   "EFX",
   "EG",
@@ -751,8 +799,10 @@
   "ELF",
   "ELV",
   "ELVN",
+  "ENB",
   "ENSG",
   "EPAM",
+  "EPD",
   "ERAS",
   "ERIE",
   "ESTA",
@@ -788,6 +838,7 @@
   "FWONA",
   "G",
   "GCT",
+  "GD",
   "GDDY",
   "GDS",
   "GEF",
@@ -801,11 +852,13 @@
   "GILD",
   "GIS",
   "GKOS",
+  "GLNG",
   "GLOB",
   "GMAB",
   "GMED",
   "GOLF",
   "GPK",
+  "GPN",
   "GRAB",
   "GRAL",
   "GRDN",
@@ -822,8 +875,10 @@
   "HCC",
   "HCI",
   "HCM",
+  "HESM",
   "HG",
   "HGTY",
+  "HII",
   "HIMS",
   "HLN",
   "HMN",
@@ -844,6 +899,7 @@
   "IBM",
   "IBRX",
   "ICE",
+  "ICL",
   "ICLR",
   "ICUI",
   "IDCC",
@@ -881,9 +937,12 @@
   "KEX",
   "KFY",
   "KHC",
+  "KLAR",
   "KMB",
+  "KMI",
   "KNSA",
   "KNSL",
+  "KNTK",
   "KO",
   "KOD",
   "KOF",
@@ -903,6 +962,7 @@
   "LFTO",
   "LGND",
   "LH",
+  "LHX",
   "LIF",
   "LIFE",
   "LIND",
@@ -911,6 +971,8 @@
   "LLY",
   "LLYVK",
   "LMND",
+  "LMT",
+  "LNG",
   "LNTH",
   "LOPE",
   "LQDA",
@@ -921,6 +983,7 @@
   "LYFT",
   "LYV",
   "M",
+  "MA",
   "MAAS",
   "MAN",
   "MANE",
@@ -950,6 +1013,7 @@
   "MKC",
   "MKL",
   "MMED",
+  "MMS",
   "MMSI",
   "MMYT",
   "MNDY",
@@ -957,7 +1021,9 @@
   "MO",
   "MOH",
   "MORN",
+  "MOS",
   "MPC",
+  "MPLX",
   "MRK",
   "MRNA",
   "MRSH",
@@ -985,12 +1051,15 @@
   "NICE",
   "NIQ",
   "NMM",
+  "NOC",
   "NOW",
   "NP",
+  "NSC",
   "NSIT",
   "NTCT",
   "NTES",
   "NTNX",
+  "NTR",
   "NTRA",
   "NTSK",
   "NVO",
@@ -999,6 +1068,7 @@
   "NWL",
   "OCTV",
   "OGN",
+  "OKE",
   "OKTA",
   "OLLI",
   "OMC",
@@ -1011,7 +1081,10 @@
   "OSW",
   "OTEX",
   "OUST",
+  "PAA",
   "PACS",
+  "PAGP",
+  "PAGS",
   "PANW",
   "PARR",
   "PATH",
@@ -1021,6 +1094,7 @@
   "PAYO",
   "PAYP",
   "PAYX",
+  "PBA",
   "PBF",
   "PBH",
   "PBLS",
@@ -1065,6 +1139,7 @@
   "PTRN",
   "PVH",
   "PVLA",
+  "PYPL",
   "QGEN",
   "QLYS",
   "QSR",
@@ -1109,6 +1184,7 @@
   "SBUX",
   "SCI",
   "SEPN",
+  "SEZL",
   "SFD",
   "SFM",
   "SGI",
@@ -1137,6 +1213,7 @@
   "SPNT",
   "SPSC",
   "SRAD",
+  "SRE",
   "SRRK",
   "SSNC",
   "STE",
@@ -1178,13 +1255,18 @@
   "TOST",
   "TR",
   "TRAX",
+  "TRGP",
   "TRMD",
+  "TRN",
+  "TRP",
   "TRU",
   "TRV",
   "TRVI",
   "TSN",
   "TTAN",
+  "TTC",
   "TTD",
+  "TTEK",
   "TTWO",
   "TVTX",
   "TWLO",
@@ -1200,34 +1282,42 @@
   "UL",
   "UNFI",
   "UNH",
+  "UNP",
   "USFD",
   "UTHR",
+  "V",
   "VCEL",
   "VCYT",
   "VEEV",
   "VERA",
   "VERX",
   "VFC",
+  "VG",
   "VIA",
   "VIK",
   "VKTX",
   "VLO",
+  "VNOM",
   "VRDN",
   "VRNS",
+  "VRSK",
   "VRSN",
   "VRTX",
   "VSNT",
   "VTRS",
+  "WAB",
   "WAT",
   "WAY",
   "WCN",
   "WDAY",
+  "WES",
   "WEX",
   "WING",
   "WIT",
   "WIX",
   "WK",
   "WM",
+  "WMB",
   "WMG",
   "WMT",
   "WPP",
@@ -1236,6 +1326,7 @@
   "WST",
   "WTRG",
   "WTW",
+  "WU",
   "XENE",
   "XERS",
   "XHR",
@@ -2072,11 +2163,13 @@
    "gate": {
     "group": true,
     "group_src": "the desk-wide strong-group list",
-    "theme": false,
+    "theme": true,
     "rs": true,
     "industry_rank": 0.73,
-    "es_group": false,
-    "themes": [],
+    "es_group": true,
+    "themes": [
+     "Restaurants"
+    ],
     "rs_rank": 0.95,
     "rs_src": "the scan's RS leader flag",
     "industry": "Restaurants"
@@ -3339,11 +3432,13 @@
    "gate": {
     "group": true,
     "group_src": "the desk-wide strong-group list",
-    "theme": false,
+    "theme": true,
     "rs": false,
     "industry_rank": null,
     "es_group": true,
-    "themes": [],
+    "themes": [
+     "Pharmaceuticals"
+    ],
     "rs_rank": 0.64,
     "rs_src": "the sector table's RS rank (desk-wide)",
     "industry": "Drug Manufacturers - General"
@@ -3709,6 +3804,77 @@
    "fatal_challenges": []
   },
   {
+   "ticker": "MPLX",
+   "name": "MPLX Lp",
+   "sector": "Energy",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "ref": {
+    "close": 57.57,
+    "close_date": "2026-12-04",
+    "prev_close": 56.96,
+    "high": 57.63,
+    "low": 56.82,
+    "volume": 1361816,
+    "prev_vol": 1140014,
+    "avg30_vol": 1849199.7,
+    "avg30_to": "2026-12-04"
+   },
+   "gate": {
+    "group": true,
+    "group_src": "the desk-wide strong-group list",
+    "theme": true,
+    "rs": false,
+    "industry_rank": null,
+    "es_group": true,
+    "themes": [
+     "Oil and Gas Midstream"
+    ],
+    "rs_rank": 0.42,
+    "rs_src": "the sector table's RS rank (desk-wide)",
+    "industry": "Oil & Gas Midstream"
+   },
+   "evidence": {
+    "odds": null,
+    "committee": 0,
+    "committee_voices": [],
+    "ts": [],
+    "ts_patterns": [],
+    "ts_themes": []
+   },
+   "exempt": {
+    "advance": false,
+    "rebound": false
+   },
+   "tags": {
+    "Entry Scanner": [
+     "setup"
+    ]
+   },
+   "aic": null,
+   "scan": null,
+   "entry": {
+    "setup": "Lines bunched (weekly",
+    "triggered": true,
+    "status": "TRIGGERED",
+    "stop_atr": 0.25,
+    "stop_limit": null,
+    "stop_ok": true
+   },
+   "blocked_by": [
+    {
+     "text": "Entry Scanner: its sector (Energy) is weak.",
+     "source": "Entry Scanner"
+    }
+   ],
+   "shortlisted": false,
+   "shortlist_why": null,
+   "has_chart": true,
+   "chart_date": "2026-12-04",
+   "fatal_challenges": []
+  },
+  {
    "ticker": "MSTR",
    "name": "Strategy Inc",
    "sector": "Technology",
@@ -3929,6 +4095,78 @@
    "chart_date": "2026-12-04",
    "fatal_challenges": [],
    "not_watched": "Undercut and rally set-up, but the stock is not in a strong sector: not watched (PM, 4-5 Dec)"
+  },
+  {
+   "ticker": "OKE",
+   "name": "ONEOK, Inc.",
+   "sector": "Energy",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "ref": {
+    "close": 92.16,
+    "close_date": "2026-12-04",
+    "prev_close": 90.63,
+    "high": 92.27,
+    "low": 90.42,
+    "volume": 3291526,
+    "prev_vol": 2460475,
+    "avg30_vol": 3077448.5,
+    "avg30_to": "2026-12-04"
+   },
+   "gate": {
+    "group": true,
+    "group_src": "the desk-wide strong-group list",
+    "theme": true,
+    "rs": false,
+    "industry_rank": null,
+    "es_group": true,
+    "themes": [
+     "Oil and Gas Midstream",
+     "LNG"
+    ],
+    "rs_rank": 0.54,
+    "rs_src": "the sector table's RS rank (desk-wide)",
+    "industry": "Oil & Gas Midstream"
+   },
+   "evidence": {
+    "odds": null,
+    "committee": 0,
+    "committee_voices": [],
+    "ts": [],
+    "ts_patterns": [],
+    "ts_themes": []
+   },
+   "exempt": {
+    "advance": false,
+    "rebound": false
+   },
+   "tags": {
+    "Entry Scanner": [
+     "setup"
+    ]
+   },
+   "aic": null,
+   "scan": null,
+   "entry": {
+    "setup": "Lines bunched (weekly",
+    "triggered": true,
+    "status": "TRIGGERED",
+    "stop_atr": 0.84,
+    "stop_limit": null,
+    "stop_ok": true
+   },
+   "blocked_by": [
+    {
+     "text": "Entry Scanner: its sector (Energy) is weak.",
+     "source": "Entry Scanner"
+    }
+   ],
+   "shortlisted": false,
+   "shortlist_why": null,
+   "has_chart": true,
+   "chart_date": "2026-12-04",
+   "fatal_challenges": []
   },
   {
    "ticker": "PANW",
@@ -6309,6 +6547,71 @@
    }
   },
   {
+   "ticker": "MPLX",
+   "name": "MPLX Lp",
+   "sector": "Energy",
+   "valid_until": "2026-12-18",
+   "session": "2026-12-04",
+   "role": "acts",
+   "kind": "close_above",
+   "level": 57.53,
+   "vol_mult": null,
+   "vol_ref": null,
+   "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 57.53.",
+   "setup": "Lines bunched (weekly: 10-week / 21-week / 30-week)",
+   "setup_family": "other",
+   "scanner_triggered": true,
+   "gate": null,
+   "scanner_status": "TRIGGERED",
+   "stop_atr": 0.25,
+   "stop_limit": null,
+   "scope": "stock",
+   "id": "3d880e821f",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 57.53."
+   ],
+   "active_from": "2026-12-07",
+   "ref": {
+    "prev_vol": 1140014,
+    "last_vol": 1361816,
+    "close_date": "2026-12-04",
+    "avg30_vol": 1849199.7
+   },
+   "through_at_build": {
+    "close": 57.57,
+    "date": "2026-12-04"
+   }
+  },
+  {
+   "ticker": "MPLX",
+   "name": "MPLX Lp",
+   "sector": "Energy",
+   "valid_until": "2026-12-18",
+   "session": "2026-12-04",
+   "role": "wrong",
+   "kind": "price_below",
+   "level": 57.32,
+   "plain": "Wrong if it trades under the stop 57.32 (0.4% under the buy point).",
+   "scope": "stock",
+   "id": "6e21097ff9",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Wrong if it trades under the stop 57.32 (0.4% under the buy point)."
+   ],
+   "active_from": "2026-12-07",
+   "ref": {
+    "prev_vol": 1140014,
+    "last_vol": 1361816,
+    "close_date": "2026-12-04",
+    "avg30_vol": 1849199.7
+   }
+  },
+  {
    "ticker": "MSTR",
    "name": "Strategy Inc",
    "session": "2026-12-04",
@@ -6421,6 +6724,71 @@
     "avg30_vol": 402104.7
    },
    "unwatched": "Undercut and rally set-up not in a strong sector: not watched"
+  },
+  {
+   "ticker": "OKE",
+   "name": "ONEOK, Inc.",
+   "sector": "Energy",
+   "valid_until": "2026-12-18",
+   "session": "2026-12-04",
+   "role": "acts",
+   "kind": "close_above",
+   "level": 90.85,
+   "vol_mult": null,
+   "vol_ref": null,
+   "plain": "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 90.85.",
+   "setup": "Lines bunched (weekly: 10-week / 21-week / 30-week)",
+   "setup_family": "other",
+   "scanner_triggered": true,
+   "gate": null,
+   "scanner_status": "TRIGGERED",
+   "stop_atr": 0.84,
+   "stop_limit": null,
+   "scope": "stock",
+   "id": "32c6cbc11e",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Lines bunched (weekly: 10-week / 21-week / 30-week): a close above the buy point 90.85."
+   ],
+   "active_from": "2026-12-07",
+   "ref": {
+    "prev_vol": 2460475,
+    "last_vol": 3291526,
+    "close_date": "2026-12-04",
+    "avg30_vol": 3077448.5
+   },
+   "through_at_build": {
+    "close": 92.16,
+    "date": "2026-12-04"
+   }
+  },
+  {
+   "ticker": "OKE",
+   "name": "ONEOK, Inc.",
+   "sector": "Energy",
+   "valid_until": "2026-12-18",
+   "session": "2026-12-04",
+   "role": "wrong",
+   "kind": "price_below",
+   "level": 90.31,
+   "plain": "Wrong if it trades under the stop 90.31 (2.0% under the buy point).",
+   "scope": "stock",
+   "id": "530b2cb4b2",
+   "sources": [
+    "Entry Scanner"
+   ],
+   "texts": [
+    "Wrong if it trades under the stop 90.31 (2.0% under the buy point)."
+   ],
+   "active_from": "2026-12-07",
+   "ref": {
+    "prev_vol": 2460475,
+    "last_vol": 3291526,
+    "close_date": "2026-12-04",
+    "avg30_vol": 3077448.5
+   }
   },
   {
    "ticker": "PANW",
@@ -7445,7 +7813,7 @@
    ]
   },
   "sp_now": 7297.07,
-  "asof": "Sat 05 Dec 16:46 SGT",
+  "asof": "Mon 07 Dec 01:52 SGT",
   "mas": {
    "ma50": 7560.9862,
    "ma200": 7367.2601
@@ -7458,14 +7826,14 @@
    "SN"
   ],
   "summary": {
-   "headline": "0 of 18 buy levels are confirmed by a close, on 0 of 27 stocks; 0 wrong-if levels are hit; 5 more are within 1.5% of a level or through it now (the close confirms); 10 are manual checks.",
-   "acts_total": 18,
+   "headline": "0 of 20 buy levels are confirmed by a close, on 0 of 29 stocks; 0 wrong-if levels are hit; 5 more are within 1.5% of a level or through it now (the close confirms); 10 are manual checks.",
+   "acts_total": 20,
    "acts_met": 0,
    "wrong_hit": 0,
    "near": 5,
    "manual": 10,
    "stocks_met": 0,
-   "stocks_total": 27,
+   "stocks_total": 29,
    "stocks": {
     "AMD": {
      "acts": 0,
@@ -7627,6 +7995,16 @@
      "state": "NOT_YET",
      "text": "no acts-when level met yet"
     },
+    "MPLX": {
+     "acts": 1,
+     "acts_met": 0,
+     "wrong_hit": 0,
+     "near": 0,
+     "block": 0,
+     "manual": 0,
+     "state": "NOT_YET",
+     "text": "no acts-when level met yet"
+    },
     "MSTR": {
      "acts": 0,
      "acts_met": 0,
@@ -7638,6 +8016,16 @@
      "text": "no acts-when level met yet"
     },
     "NXST": {
+     "acts": 1,
+     "acts_met": 0,
+     "wrong_hit": 0,
+     "near": 0,
+     "block": 0,
+     "manual": 0,
+     "state": "NOT_YET",
+     "text": "no acts-when level met yet"
+    },
+    "OKE": {
      "acts": 1,
      "acts_met": 0,
      "wrong_hit": 0,
@@ -7742,7 +8130,7 @@
   "items": {
    "1a514f85ca": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 40.43,
     "dist_pct": 0.79,
     "vol_ratio": null,
@@ -7751,7 +8139,7 @@
    },
    "49292d2ff7": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 40.43,
     "dist_pct": 0.22,
     "vol_ratio": null,
@@ -7760,7 +8148,7 @@
    },
    "927d52fb3c": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 466.61,
     "dist_pct": 1.65,
     "vol_ratio": null,
@@ -7769,7 +8157,7 @@
    },
    "3bfd70c1ae": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 466.61,
     "dist_pct": 2.47,
     "vol_ratio": null,
@@ -7778,7 +8166,7 @@
    },
    "b8c5c7ee67": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 268.29,
     "dist_pct": 4.32,
     "vol_ratio": 0.86,
@@ -7789,7 +8177,7 @@
    },
    "575ab0b53e": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 268.29,
     "dist_pct": 2.12,
     "vol_ratio": null,
@@ -7798,7 +8186,7 @@
    },
    "b9d6611443": {
     "state": "ALREADY_THROUGH",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 705.92,
     "dist_pct": -1.54,
     "vol_ratio": null,
@@ -7811,16 +8199,38 @@
    },
    "f4499922c8": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 705.92,
     "dist_pct": 2.91,
     "vol_ratio": null,
     "pending_from": "2026-12-07",
     "label": "Applies from 2026-12-07"
    },
+   "32c6cbc11e": {
+    "state": "ALREADY_THROUGH",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
+    "price": 92.16,
+    "dist_pct": -1.42,
+    "vol_ratio": null,
+    "pending_from": "2026-12-07",
+    "through_at_build": {
+     "close": 92.16,
+     "date": "2026-12-04"
+    },
+    "label": "Already above the buy point before today: not a fresh breakout"
+   },
+   "530b2cb4b2": {
+    "state": "NOT_YET",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
+    "price": 92.16,
+    "dist_pct": 2.01,
+    "vol_ratio": null,
+    "pending_from": "2026-12-07",
+    "label": "Applies from 2026-12-07"
+   },
    "81087ec063": {
     "state": "ALREADY_THROUGH",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 370.09,
     "dist_pct": -0.17,
     "vol_ratio": null,
@@ -7833,7 +8243,7 @@
    },
    "66bc2b6707": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 370.09,
     "dist_pct": 1.28,
     "vol_ratio": null,
@@ -7842,7 +8252,7 @@
    },
    "7184897d82": {
     "state": "ALREADY_THROUGH",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 232.6,
     "dist_pct": -1.36,
     "vol_ratio": null,
@@ -7855,16 +8265,38 @@
    },
    "10c0a9f30f": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 232.6,
     "dist_pct": 2.27,
     "vol_ratio": null,
     "pending_from": "2026-12-07",
     "label": "Applies from 2026-12-07"
    },
+   "3d880e821f": {
+    "state": "ALREADY_THROUGH",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
+    "price": 57.57,
+    "dist_pct": -0.07,
+    "vol_ratio": null,
+    "pending_from": "2026-12-07",
+    "through_at_build": {
+     "close": 57.57,
+     "date": "2026-12-04"
+    },
+    "label": "Already above the buy point before today: not a fresh breakout"
+   },
+   "6e21097ff9": {
+    "state": "NEAR",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
+    "price": 57.57,
+    "dist_pct": 0.43,
+    "vol_ratio": null,
+    "pending_from": "2026-12-07",
+    "label": "Applies from 2026-12-07"
+   },
    "def887c92f": {
     "state": "ALREADY_THROUGH",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 239.68,
     "dist_pct": -0.18,
     "vol_ratio": null,
@@ -7877,7 +8309,7 @@
    },
    "b39d7e64d0": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 239.68,
     "dist_pct": 1.33,
     "vol_ratio": null,
@@ -7886,7 +8318,7 @@
    },
    "69cac28b4c": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 208.75,
     "dist_pct": -0.22,
     "vol_ratio": null,
@@ -7895,7 +8327,7 @@
    },
    "bb0cd8baa8": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 208.75,
     "dist_pct": 0.61,
     "vol_ratio": null,
@@ -7904,7 +8336,7 @@
    },
    "379a1e161d": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 236.11,
     "dist_pct": 2.12,
     "vol_ratio": 0.74,
@@ -7915,7 +8347,7 @@
    },
    "9274b05055": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 236.11,
     "dist_pct": 1.82,
     "vol_ratio": null,
@@ -7924,7 +8356,7 @@
    },
    "dd1cf9f978": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 333.37,
     "dist_pct": 0.24,
     "vol_ratio": null,
@@ -7933,7 +8365,7 @@
    },
    "4d3f868e86": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 333.37,
     "dist_pct": 0.34,
     "vol_ratio": null,
@@ -7942,7 +8374,7 @@
    },
    "9788a4eb76": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 212.31,
     "dist_pct": 2.6,
     "vol_ratio": 0.62,
@@ -7953,7 +8385,7 @@
    },
    "7eb27666b9": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 212.31,
     "dist_pct": 0.73,
     "vol_ratio": null,
@@ -7962,7 +8394,7 @@
    },
    "e24192e1c6": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 162.3,
     "dist_pct": 2.3,
     "vol_ratio": 0.73,
@@ -7973,7 +8405,7 @@
    },
    "6f41641d07": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 162.3,
     "dist_pct": 0.99,
     "vol_ratio": null,
@@ -7982,7 +8414,7 @@
    },
    "9d45049af0": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 97.87,
     "dist_pct": 2.31,
     "vol_ratio": 0.8,
@@ -7993,7 +8425,7 @@
    },
    "5c9b546cf0": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 97.87,
     "dist_pct": 0.34,
     "vol_ratio": null,
@@ -8002,7 +8434,7 @@
    },
    "0ace982aa0": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 168.17,
     "dist_pct": 1.31,
     "vol_ratio": null,
@@ -8011,7 +8443,7 @@
    },
    "723220fae3": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 168.17,
     "dist_pct": 1.36,
     "vol_ratio": null,
@@ -8020,7 +8452,7 @@
    },
    "f92eaff5f1": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 43.62,
     "dist_pct": 0.21,
     "vol_ratio": null,
@@ -8029,7 +8461,7 @@
    },
    "d97ec45aac": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 43.62,
     "dist_pct": 2.43,
     "vol_ratio": null,
@@ -8038,7 +8470,7 @@
    },
    "bc05433c2c": {
     "state": "NEAR",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 257.99,
     "dist_pct": 0.38,
     "vol_ratio": 0.86,
@@ -8049,7 +8481,7 @@
    },
    "f4bacac41e": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 257.99,
     "dist_pct": 4.81,
     "vol_ratio": null,
@@ -8058,7 +8490,7 @@
    },
    "2f2b7d5685": {
     "state": "MANUAL",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8066,7 +8498,7 @@
    },
    "14e84e2688": {
     "state": "MANUAL",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8074,7 +8506,7 @@
    },
    "17a769ff65": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8082,7 +8514,7 @@
    },
    "8cf24c6c9d": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 64.4,
     "dist_pct": 15.61,
     "vol_ratio": null,
@@ -8091,7 +8523,7 @@
    },
    "bed8f7046d": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8099,7 +8531,7 @@
    },
    "e60fb6bc0f": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 12.63,
     "dist_pct": 15.04,
     "vol_ratio": null,
@@ -8108,7 +8540,7 @@
    },
    "3d9a552278": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8116,7 +8548,7 @@
    },
    "583110abbd": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 91.32,
     "dist_pct": 10.37,
     "vol_ratio": null,
@@ -8125,7 +8557,7 @@
    },
    "0bc9b7b113": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8133,7 +8565,7 @@
    },
    "0b602c7218": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 37.12,
     "dist_pct": 10.1,
     "vol_ratio": null,
@@ -8142,7 +8574,7 @@
    },
    "67a90a2120": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8150,7 +8582,7 @@
    },
    "a8031091ca": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 7.16,
     "dist_pct": 7.4,
     "vol_ratio": null,
@@ -8159,7 +8591,7 @@
    },
    "9bbbd756d4": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8167,7 +8599,7 @@
    },
    "f786100f9f": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 44.7,
     "dist_pct": 11.41,
     "vol_ratio": null,
@@ -8176,7 +8608,7 @@
    },
    "6bad302a58": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8184,7 +8616,7 @@
    },
    "1951d70201": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 17.71,
     "dist_pct": 9.88,
     "vol_ratio": null,
@@ -8193,7 +8625,7 @@
    },
    "dbfd7ea1bd": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8201,7 +8633,7 @@
    },
    "36ad8cc3bb": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 451.14,
     "dist_pct": 11.26,
     "vol_ratio": null,
@@ -8210,7 +8642,7 @@
    },
    "cdb9b4f21e": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8218,7 +8650,7 @@
    },
    "afb1043b75": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 110.08,
     "dist_pct": 10.62,
     "vol_ratio": null,
@@ -8227,7 +8659,7 @@
    },
    "dd9def0589": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8235,7 +8667,7 @@
    },
    "48c54cd5e4": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 80.22,
     "dist_pct": 5.09,
     "vol_ratio": null,
@@ -8244,7 +8676,7 @@
    },
    "f0450f37de": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8252,7 +8684,7 @@
    },
    "b29b46887d": {
     "state": "NOT_YET",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": 108.53,
     "dist_pct": 4.83,
     "vol_ratio": null,
@@ -8261,7 +8693,7 @@
    },
    "11319086ab": {
     "state": "NO_QUOTE",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8269,7 +8701,7 @@
    },
    "3289b90b91": {
     "state": "MANUAL",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8277,7 +8709,7 @@
    },
    "10c8baa734": {
     "state": "NO_QUOTE",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8285,7 +8717,7 @@
    },
    "a71a1ca0ba": {
     "state": "NO_QUOTE",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8293,7 +8725,7 @@
    },
    "5005b6e320": {
     "state": "MANUAL",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8301,7 +8733,7 @@
    },
    "894ed3f671": {
     "state": "NO_QUOTE",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8309,7 +8741,7 @@
    },
    "8760a78c4f": {
     "state": "NO_QUOTE",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8317,7 +8749,7 @@
    },
    "a4f03593f7": {
     "state": "MANUAL",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8325,7 +8757,7 @@
    },
    "ece1bdcf84": {
     "state": "NO_QUOTE",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8333,7 +8765,7 @@
    },
    "a759507cf4": {
     "state": "MANUAL",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8341,7 +8773,7 @@
    },
    "55d629a5b0": {
     "state": "MANUAL",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8349,7 +8781,7 @@
    },
    "c9eebb42fb": {
     "state": "MANUAL",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8357,7 +8789,7 @@
    },
    "c4d31f977e": {
     "state": "MANUAL",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8365,7 +8797,7 @@
    },
    "e5f3656f21": {
     "state": "MANUAL",
-    "last_checked": "Sat 05 Dec 16:46 SGT",
+    "last_checked": "Mon 07 Dec 01:52 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,

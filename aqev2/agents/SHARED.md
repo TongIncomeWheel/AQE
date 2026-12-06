@@ -62,6 +62,8 @@ File cards sent in chat are snapshots and do NOT update; the PM does not want ne
   (`strong`, `strong_etfs`, `funnel`, `rows[].strength`). Every section that calls a sector strong reads it (Where the money
   is, Daily Scan chip, Top picks, Entry Scanner gate 2 + `strong_sector`, live money, Triggers UnR watch); none ranks sectors
   on its own. The breadth label for half-or-more-above-the-50-day but not strong is BROAD. An empty list is a valid answer.
+- **ONE definition of a strong theme (PM 6 Dec):** the Theme leaders tab's own `leading` flag (basket trending up and in the top 20%
+  on 1-month strength). No section cuts its own top N. Industries: pending (see daily_scan MEMORY, 6 Dec).
 - Before shipping a page change: `node --check` every inline script of index.html, open it in a browser
   (Playwright pre-installed), then republish. Commits end with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.

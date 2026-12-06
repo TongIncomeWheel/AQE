@@ -1,8 +1,8 @@
 """Daily Scan row tags (PM spec via the conductor, 4 Dec 2026): three filter chips and the trend template on every scan row.
 
 Per row (written into scan.json rows, read by the Daily Scan page and by the Triggers module, which must not recompute them):
-- strong_theme (bool) + strong_theme_name: the stock is in one of the 8 strongest theme baskets (1-month strength rank,
-  the same ranking the Entry Scanner and Theme leaders use; ties broken by thrust).
+- strong_theme (bool) + strong_theme_name: the stock is in a LEADING theme basket (the Theme leaders tab's own flag,
+  PM 6 Dec: one definition set upstream; strongest first by 1-month strength, ties by thrust).
 - strong_group (bool) + strong_group_name: its industry is one of the 8 strongest industries (mean 6-month gain of the
   industry's stocks in the AQEv2 universe, the same measure as the scan's own industry rank; industries with 3+ stocks).
   strong_sector (bool) + strong_sector_name: its sector passes the desk's ONE strong-sector test (market_v2.sector_funnel,
@@ -31,14 +31,14 @@ import engine as EN  # noqa: E402  (strength percentiles)
 assert hasattr(EN, "strength_panels"), "tags.py imported the wrong engine module"
 from sector_query import trend_checks, TT_RULES  # noqa: E402
 
-TOP_THEMES = 8
+TOP_THEMES = None   # retired 6 Dec: strong theme = the Theme leaders' leading flag
 TOP_INDUSTRIES = 8
 TOP_SECTORS = None   # retired 5 Dec: sectors use the desk's one strong-sector test (brief.sectors.strong_etfs)
 MIN_INDUSTRY = 3
 RS_LEADER = 80.0
 
 DEFS = {
-    "strong_theme": f"in one of the {TOP_THEMES} strongest theme baskets on 1-month strength (the Theme leaders ranking)",
+"strong_theme": "in a leading theme (the Theme leaders tab's own test: the basket is trending up and in the top 20% on 1-month strength)",
     "strong_group": f"its industry is one of the {TOP_INDUSTRIES} strongest, by the mean 6-month gain of its stocks "
                     f"(industries with {MIN_INDUSTRY} or more stocks in the AQEv2 universe)",
     "strong_sector": "its sector passes the desk's strong-sector test: at least half its stocks above their 50-day, the sector "
@@ -75,9 +75,9 @@ def build(rows: list[dict], bars: pd.DataFrame, D: pd.Timestamp, uni: dict, data
     missing = []
     b = bars[bars["date"] <= D]
 
-    # themes: 8 strongest baskets by 1-month strength rank
+    # themes: every LEADING basket (the Theme leaders tab's own flag: trending up and rs_1m >= 80; PM 6 Dec, one definition)
     bs = sorted((data.get("themes") or {}).get("baskets") or [], key=lambda x: (-(x.get("rs_1m") or 0), -(x.get("thrust") or 0)))
-    top_t = bs[:TOP_THEMES]
+    top_t = [x for x in bs if x.get("leading")]
     if not bs:
         missing.append("themes: the theme baskets are missing from dist/data.json")
     theme_of = {}
@@ -85,7 +85,7 @@ def build(rows: list[dict], bars: pd.DataFrame, D: pd.Timestamp, uni: dict, data
         for t in x.get("members") or []:
             theme_of.setdefault(t, (i + 1, x.get("display_name") or x.get("name"), x.get("rs_1m")))
 
-    # sectors: 8 strongest of the 11 by share above the 50-day
+    # sectors: share above the 50-day (rank shown); strong = the desk's strong-sector test (strong_etfs)
     srows = ((data.get("brief") or {}).get("sectors") or {}).get("rows") or []
     sec = sorted([r for r in srows if (r.get("breadth") or {}).get("above_50") is not None], key=lambda r: -r["breadth"]["above_50"])
     if not sec:

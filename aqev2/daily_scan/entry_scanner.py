@@ -8,8 +8,8 @@ nothing to do with the AQEv2 scan or the backtest (no scan gate, no scan odds). 
 
     1 Macro and Weather   the desk's ONE Weather reading (dist/data.json weather_one)
     2 Sectors and themes  the stock sits in a strong sector (the desk's ONE strong-sector test, market_v2.sector_funnel,
-                          PM 5 Dec) or one of the 5 weakest sectors (share of members above their 50-day), or one of the 5
-                          strongest or weakest theme baskets (1-month strength rank); labelled with where it came from
+                          PM 5 Dec) or one of the 5 weakest sectors (share of members above their 50-day), or a leading theme
+                          (the Theme leaders flag) or one of the 5 weakest theme baskets (1-month strength rank); labelled with where it came from
     3 Leaders             above both its 50- and 150-day lines (the Playbook's leader test, the desk's "strong" dot)
     4 Catalyst            a fresh reason in the last 10 sessions: a gap of 10%+ or a 4%+ day on an earnings date
                           (the Playbook's episodic-pivot catalyst test)
@@ -73,7 +73,7 @@ FMP = "https://financialmodelingprep.com/stable"
 CHART_BARS = 100
 
 # ---- the Playbook's rules (archived spec values; frozen) ----
-TOP_N = 5                       # 5 strongest and 5 weakest sectors / themes
+TOP_N = 5                       # the 5 weakest sectors / themes (strong = the desk-wide tests, not a top N)
 CATALYST_WINDOW = 10            # sessions searched for the catalyst (IMPL_EP_WINDOW)
 CATALYST_GAP = 0.10             # a 10%+ gap (HB_EP_GAP_MIN_PCT)
 CATALYST_EARN_DAY = 0.04        # or a 4%+ day on an earnings date (HB_EP_EARNINGS_EXPANSION_PCT)
@@ -183,8 +183,9 @@ def earnings_calendar(session: date) -> tuple[dict, dict]:
 
 def groups(d: dict, uni: dict) -> tuple[dict, list, list, dict]:
     """Strong sectors = the desk's ONE strong-sector test (brief.sectors.strong_etfs, market_v2.sector_funnel, PM 5 Dec);
-    weak sectors = the 5 with the lowest share of members above their 50-day (never a strong one); themes = the 5
-    strongest and 5 weakest baskets by 1-month strength rank.
+    weak sectors = the 5 with the lowest share of members above their 50-day (never a strong one); strong themes =
+    every LEADING basket (the Theme leaders tab's own flag, PM 6 Dec); weak themes = the 5 weakest by 1-month strength
+    rank, never a leading one.
     -> ({ticker: [origin dicts]}, sector table, theme table, sector word by fund)."""
     sx = (d.get("brief") or {}).get("sectors") or {}
     rows = sx.get("rows") or []
@@ -195,7 +196,9 @@ def groups(d: dict, uni: dict) -> tuple[dict, list, list, dict]:
     by_e = {r["etf"]: r for r in sec}
     pick_s = [("strong", i + 1, by_e[e]) for i, e in enumerate(strong_e) if e in by_e] + \
              [("weak", i + 1, r) for i, r in enumerate([r for r in sec[::-1] if r["etf"] not in strong_e][:TOP_N])]
-    pick_t = [("strong", i + 1, b) for i, b in enumerate(bs[:TOP_N])] + [("weak", i + 1, b) for i, b in enumerate(bs[::-1][:TOP_N])]
+    lead = [b for b in bs if b.get("leading")]
+    pick_t = [("strong", i + 1, b) for i, b in enumerate(lead)] + \
+             [("weak", i + 1, b) for i, b in enumerate([b for b in bs[::-1] if not b.get("leading")][:TOP_N])]
 
     def sec_label(side, n, r):
         # plain rank from the top, and what the group counts as (PM, 2 Dec: no "5th weakest ... but still strong")
@@ -215,9 +218,10 @@ def groups(d: dict, uni: dict) -> tuple[dict, list, list, dict]:
         for t in b.get("members") or []:
             if t in uni:
                 origin.setdefault(t, []).append({"kind": "theme", "name": b.get("display_name") or b.get("name"), "side": side, "rank": n,
-                                                 "label": f"ranked {n if side == 'strong' else len(bs) - n + 1} of {len(bs)} themes on 1-month strength "
-                                                          f"(strength score {b.get('rs_1m')} of 100); "
-                                                          f"{'top five, so a strong group' if side == 'strong' else 'bottom five, so a weak group'}"})
+                                                 "label": (f"a leading theme (Theme leaders): trending up, 1-month strength {b.get('rs_1m')} of 100"
+                                                           if side == "strong" else
+                                                           f"ranked {len(bs) - n + 1} of {len(bs)} themes on 1-month strength "
+                                                           f"(strength score {b.get('rs_1m')} of 100); bottom five, so a weak group")})
     sec_tab = [{"side": s, "rank": n, "name": r["name"], "etf": r["etf"], "above_50": r["breadth"]["above_50"], "label": sec_label(s, n, r),
                 "assessment": r.get("assessment"), "stage": r.get("stage")} for s, n, r in pick_s]
     th_tab = [{"side": s, "rank": n, "name": b.get("display_name") or b.get("name"), "rs_1m": b.get("rs_1m"),
@@ -425,7 +429,7 @@ def run(day: str | None = None) -> dict:
                      "strong": sum(1 for r in rows if r["side"] == "strong" and any(x["family"] == f for x in r["setups_all"])),
                      "by_status": {st: sum(1 for r in rows if any(x["family"] == f and x["status"] == st for x in r["setups_all"])) for st in SETUP_LIVE}}
                  for f in fams}
-    # desk-wide strong group (PM 4 Dec): one of the 5 strongest sectors or themes (layer 2), or an industry in the top 30%
+    # desk-wide strong group (PM 4-6 Dec): a strong sector or a leading theme (layer 2), or an industry in the top 30%
     st_tk = {t for t, o in origin.items() if any(x["side"] == "strong" for x in o)}
     st_tk |= {t for t, v in uni.items() if v.get("industry") in strong_ind}
     # strong sector only (PM 5 Dec): the desk's one strong-sector test; the Triggers' undercut-and-rally watch reads this list
@@ -434,13 +438,13 @@ def run(day: str | None = None) -> dict:
                                    "with strength against the S&P 500 rising, and in the top 5 of those on breadth",
                      "sectors": [x["name"] for x in sec_tab if x["side"] == "strong"],
                      "tickers": sorted(t for t, v in uni.items() if v.get("gics_etf") in ss_e)}
-    strong_group = {"definition": "in a strong sector (the desk's strong-sector test) or one of the 5 strongest themes (the Entry Scanner's layer 2), or its industry is in the "
+    strong_group = {"definition": "in a strong sector (the desk's strong-sector test) or a leading theme (the Entry Scanner's layer 2), or its industry is in the "
                                   "top 30% of industries by the mean 6-month gain of its stocks (industries with 3 or more stocks)",
                     "industries": [{"name": k, "gain_6m_pct": round(float(v["mean"]) * 100, 1), "n": int(v["count"])}
                                    for k, v in itab[itab["pct"] >= STRONG_IND_PCT].iterrows()],
                     "tickers": sorted(st_tk)}
     # the funnel, in the Playbook's order
-    steps = [{"label": "Stocks in the strong sectors, the 5 weakest sectors and the 5 strongest and 5 weakest themes", "count": len(rows)}]
+    steps = [{"label": "Stocks in the strong sectors and leading themes, and in the 5 weakest sectors and 5 weakest themes", "count": len(rows)}]
     # the funnel runs through the five gates; the catalyst is a bonus shown on each step (PM 4 Dec 2026)
     alive = rows
     for k, lbl in (("groups", "...in a strong sector or theme"), ("leader", "...that are leaders"), ("setup", "...in a set-up"),
@@ -490,7 +494,7 @@ def run(day: str | None = None) -> dict:
                       "It is a bonus, not a gate (PM 4 Dec): it ranks a name higher.",
                       "Strong sectors are the desk's one strong-sector test (half the stocks above the 50-day, the fund in a rising "
                       "trend with strength against the S&P 500 rising, top 5 of those); weak sectors are the 5 with the lowest share "
-                      "above the 50-day; themes by the 1-month strength rank. Stocks from the weakest groups are shown and labelled; they do not clear layer 2.",
+                      "above the 50-day; strong themes are the Theme leaders' leading themes, weak themes the 5 lowest on 1-month strength. Stocks from the weakest groups are shown and labelled; they do not clear layer 2.",
                       "Shares at your 1R are arithmetic on your own $%s, never a size." % f"{one_r:,.0f}"]}
     doc["seconds"] = round(time.time() - t0, 1)
     OUT.write_text(json.dumps(doc, separators=(",", ":"), default=str), encoding="utf-8")

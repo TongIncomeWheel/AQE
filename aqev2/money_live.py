@@ -16,7 +16,8 @@ What is watched (picked at the last build):
   * all 11 SPDR sector funds, with the desk's rank: the share of each sector's stocks above their 50-day average
     (the same ranking as the Where the money is Summary); strong = passes the desk's ONE strong-sector test
     (market_v2.sector_funnel, PM 5 Dec), weak = bottom 5 on that ranking;
-  * the 8 strongest and 5 weakest themes by the Where the money is score (1-month strength + this week's thrust,
+  * every leading theme (the Theme leaders flag: trending up and in the top 20% on 1-month strength) and the 5 weakest
+    themes by the Where the money is score (1-month strength + this week's thrust,
     each 0 to 100, ties broken by the month's return): the same ranking as the Summary and Theme leaders charts.
     Each theme is followed through its 5 largest members by market value (equal weight); members off the stock list
     are ranked by dollar volume after those on it.
@@ -57,7 +58,7 @@ MARKET = [("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("IWM", "Russell 2000")]
 SECTORS = {"XLK": "Technology", "XLF": "Financials", "XLV": "Health Care", "XLY": "Discretionary", "XLP": "Staples",
            "XLE": "Energy", "XLI": "Industrials", "XLB": "Materials", "XLU": "Utilities", "XLRE": "Real Estate",
            "XLC": "Communication"}
-TOP_THEMES, WEAK_THEMES, PER_THEME = 8, 5, 5
+WEAK_THEMES, PER_THEME = 5, 5   # strong themes = every leading theme (the Theme leaders flag), not a top N
 SIDE_N = 5            # sectors: bottom 5 weak (strong = the desk's strong-sector test, not a rank)
 MOVE_MIN = 0.5        # into / out_of only when the move since the open is at least this many percent
 INTO_N = 2            # top 2 / bottom 2 within sectors and within themes
@@ -65,7 +66,7 @@ CHANGES_MAX = 50
 PACE_S = 0.25         # 4 calls a second, like the Triggers monitor
 RANKING_WORDS = ("Sectors: ranked by the share of each sector's stocks above their 50-day average (the Where the money is "
                  "Summary ranking); strong = passes the desk's strong-sector test (half the stocks above the 50-day, the fund in a rising "
-                 "trend with strength against the S&P 500 rising, top 5 of those), weak = the bottom 5. Themes: the 8 strongest and 5 weakest by the "
+                 "trend with strength against the S&P 500 rising, top 5 of those), weak = the bottom 5. Themes: every leading theme (the Theme leaders flag) and the 5 weakest by the "
                  "Where the money is score, 1-month strength plus this week's thrust (each 0 to 100), as on the Summary and "
                  "Theme leaders; each followed through its 5 largest members, equal weight.")
 
@@ -132,8 +133,10 @@ def pick_groups(data: dict, universe: dict, has_price) -> tuple[list, list]:
         return groups, problems
     sc = lambda b: (b.get("rs_1m") or 0) + (b.get("thrust") or 0)  # noqa: E731
     bs = sorted(bs, key=lambda b: (-sc(b), -((b.get("ret_pct") or {}).get("1m") or 0)))
-    picks = [(i + 1, "strong", b) for i, b in enumerate(bs[:TOP_THEMES])] + \
-            [(i + 1, "weak", bs[i]) for i in range(max(TOP_THEMES, len(bs) - WEAK_THEMES), len(bs))]  # never a theme twice when there are fewer than 13
+    # strong = the Theme leaders tab's own "leading" flag (PM 5-6 Dec: one definition, set upstream); weak = the bottom 5, never a leading one
+    lead = [i for i, b in enumerate(bs) if b.get("leading")]
+    rest = [i for i in range(len(bs)) if i not in set(lead)]
+    picks = [(i + 1, "strong", bs[i]) for i in lead] + [(i + 1, "weak", bs[i]) for i in rest[-WEAK_THEMES:]]
     for w, (rank, side, b) in enumerate(picks, 1):
         dv = {r["ticker"]: (r.get("dv_m") or 0) for r in (b.get("leaders") or [])}
         cand = [m for m in (b.get("members") or []) if has_price(m)]
