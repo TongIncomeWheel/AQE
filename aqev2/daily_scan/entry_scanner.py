@@ -129,7 +129,7 @@ STOP_LIMITS.update(WM.STOP_LIMITS)
 VOL_RULE.update(WM.VOL_RULE)
 ENTRY_RULES.update(WM.ENTRY_RULES)
 PATTERNS.update(WM.PATTERNS)
-STRONG_IND_PCT = 70.0   # desk-wide strong group: industry in the top 30% by mean 6-month gain (PM 4 Dec)
+# strong industry: the desk's one test, read from data.json stock_industries (PM 6 Dec); no cut-off here
 
 
 GATES = ("weather", "groups", "leader", "setup", "entry")   # the catalyst is a bonus, not a gate (PM 4 Dec 2026)
@@ -276,8 +276,10 @@ def run(day: str | None = None) -> dict:
         return int(np.busday_count(D.date(), e))   # trading days ahead (weekdays; holidays ignored)
 
     rows, charts, ma_charts = [], {}, {}
-    itab = TG.industry_table(allb[allb["date"] <= D], uni)
-    strong_ind = set(itab.index[itab["pct"] >= STRONG_IND_PCT])
+    # strong industries = the desk's ONE strong-industry test (market_v2.industry_funnel via data.json stock_industries, PM 6 Dec)
+    si = d.get("stock_industries") or {}
+    si_rows = [r for r in (si.get("rows") or []) if r.get("strong")]
+    strong_ind = {r["name"] for r in si_rows}
     counts = {"in_groups": len(origin), "graded": 0, "missing_prices": 0}
     for tk, df in allb[allb["ticker"].isin(set(origin))].groupby("ticker", sort=False):
         if df["date"].iloc[-1] != D or len(df) < 60:
@@ -438,10 +440,10 @@ def run(day: str | None = None) -> dict:
                                    "with strength against the S&P 500 rising, and in the top 5 of those on breadth",
                      "sectors": [x["name"] for x in sec_tab if x["side"] == "strong"],
                      "tickers": sorted(t for t, v in uni.items() if v.get("gics_etf") in ss_e)}
-    strong_group = {"definition": "in a strong sector (the desk's strong-sector test) or a leading theme (the Entry Scanner's layer 2), or its industry is in the "
-                                  "top 30% of industries by the mean 6-month gain of its stocks (industries with 3 or more stocks)",
-                    "industries": [{"name": k, "gain_6m_pct": round(float(v["mean"]) * 100, 1), "n": int(v["count"])}
-                                   for k, v in itab[itab["pct"] >= STRONG_IND_PCT].iterrows()],
+    strong_group = {"definition": "in a strong sector (the desk's strong-sector test), a leading theme (Theme leaders) or a strong industry "
+                                  "(the desk's strong-industry test: half its stocks above the 50-day and an average 6-month gain in the top 30%)",
+                    "industries": [{"name": r["name"], "gain_6m_pct": r["gain_6m_pct"], "n": r["n"], "above_50": r["above_50"]} for r in si_rows],
+                    "industries_status": si.get("status") or "MISSING", "industries_reason": si.get("reason"),
                     "tickers": sorted(st_tk)}
     # the funnel, in the Playbook's order
     steps = [{"label": "Stocks in the strong sectors and leading themes, and in the 5 weakest sectors and 5 weakest themes", "count": len(rows)}]

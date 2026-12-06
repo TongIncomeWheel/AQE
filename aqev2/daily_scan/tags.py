@@ -3,8 +3,9 @@
 Per row (written into scan.json rows, read by the Daily Scan page and by the Triggers module, which must not recompute them):
 - strong_theme (bool) + strong_theme_name: the stock is in a LEADING theme basket (the Theme leaders tab's own flag,
   PM 6 Dec: one definition set upstream; strongest first by 1-month strength, ties by thrust).
-- strong_group (bool) + strong_group_name: its industry is one of the 8 strongest industries (mean 6-month gain of the
-  industry's stocks in the AQEv2 universe, the same measure as the scan's own industry rank; industries with 3+ stocks).
+- strong_group (bool) + strong_group_name: its industry passes the desk's ONE strong-industry test (market_v2.industry_funnel,
+  PM 6 Dec: half its stocks above the 50-day and an average 6-month gain in the top 30%; industries with 3+ stocks),
+  read from data.json stock_industries.strong.
   strong_sector (bool) + strong_sector_name: its sector passes the desk's ONE strong-sector test (market_v2.sector_funnel,
   PM 5 Dec: half its stocks above the 50-day; fund in a rising trend with strength vs the S&P rising; top 5 of those). The page switches the group chip between industries and sectors.
 - rs_leader (bool) + rs_pct: 12-month weighted strength in the top 20% of the universe (rs_pct >= 80), the same strength
@@ -32,15 +33,15 @@ assert hasattr(EN, "strength_panels"), "tags.py imported the wrong engine module
 from sector_query import trend_checks, TT_RULES  # noqa: E402
 
 TOP_THEMES = None   # retired 6 Dec: strong theme = the Theme leaders' leading flag
-TOP_INDUSTRIES = 8
+TOP_INDUSTRIES = None   # retired 6 Dec: strong industry = the desk's strong-industry test (stock_industries)
 TOP_SECTORS = None   # retired 5 Dec: sectors use the desk's one strong-sector test (brief.sectors.strong_etfs)
 MIN_INDUSTRY = 3
 RS_LEADER = 80.0
 
 DEFS = {
 "strong_theme": "in a leading theme (the Theme leaders tab's own test: the basket is trending up and in the top 20% on 1-month strength)",
-    "strong_group": f"its industry is one of the {TOP_INDUSTRIES} strongest, by the mean 6-month gain of its stocks "
-                    f"(industries with {MIN_INDUSTRY} or more stocks in the AQEv2 universe)",
+    "strong_group": "its industry passes the desk's strong-industry test: at least half its stocks above their 50-day and an "
+                    f"average 6-month gain in the top 30% of industries ({MIN_INDUSTRY} or more stocks on the list)",
     "strong_sector": "its sector passes the desk's strong-sector test: at least half its stocks above their 50-day, the sector "
                      "fund in a rising trend with strength against the S&P 500 rising, and in the top 5 of those on breadth",
     "rs_leader": "12-month strength in the top 20% of the AQEv2 universe (strength percentile 80 or more)",
@@ -96,8 +97,10 @@ def build(rows: list[dict], bars: pd.DataFrame, D: pd.Timestamp, uni: dict, data
         missing.append("sectors: the strong-sector test is missing from dist/data.json (rebuild the brief)")
 
     # industries: mean 6-month gain of the industry's stocks (the scan's industry measure), 3+ stocks
-    gi = industry_table(b, uni)
-    top_i = {name: (i + 1, round(float(v["mean"]) * 100, 1), int(v["count"])) for i, (name, v) in enumerate(gi.head(TOP_INDUSTRIES).iterrows())}
+    si = data.get("stock_industries") or {}
+    if si.get("status") != "OK":
+        missing.append("industries: the strong-industry test is missing from dist/data.json (" + (si.get("reason") or "rebuild the desk") + ")")
+    top_i = {r["name"]: (i + 1, r["gain_6m_pct"], r["n"]) for i, r in enumerate([r for r in (si.get("rows") or []) if r.get("strong")])}
 
     # 12-month strength percentile (same as the Sector drill-down) on D
     rs, _ = EN.strength_panels(b[["ticker", "date", "close"]])

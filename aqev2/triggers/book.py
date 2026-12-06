@@ -152,7 +152,7 @@ def build(write: bool = True) -> dict:
     def _cnt(fs, ns):
         for f in fs:
             f["count"] = sum(1 for n in ns if f["id"] in n["via"])
-    ds_f = [{"id": "group", "label": "Strong group", "detail": "industry rank in the top 30%, or the Entry Scanner's groups layer says strong", "default": True},
+    ds_f = [{"id": "group", "label": "Strong group", "detail": "a strong sector, leading theme or strong industry (the desk's one tests)", "default": True},
             {"id": "theme", "label": "Strong theme", "detail": "in a leading theme (Theme leaders): " + ", ".join(themes), "default": True},
             {"id": "rs", "label": "RS leader", "detail": "RS rank in the top 20% (the Entry Scanner's leader layer when there is no RS rank)", "default": True},
             {"id": "rebound", "label": "Open rebounds lane", "detail": "Flush or Retrace set-ups. The open check is a skip filter only, never a buy signal: if it opens 2% or more above the prior close it is skipped for the day. "

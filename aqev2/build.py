@@ -239,6 +239,12 @@ def main():
         data["brief"] = BR.build(panel, INPUT_ROOT)
     except Exception as exc:  # noqa: BLE001
         data["brief"] = _unavail(f"brief failed: {type(exc).__name__}: {exc}")
+    # THE strong-industry test (PM 6 Dec, route b): the stocks' own industries, one rule, read by every section downstream.
+    try:
+        uni_i = json.load(open(os.path.join(ROOT, "aqev2", "data", "universe.json"), encoding="utf-8")).get("tickers") or {}
+        data["stock_industries"] = MV.industry_funnel(panel, uni_i)
+    except Exception as exc:  # noqa: BLE001
+        data["stock_industries"] = _unavail(f"industry test failed: {type(exc).__name__}: {exc}")
     # Week structure: archive this session (brief + the trend-and-themes daily), then bundle this week and last week.
     try:
         from aqev2 import week as WK
@@ -294,7 +300,7 @@ def main():
     with open(OUT_JS, "w", encoding="utf-8") as f:
         f.write("window.AQE_DATA=" + body.replace("</", "<\\/") + ";\n")
     print(f"wrote {OUT} ({os.path.getsize(OUT) // 1024} KB) and {os.path.basename(OUT_JS)}")
-    for k in ("weather", "themes", "industry", "journal", "brief"):
+    for k in ("weather", "themes", "industry", "stock_industries", "journal", "brief"):
         print(f"  {k:11s} {data[k].get('status')} {data[k].get('reason') or ''}")
     import insights  # aqev2/insights.py: Adhoc insights -> dist/insights.js
     print(f"  insights    {insights.build()['status']}")
