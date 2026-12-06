@@ -153,7 +153,7 @@ def build(write: bool = True) -> dict:
         for f in fs:
             f["count"] = sum(1 for n in ns if f["id"] in n["via"])
     ds_f = [{"id": "group", "label": "Strong group", "detail": "industry rank in the top 30%, or the Entry Scanner's groups layer says strong", "default": True},
-            {"id": "theme", "label": "Strong theme", "detail": "in one of the top 8 themes: " + ", ".join(themes), "default": True},
+            {"id": "theme", "label": "Strong theme", "detail": "in a leading theme (Theme leaders): " + ", ".join(themes), "default": True},
             {"id": "rs", "label": "RS leader", "detail": "RS rank in the top 20% (the Entry Scanner's leader layer when there is no RS rank)", "default": True},
             {"id": "rebound", "label": "Open rebounds lane", "detail": "Flush or Retrace set-ups. The open check is a skip filter only, never a buy signal: if it opens 2% or more above the prior close it is skipped for the day. "
              "A rebound name is GO only when it has a real buy level (an Entry Scanner set-up or a voice on ADVANCE) that is met and clean. Skips the gate.", "default": True},
@@ -163,10 +163,10 @@ def build(write: bool = True) -> dict:
     ds_n = _names(lambda s: [x for x, ok in (("group", s["gate"]["group"]), ("theme", s["gate"]["theme"]), ("rs", s["gate"]["rs"]), ("rebound", s["exempt"]["rebound"]),
                                               ("lane_gate", bool(T.lane_block(s))),
                                               ("odds", bool((s["evidence"]["odds"] or {}).get("up")))) if ok])
-    ts_f = [{"id": "avwap", "label": "First test of an anchored VWAP", "detail": "evidence: one dot when the name is also in a top-8 theme", "default": True},
-            {"id": "tri_w", "label": "Triangle or wedge (weekly)", "detail": "evidence: one dot, top-8 theme only", "default": True},
-            {"id": "stage2", "label": "Back into a rising trend (Stage 2)", "detail": "evidence: one dot, top-8 theme only", "default": True},
-            {"id": "broke_up", "label": "Any pattern that broke up", "detail": "evidence: one dot, top-8 theme only", "default": True}]
+    ts_f = [{"id": "avwap", "label": "First test of an anchored VWAP", "detail": "evidence: one dot when the name is also in a leading theme", "default": True},
+            {"id": "tri_w", "label": "Triangle or wedge (weekly)", "detail": "evidence: one dot, leading theme only", "default": True},
+            {"id": "stage2", "label": "Back into a rising trend (Stage 2)", "detail": "evidence: one dot, leading theme only", "default": True},
+            {"id": "broke_up", "label": "Any pattern that broke up", "detail": "evidence: one dot, leading theme only", "default": True}]
     ts_n = _names(lambda s: s["evidence"]["ts"])
     es_f = [{"id": "setup", "label": "Set-ups are buy levels", "detail": "the Entry Scanner's buy point and stop, for every set-up that passes its own tests; the gate then decides if the name is watched", "default": True}]
     es_n = _names(lambda s: ["setup"] if "Entry Scanner" in s.get("tags", {}) else [])
@@ -180,9 +180,9 @@ def build(write: bool = True) -> dict:
         i = info[k]
         return {"status": i["status"], "reason": i.get("reason"), "session": i.get("session"), "role": role, "contributes": contributes, "filters": fs, "names": ns, "count": len(ns), "validity": validity, "note": note}
     sec = {
-        "Daily Scan": _sec("Daily Scan", "gate + evidence + lane", "The gate (strong group or top-8 theme, and RS leader), the odds evidence, and the Open rebounds lane. It sets no buy level except the lane's open check.", ds_f, ds_n,
+        "Daily Scan": _sec("Daily Scan", "gate + evidence + lane", "The gate (strong group or leading theme, and RS leader), the odds evidence, and the Open rebounds lane. It sets no buy level except the lane's open check.", ds_f, ds_n,
                            "The open check is valid for the next session only and is made once, at the open; the gate and the evidence are read from the latest scan."),
-        "TrendScan": _sec("TrendScan", "evidence", "Evidence only: a hit (AVWAP test, weekly triangle, Stage 2, broke up) in a top-8 theme adds a dot to a name that is already on the board. It adds no name and no level.", ts_f, ts_n,
+        "TrendScan": _sec("TrendScan", "evidence", "Evidence only: a hit (AVWAP test, weekly triangle, Stage 2, broke up) in a leading theme adds a dot to a name that is already on the board. It adds no name and no level.", ts_f, ts_n,
                           "Read from the latest weekly scan; it carries no levels, so nothing expires."),
         "Entry Scanner": _sec("Entry Scanner", "buy levels", "Buy levels: each set-up's buy point and stop. A name must still pass the gate to be watched.", es_f, es_n,
                               f"A buy point and stop are valid for {FN.HORIZON} sessions from the scan; after that date they drop off the board."),

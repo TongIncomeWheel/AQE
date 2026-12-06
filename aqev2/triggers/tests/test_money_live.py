@@ -149,7 +149,7 @@ def test_pick_groups_uses_desk_ranking():
         {"etf": e, "name": n, "breadth": {"above_50": 90 - 5 * i}, "chg_1m": 0} for i, (e, n) in enumerate(ML.SECTORS.items())],
         "strong_etfs": [list(ML.SECTORS)[1], list(ML.SECTORS)[3]]}},
         "themes": {"status": "OK", "baskets": [
-            {"name": f"T{i}", "display_name": f"T{i}", "rs_1m": 100 - i, "thrust": 50, "ret_pct": {"1m": 0},
+            {"name": f"T{i}", "display_name": f"T{i}", "rs_1m": 100 - i, "thrust": 50, "ret_pct": {"1m": 0}, "leading": i < 8,
              "members": [f"M{i}{j}" for j in range(7)], "leaders": [{"ticker": f"M{i}{j}", "dv_m": j} for j in range(7)]} for i in range(20)]}}
     uni = {"M00": {"market_cap": 1}, "M01": {"market_cap": 5}}
     groups, problems = ML.pick_groups(data, uni, lambda s: True)

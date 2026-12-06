@@ -1,13 +1,13 @@
 """The gate, the buy levels and the evidence (PM design, 4 Dec night). Read from the files the desk already publishes; no level of our own.
 
   GATE      is not a source. A name is watched only if it is in a strong group (industry rank in the top 30%, or the Entry Scanner's groups
-            layer says strong) OR in a top-8 theme, AND it is an RS leader (RS rank in the top 20%; the Entry Scanner's leader layer when no
+            layer says strong) OR in a leading theme, AND it is an RS leader (RS rank in the top 20%; the Entry Scanner's leader layer when no
             RS rank exists). The committee's ADVANCE names and the Daily Scan's "Open rebounds" lane skip the gate.
   BUY LEVELS come from ONE place: the Entry Scanner's set-ups (buy point, stop) and the committee's ADVANCE acts_when (the voices on ADVANCE).
   LANE      "Open rebounds": Daily Scan set-ups that start with Flush or Retrace, checked once at the open, SKIP if the open is 2% or more
             above the prior close.
   EVIDENCE  ranks, never adds a name: Daily Scan odds leaning up (rise15 > drop10) + committee voices on ADVANCE or HOLD at conviction 4 or 5
-            (never a PASS vote) + a TrendScan hit (AVWAP test, weekly triangle, Stage 2 re-entry, broke up) in a top-8 theme. Dots on the tile.
+            (never a PASS vote) + a TrendScan hit (AVWAP test, weekly triangle, Stage 2 re-entry, broke up) in a leading theme. Dots on the tile.
 
 Each reader returns data for the book (see book.py). A missing file says so (status + reason); nothing is guessed.
 """
@@ -20,7 +20,7 @@ from common import add_sessions, read_levels
 
 HORIZON = S.HORIZON
 AIC_ADVANCE_NEEDS = 3   # ADVANCE needs at least 3 of 7 voices (PM, 2 Dec; see aic.json rules)
-N_THEMES, IND_TOP, RS_TOP, OPEN_GAP_PCT = 8, 0.70, 0.80, 2.0
+IND_TOP, RS_TOP, OPEN_GAP_PCT = 0.70, 0.80, 2.0
 COMMITTEE_DOTS_MAX = 3
 OPEN_SETUPS = ("Flush", "Retrace")
 
@@ -31,11 +31,12 @@ def sq_members() -> dict:
     return {m["ticker"]: m for s in (d or {}).get("sectors", []) for m in s.get("members", [])}
 
 
-def top_themes(n: int = N_THEMES) -> list[str]:
-    """The Theme leaders tab's rank score: 1-month strength plus this week's thrust (each 0-100)."""
+def top_themes() -> list[str]:
+    """The LEADING themes: the Theme leaders tab's own flag (trending up, 1-month strength in the top 20%). PM 6 Dec: one definition,
+    set upstream; no top-N cut here. Ordered by the tab's rank score (1-month strength plus this week's thrust)."""
     d, _ = S._load("data.json")
-    b = ((d or {}).get("themes") or {}).get("baskets") or []
-    return [x["name"] for x in sorted(b, key=lambda x: -((x.get("rs_1m") or 0) + (x.get("thrust") or 0)))[:n]]
+    b = [x for x in (((d or {}).get("themes") or {}).get("baskets") or []) if x.get("leading")]
+    return [x["name"] for x in sorted(b, key=lambda x: -((x.get("rs_1m") or 0) + (x.get("thrust") or 0)))]
 
 
 def gate_for(scan_row, es_row, member, themes: list[str], strong: set | None = None, ticker: str | None = None) -> dict:
@@ -174,7 +175,7 @@ def open_rebounds():
 
 # ------------------------------------------------------------------ evidence
 def trendscan_evidence(themes: list[str]):
-    """ticker -> the TrendScan patterns that ranked it (AVWAP test, weekly triangle, Stage 2 re-entry, any break up), only in a top-8 theme."""
+    """ticker -> the TrendScan patterns that ranked it (AVWAP test, weekly triangle, Stage 2 re-entry, any break up), only in a leading theme."""
     d, why = S._load("chart_scans.json")
     if d is None or d.get("status") not in ("OK", "PARTIAL"):
         return {"status": "MISSING", "reason": why or f"TrendScan is {d.get('status')}: {d.get('reason')}"}, {}
