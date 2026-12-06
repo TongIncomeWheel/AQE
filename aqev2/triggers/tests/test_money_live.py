@@ -146,7 +146,8 @@ def test_holiday_writes_nothing(tmp_path):
 
 def test_pick_groups_uses_desk_ranking():
     data = {"brief": {"sectors": {"status": "OK", "rows": [
-        {"etf": e, "name": n, "breadth": {"above_50": 90 - 5 * i}, "chg_1m": 0} for i, (e, n) in enumerate(ML.SECTORS.items())]}},
+        {"etf": e, "name": n, "breadth": {"above_50": 90 - 5 * i}, "chg_1m": 0} for i, (e, n) in enumerate(ML.SECTORS.items())],
+        "strong_etfs": [list(ML.SECTORS)[1], list(ML.SECTORS)[3]]}},
         "themes": {"status": "OK", "baskets": [
             {"name": f"T{i}", "display_name": f"T{i}", "rs_1m": 100 - i, "thrust": 50, "ret_pct": {"1m": 0},
              "members": [f"M{i}{j}" for j in range(7)], "leaders": [{"ticker": f"M{i}{j}", "dv_m": j} for j in range(7)]} for i in range(20)]}}
@@ -154,7 +155,9 @@ def test_pick_groups_uses_desk_ranking():
     groups, problems = ML.pick_groups(data, uni, lambda s: True)
     sec = [g for g in groups if g["kind"] == "sector"]
     th = [g for g in groups if g["kind"] == "theme"]
-    assert len(sec) == 11 and [g["build_side"] for g in sec].count("strong") == 5 and [g["build_side"] for g in sec].count("middle") == 1
+    # strong = the desk's strong-sector test (brief.sectors.strong_etfs), never a top-5 rank; weak = the bottom 5 (PM 5 Dec)
+    assert len(sec) == 11 and [g["symbol"] for g in sec if g["build_side"] == "strong"] == [list(ML.SECTORS)[1], list(ML.SECTORS)[3]]
+    assert [g["build_side"] for g in sec].count("weak") == 5 and [g["build_side"] for g in sec].count("middle") == 4
     assert len(th) == 13 and [g["name"] for g in th[:8]] == [f"T{i}" for i in range(8)] and [g["name"] for g in th[8:]] == [f"T{i}" for i in range(15, 20)]
     assert th[-1]["build_rank"] == 20 and th[-1]["build_rank_watched"] == 13 and th[-1]["build_side"] == "weak"
     assert th[0]["members"] == ["M01", "M00", "M06", "M05", "M04"]   # largest on the stock list first, then dollar volume

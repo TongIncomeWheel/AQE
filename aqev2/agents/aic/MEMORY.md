@@ -31,3 +31,4 @@ Read `aqev2/agents/SHARED.md` first. Owns the **AIC** section (left rail): CIO w
 - Round-1 note: voices see only their slice; the QA seat is the only one reading all forms.
 - Tally bar: PM set ADVANCE at 3 of 7 on 2 Dec 2026 (run 1 used 4 of 7 and advanced nothing). Our own clause: advance also needs more voices on advance than on pass. PASS stays 4 of 7, quorum 5.
 - Conductor: merge, rebuild, republish (aic.js added to the artifact file list).
+- 2026-12-05 — PM: ONE definition of a strong sector (see SHARED.md). market_v2.sector_funnel builds it; data.json brief.sectors carries strong / strong_etfs / funnel / rows[].strength; assessment STRONG = passes the test, BROAD = half+ above the 50-day but not strong. AIC: packet strong_sectors reads Entry Scanner sectors side strong, so it follows the test with no code change.

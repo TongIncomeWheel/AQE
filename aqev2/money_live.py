@@ -14,7 +14,8 @@ Two halves:
 What is watched (picked at the last build):
   * the market: S&P 500 (SPY), Nasdaq 100 (QQQ), Russell 2000 (IWM);
   * all 11 SPDR sector funds, with the desk's rank: the share of each sector's stocks above their 50-day average
-    (the same ranking as the Where the money is Summary and the Entry Scanner; top 5 = strong, bottom 5 = weak);
+    (the same ranking as the Where the money is Summary); strong = passes the desk's ONE strong-sector test
+    (market_v2.sector_funnel, PM 5 Dec), weak = bottom 5 on that ranking;
   * the 8 strongest and 5 weakest themes by the Where the money is score (1-month strength + this week's thrust,
     each 0 to 100, ties broken by the month's return): the same ranking as the Summary and Theme leaders charts.
     Each theme is followed through its 5 largest members by market value (equal weight); members off the stock list
@@ -57,13 +58,14 @@ SECTORS = {"XLK": "Technology", "XLF": "Financials", "XLV": "Health Care", "XLY"
            "XLE": "Energy", "XLI": "Industrials", "XLB": "Materials", "XLU": "Utilities", "XLRE": "Real Estate",
            "XLC": "Communication"}
 TOP_THEMES, WEAK_THEMES, PER_THEME = 8, 5, 5
-SIDE_N = 5            # sectors: top 5 strong, bottom 5 weak (as the Entry Scanner)
+SIDE_N = 5            # sectors: bottom 5 weak (strong = the desk's strong-sector test, not a rank)
 MOVE_MIN = 0.5        # into / out_of only when the move since the open is at least this many percent
 INTO_N = 2            # top 2 / bottom 2 within sectors and within themes
 CHANGES_MAX = 50
 PACE_S = 0.25         # 4 calls a second, like the Triggers monitor
 RANKING_WORDS = ("Sectors: ranked by the share of each sector's stocks above their 50-day average (the Where the money is "
-                 "Summary and Entry Scanner ranking; top 5 strong, bottom 5 weak). Themes: the 8 strongest and 5 weakest by the "
+                 "Summary ranking); strong = passes the desk's strong-sector test (half the stocks above the 50-day, the fund in a rising "
+                 "trend with strength against the S&P 500 rising, top 5 of those), weak = the bottom 5. Themes: the 8 strongest and 5 weakest by the "
                  "Where the money is score, 1-month strength plus this week's thrust (each 0 to 100), as on the Summary and "
                  "Theme leaders; each followed through its 5 largest members, equal weight.")
 
@@ -109,9 +111,12 @@ def pick_groups(data: dict, universe: dict, has_price) -> tuple[list, list]:
     a50 = lambda r: ((r.get("breadth") or {}).get("above_50"))  # noqa: E731
     rows = sorted(rows, key=lambda r: (-(a50(r) if a50(r) is not None else -1), -(r.get("chg_1m") or 0)))
     n = len(rows)
+    strong_e = set(sec.get("strong_etfs") or [])   # the desk's ONE strong-sector test (market_v2.sector_funnel, PM 5 Dec)
+    if rows and sec.get("status") == "OK" and "strong_etfs" not in sec:
+        problems.append("the strong-sector test is not in this build, so no sector is marked strong")
     for i, r in enumerate(rows, 1):
         ranked = a50(r) is not None
-        side = None if not ranked else "strong" if i <= SIDE_N else "weak" if i > n - SIDE_N else "middle"
+        side = None if not ranked else "strong" if r["etf"] in strong_e else "weak" if i > n - SIDE_N else "middle"
         groups.append({"kind": "sector", "name": r.get("name") or SECTORS[r["etf"]], "symbol": r["etf"], "members": [r["etf"]],
                        "build_rank": i if ranked else None, "build_of": n if ranked else None, "build_side": side,
                        "build_rank_watched": i if ranked else None,

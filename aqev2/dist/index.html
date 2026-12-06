@@ -630,14 +630,22 @@ function renderDaily(snap,wk,hv){
   html+=sec('3','Next sessions','US releases rated high or medium impact.',tbl(['When (ET)','Event','Est.','Prev.'],ah.map(e=>`<tr><td class="small">${E(e.date)}</td><td>${E(e.event)}</td><td class="num">${e.estimate??'–'}</td><td class="num">${e.previous??'–'}</td></tr>`)));
   return html}
 
+/* The desk's ONE strong-sector test (PM 5 Dec 2026): brief.sectors.funnel / strong / rows[].strength, built in market_v2.sector_funnel */
+function strongLine(B){const X=(B&&B.sectors)||{};if(!X.funnel)return'<span class="c-o">The strong-sector test is not in this build: press Build data &amp; refresh.</span>';
+  const s=X.strong||[],f=X.funnel;return`<b>Strong sectors: ${s.length?E(s.join(', ')):'none today'}.</b> ${f.map(x=>`${E(x.label)}: ${x.count}${x.of?' of '+x.of:''}`).join(' → ')}.`}
+function strongTable(B){const X=(B&&B.sectors)||{},rows=(X.rows||[]).slice().sort((a,b)=>((b.strength||{}).strong-(a.strength||{}).strong)||(((b.breadth||{}).above_50??-1)-((a.breadth||{}).above_50??-1)));
+  if(!X.funnel)return`<p class="small c-o">${strongLine(B)}</p>`;const ok=v=>v?'<b style="color:var(--gfg)">yes</b>':'<span class="mute">no</span>';
+  return`<p style="margin:0 0 8px">${strongLine(B)}</p><p class="small mute" style="margin:0 0 8px">${E(X.strong_rule||'')}</p>`+tbl(['Sector','% above 50-day','1 · Half or more above the 50-day','Fund stage','Strength vs S&P 500','2 · Rising trend and strength rising','Result'],
+    rows.map(r=>{const g=r.strength||{},b=r.breadth||{};return`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${N(b.above_50,0)}</td><td>${ok(g.breadth)}</td><td class="small">${E(r.stage||'–')}</td><td class="num">${r.rs_vs_spy==null?'–':N(r.rs_vs_spy,1)+(r.rs_rising?' ↑':' ↓')}</td><td>${ok(g.trend&&g.leadership)}</td><td class="small" style="${g.strong?'color:var(--gfg);font-weight:600':''}">${E(g.why||'–')}</td></tr>`}))}
 /* Sectors: SPDR sector funds with member breadth, from the latest build */
 function sectors(){
   const el=$('v-sectors'),B=D.brief;if(!B||B.status!=='OK'){el.innerHTML=unavail(B,'Sectors');return}
   const CS=window.AQE_CS&&window.AQE_CS.status==='OK'?window.AQE_CS:null;let html='';
   const rows=((B.sectors||{}).rows||[]),strong=rows.filter(r=>r.assessment==='STRONG').map(r=>r.name),weak=rows.filter(r=>r.assessment==='WEAK').map(r=>r.name);
-  html+=`<h2>Sectors: ${strong.length?'strongest '+E(strong.join(', ')):'none strong'}${weak.length?'; weakest '+E(weak.join(', ')):''}</h2><p class="lede">${E(dShort(B.as_of))} close. Breadth is the share of each sector's members above their averages.</p><p style="margin:8px 0 0"><a href="#sector-q">See every stock inside a sector, what drives it and where the movers are: Sector drill-down →</a></p>`;
+  html+=`<h2>Sectors: ${strong.length?'strong '+E(strong.join(', ')):'none strong'}${weak.length?'; weakest '+E(weak.join(', ')):''}</h2><p class="lede">${E(dShort(B.as_of))} close. Breadth is the share of each sector's members above their averages.</p><p style="margin:8px 0 0"><a href="#sector-q">See every stock inside a sector, what drives it and where the movers are: Sector drill-down →</a></p>`;
   const csSec={};if(CS){const m={'Information Technology':'Technology','Consumer Discretionary':'Discretionary','Consumer Staples':'Staples','Communication Services':'Communication'};Object.entries(CS.sector_assessment||{}).forEach(([k,v])=>csSec[m[k]||k]=v)}
   html+=sec('1','Sector table','SPDR sector funds; breadth = share of each sector\'s members (AQE sector map) above their averages. CS = the CS Weekly\'s label for the same sector (orange where it differs from ours).',tbl(['Sector','1d','1w','1m','3m','YTD','% >5d','% >20d','% >50d','% >200d','Assessment','CS','Stage'],((B.sectors||{}).rows||[]).map(r=>{const b=r.breadth||{};return`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="num">${pc(r.chg_3m)}</td><td class="num">${pc(r.ytd)}</td>${['above_5','above_20','above_50','above_200'].map(k=>`<td class="num" style="${gfill(b[k])}">${N(b[k],0)}</td>`).join('')}<td><span class="chip ${r.assessment==='STRONG'?'c-g':r.assessment==='WEAK'?'c-r':'c-y'}">${E(r.assessment)}</span></td><td class="small ${csSec[r.name]?(csSec[r.name]===r.assessment?'':'no'):'na'}">${E(csSec[r.name]?csSec[r.name].toLowerCase():'–')}</td><td class="small">${E(r.stage||'–')}</td></tr>`})));
+  html+=sec('2','Strong sectors: the desk\'s one test','Every section that calls a sector strong (Where the money is, the Daily Scan, Top picks, the Entry Scanner, Triggers) reads this result. STRONG in the table above = passes this test; BROAD = half or more of its stocks above the 50-day but not strong.',strongTable(B));
 
   el.innerHTML=html}
 
@@ -727,7 +735,8 @@ function money(){
   const sec=B&&B.status==='OK'?rank((B.sectors||{}).rows||[],r=>(r.breadth||{}).above_50??-1):[];
   const ind=I&&I.status==='OK'?rank(I.groups,sc):[],th=T&&T.status==='OK'?rank(T.baskets,sc):[];
   const nm=x=>x.display_name||x.name,lst=a=>a.map(nm).join(', ');
-  const auto=[sec.length&&`<b>Sectors.</b> Broadest strength in ${E(lst(sec.slice(0,3)))}; weakest breadth in ${E(lst(sec.slice(-3).reverse()))}.`,
+  const strongS=((B&&B.sectors)||{}).strong;
+  const auto=[sec.length&&`<b>Sectors.</b> ${strongS?(strongS.length?`Strong: ${E(strongS.join(', '))}.`:'No sector passes the strong test.'):''} Broadest participation in ${E(lst(sec.slice(0,3)))}; weakest breadth in ${E(lst(sec.slice(-3).reverse()))}.`,
     ind.length&&`<b>Industry groups.</b> Strongest: ${E(lst(ind.slice(0,5)))}. Weakest: ${E(lst(ind.slice(-5).reverse()))}.`,
     th.length&&`<b>Themes.</b> Strongest: ${E(lst(th.slice(0,5)))}. Weakest: ${E(lst(th.slice(-5).reverse()))}.`].filter(Boolean);
   const row=(x,rk,kind)=>{const w=kind==='sec'?x.chg_1w:wk(x),m=kind==='sec'?x.chg_1m:mo(x);
@@ -736,13 +745,14 @@ function money(){
   const pair=(title,href,a,n,kind,how)=>{if(!a.length)return'';const top=a.slice(0,n),bot=a.slice(-n).reverse();
     const t=(lab,rows,start)=>`<div><h3 style="font-size:15px;margin:0 0 6px">${lab}</h3><div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th></th><th>Name</th><th class="num">Week</th><th class="num">Month</th><th class="num"></th></tr></thead><tbody>${rows.map((x,i)=>row(x,start(i),kind)).join('')}</tbody></table></div></div>`;
     return`<section class="rule" style="margin-top:26px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h3>${E(title)}</h3><a class="small" href="${href}">Open ${E(title.toLowerCase())} →</a></div><p class="small mute" style="margin:2px 0 10px">${how}</p>
-      <div class="grid2" style="margin-top:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">${t(`${n} strongest`,top,i=>i+1)}${t(`${n} weakest`,bot,i=>a.length-i)}</div></section>`};
+      <div class="grid2" style="margin-top:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">${t(kind==='sec'?`${n} broadest participation`:`${n} strongest`,top,i=>i+1)}${t(kind==='sec'?`${n} narrowest participation`:`${n} weakest`,bot,i=>a.length-i)}</div></section>`};
   const v=note||stale;
   let html=`<h2>${E((v&&v.headline)||'Where the money is: strongest and weakest')}</h2><p class="lede">${E(dShort(sess))} close. Sectors, industry groups and themes in one place: who is strongest, who is weakest.</p>`;
   html+=`<div class="panel" style="margin-top:16px"><h3>The write-up</h3>${stale?`<div class="warn">Written for the ${E(stale.for_session)} close; ask Claude to refresh it ("write the market brief").</div>`:''}
     ${v?`<ul style="margin:6px 0 0;padding-left:18px">${v.points.map(p=>`<li style="margin:6px 0">${p.b?`<b>${E(p.b)}</b> `:''}${E(p.t||'')}</li>`).join('')}</ul><p class="small mute" style="margin:8px 0 0">Claude's write-up · ${E(v.written_at||'')}</p>`
       :`<ul style="margin:6px 0 0;padding-left:18px">${auto.map(x=>`<li style="margin:6px 0">${x}</li>`).join('')}</ul><p class="small mute" style="margin:8px 0 0">Built from the lists below. Claude's write-up replaces it after "write the market brief".</p>`}</div>`;
-  html+=pair('Sectors','#sectors',sec,5,'sec','Ranked by the share of each sector\'s stocks above their 50-day average.');
+  html+=`<div class="panel" style="margin-top:16px">${B&&B.status==='OK'?`<p style="margin:0">${strongLine(B)}</p><p class="small mute" style="margin:6px 0 0">${E(((B.sectors||{}).strong_rule)||'')} Every section downstream reads this one test. <a href="#sectors">The test, sector by sector →</a></p>`:''}</div>`;
+  html+=pair('Sectors','#sectors',sec,5,'sec','Ranked by the share of each sector\'s stocks above their 50-day average (participation; strong is the test above).');
   html+=pair('Industry groups','#industry',ind,10,'ind','Ranked by score = 1-month strength + this week\'s thrust (each 0–100).');
   html+=pair('Themes','#themes',th,10,'th','Ranked by score = 1-month strength + this week\'s thrust (each 0–100).');
   el.innerHTML=html}
@@ -1019,7 +1029,7 @@ function scanFilterBar(rows){const f=scanFilters(),pm=PBmap();
     <details class="small" style="margin:-4px 0 10px"><summary class="mute">What the chips mean${T.top_themes?', and today\'s top 8':''}</summary>
     <div style="margin:4px 0"><b>Strong theme:</b> ${E((T.definitions||{}).strong_theme||'')}.${T.top_themes?' Today: '+E(T.top_themes.map(x=>x.name).join(', '))+'.':''}</div>
     <div style="margin:4px 0"><b>Strong group, by industry:</b> ${E((T.definitions||{}).strong_group||'')}.${T.top_industries?' Today: '+E(T.top_industries.map(x=>x.name+' '+(x.gain_6m_pct>=0?'+':'')+x.gain_6m_pct+'%').join(', '))+'.':''}</div>
-    <div style="margin:4px 0"><b>Strong group, by sector:</b> ${E((T.definitions||{}).strong_sector||'')}.${T.top_sectors?' Today: '+E(T.top_sectors.map(x=>x.name+' '+x.above_50+'%').join(', '))+'.':''}</div>
+    <div style="margin:4px 0"><b>Strong group, by sector:</b> ${E((T.definitions||{}).strong_sector||'')}.${T.top_sectors?(T.top_sectors.length?' Today: '+E(T.top_sectors.map(x=>x.name+' '+x.above_50+'%').join(', '))+'.':' Today: no sector passes.'):''}</div>
     <div style="margin:4px 0"><b>Strong group only (the desk's strong groups):</b> ${E(((ESD()||{}).strong_group||{}).definition||'needs the Entry Scanner file')}. The same chip is on the Entry Scanner and TrendScan.</div>
     <div style="margin:4px 0"><b>RS leader:</b> ${E((T.definitions||{}).rs_leader||'')}.</div></details>`
     :`<div class="warn small" style="margin-bottom:10px"><b>The strong theme, strong group and RS leader chips need the next scan build.</b> ${E((T&&T.reason)||'This scan file was made before the chips existed.')}</div>`;
@@ -1322,7 +1332,7 @@ function stageWeather(){const el=$('v-stages'),S=SWD();
   html+=`<div class="panel" style="margin-top:14px"><h3 style="margin:0 0 4px">2 · Underneath: what the stocks are doing <span class="chip ${rc[B.read]||'c-n'}" style="margin-left:6px">${E((B.read||'').toLowerCase())}</span></h3><p style="margin:0 0 8px">${E(B.why||'')}.</p>
     <div class="grid2"><div>${(B.history||[]).length?swBreadthSVG(B.history):''}</div><div><table><thead><tr><th>Stage</th><th class="num">Now</th><th class="num">A week ago</th><th class="num">4 weeks ago</th></tr></thead><tbody>${[2,1,3,4].map(s=>`<tr><td>${swChip(s)}</td><td class="num"><b>${N(bn[s],1)}%</b></td><td class="num">${N(b1[s],1)}%</td><td class="num">${N(b4[s],1)}%</td></tr>`).join('')}</tbody></table>
     <p class="small mute" style="margin:8px 0 0">${E(B.population||'')}. How the read works: with the index rising, a fall of more than 3 points in the rising share (or a rise of more than 3 in the falling share) over 4 weeks = narrowing; with the index not rising, the opposite = improving underneath; otherwise the stocks confirm the index.</p></div></div></div>`;
-  const conflict=(S.sectors||[]).filter(s=>s.status==='OK'&&((s.short_term==='STRONG'&&s.stage===4)||(s.short_term==='WEAK'&&s.stage===2)));
+  const conflict=(S.sectors||[]).filter(s=>s.status==='OK'&&(((s.short_term==='STRONG'||s.short_term==='BROAD')&&s.stage===4)||(s.short_term==='WEAK'&&s.stage===2)));
   html+=`<div class="panel scroll" style="margin-top:14px;padding:6px 10px"><h3 style="margin:6px 0 2px">3 · Sectors, rising trends first</h3>${conflict.length?`<p class="small" style="margin:0 0 6px;color:var(--o)">${conflict.map(s=>`${E(s.etf)} reads ${E(s.short_term.toLowerCase())} on the short-term Sectors tab but is in a ${E(SWN[s.stage].toLowerCase())} on the weekly chart (${s.weeks} weeks)`).join('; ')}: ${conflict.some(s=>s.stage===4)?'a short-term bounce inside a falling trend until the weekly stage turns.':'short-term weakness inside a rising trend.'}</p>`:''}
     <table><thead><tr><th>Sector</th><th>Stage</th><th class="num">Weeks in it</th><th>This week reads</th><th class="num">Strength vs S&amp;P 500</th><th class="num">Members rising / falling</th><th>Short-term read (Sectors tab)</th><th></th></tr></thead><tbody>${(S.sectors||[]).map(s=>s.status!=='OK'?`<tr><td>${E(s.etf)}</td><td colspan="7" class="no">not read</td></tr>`:`<tr><td><b>${E(s.etf)}</b> ${E(s.name)}</td><td>${swChip(s.stage)}</td><td class="num">${s.weeks}</td><td>${s.change_in_progress?`<span style="color:var(--o)">${E(SWN[s.reading])}</span>`:'<span class="mute">same</span>'}</td><td class="num">${s.rs==null?'–':`${s.rs>0?'+':''}${N(s.rs,1)} ${s.rs_rising?'▲':'▼'}`}</td><td class="num">${s.members_rising} / ${s.members_falling} <span class="mute">of ${s.members}</span></td><td class="small">${E((s.short_term||'–').toLowerCase())}</td><td class="small"><a href="#sector-q" data-sw-sec="${E(s.etf)}">drill down →</a></td></tr>`).join('')}</tbody></table></div>`;
   const H=(S.held||[]).slice().sort((a,b)=>(b.stage||0)-(a.stage||0));
@@ -1374,8 +1384,8 @@ function swBrief(full){const S=SWD();if(!S)return`<div class="warn">Stage weathe
 /* ---------------- routing ---------------- */
 Object.assign(R,{th:themes,ig:industry,jt:journal});
 /* ---------------- Entry Scanner: the Playbook's six layers on AQEv2 data (PM, 1 Dec 2026) ----------------
-   Reads window.AQE_ES (dist/entry_scanner.js, built by aqev2/daily_scan/entry_scanner.py). Stocks from the 5 strongest and
-   5 weakest sectors and themes; no AQEv2 scan gate and no scan odds here. */
+   Reads window.AQE_ES (dist/entry_scanner.js, built by aqev2/daily_scan/entry_scanner.py). Stocks from the strong sectors (the desk's
+   strong-sector test), the 5 weakest sectors and the 5 strongest and weakest themes; no AQEv2 scan gate and no scan odds here. */
 const ESD=()=>window.AQE_ES||null;
 const ES_MISSING=`<h2>Entry Scanner</h2><div class="warn"><b>The Entry Scanner file did not load (dist/entry_scanner.js).</b> The Build button makes it; double-click aqev2\\run_daily_scan.bat to make it now.</div>`;
 const LOK=g=>g&&g.ok?'<span style="color:var(--gfg);font-weight:700">✓</span>':'<span style="color:var(--rfg);font-weight:700">✗</span>';
@@ -1525,7 +1535,7 @@ function esChart(r){const M=ESD();if(r.ma){const C=((window.AQE_ESMA||{}).charts
 const esLeg=(X,lv)=>X&&X.tf?wmLeg(X.tf,lv):candleLegend(lv);
 const esLv=r=>r.setup&&r.entry!=null?[{t:'Buy',name:'buy point',p:r.entry,col:'var(--gold)'},{t:'Stop',name:'stop',p:r.stop,col:'var(--red)'}]:[];
 /* Strong group, desk-wide (PM 4 Dec 2026): one definition for every list (Entry Scanner, its layer lists, Daily Scan, TrendScan):
-   in one of the 5 strongest sectors or themes (layer 2), or an industry in the top 30%. Written by entry_scanner.py. */
+   in a strong sector (the desk's strong-sector test) or one of the 5 strongest themes (layer 2), or an industry in the top 30%. Written by entry_scanner.py. */
 const sgSet=()=>{const M=ESD();if(!M||!M.strong_group)return null;if(!M._sg)M._sg=new Set(M.strong_group.tickers);return M._sg};
 const sgHas=t=>{const x=sgSet();return!!(x&&x.has(t))};
 const sgChip=(on,n,attr)=>sgSet()?`<button class="tbtn${on?' gold':''}" ${attr} style="min-height:34px">${on?'✓ ':''}Strong group only <span class="mute">(${n})</span></button>`:'';
@@ -1542,7 +1552,7 @@ const ES_FAMS=()=>Object.keys((ESD()||{}).entry_rules||{});
 const esFamName=f=>f==='VCP'?'Tight coil (VCP)':f;
 function entryScannerTab(){const el=$('v-entry-scanner'),M=ESD();if(!M){el.innerHTML=ES_MISSING;return}
   const f=esF(),mx=(M.funnel[0]||{}).count||1;
-  let h=`<h2>Entry Scanner: the Playbook's five gates, with the catalyst as a bonus</h2><p class="small" style="margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--gold);background:var(--goldd)"><b>Where these stocks come from:</b> every stock in today's 5 strongest and 5 weakest sectors and themes, run through your Playbook funnel. Its own list: it does not use the AQEv2 Daily Scan. A stock also on today's Daily Scan is marked.</p><p class="lede" style="color:var(--ink)"><b>${E(M.headline)}</b></p>`;
+  let h=`<h2>Entry Scanner: the Playbook's five gates, with the catalyst as a bonus</h2><p class="small" style="margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--gold);background:var(--goldd)"><b>Where these stocks come from:</b> every stock in today's strong sectors (the desk's one strong-sector test, see Sectors) and 5 weakest sectors, and in the 5 strongest and 5 weakest themes, run through your Playbook funnel. Its own list: it does not use the AQEv2 Daily Scan. A stock also on today's Daily Scan is marked.</p><p class="lede" style="color:var(--ink)"><b>${E(M.headline)}</b></p>`;
   if(M.status!=='OK')h+=`<div class="warn"><b>Some inputs are missing, so some layers are incomplete.</b> ${E(M.reason)}</div>`;
   h+=`<p class="small mute" style="margin:6px 0 0">${E(dShort(M.session))} close. From the macro down to the entry: the Weather, then the strongest and weakest sectors and themes, their leaders, a set-up, and a buy point with a stop that fits. A fresh catalyst is a bonus, not a gate: it puts a name higher in each list and shows as a catalyst badge. This tab does not use the AQEv2 scan.</p>`;
   const grp=(t,rows,k)=>`<div class="panel" style="padding:12px 14px"><h3 style="margin:0 0 6px">${t}</h3><table><tbody>${rows.map(x=>`<tr><td class="small" style="color:${x.side==='strong'?'var(--gfg)':(x.assessment==='STRONG'?'var(--o)':'var(--rfg)')}">${x.side==='strong'?'Strong':'Weak'} #${x.rank}</td><td class="small"><b>${E(x.name)}</b>${x.side==='weak'&&x.assessment==='STRONG'?'<div class="mute">ranked among the weakest five, though still strong</div>':''}</td><td class="num small">${k(x)}</td></tr>`).join('')}</tbody></table></div>`;
