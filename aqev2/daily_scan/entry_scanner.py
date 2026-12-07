@@ -428,9 +428,9 @@ def run(day: str | None = None) -> dict:
                      **ticks.get(tk, tick_blank)})
         if mach and any(family(g.get("setup", "")) in WM.FAMILIES for g in live):
             ma_charts[tk] = mach
-        if (best and (fam not in WM.FAMILIES or best["status"] in ("TRIGGERED", "READY"))) or cat:  # set-ups and every catalyst stock get a chart (PM 2 Dec); moving-average
-            # set-ups draw their own weekly (or 10/20/50-day) chart from entry_scanner_ma.js; their daily chart is kept only when
-            # triggered or ready (the shortlist and the Triggers book read it)
+        if best or cat:  # every set-up and every catalyst stock gets a daily chart (PM 2 Dec). Moving-average set-ups also draw their
+            # weekly (or 10/20/50-day) chart from entry_scanner_ma.js; their daily chart is kept too because the AIC packet reads its
+            # price-structure readings (20-day high, stochastic, volume, impulse) from these bars (7 Dec: 66 of 157 had none)
             charts[tk] = _chart(df)
     rows.sort(key=lambda r: (-r["gates_cleared"], not r["catalyst"], r["side"] != "strong", -(r["rs_rank"] or 0)))
     # set-up counts by type (every live set-up a stock has, not only its best one), and the moving-average ones by status
