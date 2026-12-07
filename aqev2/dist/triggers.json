@@ -1,8 +1,8 @@
 {
  "status": "PARTIAL",
  "reason": "Today's shortlist: Your shortlist has not been shared with the watch list yet, so only the other modules are covered.",
- "built_at": "Mon 07 Dec 02:04 SGT",
- "built_at_iso": "2026-12-07T02:04:56+08:00",
+ "built_at": "Mon 07 Dec 12:33 SGT",
+ "built_at_iso": "2026-12-07T12:33:46+08:00",
  "session": "2026-12-04",
  "sources": {
   "Entry Scanner": {
@@ -14,14 +14,14 @@
   "AIC": {
    "status": "OK",
    "reason": null,
-   "session": "2026-12-03",
-   "count": 3
+   "session": "2026-12-04",
+   "count": 4
   },
   "Daily Scan": {
    "status": "OK",
    "reason": null,
    "session": "2026-12-04",
-   "count": 23
+   "count": 22
   },
   "TrendScan": {
    "status": "OK",
@@ -37,8 +37,8 @@
   "Market read": {
    "status": "OK",
    "reason": null,
-   "session": "2026-12-03",
-   "count": 8,
+   "session": "2026-12-04",
+   "count": 6,
    "note": "S&P 500 levels are checked on the S&P 500 itself."
   },
   "Adhoc insights": {
@@ -70,7 +70,7 @@
      "label": "Strong group",
      "detail": "a strong sector, leading theme or strong industry (the desk's one tests)",
      "default": true,
-     "count": 18
+     "count": 17
     },
     {
      "id": "theme",
@@ -84,7 +84,7 @@
      "label": "RS leader",
      "detail": "RS rank in the top 20% (the Entry Scanner's leader layer when there is no RS rank)",
      "default": true,
-     "count": 9
+     "count": 8
     },
     {
      "id": "rebound",
@@ -98,7 +98,7 @@
      "label": "Rebound names need the committee and the odds",
      "detail": "A rebound name is never GO while the committee is on HOLD or PASS, or while the scan's odds lean down (its chance of -10% is at least its chance of +15%). The tile says which.",
      "default": true,
-     "count": 9
+     "count": 11
     },
     {
      "id": "odds",
@@ -158,6 +158,7 @@
      "via": [
       "group",
       "rebound",
+      "lane_gate",
       "odds"
      ]
     },
@@ -273,18 +274,11 @@
      ]
     },
     {
-     "t": "SN",
-     "name": "SharkNinja, Inc.",
-     "via": [
-      "group",
-      "rs"
-     ]
-    },
-    {
      "t": "SNEX",
      "name": "StoneX Group Inc.",
      "via": [
       "rebound",
+      "lane_gate",
       "odds"
      ]
     },
@@ -307,7 +301,7 @@
      ]
     }
    ],
-   "count": 23,
+   "count": 22,
    "validity": "The open check is valid for the next session only and is made once, at the open; the gate and the evidence are read from the latest scan.",
    "note": null
   },
@@ -495,7 +489,7 @@
   "AIC": {
    "status": "OK",
    "reason": null,
-   "session": "2026-12-03",
+   "session": "2026-12-04",
    "role": "buy levels + evidence",
    "contributes": "Buy levels from the voices on ADVANCE (always watched), the flip badge, and conviction evidence. A HOLD name appears only if the Entry Scanner gives it a level and it passes the gate.",
    "filters": [
@@ -504,29 +498,29 @@
      "label": "ADVANCE names",
      "detail": "the voices on ADVANCE give the acts-when levels; always watched, no gate",
      "default": true,
-     "count": 1
+     "count": 0
     },
     {
      "id": "flip",
      "label": "Verdict flip badge",
      "detail": "what would move a name between ADVANCE and HOLD (ADVANCE needs 3 of 7 voices); a HOLD one vote short shows it only if it passes the gate",
      "default": true,
-     "count": 1
+     "count": 0
     },
     {
      "id": "comm",
      "label": "Evidence: committee conviction",
      "detail": "voices on ADVANCE or HOLD at conviction 4 or 5: one dot each, up to 3 (a PASS vote never counts)",
      "default": true,
-     "count": 2
+     "count": 4
     }
    ],
    "names": [
     {
-     "t": "CAKE",
-     "name": "The Cheesecake Factory Incorporated",
+     "t": "JNJ",
+     "name": "Johnson & Johnson",
      "via": [
-      "flip"
+      "comm"
      ]
     },
     {
@@ -537,15 +531,21 @@
      ]
     },
     {
-     "t": "SN",
-     "name": "SharkNinja, Inc.",
+     "t": "RMD",
+     "name": "ResMed Inc.",
      "via": [
-      "advance",
+      "comm"
+     ]
+    },
+    {
+     "t": "TMO",
+     "name": "Thermo Fisher Scientific Inc.",
+     "via": [
       "comm"
      ]
     }
    ],
-   "count": 3,
+   "count": 4,
    "validity": "A voice's level is valid for the window the voice names, otherwise 10 sessions from the committee run; after that date it drops off the board.",
    "note": null
   }
@@ -1636,7 +1636,90 @@
      "rebound"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "PASS",
+    "strength": "Strong",
+    "counts": {
+     "ADVANCE": 0,
+     "HOLD": 0,
+     "PASS": 7
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 3,
+     "adv": 0,
+     "voices": [
+      {
+       "voice": "raschke",
+       "level": 466.0,
+       "text": "Not a set-up. A close above 466.00 within 5 sessions is the scan's check."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 481.15,
+       "text": "A close above the value line at 481.15 with volume would turn the picture; the scan wants above 466.00."
+      },
+      {
+       "voice": "livermore",
+       "level": 492.77,
+       "text": "Nothing now. It would need a close above 492.77 (the recent bounce high) to turn."
+      }
+     ],
+     "level": 492.77
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not yet. I would need it back above its 50-day line and within about 15% of its high.",
+      "wrong_if": "It closes above 466.00 within 5 sessions on heavy volume."
+     },
+     {
+      "id": "minervini",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not applicable until it retakes its 50-day line.",
+      "wrong_if": "A close above 466.00 with volume would show the dip is bought."
+     },
+     {
+      "id": "livermore",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Nothing now. It would need a close above 492.77 (the recent bounce high) to turn.",
+      "wrong_if": "A close above 594.0 (the 20-day high) would show I was wrong."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not applicable for a pass.",
+      "wrong_if": "A close above 466.00 within 5 sessions would show the dip was bought."
+     },
+     {
+      "id": "seow",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "A close above 594.0 (its 20-day high) would reverse my read."
+     },
+     {
+      "id": "raschke",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not a set-up. A close above 466.00 within 5 sessions is the scan's check.",
+      "wrong_if": "It closes above 490.43 (recent high) quickly."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "A close above the value line at 481.15 with volume would turn the picture; the scan wants above 466.00.",
+      "wrong_if": "A close above 481.15 on rising volume."
+     }
+    ]
+   },
    "scan": {
     "list": "Watch",
     "rank": 10,
@@ -1716,77 +1799,82 @@
      "adv": 1,
      "voices": [
       {
+       "voice": "minervini",
+       "level": 334.18,
+       "text": "Not applicable; a close above 334.18 (the reclaim) would only show the shape works, not that it is a leader."
+      },
+      {
        "voice": "livermore",
-       "level": 334.87,
-       "text": "A close above 334.87, the buy point, then above 351.34, the 20-day high, on volume above 1.5 times normal."
+       "level": 334.18,
+       "text": "A close back above 334.18 (the reclaim level), then above 351.34 (the 20-day high) on volume above 1.5 times normal."
       },
       {
        "voice": "elder-lens",
-       "level": 334.87,
-       "text": "The colour turns from red to blue or green with force turning up; a close above 334.87 (the scanner's buy trigger) would confirm."
-      },
-      {
-       "voice": "wyckoff",
-       "level": 338.75,
-       "text": "A close above 338.75 (the value line) on volume above 1.5 times normal, then the 351.34 high."
+       "level": 334.18,
+       "text": "The impulse turning from red to blue or green, with a close above 334.18 (the Entry Scanner buy trigger)."
       },
       {
        "voice": "seow",
-       "level": 351.34,
-       "text": "Not now; I would look again on a close above 351.34 (20-day and 50-day high) with flow above 0."
+       "level": 334.18,
+       "text": "Not yet; a close above 334.18 with flow above zero would make me look again."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 334.18,
+       "text": "A close back above 334.18 with volume at least 1.5 times normal; stop at 332.25."
       }
      ],
-     "level": 334.87
+     "level": 334.18
     },
     "voices": [
      {
       "id": "oneil",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not a candidate unless the rank climbs above 80 and money flow turns positive.",
-      "wrong_if": "A close above 334.87 with volume well above normal and up/down volume above 1 would say I am too cautious."
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "It closes above 334.18 on rising volume and strength rank improves."
      },
      {
       "id": "minervini",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not a candidate while it passes fewer than 6 checks.",
-      "wrong_if": "A close above 351.34 (its 20-day and 50-day high) with the 50-day average over the longer lines would change the read."
+      "acts_when": "Not applicable; a close above 334.18 (the reclaim) would only show the shape works, not that it is a leader.",
+      "wrong_if": "A close above 351.34 (the 20-day high) on volume above 1.5 times normal would show leadership I am missing."
      },
      {
       "id": "livermore",
       "stance": "HOLD",
       "conviction": 2,
-      "acts_when": "A close above 334.87, the buy point, then above 351.34, the 20-day high, on volume above 1.5 times normal.",
-      "wrong_if": "A close under 332.25, the undercut low, would break the setup."
+      "acts_when": "A close back above 334.18 (the reclaim level), then above 351.34 (the 20-day high) on volume above 1.5 times normal.",
+      "wrong_if": "A close under 332.25 (the undercut low and stop) would show the reaction is a break."
      },
      {
       "id": "elder-lens",
       "stance": "HOLD",
       "conviction": 2,
-      "acts_when": "The colour turns from red to blue or green with force turning up; a close above 334.87 (the scanner's buy trigger) would confirm.",
-      "wrong_if": "A close under 332.25 (the scanner's stop) would break the picture."
+      "acts_when": "The impulse turning from red to blue or green, with a close above 334.18 (the Entry Scanner buy trigger).",
+      "wrong_if": "A close under 332.25 (the Entry Scanner stop)."
      },
      {
       "id": "seow",
       "stance": "PASS",
       "conviction": 3,
-      "acts_when": "Not now; I would look again on a close above 351.34 (20-day and 50-day high) with flow above 0.",
-      "wrong_if": "I am wrong to pass if it closes above 334.87, the scan's buy level, with money flow turning positive."
+      "acts_when": "Not yet; a close above 334.18 with flow above zero would make me look again.",
+      "wrong_if": "A close above 351.34 (its 20-day high)."
      },
      {
       "id": "raschke",
       "stance": "ADVANCE",
-      "conviction": 3,
-      "acts_when": "A move above 335.83 (today's high); the scan's buy level is 334.87.",
-      "wrong_if": "A close under 332.25 (the undercut low and stop)."
+      "conviction": 2,
+      "acts_when": "A move through 342.12 (today's high, the trigger), or a close back above 334.18 (the undercut reclaim).",
+      "wrong_if": "It closes under 326.57 (the 20-day low); the Entry Scanner stop is 332.25."
      },
      {
       "id": "wyckoff",
       "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 338.75 (the value line) on volume above 1.5 times normal, then the 351.34 high.",
-      "wrong_if": "A close under 332.25 (the undercut low) or under 326.57 (the 20-day low) would end the base."
+      "conviction": 3,
+      "acts_when": "A close back above 334.18 with volume at least 1.5 times normal; stop at 332.25.",
+      "wrong_if": "A close under 332.25, the undercut low, or under the 326.57 20-day low."
      }
     ]
    },
@@ -1854,7 +1942,105 @@
      "setup"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "HOLD",
+    "strength": "Majority",
+    "counts": {
+     "ADVANCE": 1,
+     "HOLD": 5,
+     "PASS": 1
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 2,
+     "adv": 1,
+     "voices": [
+      {
+       "voice": "oneil",
+       "level": 370.09,
+       "text": "A close above 370.09 on volume above 1.5 times normal."
+      },
+      {
+       "voice": "minervini",
+       "level": 394.73,
+       "text": "A close above 394.73 (the 20-day and 50-day high) on volume above 1.5 times normal."
+      },
+      {
+       "voice": "livermore",
+       "level": 394.73,
+       "text": "A close above 394.73 (the 20-day and 50-day high) on volume above 1.5 times normal."
+      },
+      {
+       "voice": "seow",
+       "level": 394.73,
+       "text": "A close above 394.73 (its 20-day and 50-day high) with flow back above zero."
+      },
+      {
+       "voice": "raschke",
+       "level": 394.73,
+       "text": "Not a set-up. A close above 394.73 (the 20-day high) would be a real breakout."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 394.73,
+       "text": "A close above 394.73, the 20-day high, on volume at least 1.5 times normal, or a hold above 365.37."
+      }
+     ],
+     "level": 394.73
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 370.09 on volume above 1.5 times normal.",
+      "wrong_if": "It closes under 365.37, the Entry Scanner stop."
+     },
+     {
+      "id": "minervini",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 394.73 (the 20-day and 50-day high) on volume above 1.5 times normal.",
+      "wrong_if": "A close under 365.37 (the bottom of the bunched lines) breaks the coil."
+     },
+     {
+      "id": "livermore",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 394.73 (the 20-day and 50-day high) on volume above 1.5 times normal.",
+      "wrong_if": "A close under 365.37 (the bottom of the bunched lines, the stop) would end the set-up; the 20-day low is 351.3."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "ADVANCE",
+      "conviction": 3,
+      "acts_when": "It holds a close above 370.09 (the Entry Scanner buy trigger) with the impulse green.",
+      "wrong_if": "A close under 365.37 (the Entry Scanner stop)."
+     },
+     {
+      "id": "seow",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 394.73 (its 20-day and 50-day high) with flow back above zero.",
+      "wrong_if": "A close under 365.37, the bottom of the bunched lines."
+     },
+     {
+      "id": "raschke",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not a set-up. A close above 394.73 (the 20-day high) would be a real breakout.",
+      "wrong_if": "It closes above 371.27 with volume at least 1.5 times normal and keeps rising."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 394.73, the 20-day high, on volume at least 1.5 times normal, or a hold above 365.37.",
+      "wrong_if": "A close under 365.37, the bottom of the bunched lines."
+     }
+    ]
+   },
    "scan": null,
    "entry": {
     "setup": "Lines bunched (daily",
@@ -1942,77 +2128,72 @@
      "adv": 0,
      "voices": [
       {
-       "voice": "seow",
-       "level": 18.76,
-       "text": "Not for my method; it would need a close above 18.76 and a turn back above the 50-day average."
-      },
-      {
        "voice": "raschke",
-       "level": 18.76,
-       "text": "Not a setup now. I would need a close above 18.76 (the scan check) and a base that holds above 16.92."
+       "level": 17.98,
+       "text": "Not a set-up. A close above 17.98 (today's high) would be a first sign."
       },
       {
        "voice": "wyckoff",
-       "level": 21.69,
-       "text": "No long. A spring under 16.92 that closes back above it, then a close above 21.69, would start a new range."
+       "level": 17.98,
+       "text": "A spring under 16.92 that closes back above it, then a close above 17.98."
       },
       {
        "voice": "livermore",
-       "level": 34.1,
-       "text": "Nothing to act on. A close above 34.1, the 20-day high, would be the first sign."
+       "level": 19.68,
+       "text": "Nothing now. A close above 19.68 would be the first sign."
       }
      ],
-     "level": 21.69
+     "level": 19.68
     },
     "voices": [
      {
       "id": "oneil",
       "stance": "PASS",
-      "conviction": 5,
-      "acts_when": "Not a candidate; it would need to get back above its 50-day average and rebuild.",
-      "wrong_if": "A close above 18.76 within 5 sessions on volume above normal would argue the selling is done."
+      "conviction": 4,
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "It closes above 17.98 within 5 sessions and keeps rising on volume above normal."
      },
      {
       "id": "minervini",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not a candidate.",
-      "wrong_if": "A reclaim of the 200-day average and a rising trend would be needed to change my mind."
+      "acts_when": "Not applicable.",
+      "wrong_if": "A close above 20.37 with volume would show a recovery, though still not a Stage 2."
      },
      {
       "id": "livermore",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Nothing to act on. A close above 34.1, the 20-day high, would be the first sign.",
-      "wrong_if": "I am wrong if it closes above 34.1 on volume above 1.5 times normal."
+      "acts_when": "Nothing now. A close above 19.68 would be the first sign.",
+      "wrong_if": "A close above 27.76 (the 20-day high) would show I was wrong."
      },
      {
       "id": "elder-lens",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not applicable to a pass; I would need the weekly stage to turn back to a rising trend.",
-      "wrong_if": "A close above 18.76 (the scan's check) with the 13-day average turning up would show I am wrong."
+      "acts_when": "Not applicable for a pass.",
+      "wrong_if": "A close above 17.98 within 5 sessions would show a turn is under way."
      },
      {
       "id": "seow",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not for my method; it would need a close above 18.76 and a turn back above the 50-day average.",
-      "wrong_if": "I am wrong to pass if it closes above 18.76 within 5 sessions with flow turning positive."
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "A close above 17.98 within 5 sessions."
      },
      {
       "id": "raschke",
       "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not a setup now. I would need a close above 18.76 (the scan check) and a base that holds above 16.92.",
-      "wrong_if": "I am wrong if it closes above 18.76 within 5 sessions and holds above the scan stop of 16.36."
+      "conviction": 3,
+      "acts_when": "Not a set-up. A close above 17.98 (today's high) would be a first sign.",
+      "wrong_if": "It closes above 19.0 and holds."
      },
      {
       "id": "wyckoff",
       "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "No long. A spring under 16.92 that closes back above it, then a close above 21.69, would start a new range.",
-      "wrong_if": "A close above 18.76 within 5 sessions is the first sign I am wrong; a close above 21.69 would confirm it."
+      "conviction": 3,
+      "acts_when": "A spring under 16.92 that closes back above it, then a close above 17.98.",
+      "wrong_if": "A close above 21.11, the 20-day value, would show I am wrong."
      }
     ]
    },
@@ -2082,104 +2263,106 @@
     "rebound": true
    },
    "tags": {
-    "AIC": [
-     "flip"
-    ],
     "Daily Scan": [
      "rebound"
     ]
    },
    "aic": {
     "verdict": "HOLD",
-    "strength": "Majority",
+    "strength": "Strong",
     "counts": {
-     "ADVANCE": 2,
-     "HOLD": 5,
+     "ADVANCE": 1,
+     "HOLD": 6,
      "PASS": 0
     },
     "voters": 7,
     "flip": {
      "dir": "up",
-     "need": 1,
-     "adv": 2,
+     "need": 2,
+     "adv": 1,
      "voices": [
       {
        "voice": "oneil",
-       "level": 107.19,
-       "text": "A close back above its 50-day average and above 107.19 (the scan's check) on volume above 1.4 times normal."
-      },
-      {
-       "voice": "livermore",
-       "level": 107.19,
-       "text": "A first close above 107.19, then above 111.6 and finally above 120.78, the 20-day high."
-      },
-      {
-       "voice": "elder-lens",
-       "level": 107.19,
-       "text": "The first non-red colour with force turning up; a close above 107.19 (the scan's check) would help."
-      },
-      {
-       "voice": "seow",
-       "level": 107.19,
-       "text": "A close above 107.19, the scan's check level, back over the 50-day average with the CCI turning up."
+       "level": 110.22,
+       "text": "A close above 110.22 on volume above 1.5 times normal."
       },
       {
        "voice": "minervini",
-       "level": 120.78,
-       "text": "A close back above its 50-day average and then a close above 120.78."
+       "level": 110.22,
+       "text": "A close above 110.22 (the buy trigger) on volume at least 1.5 times its 50-day average, and back over the 50-day line."
+      },
+      {
+       "voice": "livermore",
+       "level": 110.22,
+       "text": "A close above 110.22 (top of the bunched lines) on volume above 1.5 times normal."
+      },
+      {
+       "voice": "seow",
+       "level": 110.22,
+       "text": "A close above 110.22 on volume above 1.5 times normal."
+      },
+      {
+       "voice": "raschke",
+       "level": 110.22,
+       "text": "A close above 110.22 on volume at least 1.5 times normal."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 110.22,
+       "text": "A close above 110.22 with volume at least 1.5 times normal; stop at 109.34."
       }
      ],
-     "level": 107.19
+     "level": 110.22
     },
     "voices": [
      {
       "id": "oneil",
       "stance": "HOLD",
       "conviction": 2,
-      "acts_when": "A close back above its 50-day average and above 107.19 (the scan's check) on volume above 1.4 times normal.",
-      "wrong_if": "A close under 101.57 (the scan's stop level)."
+      "acts_when": "A close above 110.22 on volume above 1.5 times normal.",
+      "wrong_if": "It closes under 109.34, the Entry Scanner's stop (very close, only 0.8% risk), or under its 50-day line."
      },
      {
       "id": "minervini",
       "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close back above its 50-day average and then a close above 120.78.",
-      "wrong_if": "A close under 101.57 (the scan's stop) would risk a break of the rising trend."
+      "conviction": 3,
+      "acts_when": "A close above 110.22 (the buy trigger) on volume at least 1.5 times its 50-day average, and back over the 50-day line.",
+      "wrong_if": "A close under 109.34 (the scanner's stop for the bunch) would break the squeeze."
      },
      {
       "id": "livermore",
       "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A first close above 107.19, then above 111.6 and finally above 120.78, the 20-day high.",
-      "wrong_if": "A close under 101.57, the scan's stop, and under the 105.36 low would break the pullback."
+      "conviction": 3,
+      "acts_when": "A close above 110.22 (top of the bunched lines) on volume above 1.5 times normal.",
+      "wrong_if": "A close under 109.34 (the bottom of the bunched lines, the stop) would end the set-up; the 20-day low is 102.58."
      },
      {
       "id": "elder-lens",
-      "stance": "HOLD",
+      "stance": "ADVANCE",
       "conviction": 3,
-      "acts_when": "The first non-red colour with force turning up; a close above 107.19 (the scan's check) would help.",
-      "wrong_if": "A close under 101.57 (the scan's stop) would put the rising tide in doubt."
+      "acts_when": "A close above 110.22 (the Entry Scanner buy trigger) with the impulse turning green.",
+      "wrong_if": "A close under 109.34 (the Entry Scanner stop), or under 103.29 (the scan's stop) for a wider view."
      },
      {
       "id": "seow",
       "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 107.19, the scan's check level, back over the 50-day average with the CCI turning up.",
-      "wrong_if": "A close under 101.57, the scan's stop."
+      "conviction": 3,
+      "acts_when": "A close above 110.22 on volume above 1.5 times normal.",
+      "wrong_if": "A close under 109.34, the bottom of the bunched lines."
      },
      {
       "id": "raschke",
-      "stance": "ADVANCE",
-      "conviction": 3,
-      "acts_when": "A close above 107.19 (today's high, the scan check) is the trigger.",
-      "wrong_if": "A close under 102.58 (today's low); the scan stop is 101.57."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 110.22 on volume at least 1.5 times normal.",
+      "wrong_if": "It closes under 109.34 (the bottom of the bunched lines)."
      },
      {
       "id": "wyckoff",
-      "stance": "ADVANCE",
+      "stance": "HOLD",
       "conviction": 3,
-      "acts_when": "Now, at this test, with the first target at the 20-day high of 120.78. A close above 107.19 within 5 sessions confirms.",
-      "wrong_if": "A close under 102.58 (the spring low) or under 101.57 (the scan's stop) would fail the spring."
+      "acts_when": "A close above 110.22 with volume at least 1.5 times normal; stop at 109.34.",
+      "wrong_if": "A close under 109.34, the bottom of the bunched lines, or under the 20-day low of 102.58."
      }
     ]
    },
@@ -2251,7 +2434,90 @@
      "rebound"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "PASS",
+    "strength": "Strong",
+    "counts": {
+     "ADVANCE": 0,
+     "HOLD": 0,
+     "PASS": 7
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 3,
+     "adv": 0,
+     "voices": [
+      {
+       "voice": "raschke",
+       "level": 94.88,
+       "text": "Not a set-up today. I would look again after a close back above 94.88 (the 20-day low) following a dip under it."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 98.08,
+       "text": "Not an entry. Watch for a dip under 90.67 that closes back above it, then a close above 98.08."
+      },
+      {
+       "voice": "livermore",
+       "level": 111.4,
+       "text": "Nothing now. It would need a close back above 111.4 (the recent swing high) to stop being on the down line."
+      }
+     ],
+     "level": 111.4
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "PASS",
+      "conviction": 5,
+      "acts_when": "Not a candidate. I would only look again after a close above its 50-day line, which is 38.5% above today's price.",
+      "wrong_if": "It closes above 98.08 within 5 sessions (the scan's own check) and volume stays above normal."
+     },
+     {
+      "id": "minervini",
+      "stance": "PASS",
+      "conviction": 5,
+      "acts_when": "Not applicable; it would need to get back above its 200-day line and rebuild a base first.",
+      "wrong_if": "A close above 98.08 (the scan's 5-session check) with heavy volume would show the bounce has real buyers."
+     },
+     {
+      "id": "livermore",
+      "stance": "PASS",
+      "conviction": 5,
+      "acts_when": "Nothing now. It would need a close back above 111.4 (the recent swing high) to stop being on the down line.",
+      "wrong_if": "A close above 151.58 (the 20-day high) would show I was wrong to pass."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not applicable for a pass; it would need the trend to stop falling first.",
+      "wrong_if": "A close above 98.08 within 5 sessions, the scan's own check, would show the bounce is real."
+     },
+     {
+      "id": "seow",
+      "stance": "PASS",
+      "conviction": 5,
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "A close above 98.08 within 5 sessions with the weekly trend turning up would show I am too early."
+     },
+     {
+      "id": "raschke",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not a set-up today. I would look again after a close back above 94.88 (the 20-day low) following a dip under it.",
+      "wrong_if": "It closes above 98.08 (today's high) and holds, which would show the sell-off was exhausted."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not an entry. Watch for a dip under 90.67 that closes back above it, then a close above 98.08.",
+      "wrong_if": "A close above 98.08 within 5 sessions on heavy volume would show the selling is over and I was too early to pass."
+     }
+    ]
+   },
    "scan": {
     "list": "Main",
     "rank": 2,
@@ -2336,76 +2602,71 @@
      "voices": [
       {
        "voice": "raschke",
-       "level": 47.54,
-       "text": "Not a setup now. I would look again after a close above 47.54 (the scan's check) with the stochastic turning up."
+       "level": 46.25,
+       "text": "Not a set-up. It needs to close back above 46.25 (today's high)."
       },
       {
        "voice": "wyckoff",
-       "level": 55.28,
-       "text": "No long yet. A new range would need a close back above 55.28 (20-day value line) after a shakeout under 43.11."
+       "level": 46.25,
+       "text": "A dip under 43.11 that closes back above, then a close above 46.25."
       },
       {
        "voice": "livermore",
-       "level": 77.59,
-       "text": "Not a candidate now. It would need a close above 77.59, the 20-day high, to change the picture."
-      },
-      {
-       "voice": "seow",
-       "level": 77.59,
-       "text": "Nothing for my method yet: it would need a close back above its 20-day high of 77.59, which is far away."
+       "level": 54.9,
+       "text": "Nothing now. It would need a close above 54.9 (the recent bounce high)."
       }
      ],
-     "level": 77.59
+     "level": 54.9
     },
     "voices": [
      {
       "id": "oneil",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not a candidate for me. It would need to close above its 50-day average (36.6% above where it is now) and leave the falling trend first.",
-      "wrong_if": "A close above 47.54 within 5 sessions (the scan's own check) with volume above normal would show the bounce is real and I was too harsh."
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "It closes above 46.25 within 5 sessions on rising volume."
      },
      {
       "id": "minervini",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not a candidate. It would need to rebuild above its 200-day average first.",
-      "wrong_if": "A close back above 47.54 (the scan's 5-session check) with a recovering trend would show I was too harsh, though 0 of 8 checks still say no."
+      "acts_when": "Not applicable.",
+      "wrong_if": "A close above 46.25 would be a first bounce, not a Stage 2."
      },
      {
       "id": "livermore",
       "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not a candidate now. It would need a close above 77.59, the 20-day high, to change the picture.",
-      "wrong_if": "I am wrong to pass if it closes above 77.59 on volume above 1.5 times normal."
+      "conviction": 5,
+      "acts_when": "Nothing now. It would need a close above 54.9 (the recent bounce high).",
+      "wrong_if": "A close above 74.4 (the 20-day high) would show I was wrong."
      },
      {
       "id": "elder-lens",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not applicable to a pass; I would look again only after the weekly trend stops falling and the colour leaves red.",
-      "wrong_if": "A close above 47.54 (the scan's 5-session check) with the colour turning green would show the bounce is real and I was too harsh."
+      "acts_when": "Not applicable for a pass.",
+      "wrong_if": "A close above 46.25 within 5 sessions would show buyers back."
      },
      {
       "id": "seow",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Nothing for my method yet: it would need a close back above its 20-day high of 77.59, which is far away.",
-      "wrong_if": "I am wrong to pass if it closes above 47.54 within 5 sessions (the scan's own check) and the money flow turns positive."
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "A close above 46.25 within 5 sessions."
      },
      {
       "id": "raschke",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not a setup now. I would look again after a close above 47.54 (the scan's check) with the stochastic turning up.",
-      "wrong_if": "I am wrong to pass if it closes above 47.54 within 5 sessions and holds above the scan stop of 40.46."
+      "acts_when": "Not a set-up. It needs to close back above 46.25 (today's high).",
+      "wrong_if": "It closes above 46.25 and then above 48.27."
      },
      {
       "id": "wyckoff",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "No long yet. A new range would need a close back above 55.28 (20-day value line) after a shakeout under 43.11.",
-      "wrong_if": "A close above 47.54 within 5 sessions (the scan's check) would show buyers took control faster than I read."
+      "acts_when": "A dip under 43.11 that closes back above, then a close above 46.25.",
+      "wrong_if": "A close above 53.45, the 20-day value."
      }
     ]
    },
@@ -2488,24 +2749,34 @@
      "adv": 0,
      "voices": [
       {
+       "voice": "oneil",
+       "level": 217.83,
+       "text": "Not yet; a close above 217.83 on volume above 1.5 times normal would change it."
+      },
+      {
        "voice": "minervini",
        "level": 217.83,
-       "text": "A close above 217.83 on an expansion day (a 4%+ rise, close near the high) on volume above 1.5 times normal."
+       "text": "Not applicable; the trigger would be a close above 217.83 on an expansion day, but the group is against it."
       },
       {
        "voice": "livermore",
        "level": 217.83,
-       "text": "Not a candidate now. A close above 217.83 on a wide-range day with volume above 1.5 times normal would change it."
+       "text": "A close above 217.83 (the last pullback high) on a big-range day with volume above 1.5 times normal."
       },
       {
        "voice": "elder-lens",
        "level": 217.83,
-       "text": "A green day with the 13-day average turning up; a close above 217.83 (the scanner's buy trigger) would confirm."
+       "text": "The impulse turning back to blue or green, and a close above 217.83 (the Entry Scanner buy trigger)."
       },
       {
-       "voice": "seow",
-       "level": 223.01,
-       "text": "Not now; it would need a close above 223.01, its 20-day high, with flow turning positive."
+       "voice": "raschke",
+       "level": 217.83,
+       "text": "Not a set-up. A close above 217.83 (the pullback high), then 222.45."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 217.83,
+       "text": "Would reconsider on a close above 217.83 on an expansion day with volume above the day before."
       }
      ],
      "level": 217.83
@@ -2514,51 +2785,51 @@
      {
       "id": "oneil",
       "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not now. The scanner's buy trigger is 217.83, but sector weakness and negative money flow put me out.",
-      "wrong_if": "A close above 217.83 on volume above 1.4 times normal with money flow turning above 0."
+      "conviction": 3,
+      "acts_when": "Not yet; a close above 217.83 on volume above 1.5 times normal would change it.",
+      "wrong_if": "It closes above 217.83 on heavy volume with the Energy group improving."
      },
      {
       "id": "minervini",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 217.83 on an expansion day (a 4%+ rise, close near the high) on volume above 1.5 times normal.",
-      "wrong_if": "A close under 211.49 (the stop) would break the set-up."
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not applicable; the trigger would be a close above 217.83 on an expansion day, but the group is against it.",
+      "wrong_if": "A close above 222.45 (the 20-day high) on strong volume would show Energy leadership I am missing."
      },
      {
       "id": "livermore",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not a candidate now. A close above 217.83 on a wide-range day with volume above 1.5 times normal would change it.",
-      "wrong_if": "I am wrong to pass if it closes above 223.01, the 20-day high, on that volume."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 217.83 (the last pullback high) on a big-range day with volume above 1.5 times normal.",
+      "wrong_if": "A close under 210.75 (the Entry Scanner stop) would break the pause; the 20-day low is 205.34."
      },
      {
       "id": "elder-lens",
       "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "A green day with the 13-day average turning up; a close above 217.83 (the scanner's buy trigger) would confirm.",
-      "wrong_if": "A close under 211.49 (the scanner's stop) would break the picture."
+      "conviction": 2,
+      "acts_when": "The impulse turning back to blue or green, and a close above 217.83 (the Entry Scanner buy trigger).",
+      "wrong_if": "A close under 210.75 (the Entry Scanner stop)."
      },
      {
       "id": "seow",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not now; it would need a close above 223.01, its 20-day high, with flow turning positive.",
-      "wrong_if": "I am wrong to pass if it closes above 217.83, the scan's trigger, on strong volume."
+      "acts_when": "Not yet.",
+      "wrong_if": "A close above 222.45 (its 20-day high) on a big up day."
      },
      {
       "id": "raschke",
       "stance": "PASS",
       "conviction": 3,
-      "acts_when": "Not a setup now. A big up day through 217.83 (the buy level) would be the signal.",
-      "wrong_if": "I am wrong if it closes above 217.83 on a strong day and holds above 211.49."
+      "acts_when": "Not a set-up. A close above 217.83 (the pullback high), then 222.45.",
+      "wrong_if": "It closes above 217.83 on a day 4% or more up."
      },
      {
       "id": "wyckoff",
       "stance": "PASS",
-      "conviction": 2,
-      "acts_when": "Not yet. I would look at a wide bar closing in the top third on volume, through 217.83.",
-      "wrong_if": "A close above 217.83 on above-normal volume would show demand had returned and I should not have passed."
+      "conviction": 3,
+      "acts_when": "Would reconsider on a close above 217.83 on an expansion day with volume above the day before.",
+      "wrong_if": "A close above 222.45, the 20-day high, would show I am wrong."
      }
     ]
    },
@@ -2634,7 +2905,105 @@
      "setup"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "HOLD",
+    "strength": "Majority",
+    "counts": {
+     "ADVANCE": 1,
+     "HOLD": 5,
+     "PASS": 1
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 2,
+     "adv": 1,
+     "voices": [
+      {
+       "voice": "oneil",
+       "level": 232.6,
+       "text": "A close above 232.60 on volume above 1.5 times normal."
+      },
+      {
+       "voice": "minervini",
+       "level": 238.45,
+       "text": "A close above 238.45 (the 20-day high) on volume above 1.5 times normal."
+      },
+      {
+       "voice": "raschke",
+       "level": 238.45,
+       "text": "Not a set-up. A close above 238.45 (the 20-day high)."
+      },
+      {
+       "voice": "livermore",
+       "level": 238.46,
+       "text": "A close above 238.46 (the 50-day and 100-day high) on volume above 1.5 times normal."
+      },
+      {
+       "voice": "seow",
+       "level": 238.46,
+       "text": "A close above 238.46 (its 50-day high) on volume above 1.5 times normal."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 238.46,
+       "text": "A close above 238.46, the 50-day high, on volume at least 1.5 times normal, or a hold near 229.33."
+      }
+     ],
+     "level": 238.45
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 232.60 on volume above 1.5 times normal.",
+      "wrong_if": "It closes under 227.32, the Entry Scanner stop."
+     },
+     {
+      "id": "minervini",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 238.45 (the 20-day high) on volume above 1.5 times normal.",
+      "wrong_if": "A close under 227.32 (the stop and the 50-day line) breaks the base."
+     },
+     {
+      "id": "livermore",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 238.46 (the 50-day and 100-day high) on volume above 1.5 times normal.",
+      "wrong_if": "A close under 227.32 (the bottom of the bunched lines, the stop) would end the set-up."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "ADVANCE",
+      "conviction": 3,
+      "acts_when": "A close above 232.6 (the Entry Scanner buy trigger, which is now the close) with the impulse still green.",
+      "wrong_if": "A close under 227.32 (the Entry Scanner stop)."
+     },
+     {
+      "id": "seow",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 238.46 (its 50-day high) on volume above 1.5 times normal.",
+      "wrong_if": "A close under 227.32, the bottom of the bunched lines."
+     },
+     {
+      "id": "raschke",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not a set-up. A close above 238.45 (the 20-day high).",
+      "wrong_if": "It closes above 232.84 and 238.45 on rising volume."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 238.46, the 50-day high, on volume at least 1.5 times normal, or a hold near 229.33.",
+      "wrong_if": "A close under 227.32, the entry stop."
+     }
+    ]
+   },
    "scan": null,
    "entry": {
     "setup": "Lines bunched (daily",
@@ -2708,12 +3077,12 @@
     ]
    },
    "aic": {
-    "verdict": "HOLD",
+    "verdict": "PASS",
     "strength": "Majority",
     "counts": {
      "ADVANCE": 0,
-     "HOLD": 5,
-     "PASS": 2
+     "HOLD": 3,
+     "PASS": 4
     },
     "voters": 7,
     "flip": {
@@ -2722,92 +3091,82 @@
      "adv": 0,
      "voices": [
       {
-       "voice": "oneil",
-       "level": 82.91,
-       "text": "A close above 82.91 (the scan's check) and back above its 50-day average on volume above 1.4 times normal."
-      },
-      {
        "voice": "elder-lens",
-       "level": 82.91,
-       "text": "The red gives way to blue or green with force turning up; a close above 82.91 (the scan's check) would help."
-      },
-      {
-       "voice": "seow",
-       "level": 82.91,
-       "text": "Not now; it would need to reclaim its 50-day average and close above 82.91."
+       "level": 80.69,
+       "text": "The impulse turning from red to blue or green, and a close above 80.69 (the scan's check)."
       },
       {
        "voice": "raschke",
-       "level": 82.91,
-       "text": "A close above 82.91 (today's high, the scan check) with the stochastic turning up."
+       "level": 80.69,
+       "text": "Not a set-up. A close above 80.69 (today's high) with the stochastic turning up would start one."
       },
       {
        "voice": "wyckoff",
-       "level": 82.91,
-       "text": "A spring: a dip under 78.13 that closes back above it, or a close above 82.91."
+       "level": 80.69,
+       "text": "A dip under 78.13 that closes back above it (a spring), or a close above 80.69."
       },
       {
        "voice": "minervini",
-       "level": 91.38,
-       "text": "A close back above its 50-day average and a rise through 91.38 (the 20-day high)."
+       "level": 89.2,
+       "text": "A close back above its 50-day line and the 20-day high at 89.20 on volume above 1.5 times normal."
       },
       {
        "voice": "livermore",
-       "level": 91.38,
-       "text": "No trigger now. A close above 91.38, the 20-day high, would restart the case."
+       "level": 89.2,
+       "text": "Nothing now. A close above 89.2 (the 20-day high) would put it back on the up line."
       }
      ],
-     "level": 82.91
+     "level": 80.69
     },
     "voices": [
      {
       "id": "oneil",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 82.91 (the scan's check) and back above its 50-day average on volume above 1.4 times normal.",
-      "wrong_if": "A close under 75.78 (the scan's stop level)."
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not yet; it needs a close back above its 50-day line first.",
+      "wrong_if": "It closes above 92.25 (the scan's +15% mark) on volume above normal."
      },
      {
       "id": "minervini",
       "stance": "HOLD",
       "conviction": 2,
-      "acts_when": "A close back above its 50-day average and a rise through 91.38 (the 20-day high).",
-      "wrong_if": "A close under 75.78 (the scan's stop) would show the trend is breaking."
+      "acts_when": "A close back above its 50-day line and the 20-day high at 89.20 on volume above 1.5 times normal.",
+      "wrong_if": "A close under 76.14 (the scan's stop) breaks the uptrend."
      },
      {
       "id": "livermore",
       "stance": "PASS",
-      "conviction": 2,
-      "acts_when": "No trigger now. A close above 91.38, the 20-day high, would restart the case.",
-      "wrong_if": "I am wrong if it closes above 91.38 on volume above 1.5 times normal."
+      "conviction": 3,
+      "acts_when": "Nothing now. A close above 89.2 (the 20-day high) would put it back on the up line.",
+      "wrong_if": "A close above 89.2 on strong volume would show I was wrong to pass."
      },
      {
       "id": "elder-lens",
       "stance": "HOLD",
       "conviction": 3,
-      "acts_when": "The red gives way to blue or green with force turning up; a close above 82.91 (the scan's check) would help.",
-      "wrong_if": "A close under 75.78 (the scan's stop) would break the picture."
+      "acts_when": "The impulse turning from red to blue or green, and a close above 80.69 (the scan's check).",
+      "wrong_if": "A close under 76.14 (the scan's stop)."
      },
      {
       "id": "seow",
       "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not now; it would need to reclaim its 50-day average and close above 82.91.",
-      "wrong_if": "I am wrong to pass if it closes above 82.91 within 5 sessions."
+      "conviction": 3,
+      "acts_when": "Not a candidate yet.",
+      "wrong_if": "A close above 89.2 (its 20-day high) would show strength I am missing."
      },
      {
       "id": "raschke",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 82.91 (today's high, the scan check) with the stochastic turning up.",
-      "wrong_if": "A close under 78.13 (the 20-day low); the scan stop is 75.78."
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not a set-up. A close above 80.69 (today's high) with the stochastic turning up would start one.",
+      "wrong_if": "It closes above 84.88 (a recent high)."
      },
      {
       "id": "wyckoff",
       "stance": "HOLD",
       "conviction": 2,
-      "acts_when": "A spring: a dip under 78.13 that closes back above it, or a close above 82.91.",
-      "wrong_if": "A close under 75.78 (the scan's stop) would end the range and make it a break."
+      "acts_when": "A dip under 78.13 that closes back above it (a spring), or a close above 80.69.",
+      "wrong_if": "A close under 76.14, the scan's stop."
      }
     ]
    },
@@ -2890,22 +3249,22 @@
      "adv": 0,
      "voices": [
       {
+       "voice": "livermore",
+       "level": 43.71,
+       "text": "Nothing now. A close above 43.71 (the reclaim), then 45.86 (the 20-day high) on volume above 1.5 times normal."
+      },
+      {
        "voice": "raschke",
-       "level": 43.72,
-       "text": "Not a setup now. A close above 43.72 (the buy level) is needed first."
+       "level": 43.71,
+       "text": "Not a set-up. A close above 43.71 (the reclaim level), then 45.74."
       },
       {
        "voice": "wyckoff",
-       "level": 44.25,
-       "text": "No long. It needs a spring under 42.33 that closes back up, then a close above 44.25 (value)."
-      },
-      {
-       "voice": "livermore",
-       "level": 45.86,
-       "text": "Not a candidate now. A close above 45.86, the 20-day high, would be needed."
+       "level": 43.71,
+       "text": "Would reconsider on a close above 43.71 with volume above the prior day."
       }
      ],
-     "level": 45.86
+     "level": 43.71
     },
     "voices": [
      {
@@ -2913,49 +3272,49 @@
       "stance": "PASS",
       "conviction": 5,
       "acts_when": "Not a candidate for my method.",
-      "wrong_if": "A close above 43.72 on volume above 1.4 times normal and above its 200-day average would show a turn."
+      "wrong_if": "It closes above 43.71 on heavy volume and the weekly stage turns up."
      },
      {
       "id": "minervini",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not a candidate.",
-      "wrong_if": "A close above 45.86 (its 20-day and 50-day high) with a trend turn would be needed."
+      "acts_when": "Not applicable.",
+      "wrong_if": "A close above 45.86 (the 20-day and 50-day high) on volume would show a turn."
      },
      {
       "id": "livermore",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not a candidate now. A close above 45.86, the 20-day high, would be needed.",
-      "wrong_if": "I am wrong if it closes above 43.72 and then above 45.86 on volume above 1.5 times normal."
+      "acts_when": "Nothing now. A close above 43.71 (the reclaim), then 45.86 (the 20-day high) on volume above 1.5 times normal.",
+      "wrong_if": "A close above 45.86 would show I was wrong."
      },
      {
       "id": "elder-lens",
       "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not applicable to a pass; I would need the weekly trend to turn up.",
-      "wrong_if": "A close above 43.72 (the scanner's buy trigger) with a non-red colour would show I am wrong."
+      "conviction": 3,
+      "acts_when": "Not applicable for a pass.",
+      "wrong_if": "A close above 43.71 (the Entry Scanner buy trigger) with a green impulse."
      },
      {
       "id": "seow",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not for my method.",
-      "wrong_if": "I am wrong to pass if it closes above 45.86, its 20-day high, with flow turning positive."
+      "acts_when": "Not a candidate.",
+      "wrong_if": "A close above 45.86 (its 20-day and 50-day high)."
      },
      {
       "id": "raschke",
       "stance": "PASS",
       "conviction": 3,
-      "acts_when": "Not a setup now. A close above 43.72 (the buy level) is needed first.",
-      "wrong_if": "I am wrong if it closes above 43.72 and holds above 42.5."
+      "acts_when": "Not a set-up. A close above 43.71 (the reclaim level), then 45.74.",
+      "wrong_if": "It closes above 45.36 and holds."
      },
      {
       "id": "wyckoff",
       "stance": "PASS",
       "conviction": 3,
-      "acts_when": "No long. It needs a spring under 42.33 that closes back up, then a close above 44.25 (value).",
-      "wrong_if": "A close above 43.72 (the reclaim) and then above 44.25 on volume would show buyers took over."
+      "acts_when": "Would reconsider on a close above 43.71 with volume above the prior day.",
+      "wrong_if": "A close above 45.86, the 20-day high, would show I am wrong."
      }
     ]
    },
@@ -3047,27 +3406,17 @@
      "adv": 0,
      "voices": [
       {
-       "voice": "seow",
-       "level": 13.73,
-       "text": "Not for my method now; it would need a close above 13.73 and a rising stage."
-      },
-      {
-       "voice": "raschke",
-       "level": 13.73,
-       "text": "Not a setup now. A close above 13.73 (the scan check) is only a first step."
-      },
-      {
        "voice": "wyckoff",
-       "level": 16.19,
-       "text": "No long. It would need a spring under 12.02 closing back above, then a close above 16.19."
+       "level": 13.19,
+       "text": "A dip under 12.02 that closes back above it (a spring), then a close above 13.19."
       },
       {
        "voice": "livermore",
-       "level": 24.59,
-       "text": "No trigger. A close above 24.59, the 20-day high, would have to come first."
+       "level": 15.87,
+       "text": "Nothing now. First sign would be a close above 15.87, the recent bounce high."
       }
      ],
-     "level": 16.19
+     "level": null
     },
     "voices": [
      {
@@ -3075,49 +3424,49 @@
       "stance": "PASS",
       "conviction": 5,
       "acts_when": "Not a candidate for my method.",
-      "wrong_if": "A close above 13.73 within 5 sessions would only show a bounce; I would need a rising trend before changing my mind."
+      "wrong_if": "It closes above 13.19 within 5 sessions on rising volume and starts to base."
      },
      {
       "id": "minervini",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not a candidate.",
-      "wrong_if": "Only a rebuilt trend back above its 200-day average would show I was wrong."
+      "acts_when": "Not applicable until it is back above its 200-day line.",
+      "wrong_if": "A close above 13.19 on rising volume would show a turn."
      },
      {
       "id": "livermore",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "No trigger. A close above 24.59, the 20-day high, would have to come first.",
-      "wrong_if": "I am wrong if it closes above 24.59 on volume above 1.5 times normal."
+      "acts_when": "Nothing now. First sign would be a close above 15.87, the recent bounce high.",
+      "wrong_if": "A close above 24.59 (the 20-day high) would show the trend has turned."
      },
      {
       "id": "elder-lens",
       "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not applicable to a pass; I would revisit if the weekly stage turns up.",
-      "wrong_if": "A close above 13.73 (the scan's check) with the 13-day average rising would show the bounce is real."
+      "conviction": 4,
+      "acts_when": "Not applicable for a pass.",
+      "wrong_if": "A close above 13.19 within 5 sessions would show buyers taking over despite the falling trend."
      },
      {
       "id": "seow",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not for my method now; it would need a close above 13.73 and a rising stage.",
-      "wrong_if": "I am wrong to pass if it closes above 13.73 within 5 sessions and holds there."
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "A close above 13.19 within 5 sessions and a turn to a rising weekly trend."
      },
      {
       "id": "raschke",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not a setup now. A close above 13.73 (the scan check) is only a first step.",
-      "wrong_if": "I am wrong if it closes above 13.73 and reaches 15.52 (the scan's +15% mark) without breaking 11.59."
+      "acts_when": "Not a set-up. It needs to reclaim its 20-day average first; no number from my method before that.",
+      "wrong_if": "It closes above 13.19 (today's high) with volume rising."
      },
      {
       "id": "wyckoff",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "No long. It would need a spring under 12.02 closing back above, then a close above 16.19.",
-      "wrong_if": "A close above 13.73 on volume above normal, followed by a hold above 12.02, would mean a base is forming and I passed too early."
+      "acts_when": "A dip under 12.02 that closes back above it (a spring), then a close above 13.19.",
+      "wrong_if": "A close above 15.73, the 20-day volume-weighted price, would show buyers have taken value back."
      }
     ]
    },
@@ -3193,11 +3542,11 @@
    },
    "aic": {
     "verdict": "PASS",
-    "strength": "Majority",
+    "strength": "Strong",
     "counts": {
      "ADVANCE": 0,
-     "HOLD": 2,
-     "PASS": 5
+     "HOLD": 1,
+     "PASS": 6
     },
     "voters": 7,
     "flip": {
@@ -3206,82 +3555,77 @@
      "adv": 0,
      "voices": [
       {
-       "voice": "elder-lens",
-       "level": 7.32,
-       "text": "A close above 7.32 with the 13-day average rising and the weekly stage back to a rising trend."
-      },
-      {
-       "voice": "seow",
-       "level": 7.32,
-       "text": "A close above 7.32, the scan's check level, with the price back above its 50-day average."
+       "voice": "oneil",
+       "level": 7.35,
+       "text": "Not yet. I would look again on a close back above its 50-day line and a close above 7.35."
       },
       {
        "voice": "raschke",
-       "level": 7.32,
-       "text": "A close above 7.32 (today's high) would break the narrow range; a real breakout needs 9.1."
+       "level": 7.35,
+       "text": "A close above 7.35 (today's high, the retracement trigger) with the 20-day low of 6.52 intact."
       },
       {
        "voice": "wyckoff",
-       "level": 7.55,
-       "text": "No long yet. It needs a spring under 6.52 that closes back above it, or a close above 7.55."
+       "level": 7.35,
+       "text": "A dip under 6.52 that closes back above it, then a close above 7.35."
       },
       {
        "voice": "livermore",
-       "level": 9.1,
-       "text": "No trigger. A close above 9.1, the 20-day high, would start to show it is turning."
+       "level": 8.9,
+       "text": "Nothing now. I would look again on a close above 8.9 (the 20-day high) with volume above 1.5 times normal."
       }
      ],
-     "level": 7.32
+     "level": 7.35
     },
     "voices": [
      {
       "id": "oneil",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not now. I would look again after a close above its 50-day average and a move back within 15% of its high.",
-      "wrong_if": "A close above 7.32 within 5 sessions with volume above normal would show the leader is turning up again."
+      "acts_when": "Not yet. I would look again on a close back above its 50-day line and a close above 7.35.",
+      "wrong_if": "It closes above 8.23 (the scan's +15% mark) on volume well above normal."
      },
      {
       "id": "minervini",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "It would need to retake its 50-day average and turn back to a rising trend.",
-      "wrong_if": "A close above 7.32 and then the stock holding above its 50-day average would show the pullback was only a pause."
+      "acts_when": "Not a buy. It would need to retake its 50-day line and stop topping.",
+      "wrong_if": "A close above 8.90 (the 20-day high) on rising volume would show I am wrong."
      },
      {
       "id": "livermore",
       "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "No trigger. A close above 9.1, the 20-day high, would start to show it is turning.",
-      "wrong_if": "I am wrong if it closes above 9.1 on volume above 1.5 times normal."
+      "conviction": 4,
+      "acts_when": "Nothing now. I would look again on a close above 8.9 (the 20-day high) with volume above 1.5 times normal.",
+      "wrong_if": "A close above 8.9 on strong volume would show I was wrong to pass."
      },
      {
       "id": "elder-lens",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 7.32 with the 13-day average rising and the weekly stage back to a rising trend.",
-      "wrong_if": "A close under 6.65 (the scan's stop) would end the idea."
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not applicable for a pass.",
+      "wrong_if": "A close above 7.35 within 5 sessions, the scan's check, would show I am too cautious."
      },
      {
       "id": "seow",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "A close above 7.32, the scan's check level, with the price back above its 50-day average.",
-      "wrong_if": "I am wrong to pass if it closes above 7.32 within 5 sessions and the flow turns positive."
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "A close above 8.9 (its 20-day high) with flow turning positive."
      },
      {
       "id": "raschke",
       "stance": "HOLD",
       "conviction": 2,
-      "acts_when": "A close above 7.32 (today's high) would break the narrow range; a real breakout needs 9.1.",
-      "wrong_if": "A close under 6.52 (the 20-day low) or the scan stop at 6.65 breaks the picture."
+      "acts_when": "A close above 7.35 (today's high, the retracement trigger) with the 20-day low of 6.52 intact.",
+      "wrong_if": "It closes under 6.52 (the 20-day low); the scan's stop is 6.63."
      },
      {
       "id": "wyckoff",
       "stance": "PASS",
       "conviction": 3,
-      "acts_when": "No long yet. It needs a spring under 6.52 that closes back above it, or a close above 7.55.",
-      "wrong_if": "A close above 9.1 (the 20-day high) would show a new up-structure and I would be wrong to pass."
+      "acts_when": "A dip under 6.52 that closes back above it, then a close above 7.35.",
+      "wrong_if": "A close above 7.48, the 20-day volume-weighted price, with volume above normal."
      }
     ]
    },
@@ -3336,8 +3680,10 @@
    },
    "evidence": {
     "odds": null,
-    "committee": 0,
-    "committee_voices": [],
+    "committee": 1,
+    "committee_voices": [
+     "elder-lens"
+    ],
     "ts": [],
     "ts_patterns": [],
     "ts_themes": []
@@ -3352,43 +3698,48 @@
     ]
    },
    "aic": {
-    "verdict": "PASS",
-    "strength": "Majority",
+    "verdict": "HOLD",
+    "strength": "Strong",
     "counts": {
-     "ADVANCE": 0,
-     "HOLD": 3,
-     "PASS": 4
+     "ADVANCE": 1,
+     "HOLD": 6,
+     "PASS": 0
     },
     "voters": 7,
     "flip": {
      "dir": "up",
-     "need": 3,
-     "adv": 0,
+     "need": 2,
+     "adv": 1,
      "voices": [
       {
-       "voice": "raschke",
-       "level": 264.68,
-       "text": "Not a setup now. A close back above 264.68 would turn it into a failed break-down worth reading."
+       "voice": "wyckoff",
+       "level": 274.45,
+       "text": "A close back above 274.45, then a close above 279.88 (the scan's trigger)."
       },
       {
-       "voice": "wyckoff",
-       "level": 274.74,
-       "text": "A close above 274.74 (the value line) on volume above 1.5 times normal, then a break of 279.88."
+       "voice": "oneil",
+       "level": 279.88,
+       "text": "A close above 279.88 with volume 1.5 times normal and up/down volume back above 1."
       },
       {
        "voice": "minervini",
        "level": 279.88,
-       "text": "A close above 279.88 on an expansion day on volume above 1.5 times normal."
+       "text": "A close above 279.88 on volume 1.5 times normal, an expansion day."
       },
       {
        "voice": "livermore",
        "level": 279.88,
-       "text": "Not a candidate now. A close above 279.88, the buy point, on an expansion day would be the first proof."
+       "text": "A close above 279.88, the pullback high the scan waits for, on volume above 1.5 times normal."
       },
       {
        "voice": "seow",
-       "level": 290.25,
-       "text": "Not now; it would need a close above 290.25, its 20-day and 50-day high, with flow positive."
+       "level": 279.88,
+       "text": "A close above 279.88, with flow back above 0."
+      },
+      {
+       "voice": "raschke",
+       "level": 279.88,
+       "text": "Stochastic turns up through its 3-day line (13) while price holds above 262.61, then a close above 279.88."
       }
      ],
      "level": 279.88
@@ -3396,52 +3747,52 @@
     "voices": [
      {
       "id": "oneil",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not now; the scanner's buy trigger is 279.88, and I want money flow above 0 first.",
-      "wrong_if": "A close above 279.88 on volume above 1.4 times normal would say the base was sound."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 279.88 with volume 1.5 times normal and up/down volume back above 1.",
+      "wrong_if": "A close under the 262.61 stop level."
      },
      {
       "id": "minervini",
       "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 279.88 on an expansion day on volume above 1.5 times normal.",
-      "wrong_if": "A close under 262.61 (the stop) would break the base."
+      "conviction": 3,
+      "acts_when": "A close above 279.88 on volume 1.5 times normal, an expansion day.",
+      "wrong_if": "A close under 262.61 (the scan's stop and 20-day low) means the base failed."
      },
      {
       "id": "livermore",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not a candidate now. A close above 279.88, the buy point, on an expansion day would be the first proof.",
-      "wrong_if": "I am wrong to pass if it holds the 262.61 stop and closes above 279.88 with volume above 1.5 times normal."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 279.88, the pullback high the scan waits for, on volume above 1.5 times normal.",
+      "wrong_if": "A close under 262.61, the scan's stop and the 20-day low."
      },
      {
       "id": "elder-lens",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "The colour leaves red with force turning up; the scanner's buy trigger is 279.88, well above the close of 264.38.",
-      "wrong_if": "A close under 262.61 (the scanner's stop) would put the rising tide in doubt."
+      "stance": "ADVANCE",
+      "conviction": 4,
+      "acts_when": "Daily turns green with a close above 279.88, or force stays positive while price holds the 262.61 low.",
+      "wrong_if": "A close under the 262.61 stop, the 20-day low."
      },
      {
       "id": "seow",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not now; it would need a close above 290.25, its 20-day and 50-day high, with flow positive.",
-      "wrong_if": "I am wrong to pass if it closes above 279.88, the scan's trigger, on an expansion day."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 279.88, with flow back above 0.",
+      "wrong_if": "A close under 262.61 (the scan's stop)."
      },
      {
       "id": "raschke",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not a setup now. A close back above 264.68 would turn it into a failed break-down worth reading.",
-      "wrong_if": "I am wrong if it closes above 264.68 and then 270.96 within a few sessions."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "Stochastic turns up through its 3-day line (13) while price holds above 262.61, then a close above 279.88.",
+      "wrong_if": "A close under 262.61, the scan's stop and the 20-day low."
      },
      {
       "id": "wyckoff",
       "stance": "HOLD",
       "conviction": 2,
-      "acts_when": "A close above 274.74 (the value line) on volume above 1.5 times normal, then a break of 279.88.",
-      "wrong_if": "A close under 262.61 (the trigger-day low) would put the pullback into the broken range; 245.17 is the 50-day low."
+      "acts_when": "A close back above 274.45, then a close above 279.88 (the scan's trigger).",
+      "wrong_if": "A close under 262.61 (the 20-day low and the scan's stop) breaks the structure."
      }
     ]
    },
@@ -3510,7 +3861,100 @@
      "setup"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "HOLD",
+    "strength": "Majority",
+    "counts": {
+     "ADVANCE": 1,
+     "HOLD": 5,
+     "PASS": 1
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 2,
+     "adv": 1,
+     "voices": [
+      {
+       "voice": "minervini",
+       "level": 40.75,
+       "text": "A close above 40.75 (the gap-day high) on volume 1.5 times normal."
+      },
+      {
+       "voice": "livermore",
+       "level": 40.75,
+       "text": "A close above 40.75, the gap-day high, on volume above 1.5 times normal (today 1.8 times)."
+      },
+      {
+       "voice": "seow",
+       "level": 40.75,
+       "text": "A close above 40.75 (the gap-day high and the scan's trigger) with volume above 1.5 times normal and flow turning positive."
+      },
+      {
+       "voice": "raschke",
+       "level": 40.75,
+       "text": "A close above 40.75, the gap-day high."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 40.75,
+       "text": "A close above 40.75 (the gap-day high) on volume above 1.5 times normal."
+      }
+     ],
+     "level": 40.75
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "ADVANCE",
+      "conviction": 3,
+      "acts_when": "A close above 40.75 holding over the pause low of 40.34.",
+      "wrong_if": "A close under the 40.34 stop level, which is the pause low and sits just 1.0% below."
+     },
+     {
+      "id": "minervini",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 40.75 (the gap-day high) on volume 1.5 times normal.",
+      "wrong_if": "A close under 40.34 (the scan's stop) means the pause failed."
+     },
+     {
+      "id": "livermore",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 40.75, the gap-day high, on volume above 1.5 times normal (today 1.8 times).",
+      "wrong_if": "A close under 40.34, the scan's stop and the gap day's low."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not now; a pullback toward the 20-day line is what I want.",
+      "wrong_if": "A close above 40.75 that holds on rising force."
+     },
+     {
+      "id": "seow",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 40.75 (the gap-day high and the scan's trigger) with volume above 1.5 times normal and flow turning positive.",
+      "wrong_if": "A close under 40.34 (the scan's stop)."
+     },
+     {
+      "id": "raschke",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 40.75, the gap-day high.",
+      "wrong_if": "A close under 40.34, the scan's stop."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 40.75 (the gap-day high) on volume above 1.5 times normal.",
+      "wrong_if": "A close under 40.34 (the gap day's low and the scan's stop) means the gap is being sold."
+     }
+    ]
+   },
    "scan": null,
    "entry": {
     "setup": "Episodic pivot (delayed)",
@@ -3596,32 +4040,37 @@
       {
        "voice": "oneil",
        "level": 241.11,
-       "text": "A close above the buy trigger of 241.11 with volume above 1.4 times normal."
+       "text": "A close above 241.11 on volume 1.5 times normal."
       },
       {
        "voice": "minervini",
        "level": 241.11,
-       "text": "A close above 241.11 on an expansion day (a 4%+ rise, close in the top of the range) on volume above 1.5 times normal."
+       "text": "A close above 241.11 on an expansion day with volume 1.5 times normal; 251.04 is the 20-day high."
       },
       {
        "voice": "livermore",
        "level": 241.11,
-       "text": "A close above 241.11 on an expansion day with volume above 1.5 times normal."
+       "text": "A close above 241.11 on a big up day, then above 251.04, with volume above 1.5 times normal."
+      },
+      {
+       "voice": "elder-lens",
+       "level": 241.11,
+       "text": "A second green day with a close above 241.11."
       },
       {
        "voice": "seow",
        "level": 241.11,
-       "text": "A close above 241.11, the scan's trigger, or CCI dipping under -100 and then turning up."
+       "text": "A close above 241.11 (the scan's trigger), then above 251.04 (the 20-day high), with flow above 0."
       },
       {
        "voice": "raschke",
        "level": 241.11,
-       "text": "A move above 236.88 (today's high), then a close above 241.11 (the scan's buy level)."
+       "text": "A close above 241.11, the scan's trigger, or above 242.33 (the last bar's high), with the 20-day line reclaimed."
       },
       {
        "voice": "wyckoff",
        "level": 241.11,
-       "text": "A close above 241.11 on an expansion day with volume above 1.5 times normal."
+       "text": "A close above 241.11 (the scan's trigger) on volume above 1.5 times normal; first target 251.04."
       }
      ],
      "level": 241.11
@@ -3630,51 +4079,51 @@
      {
       "id": "oneil",
       "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above the buy trigger of 241.11 with volume above 1.4 times normal.",
-      "wrong_if": "A close under the stop of 231.82."
+      "conviction": 3,
+      "acts_when": "A close above 241.11 on volume 1.5 times normal.",
+      "wrong_if": "A close under the 231.82 stop level."
      },
      {
       "id": "minervini",
       "stance": "HOLD",
       "conviction": 3,
-      "acts_when": "A close above 241.11 on an expansion day (a 4%+ rise, close in the top of the range) on volume above 1.5 times normal.",
-      "wrong_if": "A close under 231.82 (the stop) would break the set-up."
+      "acts_when": "A close above 241.11 on an expansion day with volume 1.5 times normal; 251.04 is the 20-day high.",
+      "wrong_if": "A close under 231.82 (the scan's stop) means the base failed."
      },
      {
       "id": "livermore",
       "stance": "HOLD",
       "conviction": 3,
-      "acts_when": "A close above 241.11 on an expansion day with volume above 1.5 times normal.",
-      "wrong_if": "A close under 231.82, the stop low, would break the pullback."
+      "acts_when": "A close above 241.11 on a big up day, then above 251.04, with volume above 1.5 times normal.",
+      "wrong_if": "A close under 231.82, the scan's stop, or under 229.44, the 20-day low."
      },
      {
       "id": "elder-lens",
       "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "The colour leaves red with force turning up; the scanner's buy trigger is 241.11, above the close of 233.42.",
-      "wrong_if": "A close under 231.82 (the scanner's stop) would put the rising tide in doubt."
+      "conviction": 3,
+      "acts_when": "A second green day with a close above 241.11.",
+      "wrong_if": "A close under the 231.82 stop."
      },
      {
       "id": "seow",
       "stance": "HOLD",
       "conviction": 3,
-      "acts_when": "A close above 241.11, the scan's trigger, or CCI dipping under -100 and then turning up.",
-      "wrong_if": "A close under 231.82, the scan's stop."
+      "acts_when": "A close above 241.11 (the scan's trigger), then above 251.04 (the 20-day high), with flow above 0.",
+      "wrong_if": "A close under 231.82 (the scan's stop)."
      },
      {
       "id": "raschke",
       "stance": "HOLD",
       "conviction": 3,
-      "acts_when": "A move above 236.88 (today's high), then a close above 241.11 (the scan's buy level).",
-      "wrong_if": "A close under 229.44 (the 20-day low); the scan stop is 231.82."
+      "acts_when": "A close above 241.11, the scan's trigger, or above 242.33 (the last bar's high), with the 20-day line reclaimed.",
+      "wrong_if": "A close under 231.82, the scan's stop."
      },
      {
       "id": "wyckoff",
       "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 241.11 on an expansion day with volume above 1.5 times normal.",
-      "wrong_if": "A close under 231.82 (the scan's stop) or under 229.44 (the 20-day low) would break the coil."
+      "conviction": 3,
+      "acts_when": "A close above 241.11 (the scan's trigger) on volume above 1.5 times normal; first target 251.04.",
+      "wrong_if": "A close under 231.82 (the scan's stop) or the 229.44 low breaks the pullback."
      }
     ]
    },
@@ -3743,7 +4192,100 @@
      "setup"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "HOLD",
+    "strength": "Majority",
+    "counts": {
+     "ADVANCE": 0,
+     "HOLD": 4,
+     "PASS": 3
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 3,
+     "adv": 0,
+     "voices": [
+      {
+       "voice": "livermore",
+       "level": 58.2,
+       "text": "A close above 58.2, the 20-day high, on volume above 1.5 times normal."
+      },
+      {
+       "voice": "elder-lens",
+       "level": 58.2,
+       "text": "The weekly stage turns up and a close above 58.20, the 20-day high."
+      },
+      {
+       "voice": "raschke",
+       "level": 58.2,
+       "text": "A close above 58.2 (the 20-day high) on volume 1.5 times normal."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 58.2,
+       "text": "A close above 58.20 (the 20-day high) on volume above 1.5 times normal."
+      },
+      {
+       "voice": "seow",
+       "level": 60.72,
+       "text": "Not yet. It would need a close above 60.72 (the 50-day high) with volume above 1.5 times normal and flow above 0."
+      }
+     ],
+     "level": 58.2
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Would look again if it holds over 57.53 with volume 1.5 times normal.",
+      "wrong_if": "A hold above 57.57 on heavy volume with up/down volume above 1."
+     },
+     {
+      "id": "minervini",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not applicable. A trigger on light volume in a Topping stage is not mine.",
+      "wrong_if": "A close above 60.72 (50-day high) on volume 1.5 times normal would show I am wrong."
+     },
+     {
+      "id": "livermore",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 58.2, the 20-day high, on volume above 1.5 times normal.",
+      "wrong_if": "A close under 57.32, the scan's stop."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "The weekly stage turns up and a close above 58.20, the 20-day high.",
+      "wrong_if": "A close under the 57.32 stop."
+     },
+     {
+      "id": "seow",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not yet. It would need a close above 60.72 (the 50-day high) with volume above 1.5 times normal and flow above 0.",
+      "wrong_if": "A close above 60.72 with flow above 0 would show I was too cautious."
+     },
+     {
+      "id": "raschke",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 58.2 (the 20-day high) on volume 1.5 times normal.",
+      "wrong_if": "A close under 57.32, the scan's stop."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 58.20 (the 20-day high) on volume above 1.5 times normal.",
+      "wrong_if": "A close under 57.32 (the scan's stop) shows today's trigger failed."
+     }
+    ]
+   },
    "scan": null,
    "entry": {
     "setup": "Lines bunched (weekly",
@@ -3821,8 +4363,8 @@
     "strength": "Strong",
     "counts": {
      "ADVANCE": 0,
-     "HOLD": 1,
-     "PASS": 6
+     "HOLD": 0,
+     "PASS": 7
     },
     "voters": 7,
     "flip": {
@@ -3831,77 +4373,72 @@
      "adv": 0,
      "voices": [
       {
-       "voice": "seow",
-       "level": 75.4,
-       "text": "Not a setup for me now; I would look again only after a close above 75.40, the scan's check level, and flow back above 0."
-      },
-      {
        "voice": "raschke",
-       "level": 75.4,
-       "text": "A close above 75.40 (today's high, the scan check) while staying above 70.37."
+       "level": 69.31,
+       "text": "Not a set-up today. A close back above 69.31 after this undercut would start a failed-break test."
       },
       {
        "voice": "wyckoff",
-       "level": 75.4,
-       "text": "Not yet. I would look again after a close above 75.40, with the next day holding above 69.31."
+       "level": 70.86,
+       "text": "No entry. Needs a spring under 63.53 and a recovery, then a close above 70.86."
       },
       {
        "voice": "livermore",
-       "level": 146.07,
-       "text": "Nothing to act on. A close above 146.07, the 20-day high, would be the first sign of a turn."
+       "level": 87.95,
+       "text": "Nothing now. It would need a close back above 87.95, the top of the recent bounce."
       }
      ],
-     "level": 75.4
+     "level": 87.95
     },
     "voices": [
      {
       "id": "oneil",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not a candidate. It would need to get back above its 50-day average first, which is 44.7% above the price today.",
-      "wrong_if": "A close above 75.40 within 5 sessions on heavy volume would say buyers have taken control."
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "It closes above 70.86 within 5 sessions with volume above normal."
      },
      {
       "id": "minervini",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not a candidate until it is back above its 200-day average with the Template rebuilt.",
-      "wrong_if": "A close above 75.40 within 5 sessions would show buyers are stepping in, but the trend would still fail every check."
+      "acts_when": "Not applicable; no base exists.",
+      "wrong_if": "A close above 70.86 on strong volume would be a first sign of a turn."
      },
      {
       "id": "livermore",
       "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Nothing to act on. A close above 146.07, the 20-day high, would be the first sign of a turn.",
-      "wrong_if": "I am wrong if it closes above 146.07 with heavy volume."
+      "conviction": 5,
+      "acts_when": "Nothing now. It would need a close back above 87.95, the top of the recent bounce.",
+      "wrong_if": "A close above 141.17 (the 20-day high) would show I was wrong."
      },
      {
       "id": "elder-lens",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not applicable to a pass; I would revisit when the red turns blue or green and the weekly trend stops falling.",
-      "wrong_if": "A close above 75.40 (the scan's 5-session check) with a non-red colour would show I am wrong to stand aside."
+      "acts_when": "Not applicable for a pass.",
+      "wrong_if": "A close above 70.86 within 5 sessions would show my pass was too harsh."
      },
      {
       "id": "seow",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not a setup for me now; I would look again only after a close above 75.40, the scan's check level, and flow back above 0.",
-      "wrong_if": "I am wrong to pass if it closes above 75.40 within 5 sessions and holds above 70.25."
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "A close above 70.86 within 5 sessions."
      },
      {
       "id": "raschke",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 75.40 (today's high, the scan check) while staying above 70.37.",
-      "wrong_if": "A close under 69.31 (today's low) means the test failed; the scan stop is 61.01."
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not a set-up today. A close back above 69.31 after this undercut would start a failed-break test.",
+      "wrong_if": "It closes above 70.86 (today's high) and holds."
      },
      {
       "id": "wyckoff",
       "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not yet. I would look again after a close above 75.40, with the next day holding above 69.31.",
-      "wrong_if": "A close above 75.40 within 5 sessions, with volume staying above normal, would show the spring worked."
+      "conviction": 4,
+      "acts_when": "No entry. Needs a spring under 63.53 and a recovery, then a close above 70.86.",
+      "wrong_if": "A close above 70.86 within 5 sessions on rising volume would show I am wrong."
      }
     ]
    },
@@ -3969,7 +4506,95 @@
      "setup"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "HOLD",
+    "strength": "Majority",
+    "counts": {
+     "ADVANCE": 1,
+     "HOLD": 5,
+     "PASS": 1
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 2,
+     "adv": 1,
+     "voices": [
+      {
+       "voice": "elder-lens",
+       "level": 208.75,
+       "text": "The weekly stage turns to a rising trend and force turns up, then a close above 208.75."
+      },
+      {
+       "voice": "seow",
+       "level": 208.75,
+       "text": "A close above 208.75 (the scan's trigger), then above 221.85 (the 20-day high), with flow above 0."
+      },
+      {
+       "voice": "livermore",
+       "level": 208.3,
+       "text": "A close above 221.85, the 20-day high, on volume above 1.5 times normal; the scan's own reclaim is a close above 208.30."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 208.3,
+       "text": "A close back above 208.30 (the reclaim level) that holds above 207.47 on volume above 1.5 times normal."
+      }
+     ],
+     "level": 208.75
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A hold above 208.75 and a close that clears the 100-day high with volume 1.5 times normal (today 1.3).",
+      "wrong_if": "A close under the 207.47 stop level, the undercut low."
+     },
+     {
+      "id": "minervini",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not applicable until it passes at least 6 checks.",
+      "wrong_if": "A close above 221.85 (20-day high) on volume 1.5 times normal."
+     },
+     {
+      "id": "livermore",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 221.85, the 20-day high, on volume above 1.5 times normal; the scan's own reclaim is a close above 208.30.",
+      "wrong_if": "A close under 207.47, the scan's stop."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "The weekly stage turns to a rising trend and force turns up, then a close above 208.75.",
+      "wrong_if": "A close under the 207.47 stop."
+     },
+     {
+      "id": "seow",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 208.75 (the scan's trigger), then above 221.85 (the 20-day high), with flow above 0.",
+      "wrong_if": "A close under 207.47 (the scan's stop)."
+     },
+     {
+      "id": "raschke",
+      "stance": "ADVANCE",
+      "conviction": 3,
+      "acts_when": "A close back above 208.30 (the reclaim), with the prior bar's high of 218.71 as the follow-through mark.",
+      "wrong_if": "A close under 207.47, the undercut low and the scan's stop."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close back above 208.30 (the reclaim level) that holds above 207.47 on volume above 1.5 times normal.",
+      "wrong_if": "A close under 207.47 (the undercut low and the scan's stop) means no spring formed."
+     }
+    ]
+   },
    "scan": null,
    "entry": {
     "setup": "Undercut and rally \u2014 Trendline",
@@ -4037,7 +4662,100 @@
      "setup"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "PASS",
+    "strength": "Majority",
+    "counts": {
+     "ADVANCE": 0,
+     "HOLD": 3,
+     "PASS": 4
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 3,
+     "adv": 0,
+     "voices": [
+      {
+       "voice": "livermore",
+       "level": 92.41,
+       "text": "A close above 92.41, the 20-day high, on volume above 1.5 times normal."
+      },
+      {
+       "voice": "raschke",
+       "level": 92.41,
+       "text": "A close above 92.41 (the 20-day high) on volume 1.5 times normal."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 92.41,
+       "text": "A close above 92.41 (the 20-day high) on volume above 1.5 times normal, or a pullback to 90.85 that holds."
+      },
+      {
+       "voice": "minervini",
+       "level": 97.65,
+       "text": "Not applicable. A close above 97.65 (50-day high) on volume 1.5 times normal would change my view."
+      },
+      {
+       "voice": "seow",
+       "level": 97.65,
+       "text": "Not yet. It needs a close above 97.65 (the 50-day high) with volume above 1.5 times normal and flow above 0."
+      }
+     ],
+     "level": 92.41
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Would look again if it holds above 90.85 and rises on volume 1.5 times normal.",
+      "wrong_if": "A follow-through on heavy volume with up/down volume above 1."
+     },
+     {
+      "id": "minervini",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not applicable. A close above 97.65 (50-day high) on volume 1.5 times normal would change my view.",
+      "wrong_if": "A close above 97.65 with heavy volume would show I am wrong."
+     },
+     {
+      "id": "livermore",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 92.41, the 20-day high, on volume above 1.5 times normal.",
+      "wrong_if": "A close under 90.31, the scan's stop."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not now; I want a pullback and a fresh release, with a rising weekly stage.",
+      "wrong_if": "A close above 92.41, the 20-day high, with the weekly turning up."
+     },
+     {
+      "id": "seow",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not yet. It needs a close above 97.65 (the 50-day high) with volume above 1.5 times normal and flow above 0.",
+      "wrong_if": "A close above 97.65 with flow above 0 would show it is a true breakout."
+     },
+     {
+      "id": "raschke",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 92.41 (the 20-day high) on volume 1.5 times normal.",
+      "wrong_if": "A close under 90.31, the scan's stop."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 92.41 (the 20-day high) on volume above 1.5 times normal, or a pullback to 90.85 that holds.",
+      "wrong_if": "A close under 90.31 (the scan's stop) shows the trigger was a false move."
+     }
+    ]
+   },
    "scan": null,
    "entry": {
     "setup": "Lines bunched (weekly",
@@ -4099,7 +4817,7 @@
     },
     "committee": 1,
     "committee_voices": [
-     "seow"
+     "livermore"
     ],
     "ts": [],
     "ts_patterns": [],
@@ -4118,40 +4836,40 @@
     "verdict": "HOLD",
     "strength": "Majority",
     "counts": {
-     "ADVANCE": 1,
-     "HOLD": 4,
+     "ADVANCE": 0,
+     "HOLD": 5,
      "PASS": 2
     },
     "voters": 7,
     "flip": {
      "dir": "up",
-     "need": 2,
-     "adv": 1,
+     "need": 3,
+     "adv": 0,
      "voices": [
       {
        "voice": "oneil",
        "level": 474.29,
-       "text": "A close above the Entry Scanner's buy trigger of 474.29 with volume above 1.4 times normal; above 471.15 the scan calls it chasing."
+       "text": "A close above the buy trigger 474.29 on volume above 1.5 times normal. Do not chase above the scan's skip level 475.94."
       },
       {
        "voice": "minervini",
        "level": 474.29,
-       "text": "A close above 474.29 (the buy point) on volume above 1.5 times normal."
+       "text": "A close above 474.29 (the gap-day high) on volume above 1.5 times normal, with the stretch back under 4 daily ranges."
       },
       {
        "voice": "livermore",
        "level": 474.29,
-       "text": "A close above 474.29, the buy point, on volume above 1.5 times normal."
+       "text": "A close above 474.29 (the gap-day high) on volume above 1.5 times normal."
       },
       {
-       "voice": "raschke",
+       "voice": "seow",
        "level": 474.29,
-       "text": "Not a setup now. A close above 474.29 holding the gap day's low of 444.91 would be the follow-through to read."
+       "text": "A close above 474.29 (the gap-day high); a buy stop over that level."
       },
       {
        "voice": "wyckoff",
        "level": 474.29,
-       "text": "A close above 474.29 on follow-through volume, or a test of the 404.58 pre-gap close that holds."
+       "text": "A close above 474.29 on volume above 1.5 times normal, or a pullback toward 455.07 that holds."
       }
      ],
      "level": 474.29
@@ -4161,50 +4879,50 @@
       "id": "oneil",
       "stance": "HOLD",
       "conviction": 3,
-      "acts_when": "A close above the Entry Scanner's buy trigger of 474.29 with volume above 1.4 times normal; above 471.15 the scan calls it chasing.",
-      "wrong_if": "A close under the stop of 444.91 would show the gap failed."
+      "acts_when": "A close above the buy trigger 474.29 on volume above 1.5 times normal. Do not chase above the scan's skip level 475.94.",
+      "wrong_if": "It closes under 455.07, the Entry Scanner stop (the pause low)."
      },
      {
       "id": "minervini",
       "stance": "HOLD",
       "conviction": 3,
-      "acts_when": "A close above 474.29 (the buy point) on volume above 1.5 times normal.",
-      "wrong_if": "A close under 444.91 (the gap day's low, the stop) would show the gap has failed."
+      "acts_when": "A close above 474.29 (the gap-day high) on volume above 1.5 times normal, with the stretch back under 4 daily ranges.",
+      "wrong_if": "A close under 455.07 (the gap day's low) would break the set-up."
      },
      {
       "id": "livermore",
       "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "A close above 474.29, the buy point, on volume above 1.5 times normal.",
-      "wrong_if": "A close under 444.91, the gap day's low, would show the gap is failing."
+      "conviction": 4,
+      "acts_when": "A close above 474.29 (the gap-day high) on volume above 1.5 times normal.",
+      "wrong_if": "A close under 455.07 (the gap-day low and stop) would break the pause and fail the gap."
      },
      {
       "id": "elder-lens",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not applicable to a pass; I would look for a pullback to the averages first. The scanner's buy trigger is 474.29.",
-      "wrong_if": "A close above 474.29 that holds for days without a dip would show my value rule was too strict."
+      "acts_when": "Not applicable for a pass.",
+      "wrong_if": "A close above 474.29 holding with no setback would show the strength is real."
      },
      {
       "id": "seow",
-      "stance": "ADVANCE",
-      "conviction": 4,
-      "acts_when": "A buy stop above 474.29, the scan's trigger, which is also the 50-day high.",
-      "wrong_if": "A close under 444.91, the scan's stop (the gap day's low). Time stop: 5 sessions without progress."
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 474.29 (the gap-day high); a buy stop over that level.",
+      "wrong_if": "A close under 455.07, the gap day's low; a failed break back under 474.29 within 5 sessions."
      },
      {
       "id": "raschke",
       "stance": "PASS",
       "conviction": 3,
-      "acts_when": "Not a setup now. A close above 474.29 holding the gap day's low of 444.91 would be the follow-through to read.",
-      "wrong_if": "I am wrong if it closes above 474.29 and holds above 444.91 for several sessions."
+      "acts_when": "Not a set-up by my method. A pullback to the 20-day average, or a quiet day under 474.29, then a break.",
+      "wrong_if": "It closes above 474.29 on volume at least 1.5 times normal, which is the Entry Scanner trigger."
      },
      {
       "id": "wyckoff",
       "stance": "HOLD",
       "conviction": 3,
-      "acts_when": "A close above 474.29 on follow-through volume, or a test of the 404.58 pre-gap close that holds.",
-      "wrong_if": "A close under 444.91 (the stop, the gap day's low) would show the gap failed."
+      "acts_when": "A close above 474.29 on volume above 1.5 times normal, or a pullback toward 455.07 that holds.",
+      "wrong_if": "A close under 455.07, the gap day's low."
      }
     ]
    },
@@ -4241,31 +4959,19 @@
      "ticker": "PANW",
      "target": "ADVANCE",
      "severity": "fatal",
-     "point": "Its own no-buy list reads \"4.3 daily ranges stretched above its 20-day (limit 4)\", so the Entry and risk layer fails and only 3 of 6 layers clear. Weather and Sectors and themes also fail. It is up 29.7% in a week. The passing checks do not answer the stretch.",
+     "point": "PANW is on the no-buy list: 4.3 daily ranges stretched above its 20-day (limit 4). The trigger (close above 474.29) has not fired, and Weather and Entry and risk both fail (4 of 6 layers). One advance voter never mentioned the no-buy list. Answer with a figure.",
      "replies": [
       {
-       "voice": "livermore",
+       "voice": "seow",
        "reply": "CONCEDE",
        "stance_after": "HOLD",
-       "answer": "Fair. It closed at 461.91, under the 474.29 buy point, and is 4.3 daily ranges stretched (limit 4). Proof is not in yet. I act on a close above 474.29 on volume above 1.5 times normal; under 444.91 I am wrong."
-      },
-      {
-       "voice": "seow",
-       "reply": "STANDS",
-       "stance_after": "ADVANCE",
-       "answer": "Stretch is 4.3 ranges against a limit of 4, a small miss. A gap day on 3.0 times normal volume, flow 0.1 and 8 of 8 trend checks is a position break. Entry only above 474.29; stop 444.91 is 1.15 ranges away."
+       "answer": "Fair. The close of 466.61 has not broken 474.29 and the scanner lists 4.3 daily ranges stretched (limit 4). A break needs a close, so I wait. Acts on a close above 474.29 on volume; wrong under 455.07."
       },
       {
        "voice": "oneil",
        "reply": "CONCEDE",
        "stance_after": "HOLD",
-       "answer": "Right. It is up 29.7% in a week and 31.4% above its 20-day average, and the close of 461.91 sits below the 474.29 trigger. I do not chase an extended gap in a topping market. HOLD; I would look again on a close above 474.29 on volume above 1.4 times normal."
-      },
-      {
-       "voice": "minervini",
-       "reply": "CONCEDE",
-       "stance_after": "HOLD",
-       "answer": "Right. It closed at 461.91, under the 474.29 buy point, and sits 4.3 daily ranges above its 20-day (limit 4). I do not chase a stretched name. Act on a close above 474.29 on heavy volume; wrong under 444.91."
+       "answer": "Fair. It is 29.9% above its 20-day line, up 48.3% in 20 days, RSI 74.6, and closed 466.61, under the 474.29 trigger. That is extended, and I missed it. HOLD: act on a close above 474.29 on 1.5x volume; wrong under 455.07."
       }
      ]
     }
@@ -4303,8 +5009,10 @@
    },
    "evidence": {
     "odds": null,
-    "committee": 0,
-    "committee_voices": [],
+    "committee": 1,
+    "committee_voices": [
+     "elder-lens"
+    ],
     "ts": [],
     "ts_patterns": [],
     "ts_themes": []
@@ -4318,7 +5026,100 @@
      "setup"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "HOLD",
+    "strength": "Majority",
+    "counts": {
+     "ADVANCE": 0,
+     "HOLD": 5,
+     "PASS": 2
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 3,
+     "adv": 0,
+     "voices": [
+      {
+       "voice": "elder-lens",
+       "level": 239.68,
+       "text": "A close above the 239.68 trigger with the impulse still green."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 239.68,
+       "text": "A close above 239.68 that holds above 238.31, with first target 247.49 (the 20-day high)."
+      },
+      {
+       "voice": "livermore",
+       "level": 247.49,
+       "text": "A close above 247.49, the 20-day high, on volume above 1.5 times normal."
+      },
+      {
+       "voice": "seow",
+       "level": 247.49,
+       "text": "A close above 247.49 (the 20-day high) with volume above 1.5 times normal and flow above 0."
+      },
+      {
+       "voice": "raschke",
+       "level": 247.49,
+       "text": "A close above 247.49 (the 20-day high) with volume 1.5 times normal."
+      }
+     ],
+     "level": 247.49
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Would look again on a follow-through on volume 1.5 times normal above 239.68.",
+      "wrong_if": "A hold above 239.25 with heavy volume would show I am too cautious."
+     },
+     {
+      "id": "minervini",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not applicable until it passes at least 6 checks.",
+      "wrong_if": "A close above 247.49 (20-day high) on volume 1.5 times normal would show leadership."
+     },
+     {
+      "id": "livermore",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 247.49, the 20-day high, on volume above 1.5 times normal.",
+      "wrong_if": "A close under 236.50, the scan's stop."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "HOLD",
+      "conviction": 4,
+      "acts_when": "A close above the 239.68 trigger with the impulse still green.",
+      "wrong_if": "A close under the 236.50 stop, or red returning."
+     },
+     {
+      "id": "seow",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 247.49 (the 20-day high) with volume above 1.5 times normal and flow above 0.",
+      "wrong_if": "A close under 236.50 (the scan's stop and its 50-day)."
+     },
+     {
+      "id": "raschke",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 247.49 (the 20-day high) with volume 1.5 times normal.",
+      "wrong_if": "A close under 236.5, the scan's stop."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 239.68 that holds above 238.31, with first target 247.49 (the 20-day high).",
+      "wrong_if": "A close under 236.5 (the scan's stop) shows the trigger failed; under 230.0 breaks the pullback."
+     }
+    ]
+   },
    "scan": null,
    "entry": {
     "setup": "Lines bunched (daily",
@@ -4333,7 +5134,29 @@
    "shortlist_why": null,
    "has_chart": true,
    "chart_date": "2026-12-04",
-   "fatal_challenges": []
+   "fatal_challenges": [
+    {
+     "id": "C3",
+     "ticker": "RMD",
+     "target": "ADVANCE",
+     "severity": "fatal",
+     "point": "RMD fails the Entry Scanner's volume check: 0.8x against the 1.5x needed on the break. It also fails the Trend Template (5 of 8: 150-day above 200-day, 200-day rising, 12-month strength top 30%) and is 13.7% under its 52-week high. Answer with a figure.",
+     "replies": [
+      {
+       "voice": "elder-lens",
+       "reply": "CONCEDE",
+       "stance_after": "HOLD",
+       "answer": "My method cannot see volume or the trend template. A break on thin volume is a weak release, and the name is below its high. I drop to HOLD: wait for the impulse to stay green on a close above the buy trigger with fuller volume."
+      },
+      {
+       "voice": "wyckoff",
+       "reply": "CONCEDE",
+       "stance_after": "HOLD",
+       "answer": "Volume of 0.8 times normal against the 1.5 needed is a breakout without effort, which my method reads as a possible upthrust. Moving to HOLD: act on a close above the trigger on at least 1.5 times volume, or a test of value."
+      }
+     ]
+    }
+   ]
   },
   {
    "ticker": "SHEL",
@@ -4383,38 +5206,53 @@
     ]
    },
    "aic": {
-    "verdict": "PASS",
+    "verdict": "HOLD",
     "strength": "Strong",
     "counts": {
-     "ADVANCE": 1,
-     "HOLD": 0,
-     "PASS": 6
+     "ADVANCE": 0,
+     "HOLD": 6,
+     "PASS": 1
     },
     "voters": 7,
     "flip": {
      "dir": "up",
-     "need": 2,
-     "adv": 1,
+     "need": 3,
+     "adv": 0,
      "voices": [
       {
        "voice": "oneil",
        "level": 100.13,
-       "text": "Not now; I would need money flow above 0 and a close above the 100.13 buy trigger."
+       "text": "A close above 100.13 on volume 1.5 times normal."
       },
       {
        "voice": "minervini",
        "level": 100.13,
-       "text": "Not now. It would need to retake its 50-day average and then close above 100.13 on an expansion day."
+       "text": "A close above 100.13 on an expansion day with volume 1.5 times normal, and back over its 50-day."
       },
       {
        "voice": "livermore",
-       "level": 104.37,
-       "text": "Not a candidate now. A close above 104.37, the 20-day high, on volume above 1.5 times normal would change it."
+       "level": 100.13,
+       "text": "A close above 100.13 on a big expansion day, then 102.83 (the 20-day high), with volume above 1.5 times normal."
+      },
+      {
+       "voice": "elder-lens",
+       "level": 100.13,
+       "text": "A close above 100.13 with force staying positive, or a dip that holds above 97.54."
       },
       {
        "voice": "seow",
-       "level": 104.37,
-       "text": "Not now; it needs a close above 104.37 (20-day high) with flow turning positive."
+       "level": 100.13,
+       "text": "Not yet. It needs a close above 100.13 and then above 109.37 (the 50-day high), with flow above 0."
+      },
+      {
+       "voice": "raschke",
+       "level": 100.13,
+       "text": "A close above 100.13 (the scan's trigger and the recent pullback high) on volume 1.5 times normal."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 100.13,
+       "text": "A close above 100.13 (the scan's trigger) on volume above 1.5 times normal; first hurdle 102.83 (the 20-day high)."
       }
      ],
      "level": 100.13
@@ -4422,52 +5260,52 @@
     "voices": [
      {
       "id": "oneil",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not now; I would need money flow above 0 and a close above the 100.13 buy trigger.",
-      "wrong_if": "A close above 100.13 on volume above 1.4 times normal."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 100.13 on volume 1.5 times normal.",
+      "wrong_if": "A close under the 97.54 stop level."
      },
      {
       "id": "minervini",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not now. It would need to retake its 50-day average and then close above 100.13 on an expansion day.",
-      "wrong_if": "A close above 109.37 (its 50-day high) on heavy volume would show I was too cautious."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 100.13 on an expansion day with volume 1.5 times normal, and back over its 50-day.",
+      "wrong_if": "A close under 97.54 (the scan's stop) or the 20-day low of 92.72 would break the base."
      },
      {
       "id": "livermore",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not a candidate now. A close above 104.37, the 20-day high, on volume above 1.5 times normal would change it.",
-      "wrong_if": "I am wrong to pass if it closes above 100.13 and then above 104.37 with that volume."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 100.13 on a big expansion day, then 102.83 (the 20-day high), with volume above 1.5 times normal.",
+      "wrong_if": "A close under 97.54, the scan's stop, or under 92.72, the 20-day low."
      },
      {
       "id": "elder-lens",
-      "stance": "ADVANCE",
+      "stance": "HOLD",
       "conviction": 3,
-      "acts_when": "A close above 100.13 (the scanner's buy trigger) with the colour staying green.",
-      "wrong_if": "A close under 97.58 (the scanner's stop), or a return to red, would show the release failed."
+      "acts_when": "A close above 100.13 with force staying positive, or a dip that holds above 97.54.",
+      "wrong_if": "A close under the 97.54 stop."
      },
      {
       "id": "seow",
       "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not now; it needs a close above 104.37 (20-day high) with flow turning positive.",
-      "wrong_if": "I am wrong to pass if it closes above 100.13, the scan's trigger, on strong volume."
+      "conviction": 3,
+      "acts_when": "Not yet. It needs a close above 100.13 and then above 109.37 (the 50-day high), with flow above 0.",
+      "wrong_if": "A close above 102.83 (the 20-day high) with flow above 0."
      },
      {
       "id": "raschke",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not a setup now. A big up day through 100.13 (the buy level) would be the signal.",
-      "wrong_if": "I am wrong if it closes above 100.13 and holds above 97.58."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 100.13 (the scan's trigger and the recent pullback high) on volume 1.5 times normal.",
+      "wrong_if": "A close under 97.54, the scan's stop."
      },
      {
       "id": "wyckoff",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not yet. I would look at an expansion bar through 100.13 on volume.",
-      "wrong_if": "A close above 100.13 on above-normal volume would turn it, and I would be wrong to pass."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 100.13 (the scan's trigger) on volume above 1.5 times normal; first hurdle 102.83 (the 20-day high).",
+      "wrong_if": "A close under 97.54 (the scan's stop) or 92.72 (the 20-day low) breaks the structure."
      }
     ]
    },
@@ -4494,153 +5332,6 @@
    "shortlist_why": null,
    "has_chart": true,
    "chart_date": "2026-12-04",
-   "fatal_challenges": []
-  },
-  {
-   "ticker": "SN",
-   "name": "SharkNinja, Inc.",
-   "sector": "Consumer Discretionary",
-   "sources": [
-    "AIC"
-   ],
-   "ref": {
-    "close": 257.99,
-    "close_date": "2026-12-03",
-    "prev_close": 256.05,
-    "high": 258.98,
-    "low": 250.82,
-    "volume": 1901030,
-    "prev_vol": 3078816,
-    "avg30_vol": 2209354.5,
-    "avg30_to": "2026-12-03"
-   },
-   "gate": {
-    "group": true,
-    "group_src": "the desk-wide strong-group list",
-    "theme": false,
-    "rs": true,
-    "industry_rank": null,
-    "es_group": false,
-    "themes": [],
-    "rs_rank": 0.99,
-    "rs_src": "the sector table's RS rank (desk-wide)",
-    "industry": "Furnishings, Fixtures & Appliances"
-   },
-   "evidence": {
-    "odds": null,
-    "committee": 1,
-    "committee_voices": [
-     "seow"
-    ],
-    "ts": [],
-    "ts_patterns": [],
-    "ts_themes": []
-   },
-   "exempt": {
-    "advance": true,
-    "rebound": false
-   },
-   "tags": {
-    "AIC": [
-     "advance"
-    ]
-   },
-   "aic": {
-    "verdict": "ADVANCE",
-    "strength": "Narrow",
-    "counts": {
-     "ADVANCE": 4,
-     "HOLD": 2,
-     "PASS": 1
-    },
-    "voters": 7,
-    "flip": {
-     "dir": "down",
-     "need": 2,
-     "adv": 4,
-     "voices": [
-      {
-       "voice": "oneil",
-       "level": 245.58,
-       "text": "A close under 245.58 (the scan's stop level)."
-      },
-      {
-       "voice": "minervini",
-       "level": 245.58,
-       "text": "A close under 245.58 (the scan's stop) would show the breakout failed."
-      },
-      {
-       "voice": "seow",
-       "level": 245.58,
-       "text": "A close under 245.58, the scan's stop, or back under 256.33. Time stop: 5 sessions without progress."
-      },
-      {
-       "voice": "wyckoff",
-       "level": 245.58,
-       "text": "A close under 245.58 (the scan's stop), or back under 256.33 on volume above 1.5 times normal, would show the break failed."
-      }
-     ],
-     "level": 245.58
-    },
-    "voices": [
-     {
-      "id": "oneil",
-      "stance": "ADVANCE",
-      "conviction": 3,
-      "acts_when": "A close above 258.98 (the scan's check) with volume above 1.4 times normal; above 263.15 the scan calls it chasing.",
-      "wrong_if": "A close under 245.58 (the scan's stop level)."
-     },
-     {
-      "id": "minervini",
-      "stance": "ADVANCE",
-      "conviction": 3,
-      "acts_when": "A close above 258.98 (its 50-day high) on volume above 1.5 times normal.",
-      "wrong_if": "A close under 245.58 (the scan's stop) would show the breakout failed."
-     },
-     {
-      "id": "livermore",
-      "stance": "HOLD",
-      "conviction": 3,
-      "acts_when": "A close above 258.98, the 50-day high, on volume above 1.5 times normal.",
-      "wrong_if": "A close under 245.58, the scan's stop, would break the breakout."
-     },
-     {
-      "id": "elder-lens",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not applicable to a pass; I would look after a pullback that turns force back up.",
-      "wrong_if": "A close above 258.98 (the scan's check) that holds would show I was too strict."
-     },
-     {
-      "id": "seow",
-      "stance": "ADVANCE",
-      "conviction": 4,
-      "acts_when": "A buy stop above 258.98, the 50-day high and the scan's check level.",
-      "wrong_if": "A close under 245.58, the scan's stop, or back under 256.33. Time stop: 5 sessions without progress."
-     },
-     {
-      "id": "raschke",
-      "stance": "HOLD",
-      "conviction": 2,
-      "acts_when": "A close above 258.98 (today's high), or a pullback that holds above the 20-day high of 256.33.",
-      "wrong_if": "A close under 245.58 (the scan stop)."
-     },
-     {
-      "id": "wyckoff",
-      "stance": "ADVANCE",
-      "conviction": 3,
-      "acts_when": "Now, while it holds the 256.33 broken level. First target is the scan's +15% mark of 296.69.",
-      "wrong_if": "A close under 245.58 (the scan's stop), or back under 256.33 on volume above 1.5 times normal, would show the break failed."
-     }
-    ]
-   },
-   "scan": null,
-   "entry": null,
-   "blocked_by": [],
-   "shortlisted": false,
-   "shortlist_why": null,
-   "has_chart": true,
-   "chart_date": "2026-12-03",
    "fatal_challenges": []
   },
   {
@@ -4694,7 +5385,90 @@
      "rebound"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "PASS",
+    "strength": "Strong",
+    "counts": {
+     "ADVANCE": 0,
+     "HOLD": 0,
+     "PASS": 7
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 3,
+     "adv": 0,
+     "voices": [
+      {
+       "voice": "raschke",
+       "level": 39.28,
+       "text": "Not a set-up. A close above 39.28 (today's high) would be the first sign of a turn."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 39.28,
+       "text": "A close above 39.28 would be the first sign of strength; a clean spring under 35.03 would help."
+      },
+      {
+       "voice": "livermore",
+       "level": 39.67,
+       "text": "Nothing now. A close above 39.67 (the recent swing high) would be the first proof."
+      }
+     ],
+     "level": 39.67
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "It closes above 39.28 within 5 sessions and then holds above its 50-day line."
+     },
+     {
+      "id": "minervini",
+      "stance": "PASS",
+      "conviction": 5,
+      "acts_when": "Not applicable.",
+      "wrong_if": "A close above 39.28 would show a turn, but still not a Stage 2 stock."
+     },
+     {
+      "id": "livermore",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Nothing now. A close above 39.67 (the recent swing high) would be the first proof.",
+      "wrong_if": "A close above 58.94 (the 20-day high) would show I was wrong."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not applicable for a pass.",
+      "wrong_if": "A close above 39.28 within 5 sessions would show buyers back in control."
+     },
+     {
+      "id": "seow",
+      "stance": "PASS",
+      "conviction": 5,
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "A close above 39.28 within 5 sessions."
+     },
+     {
+      "id": "raschke",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not a set-up. A close above 39.28 (today's high) would be the first sign of a turn.",
+      "wrong_if": "It closes above 39.28 and then keeps rising past 39.67."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "A close above 39.28 would be the first sign of strength; a clean spring under 35.03 would help.",
+      "wrong_if": "A close above 42.66, the 20-day volume-weighted price, would show I should not have passed."
+     }
+    ]
+   },
    "scan": {
     "list": "Main",
     "rank": 2,
@@ -4744,8 +5518,10 @@
    },
    "evidence": {
     "odds": null,
-    "committee": 0,
-    "committee_voices": [],
+    "committee": 1,
+    "committee_voices": [
+     "elder-lens"
+    ],
     "ts": [],
     "ts_patterns": [],
     "ts_themes": []
@@ -4759,7 +5535,100 @@
      "setup"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "HOLD",
+    "strength": "Strong",
+    "counts": {
+     "ADVANCE": 1,
+     "HOLD": 6,
+     "PASS": 0
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 2,
+     "adv": 1,
+     "voices": [
+      {
+       "voice": "minervini",
+       "level": 727.56,
+       "text": "A close above 727.56 (20-day high) on volume 1.5 times normal."
+      },
+      {
+       "voice": "livermore",
+       "level": 727.56,
+       "text": "A close above 727.56, the 20-day high, on volume above 1.5 times normal."
+      },
+      {
+       "voice": "seow",
+       "level": 727.56,
+       "text": "A close above 727.56 (the 20-day high) with volume above 1.5 times normal and flow above 0."
+      },
+      {
+       "voice": "raschke",
+       "level": 727.56,
+       "text": "A close above 727.56 (the 20-day high) on volume 1.5 times normal."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 727.56,
+       "text": "A close above 727.56 (the 20-day high) on volume above 1.5 times normal, or a hold above 694.5."
+      }
+     ],
+     "level": 727.56
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A hold above 705.92 with volume 1.5 times normal and up/down volume above 1.",
+      "wrong_if": "A close under the 685.41 stop level."
+     },
+     {
+      "id": "minervini",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 727.56 (20-day high) on volume 1.5 times normal.",
+      "wrong_if": "A close under 685.41 (the scan's stop) breaks the bunch."
+     },
+     {
+      "id": "livermore",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 727.56, the 20-day high, on volume above 1.5 times normal.",
+      "wrong_if": "A close under 685.41, the scan's stop."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "ADVANCE",
+      "conviction": 4,
+      "acts_when": "A close above the 705.92 trigger with force staying positive.",
+      "wrong_if": "A close under the 685.41 stop."
+     },
+     {
+      "id": "seow",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 727.56 (the 20-day high) with volume above 1.5 times normal and flow above 0.",
+      "wrong_if": "A close under 685.41 (the scan's stop and its 50-day)."
+     },
+     {
+      "id": "raschke",
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 727.56 (the 20-day high) on volume 1.5 times normal.",
+      "wrong_if": "A close under 685.41, the scan's stop."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "HOLD",
+      "conviction": 3,
+      "acts_when": "A close above 727.56 (the 20-day high) on volume above 1.5 times normal, or a hold above 694.5.",
+      "wrong_if": "A close under 685.41 (the scan's stop) shows the trigger failed."
+     }
+    ]
+   },
    "scan": null,
    "entry": {
     "setup": "Lines bunched (daily",
@@ -4833,8 +5702,8 @@
     "strength": "Strong",
     "counts": {
      "ADVANCE": 0,
-     "HOLD": 0,
-     "PASS": 7
+     "HOLD": 1,
+     "PASS": 6
     },
     "voters": 7,
     "flip": {
@@ -4843,77 +5712,77 @@
      "adv": 0,
      "voices": [
       {
+       "voice": "seow",
+       "level": 170.37,
+       "text": "Not yet. It needs a close above 170.37 (the reclaim), then above 175.00 (the 20-day high) and the stage to turn."
+      },
+      {
        "voice": "raschke",
-       "level": 169.34,
-       "text": "Not a setup now. A close above 169.34 (the buy level) with the stochastic rising would start a read."
+       "level": 170.37,
+       "text": "A close back above 170.37 (the reclaim) on volume 1.5 times normal."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 170.37,
+       "text": "A close above 170.37 (the reclaim) on volume above 1.5 times normal would start a look."
       },
       {
        "voice": "livermore",
        "level": 175.0,
-       "text": "Not a candidate now. A close above 175.0, the 20-day high, would be needed."
-      },
-      {
-       "voice": "seow",
-       "level": 175.0,
-       "text": "Not for my method until it closes above 175.0 and the stage turns up."
-      },
-      {
-       "voice": "wyckoff",
-       "level": 175.0,
-       "text": "Not yet. I would look for a close above 175.0 (the 20-day and 50-day high) on volume."
+       "text": "A close above 175.0, the 20-day high, would be the first sign; the scan's reclaim is 170.37."
       }
      ],
-     "level": 175.0
+     "level": 170.37
     },
     "voices": [
      {
       "id": "oneil",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not a candidate for my method.",
-      "wrong_if": "A close above 169.34 and above its 200-day average with a rank above 50."
+      "acts_when": "Not a candidate until the 200-day is reclaimed.",
+      "wrong_if": "A close above 170.37 on heavy volume with the weekly stage turning up."
      },
      {
       "id": "minervini",
       "stance": "PASS",
       "conviction": 5,
-      "acts_when": "Not a candidate.",
-      "wrong_if": "A close above 175.00 (its 20-day and 50-day high) with the trend turned up would be needed."
+      "acts_when": "Not applicable.",
+      "wrong_if": "A close above 175.0 (20-day high) on volume 1.5 times normal."
      },
      {
       "id": "livermore",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not a candidate now. A close above 175.0, the 20-day high, would be needed.",
-      "wrong_if": "I am wrong if it closes above 169.34 and then above 175.0 on volume above 1.5 times normal."
+      "acts_when": "A close above 175.0, the 20-day high, would be the first sign; the scan's reclaim is 170.37.",
+      "wrong_if": "A close above 175.0 on volume above 1.5 times normal."
      },
      {
       "id": "elder-lens",
       "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not applicable to a pass; I would need the weekly trend to turn up.",
-      "wrong_if": "A close above 169.34 (the scanner's buy trigger) with the weekly stage turning up would show I am wrong."
+      "conviction": 3,
+      "acts_when": "Not now.",
+      "wrong_if": "A close above 170.37 with the weekly turning up."
      },
      {
       "id": "seow",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not for my method until it closes above 175.0 and the stage turns up.",
-      "wrong_if": "I am wrong to pass if it closes above 175.0, its 20-day and 50-day high."
+      "acts_when": "Not yet. It needs a close above 170.37 (the reclaim), then above 175.00 (the 20-day high) and the stage to turn.",
+      "wrong_if": "A close above 175.00 with flow above 0 would show the long downtrend is over."
      },
      {
       "id": "raschke",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not a setup now. A close above 169.34 (the buy level) with the stochastic rising would start a read.",
-      "wrong_if": "I am wrong if it closes above 175.0 (the 20-day high)."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close back above 170.37 (the reclaim) on volume 1.5 times normal.",
+      "wrong_if": "A close under 165.89, the undercut low and the scan's stop."
      },
      {
       "id": "wyckoff",
       "stance": "PASS",
-      "conviction": 2,
-      "acts_when": "Not yet. I would look for a close above 175.0 (the 20-day and 50-day high) on volume.",
-      "wrong_if": "A close above 175.0 on above-normal volume would turn the trend and I would be wrong to pass."
+      "conviction": 3,
+      "acts_when": "A close above 170.37 (the reclaim) on volume above 1.5 times normal would start a look.",
+      "wrong_if": "A close above 175.0 (the 20-day high) would show I am wrong; a close under 165.89 (the undercut low) kills the setup."
      }
     ]
    },
@@ -4994,7 +5863,90 @@
      "rebound"
     ]
    },
-   "aic": null,
+   "aic": {
+    "verdict": "PASS",
+    "strength": "Strong",
+    "counts": {
+     "ADVANCE": 0,
+     "HOLD": 0,
+     "PASS": 7
+    },
+    "voters": 7,
+    "flip": {
+     "dir": "up",
+     "need": 3,
+     "adv": 0,
+     "voices": [
+      {
+       "voice": "raschke",
+       "level": 118.13,
+       "text": "Not a set-up. A close above 118.13 (today's high) would be a first turn."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 118.13,
+       "text": "Would turn on a close above 118.13 or a spring under 93.68."
+      },
+      {
+       "voice": "livermore",
+       "level": 123.64,
+       "text": "Nothing now. It would need a close above 123.64 to turn."
+      }
+     ],
+     "level": 123.64
+    },
+    "voices": [
+     {
+      "id": "oneil",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not a candidate yet.",
+      "wrong_if": "It closes above 118.13 within 5 sessions on volume above normal."
+     },
+     {
+      "id": "minervini",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not applicable until it recovers its 50-day line.",
+      "wrong_if": "A close above 118.13 on rising volume would turn the picture."
+     },
+     {
+      "id": "livermore",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Nothing now. It would need a close above 123.64 to turn.",
+      "wrong_if": "A close above 151.5 (the 20-day high) would show I was wrong."
+     },
+     {
+      "id": "elder-lens",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not applicable for a pass.",
+      "wrong_if": "A close above 118.13 within 5 sessions would show the drop was a shake-out only."
+     },
+     {
+      "id": "seow",
+      "stance": "PASS",
+      "conviction": 4,
+      "acts_when": "Not a candidate for my method.",
+      "wrong_if": "A close above 151.5 (its 20-day high)."
+     },
+     {
+      "id": "raschke",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Not a set-up. A close above 118.13 (today's high) would be a first turn.",
+      "wrong_if": "It closes above 123.64 (recent high)."
+     },
+     {
+      "id": "wyckoff",
+      "stance": "PASS",
+      "conviction": 3,
+      "acts_when": "Would turn on a close above 118.13 or a spring under 93.68.",
+      "wrong_if": "A close above 114.59, the 20-day value, with volume would show I am wrong."
+     }
+    ]
+   },
    "scan": {
     "list": "Watch",
     "rank": 10,
@@ -5061,11 +6013,11 @@
    },
    "aic": {
     "verdict": "PASS",
-    "strength": "Strong",
+    "strength": "Majority",
     "counts": {
      "ADVANCE": 0,
-     "HOLD": 1,
-     "PASS": 6
+     "HOLD": 3,
+     "PASS": 4
     },
     "voters": 7,
     "flip": {
@@ -5076,27 +6028,32 @@
       {
        "voice": "oneil",
        "level": 166.03,
-       "text": "Not now; I would need money flow above 0 and a close above the buy trigger of 166.03 on volume above 1.4 times normal."
+       "text": "Would look again on a close above 166.03 on volume 1.5 times normal with the 50-day reclaimed."
       },
       {
        "voice": "minervini",
        "level": 166.03,
-       "text": "Not now. It would need to retake its 50-day average and then close above 166.03 on an expansion day."
+       "text": "A close above 166.03 on an expansion day with volume 1.5 times normal, and back over its 50-day."
       },
       {
        "voice": "livermore",
        "level": 166.03,
-       "text": "Not a candidate now. A close above 166.03 on a wide-range day with volume above 1.5 times normal would be the first proof."
+       "text": "A close above 166.03, the pullback high, on a big expansion day, then 173.67 (the 20-day high)."
       },
       {
        "voice": "elder-lens",
        "level": 166.03,
-       "text": "A green day with the 13-day average turning up; a close above 166.03 (the scanner's buy trigger) would confirm."
+       "text": "The daily turns green with a close above the 166.03 trigger."
       },
       {
        "voice": "seow",
-       "level": 174.61,
-       "text": "Not now; it would need a close above 174.61, its 20-day high, with flow turning positive."
+       "level": 166.03,
+       "text": "Not yet. It needs a close above 166.03 on a big up day, then 173.67 (the 20-day high), with flow above 0."
+      },
+      {
+       "voice": "wyckoff",
+       "level": 166.03,
+       "text": "A close above 166.03 (the scan's trigger) on volume above 1.5 times normal."
       }
      ],
      "level": 166.03
@@ -5105,51 +6062,51 @@
      {
       "id": "oneil",
       "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not now; I would need money flow above 0 and a close above the buy trigger of 166.03 on volume above 1.4 times normal.",
-      "wrong_if": "A close above 166.03 on strong volume with money flow turning positive."
+      "conviction": 3,
+      "acts_when": "Would look again on a close above 166.03 on volume 1.5 times normal with the 50-day reclaimed.",
+      "wrong_if": "A breakout above 166.03 on heavy volume that holds."
      },
      {
       "id": "minervini",
-      "stance": "PASS",
-      "conviction": 4,
-      "acts_when": "Not now. It would need to retake its 50-day average and then close above 166.03 on an expansion day.",
-      "wrong_if": "A close above 166.03 on volume above 1.5 times normal with money flow turning positive would show I was too cautious."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 166.03 on an expansion day with volume 1.5 times normal, and back over its 50-day.",
+      "wrong_if": "A close under 160.69 (the scan's stop), then the 20-day low of 156.67."
      },
      {
       "id": "livermore",
-      "stance": "PASS",
-      "conviction": 3,
-      "acts_when": "Not a candidate now. A close above 166.03 on a wide-range day with volume above 1.5 times normal would be the first proof.",
-      "wrong_if": "I am wrong to pass if it closes above 174.61, the 20-day high, on that volume."
+      "stance": "HOLD",
+      "conviction": 2,
+      "acts_when": "A close above 166.03, the pullback high, on a big expansion day, then 173.67 (the 20-day high).",
+      "wrong_if": "A close under 160.69, the scan's stop, or under 156.67, the 20-day low."
      },
      {
       "id": "elder-lens",
       "stance": "HOLD",
       "conviction": 3,
-      "acts_when": "A green day with the 13-day average turning up; a close above 166.03 (the scanner's buy trigger) would confirm.",
-      "wrong_if": "A close under 161.03 (the scanner's stop) would break the picture."
+      "acts_when": "The daily turns green with a close above the 166.03 trigger.",
+      "wrong_if": "A close under the 160.69 stop."
      },
      {
       "id": "seow",
       "stance": "PASS",
       "conviction": 4,
-      "acts_when": "Not now; it would need a close above 174.61, its 20-day high, with flow turning positive.",
-      "wrong_if": "I am wrong to pass if it closes above 166.03, the scan's trigger, on an expansion day."
+      "acts_when": "Not yet. It needs a close above 166.03 on a big up day, then 173.67 (the 20-day high), with flow above 0.",
+      "wrong_if": "A close above 173.67 with flow above 0."
      },
      {
       "id": "raschke",
       "stance": "PASS",
       "conviction": 3,
-      "acts_when": "Not a setup now. A big up day through 166.03 (the buy level) would be the signal.",
-      "wrong_if": "I am wrong if it closes above 166.03 on a strong day and holds above 161.03."
+      "acts_when": "Not applicable for a pass.",
+      "wrong_if": "A close above 166.03 on a big expansion day would show I was wrong."
      },
      {
       "id": "wyckoff",
       "stance": "PASS",
       "conviction": 3,
-      "acts_when": "Not yet. I would look for a spring under 156.67 that closes back above it, or an expansion bar through 166.03 on volume.",
-      "wrong_if": "A close above 166.03 on above-normal volume would show demand had returned and I should not have passed."
+      "acts_when": "A close above 166.03 (the scan's trigger) on volume above 1.5 times normal.",
+      "wrong_if": "A close above 173.67 (the 20-day high) would show I am wrong."
      }
     ]
    },
@@ -5215,26 +6172,23 @@
    "scope": "market",
    "role": "market",
    "cls": "macro",
-   "effect": "Back to neutral",
+   "effect": "Back to mildly bullish",
    "kind": "manual",
    "level": null,
    "dir": "contradicts",
-   "call": "mildly bullish",
-   "who": "the desk's own call, 2026-12-03",
-   "session": "2026-12-03",
-   "valid_until": "2026-12-10",
-   "plain": "Back to neutral: a close under 7,365 (the 200-day average), a junk-spread reading above 360bp, or the 2-year yield rising another 10bp or more after tonight's jobs report.",
+   "call": "neutral",
+   "who": "the desk's own call, 2026-12-07",
+   "session": "2026-12-04",
+   "valid_until": "2026-12-11",
+   "plain": "Back to mildly bullish: a close above the 200-day (7,367) that holds after the Fed on Wed 9 Dec, with the junk-bond spread at or under 350bp.",
    "manual_reason": "The junk-bond credit spread has no intraday source on the desk: it is read once a day with the data refresh",
-   "id": "3289b90b91",
+   "id": "d5d7f58f89",
    "sources": [
-    "Market read (2026-12-03)"
+    "Market read (2026-12-07)"
    ],
    "texts": [
-    "Back to neutral: a close under 7,365 (the 200-day average), a junk-spread reading above 360bp, or the 2-year yield rising another 10bp or more after tonight's jobs report."
+    "Back to mildly bullish: a close above the 200-day (7,367) that holds after the Fed on Wed 9 Dec, with the junk-bond spread at or under 350bp."
    ],
-   "gate": null,
-   "vol_mult": null,
-   "vol_ref": null,
    "active_from": null
   },
   {
@@ -5242,22 +6196,22 @@
    "scope": "market",
    "role": "market",
    "cls": "macro",
-   "effect": "Turns bearish",
+   "effect": "Turns mildly bearish",
    "kind": "manual",
    "level": null,
    "dir": "contradicts",
-   "call": "mildly bullish",
-   "who": "the desk's own call, 2026-12-03",
-   "session": "2026-12-03",
-   "valid_until": "2026-12-10",
-   "plain": "Turns bearish: a close under 7,183 with fewer than 45% of stocks above their 50-day average (55.3% now; under 50% is the first warning), or VIX back above its 20-day average (23.4).",
+   "call": "neutral",
+   "who": "the desk's own call, 2026-12-07",
+   "session": "2026-12-04",
+   "valid_until": "2026-12-11",
+   "plain": "Turns mildly bearish: a close under 7,183 with fewer than 50% of stocks above their 50-day average.",
    "manual_reason": "Share of stocks above their 50-day average has no intraday source on the desk: it is read once a day with the data refresh",
-   "id": "5005b6e320",
+   "id": "3dbbf38f88",
    "sources": [
-    "Market read (2026-12-03)"
+    "Market read (2026-12-07)"
    ],
    "texts": [
-    "Turns bearish: a close under 7,183 with fewer than 45% of stocks above their 50-day average (55.3% now; under 50% is the first warning), or VIX back above its 20-day average (23.4)."
+    "Turns mildly bearish: a close under 7,183 with fewer than 50% of stocks above their 50-day average."
    ],
    "active_from": null
   },
@@ -5422,21 +6376,21 @@
    "scope": "market",
    "role": "market",
    "cls": "macro",
-   "effect": "The bounce has failed",
+   "effect": "Turns bearish",
    "kind": "close_below",
    "level": 7000.0,
    "dir": "contradicts",
-   "call": "mildly bullish",
-   "who": "the desk's own call, 2026-12-03",
-   "session": "2026-12-03",
-   "valid_until": "2026-12-10",
-   "plain": "The bounce has failed: a close under 7,000.",
+   "call": "neutral",
+   "who": "the desk's own call, 2026-12-07",
+   "session": "2026-12-04",
+   "valid_until": "2026-12-11",
+   "plain": "Turns bearish: a close under 7,000, or the junk-bond spread back above its one-year high of 377bp.",
    "id": "894ed3f671",
    "sources": [
-    "Market read (2026-12-03)"
+    "Market read (2026-12-07)"
    ],
    "texts": [
-    "The bounce has failed: a close under 7,000."
+    "Turns bearish: a close under 7,000, or the junk-bond spread back above its one-year high of 377bp."
    ],
    "active_from": null
   },
@@ -5445,50 +6399,47 @@
    "scope": "market",
    "role": "market",
    "cls": "macro",
-   "effect": "Turns bearish",
+   "effect": "Turns mildly bearish",
    "kind": "close_below",
    "level": 7183.0,
    "dir": "contradicts",
-   "call": "mildly bullish",
-   "who": "the desk's own call, 2026-12-03",
-   "session": "2026-12-03",
-   "valid_until": "2026-12-10",
-   "plain": "Turns bearish: a close under 7,183 with fewer than 45% of stocks above their 50-day average (55.3% now; under 50% is the first warning), or VIX back above its 20-day average (23.4).",
+   "call": "neutral",
+   "who": "the desk's own call, 2026-12-07",
+   "session": "2026-12-04",
+   "valid_until": "2026-12-11",
+   "plain": "Turns mildly bearish: a close under 7,183 with fewer than 50% of stocks above their 50-day average.",
    "id": "a71a1ca0ba",
    "sources": [
-    "Market read (2026-12-03)"
+    "Market read (2026-12-07)"
    ],
    "texts": [
-    "Turns bearish: a close under 7,183 with fewer than 45% of stocks above their 50-day average (55.3% now; under 50% is the first warning), or VIX back above its 20-day average (23.4)."
+    "Turns mildly bearish: a close under 7,183 with fewer than 50% of stocks above their 50-day average."
    ],
    "active_from": null
   },
   {
-   "ticker": "^GSPC",
    "scope": "market",
    "role": "market",
    "cls": "macro",
-   "effect": "Turns bullish",
+   "effect": "Does the S&P 500 close above its 200-day (7,354)",
+   "who": "Nicholas Crown (Crown Macro Letter) (2026-11-30)",
+   "session": "2026-12-04",
+   "valid_until": "2026-12-18",
+   "plain": "Does the S&P 500 close above its 200-day (7,354)? That is our trigger to turn bullish; their line in the sand is 7,000, below our 7,183 bearish line.",
+   "call": null,
+   "dir": "confirms",
+   "insight": "2026-11-30-crown",
+   "n": 0,
+   "ticker": "^GSPC",
    "kind": "close_above",
    "level": 7354.0,
-   "dir": "confirms",
-   "call": "mildly bullish",
-   "who": "the desk's own call, 2026-11-30; Nicholas Crown (Crown Macro Letter) (2026-11-30)",
-   "session": "2026-12-03",
-   "valid_until": "2026-12-18",
-   "plain": "Turns bullish: a daily close above 7,354 with the junk-bond spread narrowing on the next reading. Lenders joining the bounce makes it a repair. Met on Wed 2 Dec (two closes above the 200-day; spread 351bp): the call is now mildly bullish. Rates keep it from fully bullish.",
    "id": "8760a78c4f",
    "sources": [
-    "Market read (2026-11-30)",
     "Adhoc insight 2026-11-30-crown"
    ],
    "texts": [
-    "Turns bullish: a daily close above 7,354 with the junk-bond spread narrowing on the next reading. Lenders joining the bounce makes it a repair. Met on Wed 2 Dec (two closes above the 200-day; spread 351bp): the call is now mildly bullish. Rates keep it from fully bullish.",
     "Does the S&P 500 close above its 200-day (7,354)? That is our trigger to turn bullish; their line in the sand is 7,000, below our 7,183 bearish line."
    ],
-   "gate": null,
-   "vol_mult": null,
-   "vol_ref": null,
    "active_from": null
   },
   {
@@ -5496,21 +6447,21 @@
    "scope": "market",
    "role": "market",
    "cls": "macro",
-   "effect": "Back to neutral",
-   "kind": "close_below",
-   "level": 7365.0,
+   "effect": "Back to mildly bullish",
+   "kind": "close_above",
+   "level": 7367.0,
    "dir": "contradicts",
-   "call": "mildly bullish",
-   "who": "the desk's own call, 2026-12-03",
-   "session": "2026-12-03",
-   "valid_until": "2026-12-10",
-   "plain": "Back to neutral: a close under 7,365 (the 200-day average), a junk-spread reading above 360bp, or the 2-year yield rising another 10bp or more after tonight's jobs report.",
-   "id": "11319086ab",
+   "call": "neutral",
+   "who": "the desk's own call, 2026-12-07",
+   "session": "2026-12-04",
+   "valid_until": "2026-12-11",
+   "plain": "Back to mildly bullish: a close above the 200-day (7,367) that holds after the Fed on Wed 9 Dec, with the junk-bond spread at or under 350bp.",
+   "id": "d4413f2795",
    "sources": [
-    "Market read (2026-12-03)"
+    "Market read (2026-12-07)"
    ],
    "texts": [
-    "Back to neutral: a close under 7,365 (the 200-day average), a junk-spread reading above 360bp, or the 2-year yield rising another 10bp or more after tonight's jobs report."
+    "Back to mildly bullish: a close above the 200-day (7,367) that holds after the Fed on Wed 9 Dec, with the junk-bond spread at or under 350bp."
    ],
    "active_from": null
   },
@@ -5521,19 +6472,19 @@
    "cls": "macro",
    "effect": "Turns bullish",
    "kind": "close_above",
-   "level": 7569.0,
-   "dir": "confirms",
-   "call": "mildly bullish",
-   "who": "the desk's own call, 2026-12-03",
-   "session": "2026-12-03",
-   "valid_until": "2026-12-10",
-   "plain": "Turns bullish: the 2-year yield stops climbing (a week of +10bp or less) while the index holds above 7,365 and the spread stays under 360bp. A close above 7,569 (the 50-day average) adds trend confirmation.",
-   "id": "10c8baa734",
+   "level": 7561.0,
+   "dir": "contradicts",
+   "call": "neutral",
+   "who": "the desk's own call, 2026-12-07",
+   "session": "2026-12-04",
+   "valid_until": "2026-12-11",
+   "plain": "Turns bullish: a close above the 50-day (7,561) with chips no longer falling further behind the S&P.",
+   "id": "7bbd443c0c",
    "sources": [
-    "Market read (2026-12-03)"
+    "Market read (2026-12-07)"
    ],
    "texts": [
-    "Turns bullish: the 2-year yield stops climbing (a week of +10bp or less) while the index holds above 7,365 and the spread stays under 360bp. A close above 7,569 (the 50-day average) adds trend confirmation."
+    "Turns bullish: a close above the 50-day (7,561) with chips no longer falling further behind the S&P."
    ],
    "active_from": null
   },
@@ -6869,118 +7820,6 @@
    }
   },
   {
-   "ticker": "SN",
-   "role": "acts",
-   "kind": "manual",
-   "level": null,
-   "session": "2026-12-03",
-   "valid_until": "2026-12-17",
-   "plain": "Seow: A buy stop above 258.98, the 50-day high and the scan's check level.",
-   "manual_reason": "a judgement in words: the sentence has no price level the desk can check",
-   "scope": "stock",
-   "id": "2f2b7d5685",
-   "sources": [
-    "AIC seow (advance)"
-   ],
-   "texts": [
-    "Seow: A buy stop above 258.98, the 50-day high and the scan's check level."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 3078816,
-    "last_vol": 1901030,
-    "close_date": "2026-12-03",
-    "avg30_vol": 2209354.5
-   }
-  },
-  {
-   "ticker": "SN",
-   "role": "acts",
-   "kind": "manual",
-   "level": null,
-   "session": "2026-12-03",
-   "valid_until": "2026-12-17",
-   "plain": "Wyckoff: Now, while it holds the 256.33 broken level. First target is the scan's +15% mark of 296.69.",
-   "manual_reason": "a judgement in words: the sentence has no price level the desk can check",
-   "scope": "stock",
-   "id": "14e84e2688",
-   "sources": [
-    "AIC wyckoff (advance)"
-   ],
-   "texts": [
-    "Wyckoff: Now, while it holds the 256.33 broken level. First target is the scan's +15% mark of 296.69."
-   ],
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 3078816,
-    "last_vol": 1901030,
-    "close_date": "2026-12-03",
-    "avg30_vol": 2209354.5
-   }
-  },
-  {
-   "ticker": "SN",
-   "role": "acts",
-   "kind": "close_above",
-   "level": 258.98,
-   "vol_mult": 1.4,
-   "vol_ref": "avg30",
-   "session": "2026-12-03",
-   "valid_until": "2026-12-17",
-   "plain": "Oneil: A close above 258.98 (the scan's check) with volume above 1.4 times normal; above 263.15 the scan calls it chasing.",
-   "scope": "stock",
-   "id": "bc05433c2c",
-   "sources": [
-    "AIC oneil (advance)",
-    "AIC minervini (advance)"
-   ],
-   "texts": [
-    "Oneil: A close above 258.98 (the scan's check) with volume above 1.4 times normal; above 263.15 the scan calls it chasing.",
-    "Minervini: A close above 258.98 (its 50-day high) on volume above 1.5 times normal."
-   ],
-   "gate": null,
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 3078816,
-    "last_vol": 1901030,
-    "close_date": "2026-12-03",
-    "avg30_vol": 2209354.5
-   }
-  },
-  {
-   "ticker": "SN",
-   "role": "wrong",
-   "kind": "close_below",
-   "level": 245.58,
-   "vol_mult": null,
-   "vol_ref": null,
-   "session": "2026-12-03",
-   "valid_until": "2026-12-17",
-   "plain": "Oneil: A close under 245.58 (the scan's stop level).",
-   "scope": "stock",
-   "id": "f4bacac41e",
-   "sources": [
-    "AIC oneil (advance)",
-    "AIC minervini (advance)",
-    "AIC seow (advance)",
-    "AIC wyckoff (advance)"
-   ],
-   "texts": [
-    "Oneil: A close under 245.58 (the scan's stop level).",
-    "Minervini: A close under 245.58 (the scan's stop) would show the breakout failed.",
-    "Seow: A close under 245.58, the scan's stop, or back under 256.33. Time stop: 5 sessions without progress.",
-    "Wyckoff: A close under 245.58 (the scan's stop), or back under 256.33 on volume above 1.5 times normal, would show the break failed."
-   ],
-   "gate": null,
-   "active_from": "2026-12-04",
-   "ref": {
-    "prev_vol": 3078816,
-    "last_vol": 1901030,
-    "close_date": "2026-12-03",
-    "avg30_vol": 2209354.5
-   }
-  },
-  {
    "ticker": "SNEX",
    "name": "StoneX Group Inc.",
    "session": "2026-12-04",
@@ -7559,10 +8398,10 @@
  "flag": {
   "status": "OK",
   "reason": null,
-  "call": "MILDLY BULLISH",
-  "word": "Mildly bullish",
-  "tone": "blue",
-  "call_for": "2026-12-03",
+  "call": "NEUTRAL",
+  "word": "Neutral",
+  "tone": "gold",
+  "call_for": "2026-12-04",
   "flag": "U-turn",
   "flag_since": "2026-12-04",
   "flag_line": "The S&P 500 closed above 7,367 on Tue 1 Dec and back under it on Fri 4 Dec.",
@@ -7570,14 +8409,8 @@
    "text": "the S&P 500 closed above 7,367 on Tue 1 Dec and back under it on Fri 4 Dec",
    "date": "2026-12-04"
   },
-  "level_hit": true,
-  "hits": [
-   {
-    "id": "sp200d",
-    "plain": "S&P 500 closes under 7,367, its 200-day average",
-    "means": "back to neutral"
-   }
-  ],
+  "level_hit": false,
+  "hits": [],
   "nearest": {
    "id": "sp7183",
    "plain": "S&P 500 closes under 7,183 with fewer than 45% of stocks above their 50-day",
@@ -7697,14 +8530,14 @@
    "qqq_gap": -51.690000000000055
   },
   "baseline": {
-   "call_for": "2026-12-03",
+   "call_for": "2026-12-04",
    "hit_ids": [
-    "sp7354",
+    "sp200d",
     "y2jump"
    ]
   },
   "sp_now": 7297.07,
-  "asof": "Mon 07 Dec 02:04 SGT",
+  "asof": "Mon 07 Dec 12:33 SGT",
   "mas": {
    "ma50": 7560.9862,
    "ma200": 7367.2601
@@ -7712,19 +8545,17 @@
   "sp_missing": null
  },
  "at_build": {
-  "note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here. 1 stocks only have a chart from an earlier session in the desk's files (SN); they are read against that earlier close until the monitor runs.",
-  "stale_ref": [
-   "SN"
-  ],
+  "note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here.",
+  "stale_ref": [],
   "summary": {
-   "headline": "0 of 20 buy levels are confirmed by a close, on 0 of 29 stocks; 0 wrong-if levels are hit; 5 more are within 1.5% of a level or through it now (the close confirms); 10 are manual checks.",
-   "acts_total": 20,
+   "headline": "0 of 17 buy levels are confirmed by a close, on 0 of 28 stocks; 0 wrong-if levels are hit; 4 more are within 1.5% of a level or through it now (the close confirms); 8 are manual checks.",
+   "acts_total": 17,
    "acts_met": 0,
    "wrong_hit": 0,
-   "near": 5,
-   "manual": 10,
+   "near": 4,
+   "manual": 8,
    "stocks_met": 0,
-   "stocks_total": 29,
+   "stocks_total": 28,
    "stocks": {
     "AMD": {
      "acts": 0,
@@ -7956,16 +8787,6 @@
      "state": "NOT_YET",
      "text": "no acts-when level met yet"
     },
-    "SN": {
-     "acts": 3,
-     "acts_met": 0,
-     "wrong_hit": 0,
-     "near": 1,
-     "block": 0,
-     "manual": 2,
-     "state": "NEAR",
-     "text": "within reach of an acts-when level"
-    },
     "SNEX": {
      "acts": 0,
      "acts_met": 0,
@@ -8021,7 +8842,7 @@
   "items": {
    "1a514f85ca": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 40.43,
     "dist_pct": 0.79,
     "vol_ratio": null,
@@ -8030,7 +8851,7 @@
    },
    "49292d2ff7": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 40.43,
     "dist_pct": 0.22,
     "vol_ratio": null,
@@ -8039,7 +8860,7 @@
    },
    "927d52fb3c": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 466.61,
     "dist_pct": 1.65,
     "vol_ratio": null,
@@ -8048,7 +8869,7 @@
    },
    "3bfd70c1ae": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 466.61,
     "dist_pct": 2.47,
     "vol_ratio": null,
@@ -8057,7 +8878,7 @@
    },
    "b8c5c7ee67": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 268.29,
     "dist_pct": 4.32,
     "vol_ratio": 0.86,
@@ -8068,7 +8889,7 @@
    },
    "575ab0b53e": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 268.29,
     "dist_pct": 2.12,
     "vol_ratio": null,
@@ -8077,7 +8898,7 @@
    },
    "b9d6611443": {
     "state": "ALREADY_THROUGH",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 705.92,
     "dist_pct": -1.54,
     "vol_ratio": null,
@@ -8090,7 +8911,7 @@
    },
    "f4499922c8": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 705.92,
     "dist_pct": 2.91,
     "vol_ratio": null,
@@ -8099,7 +8920,7 @@
    },
    "32c6cbc11e": {
     "state": "ALREADY_THROUGH",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 92.16,
     "dist_pct": -1.42,
     "vol_ratio": null,
@@ -8112,7 +8933,7 @@
    },
    "530b2cb4b2": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 92.16,
     "dist_pct": 2.01,
     "vol_ratio": null,
@@ -8121,7 +8942,7 @@
    },
    "81087ec063": {
     "state": "ALREADY_THROUGH",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 370.09,
     "dist_pct": -0.17,
     "vol_ratio": null,
@@ -8134,7 +8955,7 @@
    },
    "66bc2b6707": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 370.09,
     "dist_pct": 1.28,
     "vol_ratio": null,
@@ -8143,7 +8964,7 @@
    },
    "7184897d82": {
     "state": "ALREADY_THROUGH",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 232.6,
     "dist_pct": -1.36,
     "vol_ratio": null,
@@ -8156,7 +8977,7 @@
    },
    "10c0a9f30f": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 232.6,
     "dist_pct": 2.27,
     "vol_ratio": null,
@@ -8165,7 +8986,7 @@
    },
    "3d880e821f": {
     "state": "ALREADY_THROUGH",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 57.57,
     "dist_pct": -0.07,
     "vol_ratio": null,
@@ -8178,7 +8999,7 @@
    },
    "6e21097ff9": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 57.57,
     "dist_pct": 0.43,
     "vol_ratio": null,
@@ -8187,7 +9008,7 @@
    },
    "def887c92f": {
     "state": "ALREADY_THROUGH",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 239.68,
     "dist_pct": -0.18,
     "vol_ratio": null,
@@ -8200,7 +9021,7 @@
    },
    "b39d7e64d0": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 239.68,
     "dist_pct": 1.33,
     "vol_ratio": null,
@@ -8209,7 +9030,7 @@
    },
    "69cac28b4c": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 208.75,
     "dist_pct": -0.22,
     "vol_ratio": null,
@@ -8218,7 +9039,7 @@
    },
    "bb0cd8baa8": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 208.75,
     "dist_pct": 0.61,
     "vol_ratio": null,
@@ -8227,7 +9048,7 @@
    },
    "379a1e161d": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 236.11,
     "dist_pct": 2.12,
     "vol_ratio": 0.74,
@@ -8238,7 +9059,7 @@
    },
    "9274b05055": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 236.11,
     "dist_pct": 1.82,
     "vol_ratio": null,
@@ -8247,7 +9068,7 @@
    },
    "dd1cf9f978": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 333.37,
     "dist_pct": 0.24,
     "vol_ratio": null,
@@ -8256,7 +9077,7 @@
    },
    "4d3f868e86": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 333.37,
     "dist_pct": 0.34,
     "vol_ratio": null,
@@ -8265,7 +9086,7 @@
    },
    "9788a4eb76": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 212.31,
     "dist_pct": 2.6,
     "vol_ratio": 0.62,
@@ -8276,7 +9097,7 @@
    },
    "7eb27666b9": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 212.31,
     "dist_pct": 0.73,
     "vol_ratio": null,
@@ -8285,7 +9106,7 @@
    },
    "e24192e1c6": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 162.3,
     "dist_pct": 2.3,
     "vol_ratio": 0.73,
@@ -8296,7 +9117,7 @@
    },
    "6f41641d07": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 162.3,
     "dist_pct": 0.99,
     "vol_ratio": null,
@@ -8305,7 +9126,7 @@
    },
    "9d45049af0": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 97.87,
     "dist_pct": 2.31,
     "vol_ratio": 0.8,
@@ -8316,7 +9137,7 @@
    },
    "5c9b546cf0": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 97.87,
     "dist_pct": 0.34,
     "vol_ratio": null,
@@ -8325,7 +9146,7 @@
    },
    "0ace982aa0": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 168.17,
     "dist_pct": 1.31,
     "vol_ratio": null,
@@ -8334,7 +9155,7 @@
    },
    "723220fae3": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 168.17,
     "dist_pct": 1.36,
     "vol_ratio": null,
@@ -8343,7 +9164,7 @@
    },
    "f92eaff5f1": {
     "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 43.62,
     "dist_pct": 0.21,
     "vol_ratio": null,
@@ -8352,52 +9173,16 @@
    },
    "d97ec45aac": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 43.62,
     "dist_pct": 2.43,
     "vol_ratio": null,
     "pending_from": "2026-12-07",
     "label": "Applies from 2026-12-07"
    },
-   "bc05433c2c": {
-    "state": "NEAR",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
-    "price": 257.99,
-    "dist_pct": 0.38,
-    "vol_ratio": 0.86,
-    "pending_from": "2026-12-04",
-    "vol_need": 1.4,
-    "vol_light": true,
-    "label": "Applies from 2026-12-04"
-   },
-   "f4bacac41e": {
-    "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
-    "price": 257.99,
-    "dist_pct": 4.81,
-    "vol_ratio": null,
-    "pending_from": "2026-12-04",
-    "label": "Applies from 2026-12-04"
-   },
-   "2f2b7d5685": {
-    "state": "MANUAL",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
-    "price": null,
-    "dist_pct": null,
-    "vol_ratio": null,
-    "label": "Manual check"
-   },
-   "14e84e2688": {
-    "state": "MANUAL",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
-    "price": null,
-    "dist_pct": null,
-    "vol_ratio": null,
-    "label": "Manual check"
-   },
    "17a769ff65": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8405,7 +9190,7 @@
    },
    "8cf24c6c9d": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 64.4,
     "dist_pct": 15.61,
     "vol_ratio": null,
@@ -8414,7 +9199,7 @@
    },
    "bed8f7046d": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8422,7 +9207,7 @@
    },
    "e60fb6bc0f": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 12.63,
     "dist_pct": 15.04,
     "vol_ratio": null,
@@ -8431,7 +9216,7 @@
    },
    "3d9a552278": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8439,7 +9224,7 @@
    },
    "583110abbd": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 91.32,
     "dist_pct": 10.37,
     "vol_ratio": null,
@@ -8448,7 +9233,7 @@
    },
    "0bc9b7b113": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8456,7 +9241,7 @@
    },
    "0b602c7218": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 37.12,
     "dist_pct": 10.1,
     "vol_ratio": null,
@@ -8465,7 +9250,7 @@
    },
    "67a90a2120": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8473,7 +9258,7 @@
    },
    "a8031091ca": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 7.16,
     "dist_pct": 7.4,
     "vol_ratio": null,
@@ -8482,7 +9267,7 @@
    },
    "9bbbd756d4": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8490,7 +9275,7 @@
    },
    "f786100f9f": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 44.7,
     "dist_pct": 11.41,
     "vol_ratio": null,
@@ -8499,7 +9284,7 @@
    },
    "6bad302a58": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8507,7 +9292,7 @@
    },
    "1951d70201": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 17.71,
     "dist_pct": 9.88,
     "vol_ratio": null,
@@ -8516,7 +9301,7 @@
    },
    "dbfd7ea1bd": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8524,7 +9309,7 @@
    },
    "36ad8cc3bb": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 451.14,
     "dist_pct": 11.26,
     "vol_ratio": null,
@@ -8533,7 +9318,7 @@
    },
    "cdb9b4f21e": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8541,7 +9326,7 @@
    },
    "afb1043b75": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 110.08,
     "dist_pct": 10.62,
     "vol_ratio": null,
@@ -8550,7 +9335,7 @@
    },
    "dd9def0589": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8558,7 +9343,7 @@
    },
    "48c54cd5e4": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 80.22,
     "dist_pct": 5.09,
     "vol_ratio": null,
@@ -8567,7 +9352,7 @@
    },
    "f0450f37de": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8575,32 +9360,32 @@
    },
    "b29b46887d": {
     "state": "NOT_YET",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": 108.53,
     "dist_pct": 4.83,
     "vol_ratio": null,
     "pending_from": "2026-12-07",
     "label": "Applies from 2026-12-07"
    },
-   "11319086ab": {
+   "d4413f2795": {
     "state": "NO_QUOTE",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
     "label": "No price: not checked"
    },
-   "3289b90b91": {
+   "d5d7f58f89": {
     "state": "MANUAL",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
     "label": "Manual check"
    },
-   "10c8baa734": {
+   "7bbd443c0c": {
     "state": "NO_QUOTE",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8608,15 +9393,15 @@
    },
    "a71a1ca0ba": {
     "state": "NO_QUOTE",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
     "label": "No price: not checked"
    },
-   "5005b6e320": {
+   "3dbbf38f88": {
     "state": "MANUAL",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8624,7 +9409,7 @@
    },
    "894ed3f671": {
     "state": "NO_QUOTE",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8632,7 +9417,7 @@
    },
    "8760a78c4f": {
     "state": "NO_QUOTE",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8640,7 +9425,7 @@
    },
    "a4f03593f7": {
     "state": "MANUAL",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8648,7 +9433,7 @@
    },
    "ece1bdcf84": {
     "state": "NO_QUOTE",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8656,7 +9441,7 @@
    },
    "a759507cf4": {
     "state": "MANUAL",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8664,7 +9449,7 @@
    },
    "55d629a5b0": {
     "state": "MANUAL",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8672,7 +9457,7 @@
    },
    "c9eebb42fb": {
     "state": "MANUAL",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8680,7 +9465,7 @@
    },
    "c4d31f977e": {
     "state": "MANUAL",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
@@ -8688,7 +9473,7 @@
    },
    "e5f3656f21": {
     "state": "MANUAL",
-    "last_checked": "Mon 07 Dec 02:04 SGT",
+    "last_checked": "Mon 07 Dec 12:33 SGT",
     "price": null,
     "dist_pct": null,
     "vol_ratio": null,
