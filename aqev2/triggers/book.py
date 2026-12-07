@@ -10,6 +10,7 @@ AQE makes no decision and sets no size: these are readings and levels only.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -21,21 +22,83 @@ import weather as W  # noqa: E402
 import flag as F  # noqa: E402
 import funnel as FN  # noqa: E402
 import tier as T  # noqa: E402
+import candidates as CD  # noqa: E402
+import armed as AR  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
 DIST = S.DIST
 
 
 def _ref_charts() -> dict:
-    """One chart per stock: the one with the newest last bar (an AIC-only name's chart can be a session older than the scan's)."""
+    """One chart per stock: the one with the newest last bar (an AIC-only name's chart can be a session older than the scan's).
+    TrendScan's daily charts ("TICKER|D") fill in for names no other module charts (a ticked TrendScan name, PM 7 Dec)."""
     out = {}
-    for f in ("scan.json", "entry_scanner.json", "aic.json"):
+    for f in ("scan.json", "entry_scanner.json", "aic.json", "chart_scans.json"):
         p = DIST / f
         if p.exists():
             for t, ch in (json.loads(p.read_text(encoding="utf-8")).get("charts") or {}).items():
+                if f == "chart_scans.json":
+                    if not t.endswith("|D"):
+                        continue
+                    t = t[:-2]
+                    if t in out:
+                        continue
                 if ch.get("d") and (t not in out or ch["d"][-1] > out[t]["d"][-1]):
                     out[t] = ch
     return out
+
+
+def _merge(items: list) -> list:
+    """Identical levels from different sources become ONE trigger listing every source and wording.
+    `cand` (a candidate level a tick brought in, PM 7 Dec) stays True only if every source of the merged level is a candidate."""
+    merged: dict[str, dict] = {}
+    for it in items:
+        if it["role"] == "block_text":
+            continue
+        it = dict(it)
+        it.setdefault("scope", "stock")
+        it["id"] = check.trigger_id(it)
+        if it["id"] in merged:
+            m = merged[it["id"]]
+            if it["source"] not in m["sources"]:
+                m["sources"].append(it["source"])
+            if it["plain"] not in m["texts"]:
+                m["texts"].append(it["plain"])
+            m["valid_until"] = max(m["valid_until"], it["valid_until"])
+            if it.get("who") and it["who"] not in (m.get("who") or ""):
+                m["who"] = (m.get("who") + "; " if m.get("who") else "") + it["who"]
+            m["session"] = min(m.get("session") or "9", it.get("session") or "9")
+            m["gate"] = m.get("gate") or it.get("gate")
+            m["vol_mult"] = m.get("vol_mult") or it.get("vol_mult")
+            m["vol_ref"] = m.get("vol_ref") or it.get("vol_ref")
+            if not (m.get("cand") and it.get("cand")):
+                m.pop("cand", None)
+        else:
+            it["sources"], it["texts"] = [it.pop("source")], [it["plain"]]
+            if not it.get("cand"):
+                it.pop("cand", None)
+            merged[it["id"]] = it
+    return list(merged.values())
+
+
+def _finish(t: dict, charts: dict) -> dict:
+    """active_from, the reference bar, and 'already through at the build' (PM, 4 Dec: a buy point the stock had already CLOSED ABOVE is not a
+    fresh breakout: never GO, never an alert, until it closes back under; Undercut and rally levels are triggered by a live reclaim instead)."""
+    from common import add_sessions
+    t["active_from"] = add_sessions(t["session"], 1) if (t.get("session") and t["scope"] != "market") else None  # macro lines are standing levels
+    if t["scope"] == "market":
+        return t
+    ref = _chart_ref(charts.get(t["ticker"]))
+    t["ref"] = {"prev_vol": ref.get("prev_vol"), "last_vol": ref.get("volume"), "close_date": ref.get("close_date"), "avg30_vol": ref.get("avg30_vol")}
+    if (t["role"] == "acts" and t["kind"] in ("close_above", "price_above") and t.get("level") is not None and t.get("setup_family") != "unr"
+            and ref.get("close") is not None and ref["close"] > t["level"]):
+        t["through_at_build"] = {"close": ref["close"], "date": ref.get("close_date")}
+    return t
+
+
+def _src_tag(src: str) -> str:
+    tag = src.split(" (")[0].split(":")[0]
+    return "AIC" if tag.startswith("AIC") else ("Daily Scan" if tag.startswith("Daily Scan") else tag)
 
 
 def build(write: bool = True) -> dict:
@@ -62,11 +125,17 @@ def build(write: bool = True) -> dict:
     info["Market read"], mk = S.market_read()
     info["Adhoc insights"], ins = S.insights()
     info["Weather"], wx = W.build()
-    items = base + mk + ins
+    # candidate levels for every name on every module (PM 7 Dec): watched only when the name is ticked (today's shortlist, below) or armed on the Monitor
+    cand = CD.build(extra=[s_["t"] for s_ in sl if s_.get("t")])   # a ticked name no module gives a level gets the desk's standard levels (PM, 7 Dec)
+    sl_set = {s["t"]: s for s in sl if s.get("t")}
+    sl_items = [{**it, "cand": True} for tk in sl_set for it in cand["items"].get(tk, [])]
+    items = base + mk + ins + sl_items
 
     scan_ctx = S.scan_context()
     charts = _ref_charts()
-    sl_set = {s["t"]: s for s in sl if s.get("t")}
+    # a name no module charts gets its daily chart from the AQEv2 price file (PM 7 Dec: every stock on the Monitor has a chart and a last close)
+    pc = CD.panel_charts([tk for tk in set(cand["items"]) | set(sl_set) if tk not in charts], cand["session"])
+    charts.update(pc)
     stocks: dict[str, dict] = {}
     blocked: dict[str, list] = {}
     for it in items:
@@ -74,52 +143,17 @@ def build(write: bool = True) -> dict:
             blocked.setdefault(it["ticker"], []).append({"text": it["plain"], "source": it["source"]})
 
     # merge identical levels from different sources into one trigger with every source listed
-    merged: dict[str, dict] = {}
-    for it in items:
-        if it["role"] == "block_text":
-            continue
-        it = dict(it)
-        it.setdefault("scope", "stock")
-        it["id"] = check.trigger_id(it)
-        if it["id"] in merged:
-            m = merged[it["id"]]
-            if it["source"] not in m["sources"]:
-                m["sources"].append(it["source"])
-            if it["plain"] not in m["texts"]:
-                m["texts"].append(it["plain"])
-            m["valid_until"] = max(m["valid_until"], it["valid_until"])
-            if it.get("who") and it["who"] not in (m.get("who") or ""):
-                m["who"] = (m.get("who") + "; " if m.get("who") else "") + it["who"]
-            m["session"] = min(m.get("session") or "9", it.get("session") or "9")
-            m["gate"] = m.get("gate") or it.get("gate")
-            m["vol_mult"] = m.get("vol_mult") or it.get("vol_mult")
-            m["vol_ref"] = m.get("vol_ref") or it.get("vol_ref")
-        else:
-            it["sources"], it["texts"] = [it.pop("source")], [it["plain"]]
-            merged[it["id"]] = it
-    trig = list(merged.values())
-
-    from common import add_sessions
-    for t in trig:
-        t["active_from"] = add_sessions(t["session"], 1) if (t.get("session") and t["scope"] != "market") else None  # macro lines are standing levels
+    trig = [_finish(t, charts) for t in _merge(items)]
     for t in trig:
         if t["scope"] == "market":
             continue
         tk = t["ticker"]
-        ref = _chart_ref(charts.get(tk))
-        t["ref"] = {"prev_vol": ref.get("prev_vol"), "last_vol": ref.get("volume"), "close_date": ref.get("close_date"), "avg30_vol": ref.get("avg30_vol")}
-        # a buy point the stock had already CLOSED ABOVE at the build is not a fresh breakout (PM, 4 Dec): never GO, never an alert, until it closes back under.
-        # Undercut and rally levels are the exception: they are triggered by a live reclaim (check.evaluate).
-        if (t["role"] == "acts" and t["kind"] in ("close_above", "price_above") and t.get("level") is not None and t.get("setup_family") != "unr"
-                and ref.get("close") is not None and ref["close"] > t["level"]):
-            t["through_at_build"] = {"close": ref["close"], "date": ref.get("close_date")}
-        s = stocks.setdefault(tk, {"ticker": tk, "name": None, "sector": None, "sources": [], "ref": ref})
+        s = stocks.setdefault(tk, {"ticker": tk, "name": None, "sector": None, "sources": [], "ref": _chart_ref(charts.get(tk))})
         for src in t["sources"]:
-            tag = src.split(" (")[0].split(":")[0]
-            tag = "AIC" if tag.startswith("AIC") else ("Daily Scan" if tag.startswith("Daily Scan") else tag)
+            tag = _src_tag(src)
             if tag not in s["sources"]:
                 s["sources"].append(tag)
-    for tk, s in stocks.items():
+    def _fill(tk, s):
         c = ctx_aic.get(tk, {})
         d = scan_ctx.get(tk, {})
         e = next((i for i in es if i["ticker"] == tk), None)
@@ -146,6 +180,9 @@ def build(write: bool = True) -> dict:
         s["has_chart"] = tk in charts
         s["chart_date"] = (charts.get(tk) or {}).get("d", [None])[-1]
         s["fatal_challenges"] = [x for x in (c.get("challenges") or []) if str(x.get("severity", "")).lower() == "fatal"] if c else []
+        return s
+    for tk, s in stocks.items():
+        _fill(tk, s)
     # the four cards on Control: what each section contributes, its switches, and the names on the board it touches
     def _names(pred):
         return [{"t": tk, "name": s["name"], "via": pred(s)} for tk, s in sorted(stocks.items()) if pred(s)]
@@ -174,6 +211,32 @@ def build(write: bool = True) -> dict:
             {"id": "flip", "label": "Verdict flip badge", "detail": "what would move a name between ADVANCE and HOLD (ADVANCE needs 3 of 7 voices); a HOLD one vote short shows it only if it passes the gate", "default": True},
             {"id": "comm", "label": "Evidence: committee conviction", "detail": "voices on ADVANCE or HOLD at conviction 4 or 5: one dot each, up to 3 (a PASS vote never counts)", "default": True}]
     ai_n = _names(lambda s: [x for x, ok in (("advance", s["exempt"]["advance"]), ("flip", "flip" in s.get("tags", {}).get("AIC", [])), ("comm", s["evidence"]["committee"] > 0)) if ok])
+    # a ticked name is watched on its own module's levels (PM 7 Dec): each card lists the ticked names it gives levels to, with one switch
+    cand_tags = {}
+    for t in trig:
+        if t.get("cand"):
+            for src in t["sources"]:
+                cand_tags.setdefault(_src_tag(src), set()).add(t["ticker"])
+    for k, tks in cand_tags.items():   # the tile's module tag (DS / TS / ES / AIC) for a ticked name's own levels
+        for tk in tks:
+            tg = stocks[tk].setdefault("tags", {}).setdefault(k, [])
+            if "armed" not in tg:
+                tg.append("armed")
+    for k, fs, ns in (("Daily Scan", ds_f, ds_n), ("TrendScan", ts_f, ts_n), ("Entry Scanner", es_f, es_n), ("AIC", ai_f, ai_n)):
+        fs.append({"id": "armed", "label": "Your ticks: this module's own levels",
+                   "detail": {"Daily Scan": "a name you tick or arm is watched on the scan's plan: the check line, the do-not-chase line, the stop and the +15% mark",
+                              "TrendScan": "a name you tick or arm is watched on its triangle or wedge lines (forming: a close above the upper line acts, a close below the lower line is wrong; "
+                                           "broke up: a close back below the upper line is wrong) and its drawn levels; lists with no drawn line give no level",
+                              "Entry Scanner": "a name you tick or arm is watched on its set-up's buy point and stop; a Catalyst or daily-routine name with no set-up has no buy point",
+                              "AIC": "a name you tick or arm is watched on its voices' own acts-when and wrong-if levels (ADVANCE and HOLD names)"}[k]
+                   + ". The gate still holds GO for a name that does not pass it; the tile says so.", "default": True})
+        have = {n["t"]: n for n in ns}
+        for tk in sorted(cand_tags.get(k, ())):
+            if tk in have:
+                have[tk]["via"] = have[tk]["via"] + ["armed"]
+            else:
+                ns.append({"t": tk, "name": stocks[tk]["name"], "via": ["armed"]})
+        ns.sort(key=lambda n: n["t"])
     for fs, ns in ((ds_f, ds_n), (ts_f, ts_n), (es_f, es_n), (ai_f, ai_n)):
         _cnt(fs, ns)
     def _sec(k, role, contributes, fs, ns, validity, note=None):
@@ -208,11 +271,11 @@ def build(write: bool = True) -> dict:
                 t["unwatched"] = "Undercut and rally set-up not in a strong sector: not watched"
         st_["not_watched"] = ("Undercut and rally set-up, but the stock is not in a strong sector: not watched (PM, 4-5 Dec)"
                               if strong_sector is not None else unr_note)
-    for tk, e in sl_set.items():  # a shortlisted name with no level in any source is named, loudly
+    for tk, e in sl_set.items():  # a shortlisted name with no level in any source is named, loudly, with the reason from each module that lists it
         if tk not in stocks:
-            stocks[tk] = {"ticker": tk, "name": e.get("name"), "sector": None, "sources": [], "shortlisted": True, "shortlist_why": e.get("why"),
-                          "blocked_by": [], "has_chart": tk in charts, "ref": _chart_ref(charts.get(tk)), "aic": None, "scan": None, "entry": None,
-                          "no_levels": "On your shortlist, but no module has a level for it yet, so nothing is watched."}
+            stocks[tk] = _fill(tk, {"ticker": tk, "name": e.get("name"), "sector": None, "sources": [], "ref": _chart_ref(charts.get(tk))})
+            stocks[tk]["name"] = stocks[tk]["name"] or e.get("name") or cand["names"].get(tk)
+            stocks[tk]["no_levels"] = no_level_text(tk, e, cand)
 
     # a scanner/book disagreement is said out loud
     for t in trig:
@@ -231,6 +294,29 @@ def build(write: bool = True) -> dict:
                       "A close-based level is only confirmed by the close; during the session it reads 'through it now: the close decides'.",
                       "Volume tests use the day's volume so far against a typical day's pattern: approximate until the close.",
                       "AQEv2 makes no decision and sets no size. The PM executes."]}
+    def stock_of(tk, trs):
+        """A compact stock record for a candidate name (the same fields the tile reads; no charts, no voices' full text)."""
+        if tk in stocks:
+            s_ = dict(stocks[tk])
+        else:
+            s_ = {"ticker": tk, "name": cand["names"].get(tk), "sector": None, "ref": _chart_ref(charts.get(tk))}
+            _fill(tk, s_)
+            s_["shortlisted"] = False
+        s_["sources"] = sorted({_src_tag(z) for t in trs for z in t["sources"]})
+        s_["tags"] = {k: list(v) for k, v in (s_.get("tags") or {}).items()}
+        for k in s_["sources"]:
+            if k in ("Daily Scan", "TrendScan", "Entry Scanner", "AIC", "Desk standard levels") and "armed" not in s_["tags"].setdefault(k, []):
+                s_["tags"][k].append("armed")
+        s_["name"] = s_.get("name") or cand["names"].get(tk)
+        if s_.get("aic"):
+            s_["aic"] = {k: v for k, v in s_["aic"].items() if k not in ("voices", "flip")}
+        if s_.get("gate"):
+            s_["gate"] = {k: v for k, v in s_["gate"].items() if k in ("group", "theme", "rs", "rs_rank", "themes")}
+        for k in ("no_levels", "fatal_challenges", "shortlist_why", "shortlisted", "has_chart", "chart_date"):
+            s_.pop(k, None)
+        return s_
+    book["candidates"] = candidates_block(cand, stock_of, charts, book["built_at"])
+    book["charts"] = {tk: pc[tk] for tk in sorted(stocks) if tk in pc}   # the page's chart for a name on the board that no module charts
     missing = [k for k, v in info.items() if v["status"] != "OK"]
     if missing:
         book["status"] = "PARTIAL"
@@ -284,6 +370,76 @@ def build(write: bool = True) -> dict:
 
 def _chart_ref(ch):
     return S._chart_ref(ch)
+
+
+def _day(iso):
+    return T.day_short(iso) if iso else "an earlier session"
+
+
+def no_level_text(tk: str, e: dict | None, cand: dict) -> str:
+    """Why a ticked name has no level, in words, one reason per module that lists it (never a guess)."""
+    rs = cand["none"].get(tk) or []
+    txt = "On your shortlist, but no module has a level the desk can check, so nothing is watched"
+    if rs:
+        txt += ": " + "; ".join(rs)
+    else:
+        txt += f": no module lists it in the {_day(cand.get('session'))} data"
+    if e and e.get("ses") and cand.get("session") and e["ses"] < cand["session"]:
+        src = re.sub(r"\bTrigger book\b", "the Monitor", e.get("src") or "where from was not saved")
+        txt += f". You ticked it on {_day(e['ses'])} ({src}); the {_day(cand['session'])} modules no longer give it a level"
+    return txt + "."
+
+
+def candidates_block(cand: dict, stock_of, charts: dict, built_at: str) -> dict:
+    """Every module's levels for every name, compact (no charts): what ARM ALERTS on the Monitor arms. Watched only when armed."""
+    names = {}
+    std_meta = None
+    std_order = {"close_above": 0, "price_below": 1, "close_below": 2}
+    for tk, lst in sorted(cand["items"].items()):
+        trs = [_finish(t, charts) for t in _merge([{**it, "cand": True} for it in lst])]
+        st = stock_of(tk, trs)
+        for t in trs:   # compact: ticker, scope, plain and ref are restored when the name is armed (armed.expand / the page's trArmExpand)
+            for k in ("name", "sector", "scan_list", "scan_rank", "ticker", "scope", "plain", "ref", "cand"):
+                t.pop(k, None)
+        if all(t["sources"] == [CD.STD_SOURCE] for t in trs):
+            # the desk's standard levels (about 1,100 names): three numbers and their ids; armed.cand_entry / the page's trCandEntry rebuild the levels
+            trs.sort(key=lambda t: std_order[t["kind"]])
+            t0 = trs[0]
+            std_meta = std_meta or {"source": CD.STD_SOURCE, "session": t0["session"], "valid_until": t0["valid_until"], "active_from": t0.get("active_from"),
+                                    "roles": [t["role"] for t in trs], "kinds": [t["kind"] for t in trs],
+                                    "texts": [t["texts"][0].replace(f"{t['level']:.2f}", "{x}", 1) for t in trs]}
+            for k, dv in AR.STD_STOCK_DEFAULTS.items():
+                if st.get(k) == dv:
+                    st.pop(k)
+            names[tk] = {"stock": st, "std": [[t["id"], t["level"]] for t in trs]}
+            continue
+        names[tk] = {"stock": st, "triggers": sorted(trs, key=lambda t: (t["role"], t["level"] or 0))}
+    reasons, none = [], {}
+    for tk, rs in sorted(cand["none"].items()):
+        idx = []
+        for r in rs:
+            if r not in reasons:
+                reasons.append(r)
+            idx.append(reasons.index(r))
+        none[tk] = idx
+    std_why = {}   # why each standard-level name has no module level (indexes into none_reasons)
+    for tk, rs in sorted((cand.get("standard") or {}).items()):
+        for r in rs:
+            if r not in reasons:
+                reasons.append(r)
+        std_why[tk] = [reasons.index(r) for r in rs]
+    counts = {}
+    for v in names.values():
+        for t in v.get("triggers") or []:
+            for tag in {_src_tag(z) for z in t["sources"]}:
+                counts[tag] = counts.get(tag, 0) + 1
+    n_std = sum(1 for v in names.values() if "std" in v)
+    if n_std:
+        counts["Desk standard levels"] = 3 * n_std
+    return {"session": cand.get("session"), "built_at": built_at, "status": cand["status"], "names": names, "none_reasons": reasons, "none": none, "std_meta": std_meta,
+            "standard_why": std_why,
+            "names_with_levels": len(names), "levels": sum(len(v.get("triggers") or v.get("std") or []) for v in names.values()), "levels_by_module": counts,
+            "rule": "Candidate levels are watched only for names you tick (today's shortlist) or arm with ARM ALERTS. The gate still holds GO for a name that does not pass it."}
 
 
 if __name__ == "__main__":

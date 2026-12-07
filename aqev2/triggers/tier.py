@@ -14,12 +14,13 @@ import check
 
 GO_STOP_CAP = 8.0       # percent of the price the nearest stop may be below (PM, 4 Dec night)
 EXTENDED_PCT = 3.0      # percent past the buy level before a name counts as extended
-DEFAULT_ON = {"Daily Scan", "TrendScan", "Entry Scanner", "AIC", "Weather", "Market read"}
+DEFAULT_ON = {"Daily Scan", "TrendScan", "Entry Scanner", "AIC", "Weather", "Market read", "Desk standard levels"}
+STD = "Desk standard levels"   # the desk's three levels on a ticked name no module gives a level (PM, 7 Dec); on whenever the stock modules are
 FIRM = ("Entry Scanner", "Daily Scan")
 
 
 def tag(src: str) -> str:
-    for k in ("Entry Scanner", "Daily Scan", "AIC", "TrendScan", "Market read"):
+    for k in ("Entry Scanner", "Daily Scan", "AIC", "TrendScan", "Market read", STD):
         if src.startswith(k):
             return k
     return "Adhoc insights"
@@ -84,10 +85,27 @@ def open_line(t: dict, it: dict) -> str:
     return f"skip if it opens over {num(t['level'])}"
 
 
+def gate_hold(s: dict) -> str | None:
+    """The gate on a ticked or armed name (PM, 7 Dec: "I respect the relative strength a lot"): watched on its own module's levels, but GO is held
+    while it does not pass the gate (strong group or leading theme, AND RS leader), and the tile says so. Exempt: ADVANCE, the open rebounds, UnR in a
+    strong sector. Mirrors trGateHold (every gate switch on, as the monitor assumes)."""
+    e = s.get("exempt") or {}
+    if e.get("advance") or e.get("rebound") or e.get("unr"):
+        return None
+    g = s.get("gate") or {}
+    out = []
+    if not (g.get("group") or g.get("theme")):
+        out.append("not in a strong group or a leading theme")
+    if not g.get("rs"):
+        out.append("not an RS leader" + (f" (RS {math.floor(g['rs_rank'] * 100 + 0.5)} of 100; the gate needs 80)" if g.get("rs_rank") is not None else ""))
+    return "the gate holds GO: " + " and ".join(out) if out else None
+
+
 def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, vol: dict | None = None, lane_gate: bool = True) -> dict:
-    """-> {cls, rank, word, reason, lvl, kind, stop, px, d, until, checks, pace}. Mirrors trStock line by line."""
+    """-> {cls, rank, word, reason, lvl, kind, stop, px, d, until, checks, pace, gate_hold}. Mirrors trStock line by line."""
     r = _stock_state(s, rows, items, mac, live, vol, lane_gate)
     r["pace"] = check.pace_text(vol)
+    r["gate_hold"] = gate_hold(s) if any(t.get("cand") and t["role"] == "acts" and watched(t, items.get(t["id"]) or {}) for t in rows) else None
     return r
 
 
@@ -138,7 +156,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
         px = metA[0][1].get("price") if metA[0][1].get("price") is not None else (s.get("ref") or {}).get("close")
         def ext_of(a):
             t = a[0]
-            return (px - t["level"]) / t["level"] * 100 if px and t.get("level") else None
+            return (px - t["level"]) / t["level"] * 100 if px and t.get("level") and not t["kind"].endswith("below") else None   # a pullback level has no extension
         best_t, best_it = min(metA, key=lambda a: (ext_of(a) if ext_of(a) is not None else 99))
         best_ext = ext_of((best_t, best_it))
         cands = [(t, it) for t, it in on if t["role"] == "wrong" and t.get("level") is not None and (px is None or t["level"] < px)]
@@ -160,6 +178,8 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
         elif best_it.get("gap_open"):            # it opened above the level: a gap, not a cross
             g = best_it["gap_open"]
             checks["level"] = {"ok": True, "text": f"opened above {num(best_t['level'])} at {num(g['open'])}" + (f" (gap {_pct1(g['gap_pct'])})" if g.get("gap_pct") is not None else "") + f"; now {num(px)}{conf}"}
+        elif best_t["kind"] == "price_below":   # the desk's pullback level (PM, 7 Dec): a touch of the 21-day average is the entry
+            checks["level"] = {"ok": True, "text": f"touched {num(best_t['level'])}, the pullback level: now {num(px)}{seen}"}
         elif best_it.get("state") == "AWAITING_CLOSE":
             checks["level"] = {"ok": True, "text": f"THROUGH {num(best_t['level'])} now: {num(px)}{seen}; the close confirms"}
         elif closing:
@@ -181,7 +201,8 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
             checks["volume"] = {"ok": True, "text": "no volume test on this level" + (f"; {pt}" if pt else "")}
         if not live:
             why.append("met at the last close; waiting for the first price check")
-        firm = any(any(z.startswith(FIRM) or (z.startswith("AIC") and "(advance)" in z) for z in t["sources"]) for t, _ in metA)
+        # a ticked or armed name's own module levels (cand) count as named by the PM (PM, 7 Dec)
+        firm = any(t.get("cand") or any(z.startswith(FIRM) or (z.startswith("AIC") and "(advance)" in z) for z in t["sources"]) for t, _ in metA)
         clean = []
         if not firm:
             why.append("only a voice that is holding named this level; no scanner or advancing voice has met one")
@@ -192,7 +213,8 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
         extended = best_ext is not None and best_ext > EXTENDED_PCT
         if extended:
             why.append(f"already {best_ext:.1f}% above {num(best_t['level'])}: extended")
-        checks["extension"] = {"ok": not extended, "text": (f"{best_ext:.1f}% past the level" + (": extended" if extended else "")) if best_ext is not None else "no price to measure"}
+        checks["extension"] = {"ok": not extended, "text": (f"{best_ext:.1f}% past the level" + (": extended" if extended else "")) if best_ext is not None
+                               else "a pullback level: at or under it is the buy zone, so no extension test" if best_t["kind"] == "price_below" else "no price to measure"}
         blocked = s.get("blocked_by") or []
         if blocked:
             txt = blocked[0]["text"]
@@ -218,6 +240,11 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
             why.append("; ".join(lb))
         if (s.get("exempt") or {}).get("rebound"):
             checks["committee"] = {"ok": not lb, "text": "; ".join(lb) if lb else ("the committee and the odds do not hold it back" if lane_gate else "switched off on Control")}
+        gh = gate_hold(s) if all(t.get("cand") for t, _ in metA) else None   # the gate holds GO on a ticked name's own levels (PM, 7 Dec)
+        if gh:
+            why.append(gh)
+            clean.append(gh)
+        checks["gate"] = {"ok": not gh, "text": gh or "passes the gate, or the level is not only from your tick"}
         if mac:
             why.append("the macro backdrop contradicts the view")
         checks["market"] = {"ok": not mac, "text": "the macro backdrop contradicts the view" if mac else "the macro backdrop does not contradict the view"}
@@ -236,6 +263,9 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
                 "until": t.get("valid_until"), "open_only": open_only}
     if back:
         t, it = back[0]
+        if t["kind"] == "price_below":   # touched the pullback level and traded back above it
+            return {"cls": "near", "rank": 2, "word": "Touched", "reason": f"touched {num(t['level'])} and back above it: now {num(it.get('price'))}", "d": it.get("dist_pct"), "lvl": t["level"],
+                    "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
         return {"cls": "near", "rank": 2, "word": "Back under", "reason": f"back under {num(t['level'])}: now {num(it.get('price'))}", "d": it.get("dist_pct"), "lvl": t["level"], "kind": t["kind"], "px": it.get("price"),
                 "until": t.get("valid_until"), "open_only": open_only}
     if und:   # Undercut and rally: under the level now; a trade back above it is the reclaim
@@ -244,7 +274,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
                 "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
     if near:
         t, it = near[0]
-        return {"cls": "near", "rank": 2, "word": "Near", "reason": f"{it['dist_pct']:.1f}% under {num(t['level'])}", "d": it["dist_pct"], "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
+        return {"cls": "near", "rank": 2, "word": "Near", "reason": f"{it['dist_pct']:.1f}% " + (f"above {num(t['level'])}, the pullback level" if t["kind"] == "price_below" else f"under {num(t['level'])}"), "d": it["dist_pct"], "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
     if already:   # closed above the buy point at the build: not a fresh breakout, never GO, never an alert
         t, it = already[0]
         tb = t.get("through_at_build") or it.get("through_at_build") or {}
@@ -255,7 +285,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
         pc = it.get("prev_close")
         return {"cls": "grey", "rank": 3, "word": "Never undercut", "reason": f"never undercut: the low {num(it.get('low'))} stayed above {num(t['level'])}" + (f" and yesterday's close {num(pc)} was above it" if pc is not None else "") + ": no set-up today",
                 "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
-    return {"cls": "grey", "rank": 3, "word": "Not yet", "reason": (f"next level {num(nextA[0]['level'])}, {nextA[1]['dist_pct']:.1f}% away" if nextA else "no acts-when level near"),
+    return {"cls": "grey", "rank": 3, "word": "Not yet", "reason": (f"next level {num(nextA[0]['level'])}, " + ("the pullback level, " if nextA[0]["kind"] == "price_below" else "") + f"{nextA[1]['dist_pct']:.1f}% away" if nextA else "no acts-when level near"),
             "d": nextA[1]["dist_pct"] if nextA else None, "open_only": open_only}
 
 

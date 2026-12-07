@@ -25,6 +25,7 @@ import check  # noqa: E402
 import tier as T  # noqa: E402
 import weather as W  # noqa: E402
 import flag as F  # noqa: E402
+import armed as AR  # noqa: E402
 from common import NY, SGT, sgt_stamp  # noqa: E402
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -163,9 +164,14 @@ def expired_log(triggers: list, pitems: dict, items: dict, session_date: str, ch
     return out
 
 
-def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: datetime | None = None) -> dict | None:
+def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: datetime | None = None, armed_path: Path | None = None) -> dict | None:
     now = now or datetime.now(timezone.utc)
     book = json.loads(book_path.read_text(encoding="utf-8"))
+    # ARM ALERTS (PM, 7 Dec): the names the PM armed on the Monitor, with their own modules' levels, written by the page to triggers-data/armed.json.
+    # Watched on top of the book's own lanes; a missing or stale armed set is LOUD in the status file.
+    aset, awhy = AR.load(armed_path or (prev_path.parent / "armed.json"))
+    armed_info = AR.apply(book, aset, awhy)
+    book.pop("candidates", None)   # (every module's levels for every name: only the page needs them, to arm)
     prev = json.loads(prev_path.read_text(encoding="utf-8")) if prev_path.exists() else {}
     ph = market_phase(now, load_holidays())
     if ph["phase"] == "closed" and not force:
@@ -325,6 +331,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     else:
         status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED", vols=vols)
     status["vol"] = vols
+    status["armed"] = {**armed_info, "set": aset}   # the set itself, so the page on any device shows and watches what the monitor watches
     # the headline leads with the same tiers the tiles show (a live cross or a reclaim is GO without a MET item)
     by = {k: sorted(n for n, v in (status.get("names") or {}).items() if (v or {}).get("tier") == k) for k in ("go", "ready", "broken")}
     lead = (f"GO {len(by['go'])}" + (f" ({', '.join(by['go'])})" if by["go"] else "") + f", READY {len(by['ready'])}, BROKEN {len(by['broken'])}"
@@ -351,8 +358,9 @@ if __name__ == "__main__":
     ap.add_argument("--book", default=str(DIST / "triggers.json"))
     ap.add_argument("--prev", default=str(DIST / "triggers_status.json"))
     ap.add_argument("--out", default=str(DIST / "triggers_status.json"))
+    ap.add_argument("--armed", default=None, help="the armed set written by ARM ALERTS (default: armed.json next to --prev)")
     a = ap.parse_args()
-    s = run(Path(a.book), Path(a.prev), Path(a.out), a.force)
+    s = run(Path(a.book), Path(a.prev), Path(a.out), a.force, armed_path=Path(a.armed) if a.armed else None)
     if s:
         print(f"{s['status']} · {s['checked_at']} · {s['phase']} · quotes {s['quotes_ok']}/{s['quotes_wanted']} · {s['summary']['headline']}")
         if s["status"] == "FAILED":

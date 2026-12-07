@@ -43,6 +43,11 @@ def eval_cases() -> list:
         ("a stop set at the low is not broken", _t("price_below", role="wrong"), q(101.0, low=100.0), CTX_OPEN, None),
         ("a stop broken", _t("price_below", role="wrong"), q(99.0, low=98.0), CTX_OPEN, None),
         ("close below", _t("close_below", role="wrong"), q(99.0), CTX_CLOSED, None),
+        # the desk's standard pullback level (PM, 7 Dec): acts on a trade down to the 21-day average
+        ("a pullback level near", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(101.0), CTX_OPEN, None),
+        ("a pullback level touched", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(100.4, low=99.8), CTX_OPEN, None),
+        ("a pullback level touched and bounced: held for its session", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(101.2, low=101.0), CTX_OPEN,
+         {"state": "MET", "met_session": "2026-12-04", "first_met_at": "Fri 04 Dec 22:40 SGT"}),
         ("the scanner's own entry test not met", _t("close_above", gate="its entry test"), q(101.0), CTX_CLOSED, None),
         ("a level written after the session applies next session", _t("close_above", active_from="2026-12-07"), q(101.0), CTX_CLOSED, None),
         ("sticky met on a close", _t("close_above"), q(98.0), CTX_CLOSED, {"state": "MET", "met_session": "2026-12-03", "first_met_at": "the close of 2026-12-03"}),
@@ -93,7 +98,7 @@ def _stock_expect(book: dict, items: dict, vols: dict | None = None) -> dict:
     out = {}
     for s in book["stocks"]:
         r = tier.stock_state(s, by.get(s["ticker"], []), items, mac, True, (vols or {}).get(s["ticker"]))
-        out[s["ticker"]] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace", "vol_text", "vol_light")}
+        out[s["ticker"]] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace", "vol_text", "vol_light", "gate_hold")}
     return out
 
 
@@ -137,6 +142,8 @@ def main(out_dir: str, status_path: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     book = json.loads(BOOK.read_text(encoding="utf-8"))
     status = json.loads(Path(status_path).read_text(encoding="utf-8"))
+    # the page reads a level the status file does not carry (a level newer than the last check) from the book's at-build reading: so does this test
+    status = {**status, "items": {**((book.get("at_build") or {}).get("items") or {}), **(status.get("items") or {})}}
     (out / "eval.json").write_text(json.dumps(eval_cases()), encoding="utf-8")
     (out / "status_real.json").write_text(json.dumps(status), encoding="utf-8")
     (out / "expect_real.json").write_text(json.dumps(_stock_expect(book, status["items"], status.get("vol"))), encoding="utf-8")

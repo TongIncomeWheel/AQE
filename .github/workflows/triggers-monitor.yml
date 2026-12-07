@@ -9,6 +9,8 @@
 #   - cron is in UTC and covers both winter (premarket from 13:00, open 14:30-21:00 UTC) and summer (premarket from 12:00, open 13:30-20:00 UTC) US hours; monitor.py itself
 #     decides whether the market is open (it reads FMP's exchange holidays and early closes) and skips weekends and holidays.
 # GitHub may delay a scheduled run by several minutes; the page shows how old the last check is.
+# ARM ALERTS (PM, 7 Dec): the desk's button writes armed.json to triggers-data through the PM's GitHub connector; monitor.py reads it from
+# the tdata checkout (names the PM armed, with their own modules' levels). The job never writes armed.json; its push replays on top of it.
 name: Triggers monitor
 on:
   schedule:
@@ -73,4 +75,9 @@ jobs:
           git add triggers_status.json
           if [ -f money_status.json ]; then git add money_status.json; fi
           git commit -q -m "Triggers status $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -q origin HEAD:triggers-data
+          # ARM ALERTS on the desk writes armed.json to this branch at any time (PM, 7 Dec): replay our status commit on top of it, never over it
+          for i in 1 2 3; do
+            if git push -q origin HEAD:triggers-data; then exit 0; fi
+            git pull -q --rebase origin triggers-data || { git rebase --abort || true; exit 1; }
+          done
+          exit 1
