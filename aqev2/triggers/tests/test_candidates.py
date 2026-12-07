@@ -8,6 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
+import armed as AR  # noqa: E402
 import candidates as CD  # noqa: E402
 import tier  # noqa: E402
 
@@ -91,5 +92,114 @@ def test_every_shortlisted_name_has_levels_or_says_why_not():
         assert e["t"] in lv or (s.get("no_levels") and ":" in s["no_levels"]), e["t"]
     c = b["candidates"]
     assert c["names_with_levels"] == len(c["names"]) and c["levels"] > 0
-    for tk, v in c["names"].items():
+    for tk in c["names"]:
+        v = AR.cand_entry(c, tk)
         assert v["triggers"] and all(t["sources"] and t["texts"] and t["id"] for t in v["triggers"]), tk
+    # every ticked name has levels (PM, 7 Dec: "I picked them from our available scanners today"), unless its chart cannot be read, which says so
+    for e in sl:
+        assert e["t"] in lv or "Desk standard levels:" in (stocks[e["t"]].get("no_levels") or ""), e["t"]
+
+
+# ---------------------------------------------------------------- the desk's standard levels (PM, 7 Dec)
+def _panel(tmp_path, tickers=("STD",), n=60, session="2026-12-04"):
+    import pandas as pd
+    days = pd.bdate_range(end=session, periods=n)
+    rows = []
+    for tk in tickers:
+        for i, d in enumerate(days):
+            c = 100.0 + i   # a steady climb: close 100..159
+            rows.append({"date": d, "ticker": tk, "open": c, "high": c + 2.0, "low": c - 1.0, "close": c, "volume": 1000})
+    p = tmp_path / "panel.parquet"
+    pd.DataFrame(rows).to_parquet(p)
+    return p
+
+
+def test_standard_levels_are_the_20_day_high_the_21_day_average_and_the_50_day_average(tmp_path):
+    import pandas as pd
+    p = _panel(tmp_path)
+    items, none, st = CD.standard_levels(["STD"], "2026-12-04", p)
+    assert st["status"] == "OK" and not none
+    closes = pd.Series([100.0 + i for i in range(60)])
+    want = {("acts", "close_above"): 161.0,   # the highest high of the last 20 sessions: 159 + 2
+            ("acts", "price_below"): round(float(closes.ewm(span=21, adjust=False).mean().iloc[-1]), 2),
+            ("wrong", "close_below"): round(float(closes.tail(50).mean()), 2)}   # 134.5
+    got = {(i["role"], i["kind"]): i["level"] for i in items["STD"]}
+    assert got == want and got[("wrong", "close_below")] == 134.5
+    assert all(i["source"] == CD.STD_SOURCE == "Desk standard levels (no set-up on the chart)" for i in items["STD"])
+    plain = " ".join(i["plain"] for i in items["STD"])
+    assert "a close above its 20-day high, 161.00: the stock breaking out of its last month's range" in plain
+    assert "a pullback to its 21-day average" in plain and "the moving-average pullback entry" in plain
+    assert "wrong on a close below its 50-day average, 134.50" in plain
+
+
+def test_standard_levels_use_only_bars_up_to_the_books_session(tmp_path):
+    p = _panel(tmp_path, n=60, session="2026-12-07")   # the file runs one session past the book
+    items, none, _ = CD.standard_levels(["STD"], "2026-12-04", p)
+    assert {(i["role"], i["kind"]): i["level"] for i in items["STD"]}[("acts", "close_above")] == 160.0   # 158 + 2: the 7 Dec bar is not read
+
+
+def test_standard_levels_say_why_when_the_chart_cannot_be_read(tmp_path):
+    p = _panel(tmp_path, n=30)
+    items, none, _ = CD.standard_levels(["STD", "NOPE"], "2026-12-04", p)
+    assert not items and "only 30 sessions" in none["STD"][0] and "only 0 sessions" in none["NOPE"][0]
+    items, none, st = CD.standard_levels(["STD"], "2026-12-04", tmp_path / "missing.parquet")
+    assert st["status"] == "MISSING" and "is not on this machine" in st["reason"] and none["STD"][0].startswith("Desk standard levels:")
+
+
+def test_standard_levels_apply_only_to_names_no_module_gives_a_level(tmp_path, monkeypatch):
+    p = _panel(tmp_path, tickers=("FORM", "TT", "TICK"))
+    monkeypatch.setattr(CD.S, "daily_scan", lambda: ({"status": "MISSING", "reason": "test"}, []))
+    monkeypatch.setattr(CD.S, "entry_scanner", lambda *a, **k: ({"status": "MISSING", "reason": "test"}, []))
+    monkeypatch.setattr(CD.S, "aic", lambda: ({"status": "MISSING", "reason": "test"}, []))
+    sc = _scans()
+    monkeypatch.setattr(CD.S, "_load", lambda name: ({**sc, "status": "OK"}, None) if name == "chart_scans.json" else (None, "test"))
+    c = CD.build(extra=["TICK"], panel_path=p)
+    std = lambda tk: [i for i in c["items"].get(tk, []) if i["source"] == CD.STD_SOURCE]
+    assert not std("FORM") and len(c["items"]["FORM"]) == 2          # TrendScan's own lines: no standard levels on top
+    assert len(std("TT")) == 3 and "draws no line" in c["standard"]["TT"][0]   # listed, no level -> the three standard levels
+    assert len(std("TICK")) == 3 and c["standard"]["TICK"] == ["no module lists it today"]   # ticked, listed nowhere
+    assert "TT" not in c["none"] and c["status"]["Desk standard levels"]["status"] == "OK"
+
+
+def _std_rows():
+    src = [CD.STD_SOURCE]
+    return [{"id": "b", "ticker": "X", "scope": "stock", "role": "acts", "kind": "close_above", "level": 110.0, "sources": src, "valid_until": "2026-12-20", "cand": True},
+            {"id": "p", "ticker": "X", "scope": "stock", "role": "acts", "kind": "price_below", "level": 100.0, "sources": src, "valid_until": "2026-12-20", "cand": True},
+            {"id": "w", "ticker": "X", "scope": "stock", "role": "wrong", "kind": "close_below", "level": 96.0, "sources": src, "valid_until": "2026-12-20", "cand": True}]
+
+
+def test_a_touch_of_the_pullback_level_is_go_on_a_ticked_name_that_passes_the_gate():
+    items = {"b": {"state": "NOT_YET", "price": 99.6, "dist_pct": 10.4}, "p": {"state": "MET", "price": 99.6, "dist_pct": -0.4}, "w": {"state": "NOT_YET", "price": 99.6, "dist_pct": 3.6}}
+    r = tier.stock_state(_stock(True), _std_rows(), items, False, True, None)
+    assert r["word"] == "ACT" and r["stop"] == 96.0 and r["ext"] is None
+    assert r["checks"]["level"]["text"] == "touched 100.00, the pullback level: now 99.60"
+    r = tier.stock_state(_stock(False), _std_rows(), items, False, True, None)
+    assert r["word"] == "Met, not clean" and r["reason"].startswith("the gate holds GO")
+
+
+def test_the_pullback_level_reads_in_words_when_near_or_bounced():
+    near = {"b": {"state": "NOT_YET", "price": 101.0, "dist_pct": 8.9}, "p": {"state": "NEAR", "price": 101.0, "dist_pct": 0.99}, "w": {"state": "NOT_YET", "price": 101.0, "dist_pct": 5.0}}
+    r = tier.stock_state(_stock(True), _std_rows(), near, False, True, None)
+    assert r["word"] == "Near" and r["reason"] == "1.0% above 100.00, the pullback level"
+    bounced = {**near, "p": {"state": "MET", "price": 101.0, "dist_pct": 0.99, "met_session": "2026-12-07", "now_through": False}}
+    r = tier.stock_state(_stock(True), _std_rows(), bounced, False, True, None)
+    assert r["word"] == "Touched" and r["reason"] == "touched 100.00 and back above it: now 101.00" and tier.tier_of(r) == "ready"
+
+
+def test_standard_levels_are_watched_by_default():
+    assert tier.tag(CD.STD_SOURCE) == "Desk standard levels" and tier.watched(_std_rows()[0], {})
+
+
+# ---------------------------------------------------------------- AIC: a PASS voice's levels are never used (PM, 7 Dec)
+def test_a_hold_name_uses_only_the_levels_of_voices_that_did_not_vote_pass(tmp_path, monkeypatch):
+    its = [{"ticker": "H", "role": "acts", "kind": "close_above", "level": 50.0, "source": "AIC oneil (hold)", "session": "2026-12-04", "plain": "x"},
+           {"ticker": "H", "role": "wrong", "kind": "close_below", "level": 47.0, "source": "AIC weis (pass)", "session": "2026-12-04", "plain": "x"},
+           {"ticker": "P", "role": "wrong", "kind": "close_below", "level": 20.0, "source": "AIC weis (pass)", "session": "2026-12-04", "plain": "x"},
+           {"_ctx": {"H": {"verdict": "HOLD", "name": "H"}, "P": {"verdict": "HOLD", "name": "P"}}}]
+    monkeypatch.setattr(CD.S, "daily_scan", lambda: ({"status": "MISSING", "reason": "test"}, []))
+    monkeypatch.setattr(CD.S, "entry_scanner", lambda *a, **k: ({"status": "MISSING", "reason": "test"}, []))
+    monkeypatch.setattr(CD.S, "aic", lambda: ({"status": "OK", "reason": None, "session": "2026-12-04"}, [dict(x) for x in its]))
+    monkeypatch.setattr(CD.S, "_load", lambda name: (None, "test"))
+    c = CD.build(panel_path=tmp_path / "missing.parquet")
+    assert [i["source"] for i in c["items"]["H"]] == ["AIC oneil (hold)"]   # the pass voice's wrong-if is dropped: it can never mark H broken
+    assert "P" not in c["items"] and any("voted pass" in r for r in c["none"]["P"])

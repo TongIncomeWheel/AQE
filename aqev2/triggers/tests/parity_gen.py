@@ -43,6 +43,11 @@ def eval_cases() -> list:
         ("a stop set at the low is not broken", _t("price_below", role="wrong"), q(101.0, low=100.0), CTX_OPEN, None),
         ("a stop broken", _t("price_below", role="wrong"), q(99.0, low=98.0), CTX_OPEN, None),
         ("close below", _t("close_below", role="wrong"), q(99.0), CTX_CLOSED, None),
+        # the desk's standard pullback level (PM, 7 Dec): acts on a trade down to the 21-day average
+        ("a pullback level near", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(101.0), CTX_OPEN, None),
+        ("a pullback level touched", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(100.4, low=99.8), CTX_OPEN, None),
+        ("a pullback level touched and bounced: held for its session", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(101.2, low=101.0), CTX_OPEN,
+         {"state": "MET", "met_session": "2026-12-04", "first_met_at": "Fri 04 Dec 22:40 SGT"}),
         ("the scanner's own entry test not met", _t("close_above", gate="its entry test"), q(101.0), CTX_CLOSED, None),
         ("a level written after the session applies next session", _t("close_above", active_from="2026-12-07"), q(101.0), CTX_CLOSED, None),
         ("sticky met on a close", _t("close_above"), q(98.0), CTX_CLOSED, {"state": "MET", "met_session": "2026-12-03", "first_met_at": "the close of 2026-12-03"}),

@@ -23,6 +23,7 @@ import flag as F  # noqa: E402
 import funnel as FN  # noqa: E402
 import tier as T  # noqa: E402
 import candidates as CD  # noqa: E402
+import armed as AR  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
 DIST = S.DIST
@@ -125,13 +126,16 @@ def build(write: bool = True) -> dict:
     info["Adhoc insights"], ins = S.insights()
     info["Weather"], wx = W.build()
     # candidate levels for every name on every module (PM 7 Dec): watched only when the name is ticked (today's shortlist, below) or armed on the Monitor
-    cand = CD.build()
+    cand = CD.build(extra=[s_["t"] for s_ in sl if s_.get("t")])   # a ticked name no module gives a level gets the desk's standard levels (PM, 7 Dec)
     sl_set = {s["t"]: s for s in sl if s.get("t")}
     sl_items = [{**it, "cand": True} for tk in sl_set for it in cand["items"].get(tk, [])]
     items = base + mk + ins + sl_items
 
     scan_ctx = S.scan_context()
     charts = _ref_charts()
+    # a name no module charts gets its daily chart from the AQEv2 price file (PM 7 Dec: every stock on the Monitor has a chart and a last close)
+    pc = CD.panel_charts([tk for tk in set(cand["items"]) | set(sl_set) if tk not in charts], cand["session"])
+    charts.update(pc)
     stocks: dict[str, dict] = {}
     blocked: dict[str, list] = {}
     for it in items:
@@ -301,7 +305,7 @@ def build(write: bool = True) -> dict:
         s_["sources"] = sorted({_src_tag(z) for t in trs for z in t["sources"]})
         s_["tags"] = {k: list(v) for k, v in (s_.get("tags") or {}).items()}
         for k in s_["sources"]:
-            if k in ("Daily Scan", "TrendScan", "Entry Scanner", "AIC") and "armed" not in s_["tags"].setdefault(k, []):
+            if k in ("Daily Scan", "TrendScan", "Entry Scanner", "AIC", "Desk standard levels") and "armed" not in s_["tags"].setdefault(k, []):
                 s_["tags"][k].append("armed")
         s_["name"] = s_.get("name") or cand["names"].get(tk)
         if s_.get("aic"):
@@ -312,6 +316,7 @@ def build(write: bool = True) -> dict:
             s_.pop(k, None)
         return s_
     book["candidates"] = candidates_block(cand, stock_of, charts, book["built_at"])
+    book["charts"] = {tk: pc[tk] for tk in sorted(stocks) if tk in pc}   # the page's chart for a name on the board that no module charts
     missing = [k for k, v in info.items() if v["status"] != "OK"]
     if missing:
         book["status"] = "PARTIAL"
@@ -388,12 +393,26 @@ def no_level_text(tk: str, e: dict | None, cand: dict) -> str:
 def candidates_block(cand: dict, stock_of, charts: dict, built_at: str) -> dict:
     """Every module's levels for every name, compact (no charts): what ARM ALERTS on the Monitor arms. Watched only when armed."""
     names = {}
+    std_meta = None
+    std_order = {"close_above": 0, "price_below": 1, "close_below": 2}
     for tk, lst in sorted(cand["items"].items()):
         trs = [_finish(t, charts) for t in _merge([{**it, "cand": True} for it in lst])]
         st = stock_of(tk, trs)
         for t in trs:   # compact: ticker, scope, plain and ref are restored when the name is armed (armed.expand / the page's trArmExpand)
             for k in ("name", "sector", "scan_list", "scan_rank", "ticker", "scope", "plain", "ref", "cand"):
                 t.pop(k, None)
+        if all(t["sources"] == [CD.STD_SOURCE] for t in trs):
+            # the desk's standard levels (about 1,100 names): three numbers and their ids; armed.cand_entry / the page's trCandEntry rebuild the levels
+            trs.sort(key=lambda t: std_order[t["kind"]])
+            t0 = trs[0]
+            std_meta = std_meta or {"source": CD.STD_SOURCE, "session": t0["session"], "valid_until": t0["valid_until"], "active_from": t0.get("active_from"),
+                                    "roles": [t["role"] for t in trs], "kinds": [t["kind"] for t in trs],
+                                    "texts": [t["texts"][0].replace(f"{t['level']:.2f}", "{x}", 1) for t in trs]}
+            for k, dv in AR.STD_STOCK_DEFAULTS.items():
+                if st.get(k) == dv:
+                    st.pop(k)
+            names[tk] = {"stock": st, "std": [[t["id"], t["level"]] for t in trs]}
+            continue
         names[tk] = {"stock": st, "triggers": sorted(trs, key=lambda t: (t["role"], t["level"] or 0))}
     reasons, none = [], {}
     for tk, rs in sorted(cand["none"].items()):
@@ -403,13 +422,23 @@ def candidates_block(cand: dict, stock_of, charts: dict, built_at: str) -> dict:
                 reasons.append(r)
             idx.append(reasons.index(r))
         none[tk] = idx
+    std_why = {}   # why each standard-level name has no module level (indexes into none_reasons)
+    for tk, rs in sorted((cand.get("standard") or {}).items()):
+        for r in rs:
+            if r not in reasons:
+                reasons.append(r)
+        std_why[tk] = [reasons.index(r) for r in rs]
     counts = {}
     for v in names.values():
-        for t in v["triggers"]:
+        for t in v.get("triggers") or []:
             for tag in {_src_tag(z) for z in t["sources"]}:
                 counts[tag] = counts.get(tag, 0) + 1
-    return {"session": cand.get("session"), "built_at": built_at, "status": cand["status"], "names": names, "none_reasons": reasons, "none": none,
-            "names_with_levels": len(names), "levels": sum(len(v["triggers"]) for v in names.values()), "levels_by_module": counts,
+    n_std = sum(1 for v in names.values() if "std" in v)
+    if n_std:
+        counts["Desk standard levels"] = 3 * n_std
+    return {"session": cand.get("session"), "built_at": built_at, "status": cand["status"], "names": names, "none_reasons": reasons, "none": none, "std_meta": std_meta,
+            "standard_why": std_why,
+            "names_with_levels": len(names), "levels": sum(len(v.get("triggers") or v.get("std") or []) for v in names.values()), "levels_by_module": counts,
             "rule": "Candidate levels are watched only for names you tick (today's shortlist) or arm with ARM ALERTS. The gate still holds GO for a name that does not pass it."}
 
 

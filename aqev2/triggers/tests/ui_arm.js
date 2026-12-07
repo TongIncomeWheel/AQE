@@ -75,7 +75,11 @@ async function page(b, mode) {
     const a = w ? JSON.parse(w.input.content) : {};
     const want = Object.keys(exp).filter((k) => !k.startsWith('_')).sort();
     ok(JSON.stringify(Object.keys(a.names || {}).sort()) === JSON.stringify(want), `exactly the ${want.length} ticks with levels are armed`);
-    ok(Object.keys(a.none || {}).length === 3 && /draws no line|no set-up|no plan|passed|none of its voices|line is more/.test(Object.values(a.none).join(' ')) && /no module lists it/.test(a.none.ZZZNOWHERE || ''), 'the 3 ticks without a level are named with the reason in words');
+    ok(Object.keys(a.none || {}).length === exp._none_n && /no module lists it/.test(a.none.ZZZNOWHERE || ''), `the ${exp._none_n} tick(s) without a level are named with the reason in words`);
+    const sd = exp._std_names.map((t) => (a.names[t] || {}).triggers || []);
+    ok(exp._std_names.length > 0 && sd.every((L) => L.length === 3 && L.every((t) => t.sources[0] === 'Desk standard levels (no set-up on the chart)')
+       && /20-day high/.test(L[0].texts[0]) && /21-day average/.test(L[1].texts[0]) && /50-day average/.test(L[2].texts[0]) && L[1].kind === 'price_below'),
+       `a name no module gives a level is armed on the desk's three standard levels (${exp._std_names.join(', ')})`);
     ok(a.session && a.armed_at && /SGT$/.test(a.armed_at) && a.armed_at_iso, `armed_at in SGT with the date (${a.armed_at}) and the session of the levels (${a.session})`);
     const msg = await p.textContent('#tr-arm-msg');
     ok(/Armed \d+ names, \d+ levels: /.test(msg) && /no level the desk can check/.test(msg) && /Saved on GitHub/.test(msg) && /Armed at Mon 07 Dec 14:10 SGT/.test(msg), 'the confirmation says it in words: names, levels, per module, no-level names, the time armed, saved');
@@ -94,7 +98,7 @@ async function page(b, mode) {
     await p.goto('http://aqe.local/index.html#trig-control');
     await p.waitForTimeout(800);
     const ctl = await p.textContent('#v-trig-control');
-    ok(want.slice(0, 5).every((t) => ctl.includes(t)), 'Control lists the armed names under their modules');
+    ok(exp._module_names.slice(0, 5).every((t) => ctl.includes(t)), 'Control lists the armed names under their modules');
     ok(/Your ticks: this module's own levels/.test(ctl), 'each module card has the "Your ticks" switch');
     await p.goto('http://aqe.local/index.html#triggers');
     await p.waitForTimeout(800);

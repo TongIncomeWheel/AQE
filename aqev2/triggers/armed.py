@@ -16,6 +16,28 @@ import json
 from pathlib import Path
 
 
+# a standard-level candidate (the desk's three levels on a name no module gives a level, PM 7 Dec) is stored as three numbers; these stock fields
+# are left out when they hold their empty value, and restored here and in the page's trCandEntry
+STD_STOCK_DEFAULTS = {"sector": None, "sources": ["Desk standard levels"], "tags": {"Desk standard levels": ["armed"]}, "aic": None, "scan": None, "entry": None,
+                      "blocked_by": [], "exempt": {"advance": False, "rebound": False},
+                      "evidence": {"odds": None, "committee": 0, "committee_voices": [], "ts": [], "ts_patterns": [], "ts_themes": []}}
+
+
+def cand_entry(C: dict, tk: str) -> dict | None:
+    """The book's candidate entry for one name as {stock, triggers} (compact triggers, as armed.json carries them); None if it has none.
+    Mirrors the page's trCandEntry."""
+    v = (C.get("names") or {}).get(tk)
+    if not v:
+        return None
+    if "std" not in v:
+        return {"stock": v["stock"], "triggers": v.get("triggers") or []}
+    m = C["std_meta"]
+    stock = {**json.loads(json.dumps(STD_STOCK_DEFAULTS)), **v["stock"]}
+    trs = [{"session": m["session"], "valid_until": m["valid_until"], "role": m["roles"][i], "kind": m["kinds"][i], "level": lv, "id": tid,
+            "sources": [m["source"]], "texts": [m["texts"][i].replace("{x}", f"{lv:.2f}")], "active_from": m["active_from"]} for i, (tid, lv) in enumerate(v["std"])]
+    return {"stock": stock, "triggers": trs}
+
+
 def expand(tk: str, c: dict, stock: dict | None) -> dict:
     r = (stock or {}).get("ref") or {}
     return {**c, "ticker": tk, "scope": "stock", "plain": (c.get("texts") or [""])[0], "cand": True, "armed": True,

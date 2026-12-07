@@ -1767,8 +1767,9 @@ const TR_ROLE={acts:['Acts when','var(--g)'],wrong:['Wrong if','var(--red)'],blo
 const TR_KIND={close_above:'a close above',close_below:'a close below',price_above:'a trade above',price_below:'a trade below',open_gap:'an open under',relative_return:'big-cap beats equal-weight over 21 sessions, above',manual:'a judgement'};
 const TR_SRC=['Daily Scan','TrendScan','Entry Scanner','AIC','Weather','Market read','Adhoc insights'];
 const TR_SEC=['Daily Scan','TrendScan','Entry Scanner','AIC'];
-const TR_TAG={'Daily Scan':'DS',TrendScan:'TS','Entry Scanner':'ES',AIC:'AIC'};
-const trTag=s=>s.startsWith('Entry Scanner')?'Entry Scanner':s.startsWith('Daily Scan')?'Daily Scan':s.startsWith('AIC')?'AIC':s.startsWith('TrendScan')?'TrendScan':s.startsWith('Market read')?'Market read':'Adhoc insights';
+const TR_TAG={'Daily Scan':'DS',TrendScan:'TS','Entry Scanner':'ES',AIC:'AIC','Desk standard levels':'STD'};
+const TR_STD='Desk standard levels';   /* the desk's three levels on a ticked name no module gives a level (PM, 7 Dec): on whenever a stock module is on */
+const trTag=s=>s.startsWith(TR_STD)?TR_STD:s.startsWith('Entry Scanner')?'Entry Scanner':s.startsWith('Daily Scan')?'Daily Scan':s.startsWith('AIC')?'AIC':s.startsWith('TrendScan')?'TrendScan':s.startsWith('Market read')?'Market read':'Adhoc insights';
 const trNum=(x,d=2)=>x==null?'–':Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const trWhen=iso=>{try{return new Date(iso).toLocaleString('en-GB',{timeZone:'Asia/Singapore',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})+' SGT'}catch(e){return ''}};
 /* ---------- the PM's switches: saved in the browser and in the artifact database (collection triggers_control, doc settings) */
@@ -1784,7 +1785,7 @@ async function trcPull(){const db=await slDb();if(!db){TRCSYNC='no database in t
   try{const d=await db.collection('triggers_control').doc('settings').get();if(d.exists){const r=d.data();TRC=trMerge(r);store.set('tr-ctl',TRC);TRCAT='last saved '+trWhen(r.updated_at||'')}else TRCAT='nothing saved yet: defaults';TRCSYNC='ok';trRedraw()}
   catch(e){TRCSYNC='the database could not be read ('+(e.code||e.message)+')'}trcNote()}
 /* PM 3 Dec: today only the Weather is switched on; every other source starts OFF until the PM turns it on */
-const trSrcOn=k=>TRC.sources[k]!==undefined?!!TRC.sources[k]:['Weather','Market read','Entry Scanner','Daily Scan','AIC','TrendScan'].includes(k);
+const trSrcOn=k=>TRC.sources[k]!==undefined?!!TRC.sources[k]:k===TR_STD?trStockSrcOn():['Weather','Market read','Entry Scanner','Daily Scan','AIC','TrendScan'].includes(k);
 const trMutedId=id=>TRC.allOff?!TRC.exceptions.includes(id):TRC.muted.includes(id);
 const trWxMuted=trMutedId;
 const trStockSrcOn=()=>['Entry Scanner','Daily Scan','AIC','TrendScan'].some(trSrcOn);
@@ -1927,7 +1928,7 @@ function trStock0(s,W){const on=W.filter(x=>x.w.on);
   if(OG.length&&OG[0].it.state==='SKIPPED'){const o=OG[0];return{cls:'grey',rank:5,word:'Skipped',reason:trOpenLine(o.t,o.it),acts:[],lvl:o.t.level,kind:'open_gap',px:o.it.price,until:o.t.valid_until,open_only:openOnly}}
   if(OG.length&&!A.length){const o=OG[0];return{cls:'grey',rank:3,word:'No buy level',reason:'open rebound candidate: no buy level set; '+trOpenLine(o.t,o.it),acts:[],lvl:o.t.level,kind:'open_gap',px:o.it.price!=null?o.it.price:(s.ref||{}).close,until:o.t.valid_until,open_only:true,open:o.it.open,vs_open:o.it.vs_open_pct}}
   if(metA.length){const why=[],px=metA[0].it.price!=null?metA[0].it.price:(s.ref||{}).close,
-      best=metA.map(a=>({a,ext:px&&a.t.level?(px-a.t.level)/a.t.level*100:null})).sort((p,q)=>(p.ext??99)-(q.ext??99))[0],
+      best=metA.map(a=>({a,ext:px&&a.t.level&&!a.t.kind.endsWith('below')?(px-a.t.level)/a.t.level*100:null})).sort((p,q)=>(p.ext??99)-(q.ext??99))[0],
       cands=on.filter(x=>x.t.role==='wrong'&&x.t.level!=null&&(px==null||x.t.level<px)),pref=cands.filter(x=>x.t.sources.some(z=>z.startsWith('Entry Scanner')||z.startsWith('Daily Scan'))),
       pool=pref.length?pref:cands,stop=pool.length?Math.max(...pool.map(x=>x.t.level)):null,risk=stop!=null&&px?(px-stop)/px*100:null,
       closing=best.a.t.kind.startsWith('close_'),liveThru=best.a.it.state==='AWAITING_CLOSE'||(trLive()&&!closing),bi=best.a.it,bl=best.a.t.level,
@@ -1935,6 +1936,7 @@ function trStock0(s,W){const on=W.filter(x=>x.w.on);
     const levelText=bi.undercut==='today'?`reclaimed ${trNum(bl)} today: the low ${trNum(bi.low)} was under it, now ${trNum(px)}${seen}${conf}`
       :bi.undercut==='prev_close'?`reclaimed ${trNum(bl)} from under yesterday's close ${trNum(bi.prev_close)}: now ${trNum(px)}${seen}${conf}`
       :bi.gap_open?`opened above ${trNum(bl)} at ${trNum(bi.gap_open.open)}${bi.gap_open.gap_pct!=null?` (gap ${trPct1(bi.gap_open.gap_pct)})`:''}; now ${trNum(px)}${conf}`
+      :best.a.t.kind==='price_below'?`touched ${trNum(bl)}, the pullback level: now ${trNum(px)}${seen}`
       :bi.state==='AWAITING_CLOSE'?`THROUGH ${trNum(bl)} now: ${trNum(px)}${seen}; the close confirms`:closing?`closed ${best.a.t.kind.endsWith('above')?'above':'under'} ${trNum(bl)}`:`THROUGH ${trNum(bl)} now: ${trNum(px)}${seen}`;
     if(!trLive())why.push('met at the last close; waiting for the first price check');
     const firm=metA.some(a=>a.t.cand||a.t.sources.some(z=>z.startsWith('Entry Scanner')||z.startsWith('Daily Scan')||(z.startsWith('AIC')&&/\(advance\)/.test(z))));   /* a ticked or armed name's own module levels count as named by you (PM, 7 Dec) */
@@ -1952,14 +1954,15 @@ function trStock0(s,W){const on=W.filter(x=>x.w.on);
     return Object.assign({cls:'green',rank:0,word:'ACT',reason:'every condition is met'},base)}
   if(pa.length){const t=pa[0].t,it=pa[0].it;   /* through, but the Entry Scanner's own entry test is not met (never a volume problem: volume never holds a cross) */
     return{cls:'amber',rank:1,word:'Entry test not met',reason:`through ${trNum(t.level)} now, but ${it.gated}`,acts:[],d:0,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
-  if(back.length){const t=back[0].t,it=back[0].it;return{cls:'near',rank:2,word:'Back under',reason:`back under ${trNum(t.level)}: now ${trNum(it.price)}`,acts:[],d:it.dist_pct,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
+  if(back.length){const t=back[0].t,it=back[0].it;if(t.kind==='price_below')return{cls:'near',rank:2,word:'Touched',reason:`touched ${trNum(t.level)} and back above it: now ${trNum(it.price)}`,acts:[],d:it.dist_pct,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly};
+    return{cls:'near',rank:2,word:'Back under',reason:`back under ${trNum(t.level)}: now ${trNum(it.price)}`,acts:[],d:it.dist_pct,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
   if(und.length){const t=und[0].t,it=und[0].it;return{cls:'near',rank:2,word:'Undercut',reason:`undercut now, reclaim pending: ${trNum(it.price)} under ${trNum(t.level)}`,acts:[],d:it.dist_pct,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
-  if(near.length)return{cls:'near',rank:2,word:'Near',reason:`${near[0].it.dist_pct.toFixed(1)}% under ${trNum(near[0].t.level)}`,acts:[],d:near[0].it.dist_pct,lvl:near[0].t.level,kind:near[0].t.kind,px:near[0].it.price,until:near[0].t.valid_until,open_only:openOnly};
+  if(near.length)return{cls:'near',rank:2,word:'Near',reason:`${near[0].it.dist_pct.toFixed(1)}% `+(near[0].t.kind==='price_below'?`above ${trNum(near[0].t.level)}, the pullback level`:`under ${trNum(near[0].t.level)}`),acts:[],d:near[0].it.dist_pct,lvl:near[0].t.level,kind:near[0].t.kind,px:near[0].it.price,until:near[0].t.valid_until,open_only:openOnly};
   if(already.length){const t=already[0].t,it=already[0].it,tb=t.through_at_build||it.through_at_build||{};
     return{cls:'grey',rank:3,word:'Already through',reason:`already above its ${trNum(t.level)} buy point at the ${trDayS(tb.date)} close (${trNum(tb.close)}): not a fresh breakout`,acts:[],lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
   if(never.length){const t=never[0].t,it=never[0].it,pc=it.prev_close;
     return{cls:'grey',rank:3,word:'Never undercut',reason:`never undercut: the low ${trNum(it.low)} stayed above ${trNum(t.level)}`+(pc!=null?` and yesterday's close ${trNum(pc)} was above it`:'')+': no set-up today',acts:[],lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
-  return{cls:'grey',rank:3,word:'Not yet',reason:nextA?`next level ${trNum(nextA.t.level)}, ${nextA.it.dist_pct.toFixed(1)}% away`:'no acts-when level near',acts:[],d:nextA?nextA.it.dist_pct:null,open_only:openOnly}}
+  return{cls:'grey',rank:3,word:'Not yet',reason:nextA?`next level ${trNum(nextA.t.level)}, ${nextA.t.kind==='price_below'?'the pullback level, ':''}${nextA.it.dist_pct.toFixed(1)}% away`:'no acts-when level near',acts:[],d:nextA?nextA.it.dist_pct:null,open_only:openOnly}}
 function trStops(s,rows,price){const w=rows.filter(t=>t.role==='wrong'&&t.level!=null&&trWatch(t).on&&(price==null||t.level<price)).map(t=>t.level);return w.length?Math.max(...w):null}
 /* ---------- ARM ALERTS (PM, 7 Dec 2026: "a button ... to say ARM ALERTS which then converts things into a trigger format, and arms it ready for premarket and daily alerts").
    The book carries every module's own levels for every name (TRG().candidates: Daily Scan plans, TrendScan lines, Entry Scanner set-ups, the AIC voices).
@@ -1971,6 +1974,10 @@ let TRARMSIG=null,TRARMMSG='',TRARMBUSY=false;
 const trArmLocal=()=>store.get('tr-armed',null);
 /* the newest armed set: the one this browser armed, or the one the monitor read on its last check (armed on another device) */
 function trArmCur(){const l=trArmLocal(),s=TRS&&TRS.armed&&TRS.armed.set;if(!s)return l;if(!l)return s;return (s.armed_at_iso||'')>=(l.armed_at_iso||'')?s:l}
+/* a candidate entry as {stock, triggers}: the desk's standard levels are stored as three numbers and rebuilt here (mirrors armed.py cand_entry) */
+const TR_STD_STOCK={sector:null,sources:[TR_STD],tags:{[TR_STD]:['armed']},aic:null,scan:null,entry:null,blocked_by:[],exempt:{advance:false,rebound:false},evidence:{odds:null,committee:0,committee_voices:[],ts:[],ts_patterns:[],ts_themes:[]}};
+function trCandEntry(C,tk){const v=((C||{}).names||{})[tk];if(!v)return null;if(!v.std)return{stock:v.stock,triggers:v.triggers||[]};const m=C.std_meta;
+  return{stock:Object.assign(JSON.parse(JSON.stringify(TR_STD_STOCK)),v.stock),triggers:v.std.map(([id,lv],i)=>({session:m.session,valid_until:m.valid_until,role:m.roles[i],kind:m.kinds[i],level:lv,id,sources:[m.source],texts:[m.texts[i].replace('{x}',lv.toFixed(2))],active_from:m.active_from}))}}
 function trArmExpand(tk,c,s){const r=(s&&s.ref)||{};return Object.assign({},c,{ticker:tk,scope:'stock',plain:(c.texts||[''])[0],cand:true,armed:true,ref:{prev_vol:r.prev_vol??null,last_vol:r.volume??null,close_date:r.close_date??null,avg30_vol:r.avg30_vol??null}})}
 /* merge the armed set into the watch list (idempotent: undone and redone when the armed set changes) */
 function trArmApply(){const B=TRG();if(!B)return;const a=trArmCur(),sig=a?(a.armed_at_iso||'')+'|'+Object.keys(a.names||{}).join(','):'';if(sig===TRARMSIG)return;TRARMSIG=sig;
@@ -1990,7 +1997,7 @@ function trArmApply(){const B=TRG();if(!B)return;const a=trArmCur(),sig=a?(a.arm
   Object.values(B.sections||{}).forEach(S_=>{S_.names.sort((x,y)=>x.t<y.t?-1:x.t>y.t?1:0)})}
 /* the ticks -> the armed set, with the reason in words for every tick that has no level */
 function trArmBuild(){const B=TRG(),C=(B&&B.candidates)||{names:{},none:{},none_reasons:[]},L=slAll(),names={},none={},by={};let lv=0;
-  for(const r of L){const c=(C.names||{})[r.t];
+  for(const r of L){const c=trCandEntry(C,r.t);
     if(c&&c.triggers&&c.triggers.length){names[r.t]={stock:c.stock,triggers:c.triggers,from:r.src||''};lv+=c.triggers.length;c.triggers.forEach(t=>[...new Set(t.sources.map(trTag))].forEach(k=>{by[k]=(by[k]||0)+1}))}
     else none[r.t]=((C.none||{})[r.t]||[]).map(i=>C.none_reasons[i]).join('; ')||`no module lists it in the ${trDay(C.session||B.session)} data`}
   const now=new Date();
@@ -2077,7 +2084,7 @@ function trFocus(t){const f=store.get('tr-f',{});store.set('tr-f',Object.assign(
 function trCard(x,CQ){const{s,rows,res}=x,B=TRG();
   const lv=rows.filter(t=>t.level!=null&&t.kind!=='manual'&&trWatch(t).on).map(t=>t.kind==='open_gap'?{t:'Skip-over',p:t.level,col:'var(--faint)'}:({t:({acts:'Acts',wrong:'Wrong',block:'No chase',target:'Mark'})[t.role],p:t.level,col:TR_ROLE[t.role][1]}));
   const lvLeg=[...new Set(lv.map(v=>v.t))].map(k=>({t:{Acts:'acts-when level (green)',Wrong:'wrong-if level (red)','No chase':'scan\'s do-not-chase line (orange)',Mark:'+15% mark (gold)','Skip-over':'skip if it opens over this line (grey): a filter, not a buy level'}[k],p:1,col:lv.find(v=>v.t===k).col}));
-  const ch=aicChartOf(s.ticker)||(((window.AQE_CHARTSCAN||{}).charts)||{})[s.ticker+'|D']||null;if(ch)CQ.push([ch,lv]);   /* a TrendScan-only name: TrendScan's own daily chart */
+  const ch=aicChartOf(s.ticker)||(((window.AQE_CHARTSCAN||{}).charts)||{})[s.ticker+'|D']||(B.charts||{})[s.ticker]||null;if(ch)CQ.push([ch,lv]);   /* a TrendScan-only name: TrendScan's own daily chart; a name no module charts: the book's chart from the AQEv2 price file */
   const tags=[s.aic?`AIC: ${s.aic.verdict.toLowerCase()}${s.aic.counts?` (${s.aic.counts.ADVANCE} of ${s.aic.voters} on advance)`:''}`:'',s.scan?`Daily Scan ${s.scan.list} #${s.scan.rank}, chance of +15% ${s.scan.rise15}% / −10% ${s.scan.drop10}%`:'',s.entry?`Entry Scanner: ${s.entry.setup}`:''].filter(Boolean);
   const order={acts:0,block:1,wrong:2,target:3};const R=rows.slice().sort((a,b)=>(order[a.role]-order[b.role])||((a.level||0)-(b.level||0)));
   const tr=R.map(t=>{const it=trItem(t),w=trWatch(t),sw=trStatusWord(t,it,w),on=w.on,og=t.kind==='open_gap';
@@ -2241,7 +2248,7 @@ function trTile(x,tier){const{s,rows,res}=x,tk=E(s.ticker),px=res.px!=null?res.p
     U=(res.until?`<div class="tl-n tl-until">valid until ${E(trDay(res.until))}</div>`:'')+trFoot(s);
   if(tier==='go'){const stop=res.stop,risk=stop!=null&&px?px-stop:null,sh=risk>0?Math.floor(TR_1R/risk):null,
       ch=rows.filter(t=>t.role==='block'&&t.level!=null&&trWatch(t).on&&(px==null||t.level>px)).map(t=>t.level).sort((a,b)=>a-b)[0];
-    const at=trOver(s.ticker)?trOver(s.ticker).iso:(TRS&&TRS.checked_at_iso),gm=res.undercut||res.gap_open?res.level_text.replace(/; the close confirms$/,''):res.live_thru?`THROUGH ${trNum(res.lvl)} now: ${trNum(px)}${at?' at '+trSgtHM(at)+' SGT':''}`:`closed above ${trNum(res.lvl)} ✓`;
+    const at=trOver(s.ticker)?trOver(s.ticker).iso:(TRS&&TRS.checked_at_iso),gm=res.undercut||res.gap_open||res.kind==='price_below'?res.level_text.replace(/; the close confirms$/,''):res.live_thru?`THROUGH ${trNum(res.lvl)} now: ${trNum(px)}${at?' at '+trSgtHM(at)+' SGT':''}`:`closed above ${trNum(res.lvl)} ✓`;
     const vt=res.vol_text?`<div class="tl-n${res.vol_light?' tl-warn':''}">${E(res.vol_text)}</div>`:'';   /* light volume is an amber warning on a GO tile, never a hold */
     return H(gm)+`<div class="tl-a">${E(gm)}</div>${res.crossed_at&&res.live_thru&&!res.gap_open?`<div class="tl-n">first seen ${E(res.crossed_at)}</div>`:''}${res.live_thru&&res.closing?'<div class="tl-n">the close confirms (information, not a condition)</div>':''}<div class="tl-r">price now <b>${trNum(px)}</b></div>${vt||trPaceLine(res)}<div class="tl-r">stop <b>${stop!=null?trNum(stop):'–'}</b>${risk>0?` · risk <b>${trNum(risk)}</b> a share`:''}</div>${sh!=null?`<div class="tl-r"><b>${sh}</b> shares <span class="tl-n">for 1R $${TR_1R}</span></div>`:''}${ch!=null?`<div class="tl-c">don't chase above ${trNum(ch)}</div>`:''}${U}</button>`}
   if(tier==='broken'){const stop=trStops(s,rows,px);
@@ -2250,8 +2257,8 @@ function trTile(x,tier){const{s,rows,res}=x,tk=E(s.ticker),px=res.px!=null?res.p
   const GH=res.gate_hold&&res.gate_hold!==res.reason?`<div class="tl-n tl-warn">${E(res.gate_hold)}</div>`:'';
   if(tier==='waiting')return H(res.word)+`<div class="tl-a">${E(res.reason)}</div>${GH}<div class="tl-r">price now <b>${trNum(px)}</b></div>${trPaceLine(res)}${U}</button>`;
   const stop=trStops(s,rows,px),w=res.word;
-  const line=w==='Near'?`${res.d.toFixed(1)}% to ${trNum(res.lvl)}`:w==='Back under'?`back under ${trNum(res.lvl)}`:w==='Undercut'?`undercut ${trNum(res.lvl)}`:`through ${trNum(res.lvl)}`;
-  const need=w==='Near'?`needs ${trKindWord(res.kind)} above`:w==='Back under'?'GO again only back through the level':w==='Undercut'?'reclaim pending: GO when it trades back above':w==='Entry test not met'?"the Entry Scanner's own entry test is not met":E(res.reason.replace(/^through [^;]*; /,''));
+  const line=w==='Near'?`${res.d.toFixed(1)}% to ${trNum(res.lvl)}`:w==='Back under'?`back under ${trNum(res.lvl)}`:w==='Touched'?`touched ${trNum(res.lvl)}`:w==='Undercut'?`undercut ${trNum(res.lvl)}`:`through ${trNum(res.lvl)}`;
+  const need=w==='Near'?(res.kind==='price_below'?'needs a trade down to it (the pullback to its 21-day average)':`needs ${trKindWord(res.kind)} above`):w==='Back under'?'GO again only back through the level':w==='Touched'?'touched the pullback level and bounced: GO again on a fresh touch':w==='Undercut'?'reclaim pending: GO when it trades back above':w==='Entry test not met'?"the Entry Scanner's own entry test is not met":E(res.reason.replace(/^through [^;]*; /,''));
   return H(line)+`<div class="tl-a">${line}</div><div class="tl-r">${E(need)}</div>${GH}<div class="tl-r">price now <b>${trNum(px)}</b> · stop <b>${stop!=null?trNum(stop):'–'}</b></div>${trPaceLine(res)}${U}</button>`}
 const trPaceLine=res=>res&&res.pace?`<div class="tl-n tl-vol">${E(res.pace)}</div>`:'';
 function trTopStrip(A){const{f}=trFlagData(),B=TRG(),a=trAge(),ph=trPhaseNow(),fresh=!!TRS&&a!=null&&a<TR_FRESH_MIN,next=trNext();

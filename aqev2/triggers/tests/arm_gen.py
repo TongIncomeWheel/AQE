@@ -30,11 +30,15 @@ def main(out_dir: str, status_path: str) -> None:
     status = json.loads(Path(status_path).read_text(encoding="utf-8"))
     C = book["candidates"]
     in_book = {s["ticker"] for s in book["stocks"]}
-    picks = [tk for tk in sorted(C["names"]) if tk not in in_book][::7][:30]
-    none = sorted(C["none"])[:2]
+    free = [tk for tk in sorted(C["names"]) if tk not in in_book]
+    mod = [tk for tk in free if "std" not in C["names"][tk]][::7][:28]       # names with a module's own levels
+    std = [tk for tk in free if "std" in C["names"][tk]][::97][:4]            # names on the desk's standard levels (PM, 7 Dec)
+    picks = sorted(mod + std)
+    none = sorted(C["none"])[:2]   # (every listed name has a level now unless its chart cannot be read)
     ticks = [{"t": tk, "name": tk, "src": "test", "why": "", "ses": C["session"], "at": "2026-12-07 14:00"} for tk in picks + none + ["ZZZNOWHERE"]]
+    ent = {tk: AR.cand_entry(C, tk) for tk in picks}
     armed = {"version": 1, "armed_at": "Mon 07 Dec 14:05 SGT", "armed_at_iso": "2026-12-07T06:05:00.000Z", "session": C["session"], "tickers": [t["t"] for t in ticks],
-             "names": {tk: {"stock": C["names"][tk]["stock"], "triggers": C["names"][tk]["triggers"], "from": "test"} for tk in picks},
+             "names": {tk: {"stock": ent[tk]["stock"], "triggers": ent[tk]["triggers"], "from": "test"} for tk in picks},
              "none": {tk: "; ".join(C["none_reasons"][i] for i in C["none"][tk]) for tk in none}, "counts": {}}
     b2 = json.loads(json.dumps(book))
     info = AR.apply(b2, json.loads(json.dumps(armed)))
@@ -60,6 +64,9 @@ def main(out_dir: str, status_path: str) -> None:
         exp[tk] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px", "pace", "gate_hold")}
     exp["_triggers"] = {t["id"]: t for t in b2["triggers"] if t.get("armed") and t["ticker"] in picks}
     exp["_info"] = info
+    exp["_none_n"] = len(none) + 1
+    exp["_module_names"] = sorted(mod)
+    exp["_std_names"] = sorted(std)
     (out / "ticks.json").write_text(json.dumps(ticks), encoding="utf-8")
     (out / "armed.json").write_text(json.dumps(armed), encoding="utf-8")
     (out / "expect.json").write_text(json.dumps(exp, default=str), encoding="utf-8")
