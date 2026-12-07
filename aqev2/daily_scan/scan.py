@@ -33,6 +33,7 @@ import picks as PK  # noqa: E402
 import playbook as PB  # noqa: E402
 import aqe_fields as F  # noqa: E402
 import tags as TG  # noqa: E402
+import leader_ticks as LT  # noqa: E402
 
 PANEL = AQ / "data" / "panel_daily.parquet"
 UNIVERSE = AQ / "data" / "universe.json"
@@ -331,6 +332,12 @@ def run(day: str | None = None) -> dict:
         doc["tags"] = TG.build(rows, bars, D, tick)
     except Exception as e:  # LOUD, never silent
         doc["tags"] = {"status": "FAILED", "reason": f"Row tags could not be built: {type(e).__name__}: {e}"}
+    try:  # four yes/no filters per row + their past record (PM 7 Dec): averages stacked, strength at a new high,
+        # strength leads price, dollar volume. Filters only: they never change the rules, ranks, Top picks or the odds.
+        pools = {k: ind.pivot(index="date", columns="ticker", values=k) for k in ("eligible", "mover")}
+        doc["leader_ticks"] = LT.build(rows, bars, spy, D, {"eligible": pools["eligible"], "movers": pools["mover"]})
+    except Exception as e:  # LOUD, never silent
+        doc["leader_ticks"] = {"status": "FAILED", "reason": f"The four tick columns could not be built: {type(e).__name__}: {e}"}
     doc["seconds"] = round(time.time() - t0, 1)
     OUT.write_text(json.dumps(doc, indent=1), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"))
