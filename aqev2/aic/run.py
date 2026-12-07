@@ -105,6 +105,13 @@ def cmd_contest(ses):
     jdump(d / "contested.json", {"session": ses, "rule": "3+ voices on ADVANCE, or 2+ on ADVANCE and 2+ on PASS", "tickers": ct,
                                  "round1": {t: TL.counts(r1[t]) for t in ct}})
     print(f"{len(ct)} contested names -> contested.json: {', '.join(ct)}")
+    # QA reads only these records (a big run's whole QA slice is too large to read): the contested names, in full.
+    sd = d / "slices" / "steenbarger"
+    recs = []
+    for f in sorted(sd.glob("chunk*.json")):
+        recs += [n for n in jload(f)["names"] if n["ticker"] in set(ct)]
+    jdump(sd / "contested_names.json", {"voice": "steenbarger", "session": ses, "names": recs})
+    print(f"wrote slices/steenbarger/contested_names.json ({len(recs)} records)")
 
 
 def cmd_asks(ses):
