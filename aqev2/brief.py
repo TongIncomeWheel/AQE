@@ -739,7 +739,7 @@ def cs_view() -> dict:
     sect = {}
     for name in ["Energy", "Information Technology", "Financials", "Health Care", "Communication Services", "Consumer Staples",
                  "Materials", "Industrials", "Consumer Discretionary", "Real Estate", "Utilities"]:
-        mm = re.search(re.escape(name) + r"\s+[\d% ]+?\s(STRONG|SHORT-TERM BOUNCE|WEAK|MIXED|AVOID)", text)
+        mm = re.search(re.escape(name) + r"\s+[\d% ]+?\s(LONG-TERM INTACT, SHORT-TERM WEAK|STRONG|SHORT-TERM BOUNCE|WEAK|MIXED|AVOID)", text)
         if mm:
             sect[name] = mm.group(1)
     out["sector_assessment"] = sect
