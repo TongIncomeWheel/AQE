@@ -61,6 +61,8 @@ sys.path.insert(1, str(AQ))
 import setups as SU  # noqa: E402
 import weekly_ma as WM  # noqa: E402
 import tags as TG  # noqa: E402  (industry ranking, shared with the Daily Scan's chips)
+import leader_ticks as LT  # noqa: E402  (the four yes/no readings, one definition with the Daily Scan, PM 7 Dec)
+import weekend_scan as WS  # noqa: E402  (the daily routine's gates and buckets on this list, PM 7 Dec)
 
 PANEL = AQ / "data" / "panel_daily.parquet"
 UNIVERSE = AQ / "data" / "universe.json"
@@ -276,6 +278,11 @@ def run(day: str | None = None) -> dict:
         return int(np.busday_count(D.date(), e))   # trading days ahead (weekdays; holidays ignored)
 
     rows, charts, ma_charts = [], {}, {}
+    try:  # the Daily Scan's four yes/no readings (PM 7 Dec), same helper, on the last close; a failure is LOUD in status
+        ticks, ticks_err = LT.latest(allb, spy, D), None
+    except Exception as e:  # noqa: BLE001
+        ticks, ticks_err = {}, f"{type(e).__name__}: {e}"
+    tick_blank = {k: None for k in (*LT.KEYS, "dollar_vol_m")}
     # strong industries = the desk's ONE strong-industry test (market_v2.industry_funnel via data.json stock_industries, PM 6 Dec)
     si = d.get("stock_industries") or {}
     si_rows = [r for r in (si.get("rows") or []) if r.get("strong")]
@@ -417,7 +424,8 @@ def run(day: str | None = None) -> dict:
                      "risk_pct": round((entry - stop) / entry * 100, 1) if stop is not None and entry > stop else None,
                      "shares_at_1r": int(one_r // (entry - stop)) if stop is not None and entry > stop else None,
                      "no_buy": nob, "warnings": warn_txt, "triggered": trig_ok, "volume_ok": vol_ok if best else None,
-                     "rs_rank": None if rs.get(tk) is None or not np.isfinite(rs[tk]) else round(float(rs[tk]))})
+                     "rs_rank": None if rs.get(tk) is None or not np.isfinite(rs[tk]) else round(float(rs[tk])),
+                     **ticks.get(tk, tick_blank)})
         if mach and any(family(g.get("setup", "")) in WM.FAMILIES for g in live):
             ma_charts[tk] = mach
         if (best and (fam not in WM.FAMILIES or best["status"] in ("TRIGGERED", "READY"))) or cat:  # set-ups and every catalyst stock get a chart (PM 2 Dec); moving-average
@@ -476,6 +484,8 @@ def run(day: str | None = None) -> dict:
     missing = [(k, s) for k, s in (("earnings", earn_st),) if s.get("status") != "OK"]
     if not word:
         missing.append(("weather", {"reason": "the Weather reading is missing from dist/data.json"}))
+    if ticks_err:
+        missing.append(("four tick columns", {"reason": f"could not be read ({ticks_err})"}))
     doc = {"status": "PARTIAL" if missing else "OK", "reason": "; ".join(f"{k}: {s.get('reason')}" for k, s in missing) or None,
            "session": str(D.date()), "run_at": datetime.now(SGT).strftime("%Y-%m-%d %H:%M SGT"), "headline": head,
            "weather": {"word": word, "passed": wo.get("passed"), "known": wo.get("known"), "headline": wo.get("headline")},
@@ -487,6 +497,8 @@ def run(day: str | None = None) -> dict:
                                           "up": sum(1 for r in rows if any("above" in b for b in r["badges"])),
                                           "down": sum(1 for r in rows if any("below" in b for b in r["badges"]))}},
            "strong_group": strong_group, "strong_sector": strong_sector,
+           "leader_ticks": {"status": "FAILED" if ticks_err else "OK", "reason": ticks_err, "labels": LT.LABELS,
+                            "definitions": LT.DEFS, "counts": {k: sum(1 for r in rows if r.get(k)) for k in LT.KEYS}},
            "rules": {"stretch_atr": STRETCH_ATR,
                      "earnings_sessions": EARN_SESSIONS, "catalyst_window": CATALYST_WINDOW},
            "inputs": {"earnings": earn_st, "weather": {"status": "OK" if word else "UNAVAILABLE"}},
@@ -498,6 +510,11 @@ def run(day: str | None = None) -> dict:
                       "trend with strength against the S&P 500 rising, top 5 of those); weak sectors are the 5 with the lowest share "
                       "above the 50-day; strong themes are the Theme leaders' leading themes, weak themes the 5 lowest on 1-month strength. Stocks from the weakest groups are shown and labelled; they do not clear layer 2.",
                       "Shares at your 1R are arithmetic on your own $%s, never a size." % f"{one_r:,.0f}"]}
+    try:  # the daily routine's gates and buckets on this same list, with each name's set-up from these rows (PM 7 Dec)
+        doc["weekend_scan"] = WS.build(rows, allb, spy, D, uni, d)
+    except Exception as e:  # LOUD, never silent
+        doc["weekend_scan"] = {"status": "FAILED", "session": str(D.date()),
+                               "reason": f"The daily routine tab could not be built: {type(e).__name__}: {e}"}
     doc["seconds"] = round(time.time() - t0, 1)
     OUT.write_text(json.dumps(doc, separators=(",", ":"), default=str), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"), default=str)
@@ -506,7 +523,7 @@ def run(day: str | None = None) -> dict:
     (AQ / "dist" / "entry_scanner_ma.js").write_text("window.AQE_ESMA=" + json.dumps({"session": doc["session"], "charts": ma_charts},
                                                      separators=(",", ":")).replace("</", "<\\/") + ";\n", encoding="utf-8")
     ARCH.mkdir(parents=True, exist_ok=True)
-    rec = {k: v for k, v in doc.items() if k not in ("charts", "strong_group", "strong_sector")}
+    rec = {k: v for k, v in doc.items() if k not in ("charts", "strong_group", "strong_sector", "weekend_scan")}  # own archive
     rec["rows"] = [{k: r[k] for k in ("ticker", "cleared", "gates_cleared", "catalyst", "failed", "setup", "setup_status", "side",
                                       "setups_all", "strong_any", "badges")} for r in rows]
     (ARCH / f"{doc['session']}.json").write_text(json.dumps(rec, separators=(",", ":"), default=str), encoding="utf-8")

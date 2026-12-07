@@ -251,6 +251,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <a href="#chart-scans"><span class="ic">&#9651;</span>TrendScan</a>
     <div class="lab">Entry Scanner</div>
     <a href="#entry-scanner"><span class="ic">&#9634;</span>Entry Scanner</a>
+    <a href="#weekend-scan"><span class="ic">&#9776;</span>Valen scan</a>
     <a href="#shortlist"><span class="ic">&#9733;</span>Today's shortlist <span class="chip c-n" id="slcount" style="margin-left:4px">0</span></a>
     <div class="lab">AIC (AI Committee)</div>
     <a href="#aic"><span class="ic">&#9733;</span>CIO write-up</a>
@@ -287,6 +288,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 <section class="view" id="v-sector-q"></section>
 <section class="view" id="v-stages"></section>
 <section class="view" id="v-entry-scanner"></section>
+<section class="view" id="v-weekend-scan"></section>
 <section class="view" id="v-trig-control"></section>
 <section class="view" id="v-triggers"></section>
 <section class="view" id="v-aic"></section>
@@ -889,7 +891,26 @@ function evFinder(){
    the Playbook on top. Readings and recommendations, never a size. */
 const SCN=()=>window.AQE_SCAN||null;
 const n1=x=>x==null?'–':Number(x).toFixed(1);
-function scanTable(rows){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th class="num">Rank</th><th>Set-up</th><th>Ticker</th><th>Recent days on the scan</th><th>Industry</th><th class="num">Close</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th class="num">Typical worst dip</th><th class="num">ATR % of price</th><th class="num">RSI</th><th class="num">12-month gain</th><th class="num">From 52-week high</th><th class="num">Pullback (ATRs)</th><th class="num">Bullish divergences</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num mute">${r.rank}</td><td class="small" style="min-width:16em">${E(r.setup)}${r.reason?`<div class="mute" style="margin-top:3px">${E(r.reason)}</div>`:''}</td><td style="white-space:nowrap"><b>${E(r.ticker)}</b><div class="small mute" style="white-space:normal;min-width:10em">${E(r.name||'')}</div><div style="margin-top:4px">${slBox(r.ticker,r.name,'Daily Scan, '+r.list+' list, rank '+r.rank,r.setup+(r.reason?': '+r.reason:''))}</div>${(()=>{const p=PBmap()[r.ticker];return p?`<div style="margin-top:3px">${strChip(p.strength)}</div><div class="small mute" style="white-space:normal;min-width:12em">${E([p.sector_read,p.theme_read].filter(Boolean).join('; '))}</div>`:''})()}${r.notes?` <span class="small" style="color:var(--o)">⚠ ${E(r.notes)}</span>`:''}</td><td class="small" style="min-width:12em">${lookback(PBmap()[r.ticker])}</td><td class="small" style="min-width:11em">${E(r.industry||'')}</td><td class="num">${N(r.close,2)}</td><td class="num">${r.rise15}%</td><td class="num">${r.drop10}%</td><td class="num">+${n1(r.best)}%</td><td class="num">${n1(r.worst)}%</td><td class="num">${n1(r.atr_pct)}</td><td class="num">${n1(r.rsi)}</td><td class="num">${pc(r.gain_12m_pct)}</td><td class="num">${pc(r.from_52wk_high_pct)}</td><td class="num">${n1(r.pullback_atr)}</td><td class="num">${r.bull_div_count==null?'<span style="color:var(--o)">not read</span>':r.bull_div_count}</td></tr>`).join('')}</tbody></table></div>`}
+/* PM 7 Dec: four yes/no ticks on every scan row (daily_scan/leader_ticks.py; filters only, they never change a rank or the odds).
+   One definition: the Entry Scanner rows and the daily routine tab read the same fields. */
+const LTK=[['rs_leads','tk_rl','Strength leads price','price not yet at its high'],['rs_new_high','tk_rh','Strength at a new high',''],['stacked','tk_st','Averages stacked','10 > 20 > 50-day'],['dollar_vol_big','tk_dv','Dollar volume $500m+','a day, 50-day average']];
+const ltYes=v=>v==null?'<span class="small mute">not enough history</span>':v?'<span class="chip c-g" style="font-size:11px;padding:1px 8px">Yes</span>':'<span class="mute">No</span>';
+const ltM=v=>v==null?'–':'$'+Number(v).toLocaleString('en-US',{maximumFractionDigits:0})+'m';
+const ltDv=r=>r.dollar_vol_m==null?'<span class="small mute">not enough history</span>':`${ltM(r.dollar_vol_m)}${r.dollar_vol_big?' <span class="chip c-g" style="font-size:11px;padding:1px 7px">$500m+</span>':''}`;
+const SCSORT={rank:['Rank (the scan\'s own order)',r=>-r.rank],rl:['Strength leads price first',r=>r.rs_leads==null?null:+r.rs_leads],rh:['Strength at a new high first',r=>r.rs_new_high==null?null:+r.rs_new_high],st:['Averages stacked first',r=>r.stacked==null?null:+r.stacked],dv:['Dollar volume, largest first',r=>r.dollar_vol_m]};
+function scanSorted(rows){const f=scanFilters(),k=SCSORT[f.sort]?f.sort:'rank',d=f.sdir===1?1:-1,v=SCSORT[k][1];
+  return rows.slice().sort((a,b)=>{const x=v(a),y=v(b);if(x==null&&y==null)return a.rank-b.rank;if(x==null)return 1;if(y==null)return -1;return(x>y?1:x<y?-1:0)*d||a.rank-b.rank})}
+function scTh(k,lab,num){const f=scanFilters(),on=(SCSORT[f.sort]?f.sort:'rank')===k;
+  return`<th class="${num?'num':''}" data-scsort="${k}" style="${on?'color:var(--goldb)':''}">${E(lab)}${on?(f.sdir===1?' ▲':' ▼'):''}</th>`}
+function scTicks(r){if(r.dollar_vol_m===undefined)return'';const y=LTK.filter(([k])=>r[k]&&k!=='dollar_vol_big').map(([,,l,s])=>`<b>${E(l)}</b>${s&&l==='Averages stacked'?' ('+E(s)+')':''}`);
+  return`<div class="small" style="margin-top:4px">Ticks: ${y.length?y.join(' · '):'<span class="mute">none of the three chart ticks</span>'} · dollar volume <b>${ltM(r.dollar_vol_m)}</b> a day${r.dollar_vol_big?' ($500m+)':''}</div>`}
+function scTickLegend(L){if(!L)return`<div class="warn small" style="margin:0 0 10px"><b>The four tick columns need the next scan build.</b> This scan file was made before they existed.</div>`;
+  if(L.status==='FAILED')return`<div class="warn small" style="margin:0 0 10px"><b>The four tick columns could not be built.</b> ${E(L.reason||'')}</div>`;
+  const P=L.past_record||{},D=L.definitions||{},S=P.sentences||{};
+  return`<div class="small" style="margin:0 0 10px;padding:8px 10px;border-left:3px solid var(--gold);background:var(--goldd)"><div style="margin-bottom:4px"><b>The four ticks</b> <span class="mute">(filters only: they never change a rank, the odds or Top picks)</span></div>
+    ${LTK.map(([k,,l])=>`<div style="margin:5px 0"><b>${E(l)}:</b> ${E(D[k]||'')}${P.status==='OK'&&S[k]?`<div class="mute">${E(S[k])}</div>`:''}</div>`).join('')}
+    ${P.status==='OK'?`<div class="mute" style="margin-top:4px">Past record: ${E(dShort(P.from))} to ${E(dShort(P.to))}, every day; the first year runs to ${E(dShort((P.periods||[])[0]&&P.periods[0].to))}. ${E((P.limits||[]).join(' '))}</div>`:`<div style="color:var(--o);margin-top:4px"><b>Past record not measured:</b> ${E(P.reason||'missing from this scan file')}</div>`}</div>`}
+function scanTable(rows){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr>${scTh('rank','Rank',1)}<th>Set-up</th><th>Ticker</th><th>Recent days on the scan</th><th>Industry</th><th class="num">Close</th>${scTh('st','10 > 20 > 50-day')}${scTh('rh','Strength at a new high')}${scTh('rl','Strength leads price')}${scTh('dv','Dollar volume a day',1)}<th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th class="num">Typical worst dip</th><th class="num">ATR % of price</th><th class="num">RSI</th><th class="num">12-month gain</th><th class="num">From 52-week high</th><th class="num">Pullback (ATRs)</th><th class="num">Bullish divergences</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="num mute">${r.rank}</td><td class="small" style="min-width:16em">${E(r.setup)}${r.reason?`<div class="mute" style="margin-top:3px">${E(r.reason)}</div>`:''}</td><td style="white-space:nowrap"><b>${E(r.ticker)}</b><div class="small mute" style="white-space:normal;min-width:10em">${E(r.name||'')}</div><div style="margin-top:4px">${slBox(r.ticker,r.name,'Daily Scan, '+r.list+' list, rank '+r.rank,r.setup+(r.reason?': '+r.reason:''))}</div>${(()=>{const p=PBmap()[r.ticker];return p?`<div style="margin-top:3px">${strChip(p.strength)}</div><div class="small mute" style="white-space:normal;min-width:12em">${E([p.sector_read,p.theme_read].filter(Boolean).join('; '))}</div>`:''})()}${r.notes?` <span class="small" style="color:var(--o)">⚠ ${E(r.notes)}</span>`:''}</td><td class="small" style="min-width:12em">${lookback(PBmap()[r.ticker])}</td><td class="small" style="min-width:11em">${E(r.industry||'')}</td><td class="num">${N(r.close,2)}</td><td>${ltYes(r.stacked)}</td><td>${ltYes(r.rs_new_high)}</td><td>${ltYes(r.rs_leads)}</td><td class="num" style="white-space:nowrap">${ltDv(r)}</td><td class="num">${r.rise15}%</td><td class="num">${r.drop10}%</td><td class="num">+${n1(r.best)}%</td><td class="num">${n1(r.worst)}%</td><td class="num">${n1(r.atr_pct)}</td><td class="num">${n1(r.rsi)}</td><td class="num">${pc(r.gain_12m_pct)}</td><td class="num">${pc(r.from_52wk_high_pct)}</td><td class="num">${n1(r.pullback_atr)}</td><td class="num">${r.bull_div_count==null?'<span style="color:var(--o)">not read</span>':r.bull_div_count}</td></tr>`).join('')}</tbody></table></div>`}
 function pickRows(L,why){return`<div class="scroll"><table style="margin-top:8px"><thead><tr><th>Ticker</th><th>Set-up</th><th class="num">Chance of +15%</th><th class="num">Chance of −10%</th><th class="num">Typical best rise</th><th>Market effect</th><th>Theme</th><th>EV Finder</th><th>Last session</th></tr></thead><tbody>${L.map(x=>{
   const eff=(x.backdrop_applied?`<span>${x.rise15-x.ladder_rise15>=0?'+':''}${x.rise15-x.ladder_rise15} / ${x.drop10-x.ladder_drop10>=0?'+':''}${x.drop10-x.ladder_drop10} pts</span>`:`<span class="mute">none dependable</span>`)+(x.backdrop_read?`<div class="small mute" style="min-width:14em">${E(x.backdrop_read)}</div>`:'');
   const th=(x.themes||[]).length?x.themes.map(t=>`<span style="white-space:nowrap">${t.bullish?'<span style="color:var(--g)">●</span>':'<span class="mute">○</span>'} ${E(t.name)}</span>`).join('<br>'):'<span class="mute">–</span>';
@@ -961,7 +982,7 @@ function candleSVG(c,lv,W,H){
   for(let i=0;i<n;i++){const vh=(c.v[i]||0)/vmax*volH;g+=`<rect x="${(x(i)-cw*.35).toFixed(1)}" y="${(vb+volH-vh).toFixed(1)}" width="${Math.max(1,cw*.7).toFixed(1)}" height="${vh.toFixed(1)}" fill="${c.c[i]>=c.o[i]?'var(--in)':'var(--out)'}" opacity=".28"/>`}
   // averages
   const line=(arr,col,dash)=>{let d='',pen=false;arr.forEach((v,i)=>{if(v==null||v<lo||v>hi){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)+' ';pen=true});return d?`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.3"${dash?` stroke-dasharray="${dash}"`:''} opacity=".9"/>`:''};
-  g+=line(c.s200,'var(--purple)')+line(c.s50,'var(--blue)')+line(c.s20,'var(--goldb)');
+  g+=line(c.s200,'var(--purple)')+line(c.s50,'var(--blue)')+line(c.s20,'var(--goldb)')+(c.s10?line(c.s10,'var(--o)','3 2'):'');  /* s10: only charts that carry it (daily routine tab) */
   // candles
   for(let i=0;i<n;i++){const o=c.o[i],cl=c.c[i],h=c.h[i],l=c.l[i];if([o,cl,h,l].some(v=>v==null))continue;const up=cl>=o,col=up?'var(--in)':'var(--out)';
     g+=`<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${y(h).toFixed(1)}" y2="${y(l).toFixed(1)}" stroke="${col}" stroke-width="1"/>`;
@@ -977,10 +998,10 @@ function candleSVG(c,lv,W,H){
   g+=`<text x="2" y="${H-2}" font-size="10" fill="var(--faint)">${E(dShort(c.d[0]))}</text><text x="${W-padR}" y="${H-2}" font-size="10" fill="var(--faint)" text-anchor="end">${E(dShort(c.d[n-1]))}</text>`;
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" role="img" aria-label="Price chart, last ${n} sessions">${g}</svg>`}
 /* Legend under every candleSVG chart (PM: every chart must say what its lines are). Built from what is drawn. */
-function candleLegend(lv){const sw=(col,dash)=>`<svg width="22" height="8" style="vertical-align:middle"><line x1="0" y1="4" x2="22" y2="4" stroke="${col}" stroke-width="1.6"${dash?` stroke-dasharray="${dash}"`:''}/></svg>`,it=[];
+function candleLegend(lv,s10){const sw=(col,dash)=>`<svg width="22" height="8" style="vertical-align:middle"><line x1="0" y1="4" x2="22" y2="4" stroke="${col}" stroke-width="1.6"${dash?` stroke-dasharray="${dash}"`:''}/></svg>`,it=[];
   const add=(s,t)=>it.push(`<span style="white-space:nowrap;margin-right:12px">${s} ${E(t)}</span>`);
   add(`<svg width="14" height="10" style="vertical-align:middle"><rect x="1" y="1" width="5" height="8" fill="var(--in)"/><rect x="8" y="3" width="5" height="6" fill="var(--out)"/></svg>`,'Price, one bar per day (green up, red down)');
-  add(sw('var(--goldb)'),'20-day average');add(sw('var(--blue)'),'50-day average');add(sw('var(--purple)'),'200-day average');
+  if(s10)add(sw('var(--o)','3 2'),'10-day average');add(sw('var(--goldb)'),'20-day average');add(sw('var(--blue)'),'50-day average');add(sw('var(--purple)'),'200-day average');
   const names={'+15%':'the scan\'s +15% mark','−10%':'the scan\'s −10% mark','Buy':'buy point','Stop':'stop','Entry':'entry: the next session\'s open'};
   (lv||[]).forEach(L=>{if(L.p!=null)add(sw(L.col,L.dash||'4 3'),names[L.t]||L.t)});
   add('<b style="font-size:10px">Close</b>','the last close (label on the right)');
@@ -1000,7 +1021,7 @@ function scanCard(r,big){
     ${r.reason?`<p class="small" style="margin:6px 0 0">${E(r.reason)}</p>`:''}
     ${p&&p.path?`<div class="small" style="margin-top:4px">${lookback(p)}</div>`:''}
     ${(()=>{const S=SWD(),x=S&&S.by_ticker&&S.by_ticker[r.ticker];return x?`<div class="small" style="margin-top:4px">Weekly stage: <b>${SWN[x[0]]}</b>, ${x[1]} week${x[1]!==1?'s':''}${x[2]!==x[0]?` <span style="color:var(--o)">(this week reads ${SWN[x[2]].toLowerCase()})</span>`:''}</div>`:''})()}
-    ${scTags(r)}${scTT(r)}
+    ${scTags(r)}${scTicks(r)}${scTT(r)}
     ${(csAlso()[r.ticker]||[]).length?`<div class="small" style="margin-top:4px"><a href="#chart-scans">Also on this week's TrendScan</a>: ${E(csAlso()[r.ticker].join(', '))}</div>`:''}
     ${big?`<p class="small mute" style="margin:4px 0 0">The scan's +15% / −10% marks from the close: ${N(r.close*1.15,2)} / ${N(r.close*0.90,2)}. ${esHas(r.ticker)?'Its entry levels are on the <a href="#entry-scanner">Entry Scanner</a>.':''}</p>`:''}
   </div>`}
@@ -1019,7 +1040,7 @@ const CHART_KEY=`<p class="small mute" style="margin:6px 0 8px">Charts: last 100
 const FAM=s=>/^Flush/.test(s)?'Flush':/^Retrace/.test(s)?'Retrace':/^Momentum/.test(s)?'Momentum high':/^Coil/.test(s)?'Coil':'Other';
 const CHG={new:'New today',up:'Moved up',promoted:'Moved up',same:'Same rank',down:'Moved down',demoted:'Moved down'};
 let SF=null;
-const SF0=()=>({list:'',fam:'',str:'',sec:'',chg:'',picks:false,q:'',tt:false,th:false,grp:false,gby:'desk',rsl:false});
+const SF0=()=>({list:'',fam:'',str:'',sec:'',chg:'',picks:false,q:'',tt:false,th:false,grp:false,gby:'desk',rsl:false,tk_rl:false,tk_rh:false,tk_st:false,tk_dv:false,sort:'rank',sdir:-1});
 function scanFilters(){if(!SF)SF=Object.assign(SF0(),store.get('scan-f',{}));return SF}
 const scGrp=(r,f)=>f.gby==='sec'?r.strong_sector:f.gby==='ind'?r.strong_group:sgHas(r.ticker);
 function scanFiltered(rows){const f=scanFilters(),pm=PBmap(),pk=new Set((((SCN()||{}).picks||{}).picks||[]).map(x=>x.ticker));
@@ -1029,6 +1050,7 @@ function scanFiltered(rows){const f=scanFilters(),pm=PBmap(),pk=new Set((((SCN()
     if(f.chg&&CHG[p.change]!==f.chg)return false;if(f.picks&&!pk.has(r.ticker))return false;
     if(f.tt){if(r.tt_all==null){const m=sqTTmap();if(!m||!(m[r.ticker]||{}).tt_pass)return false}else if(!r.tt_all)return false}
     if(f.th&&!r.strong_theme)return false;if(f.grp&&!scGrp(r,f))return false;if(f.rsl&&!r.rs_leader)return false;
+    if(LTK.some(([k,fk])=>f[fk]&&!r[k]))return false;
     if(f.q){const q=f.q.toLowerCase();if(!((r.ticker+' '+(r.name||'')+' '+(r.industry||'')).toLowerCase().includes(q)))return false}
     return true})}
 function scanFilterBar(rows){const f=scanFilters(),pm=PBmap();
@@ -1047,14 +1069,19 @@ function scanFilterBar(rows){const f=scanFilters(),pm=PBmap();
     <div style="margin:4px 0"><b>Strong group only (the desk's strong groups):</b> ${E(((ESD()||{}).strong_group||{}).definition||'needs the Entry Scanner file')}. The same chip is on the Entry Scanner and TrendScan.</div>
     <div style="margin:4px 0"><b>RS leader:</b> ${E((T.definitions||{}).rs_leader||'')}.</div></details>`
     :`<div class="warn small" style="margin-bottom:10px"><b>The strong theme, strong group and RS leader chips need the next scan build.</b> ${E((T&&T.reason)||'This scan file was made before the chips existed.')}</div>`;
-  return`<div class="panel" style="margin-top:18px;padding:10px 14px">${chips}<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+  const L=(SCN()||{}).leader_ticks,lt=L&&L.status!=='FAILED'&&rows.some(r=>r.dollar_vol_m!==undefined);
+  const ticks=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="small"><b>Chart ticks:</b></span>
+    ${lt?LTK.map(([k,fk,l,s])=>chip(fk,l+(s?' ('+s+')':''),rows.filter(r=>r[k]).length)).join(''):''}
+    <label class="small" style="display:flex;align-items:center;gap:6px"><span class="mute">Sort by</span><select data-sf="sort" style="min-height:34px">${Object.entries(SCSORT).map(([k,v])=>`<option value="${k}"${(SCSORT[f.sort]?f.sort:'rank')===k?' selected':''}>${E(v[0])}</option>`).join('')}</select></label>
+    <span class="small mute">Sorting changes only the order shown, never a rank. Click a column heading in the list to sort by it; click again to reverse.</span></div>${scTickLegend(L)}`;
+  return`<div class="panel" style="margin-top:18px;padding:10px 14px">${chips}${ticks}<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
     ${sel('list','List',['Main','Watch'])}${sel('fam','Set-up',['Flush','Retrace','Momentum high','Coil'])}${sel('str','Sector and theme',['Strong','Mixed','Weak'])}${sel('sec','Sector',secs)}${sel('chg','Look-back',['New today','Moved up','Same rank','Moved down'])}
     <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name or industry</span><input data-sf="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
     <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-sf="picks"${f.picks?' checked':''}> Top picks only</label>
     <label class="small" style="display:flex;align-items:center;gap:6px;min-height:34px"><input type="checkbox" data-sf="tt"${f.tt?' checked':''}> Passes the trend template <span class="mute">(all 8 checks: above the 50, 150 and 200-day averages in that order, 200-day rising, 30%+ off the 52-week low, within 25% of the high, 12-month strength in the top 30%)</span></label>
     <button class="tbtn" data-sf-reset style="min-height:34px">Clear filters</button></div>
     <p class="small mute" id="scan-count" style="margin:8px 0 0"></p></div>`}
-function scanBody(){const S=SCN(),all=S.rows||[],rows=scanFiltered(all),main=rows.filter(r=>r.list==='Main'),watch=rows.filter(r=>r.list==='Watch');
+function scanBody(){const S=SCN(),all=S.rows||[],rows=scanSorted(scanFiltered(all)),main=rows.filter(r=>r.list==='Main'),watch=rows.filter(r=>r.list==='Watch');
   const box=$('scan-body');if(!box)return;
   let h=`<h3 style="margin:16px 0 4px">Charts</h3>`+CHART_KEY;
   h+=`<h3 style="margin:10px 0 6px">Main list (${main.length})</h3>${main.length?scanCards(main,true):'<p class="small mute">No Main names match these filters.</p>'}`;
@@ -1062,7 +1089,10 @@ function scanBody(){const S=SCN(),all=S.rows||[],rows=scanFiltered(all),main=row
   h+=`<h3 style="margin:26px 0 6px">The list</h3><p class="small mute" style="margin:0 0 6px">Every column for the same names.</p>`;
   h+=`<h4 style="margin:10px 0 6px">Main list (${main.length})</h4>${main.length?scanTable(main):'<p class="small mute">No Main names match these filters.</p>'}`;
   h+=`<h4 style="margin:18px 0 6px">Watch list (${watch.length})</h4>${watch.length?scanTable(watch):'<p class="small mute">No Watch names match these filters.</p>'}`;
-  box.innerHTML=h;const cnt=$('scan-count');if(cnt)cnt.textContent=`Showing ${rows.length} of ${all.length} names (${main.length} Main, ${watch.length} Watch).`}
+  box.innerHTML=h;const cnt=$('scan-count');if(cnt)cnt.textContent=`Showing ${rows.length} of ${all.length} names (${main.length} Main, ${watch.length} Watch)${(SCSORT[scanFilters().sort]?scanFilters().sort:'rank')!=='rank'?', sorted by '+SCSORT[scanFilters().sort][0].toLowerCase():''}.`;
+  box.querySelectorAll('th[data-scsort]').forEach(th=>th.addEventListener('click',()=>{const f=scanFilters(),k=th.dataset.scsort;
+    if((SCSORT[f.sort]?f.sort:'rank')===k)f.sdir=f.sdir===1?-1:1;else{f.sort=k;f.sdir=-1}store.set('scan-f',SF);
+    const s=document.querySelector('#v-scan select[data-sf="sort"]');if(s)s.value=f.sort;const y=scrollY;scanBody();scrollTo(0,y)}))}
 function scanFilterWire(el){
   el.querySelectorAll('[data-sf]').forEach(x=>{const k=x.dataset.sf,ev=x.tagName==='INPUT'&&x.type!=='checkbox'?'input':'change';
     x.addEventListener(ev,()=>{scanFilters()[k]=x.type==='checkbox'?x.checked:x.value;store.set('scan-f',SF);if(k==='gby')dailyScan();else scanBody()})});
@@ -2539,7 +2569,73 @@ async function slPull(){const db=await slDb();if(!db){SLSYNC='no database: this 
     for(const x of L)if(!remote.some(r=>r.t===x.t))await db.collection('shortlist').doc(slId(x.t)).set(x);
     if(ch){store.set(SLK,L);slCount();drawn.shortlist=0}SLSYNC='ok'}catch(e){SLSYNC='the database could not be read ('+(e.code||e.message)+'): this list is only in this browser'}slCloudNote()}
 function slCloudNote(){const n=document.getElementById('sl-cloud');if(n)n.innerHTML=SLSYNC==='ok'||SLSYNC==='checking'?'':'Your shortlist is saved on this device only.'}
-const VIEWS={'trig-control':trControl,triggers:triggersTab,aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
+/* The daily routine tab (PM 7 Dec 2026; the rail label and the heading are the PM's own name for the tab, used there and in
+   its source note only). Reads window.AQE_ES.weekend_scan (daily_scan/weekend_scan.py, run inside entry_scanner.py): the Entry
+   Scanner's own list -> two gates -> three buckets -> each name's Entry Scanner set-up (read, not recomputed). Store key 'ws-f'. */
+const WSD=()=>{const M=ESD();return M&&M.weekend_scan||null};
+let WSF=null;const WSF0=()=>({b:'',mk:false,su:false,sec:'',q:''});
+function wsF(){if(!WSF)WSF=Object.assign(WSF0(),store.get('ws-f',{}));return WSF}
+const wsSet=r=>r.setup?`<b>${E(r.setup)}</b> <span class="mute">(${E(({TRIGGERED:'triggered today',READY:'ready',WATCH:'forming'})[r.setup_status]||String(r.setup_status||'').toLowerCase())})</span>`:'<span class="mute">none</span>';
+const wsMarks=r=>(r.strong_marks||[]).length?r.strong_marks.map(m=>`<span class="chip c-y" style="font-size:11px;padding:1px 7px;margin:1px 2px 1px 0">Strong ${E(m.kind)}: ${E(m.name)}</span>`).join(''):'<span class="mute">none</span>';
+const WSCOLS=[{k:'ticker',h:'Ticker',v:r=>r.ticker},{k:'setup',h:'Entry Scanner set-up',v:r=>r.setup?(r.setup_status==='TRIGGERED'?3:r.setup_status==='READY'?2:1):0},
+  {k:'mk',h:'Strong sector, theme or industry',v:r=>(r.strong_marks||[]).length},{k:'sector',h:'Sector',v:r=>r.sector},{k:'industry',h:'Industry',v:r=>r.industry},
+  {k:'rl',h:'Strength leads price',v:r=>r.rs_leads?1:0},{k:'rh',h:'Strength at a new high',v:r=>r.rs_new_high?1:0},{k:'st',h:'10 > 20 > 50-day',v:r=>r.stacked?1:0},
+  {k:'dvb',h:'$500m+ a day',v:r=>r.dollar_vol_big?1:0},{k:'dv',h:'Dollar volume a day',v:r=>r.dollar_vol_m,num:1},{k:'hi',h:'From 52-week high',v:r=>r.from_52wk_high_pct,num:1},
+  {k:'d10',h:'From 10-day',v:r=>r.d10_pct,num:1},{k:'d20',h:'From 20-day',v:r=>r.d20_pct,num:1},{k:'d50',h:'From 50-day',v:r=>r.d50_pct,num:1}];
+function wsTable(key,rows){R[key]=wsBody;rows=sortable(key,rows,WSCOLS);
+  return`<div class="panel scroll" style="padding:6px 10px"><table>${thead(key,WSCOLS)}<tbody>${rows.map(r=>`<tr class="click" data-wstk="${E(r.ticker)}"><td style="white-space:nowrap"><b>${E(r.ticker)}</b><div class="small mute" style="white-space:normal;min-width:9em">${E(r.name||'')}</div><div style="margin-top:3px">${slBox(r.ticker,r.name,'Entry Scanner, daily routine: '+((WSD().buckets||[]).find(b=>b.n===r.bucket)||{name:'no bucket'}).name,(r.setup?'Set-up: '+r.setup+'. ':'')+'Dollar volume '+ltM(r.dollar_vol_m)+' a day.')}</div></td>
+    <td class="small" style="min-width:12em">${wsSet(r)}</td><td class="small" style="min-width:12em">${wsMarks(r)}</td><td class="small">${E(r.sector||'')}</td><td class="small" style="min-width:10em">${E(r.industry||'')}</td>
+    <td>${ltYes(r.rs_leads)}</td><td>${ltYes(r.rs_new_high)}</td><td>${ltYes(r.stacked)}</td><td>${ltYes(r.dollar_vol_big)}</td><td class="num">${ltM(r.dollar_vol_m)}</td>
+    <td class="num">${pc(r.from_52wk_high_pct)}</td><td class="num">${pc(r.d10_pct)}</td><td class="num">${pc(r.d20_pct)}</td><td class="num">${pc(r.d50_pct)}</td></tr>`).join('')}</tbody></table></div>`}
+function wsFilt(rows){const f=wsF();return rows.filter(r=>{if(f.mk&&!(r.strong_marks||[]).length)return false;if(f.su&&!r.setup)return false;if(f.sec&&r.sector!==f.sec)return false;
+  if(f.q){const q=f.q.toLowerCase();if(!((r.ticker+' '+(r.name||'')+' '+(r.industry||'')).toLowerCase().includes(q)))return false}return true})}
+function wsBody(){const W=WSD(),box=$('ws-body');if(!W||!box)return;const f=wsF();let h='',shown=0;
+  (W.buckets||[]).forEach(b=>{if(f.b&&f.b!==String(b.n))return;const rows=wsFilt((W.rows||[]).filter(r=>r.bucket===b.n)),all=(W.rows||[]).filter(r=>r.bucket===b.n).length;shown+=rows.length;
+    h+=`<h3 style="margin:18px 0 2px">${b.n}. ${E(b.name)} <span class="mute small">(${rows.length}${rows.length!==all?' of '+all:''})</span></h3><p class="small mute" style="margin:0 0 6px">${E(b.rule[0].toUpperCase()+b.rule.slice(1))}. Names forming an Entry Scanner set-up come first.</p>`+
+      (rows.length?wsTable('ws'+b.n,rows):`<p class="small mute">${all?'No name in this bucket matches these filters.':'No stock is in this bucket today.'}</p>`)});
+  const nb=wsFilt(W.no_bucket||[]);
+  if(!f.b||f.b==='0')h+=`<details style="margin-top:18px"${f.b==='0'?' open':''}><summary class="small"><b>Passed both gates but in no bucket (${nb.length})</b> <span class="mute">: the averages are not stacked 10 > 20 > 50-day and the strength line is not at a one-year high</span></summary>${nb.length?wsTable('ws0',nb):'<p class="small mute">None match these filters.</p>'}</details>`;
+  box.innerHTML=h;const c=$('ws-count');if(c)c.textContent=`Showing ${shown} of ${(W.rows||[]).length} names in the three buckets.`;
+  box.querySelectorAll('tr[data-wstk]').forEach(tr=>tr.addEventListener('click',e=>{if(e.target.closest('label,input,a,button'))return;wsDrawer(tr.dataset.wstk)}))}
+/* The desk's chart drawer (the same panel the Triggers board opens), filled with this tab's chart and readings. */
+function wsDrawer(tk){const W=WSD();if(!W)return;const r=[...(W.rows||[]),...(W.no_bucket||[])].find(x=>x.ticker===tk);if(!r)return;
+  let back=document.getElementById('drw-back'),d=document.getElementById('drw');
+  if(!d){document.body.insertAdjacentHTML('beforeend','<div class="drw-back" id="drw-back"></div><aside class="drw" id="drw" role="dialog" aria-label="Stock detail"></aside>');back=document.getElementById('drw-back');d=document.getElementById('drw')}
+  back.onclick=trDrawerClose;const c=(W.charts||{})[tk],b=(W.buckets||[]).find(x=>x.n===r.bucket);
+  d.innerHTML=`<div class="drw-top"><h3>${E(tk)} <span class="small mute" style="font-weight:400">${E(r.name||'')}</span></h3><button type="button" class="drw-x" id="drw-x" aria-label="Close">×</button></div>
+    <p class="small" style="margin:0 0 6px"><b>${b?E(b.name):'Passed both gates, in no bucket'}</b> · ${E(r.sector||'')} · ${E(r.industry||'')}</p>
+    ${candleSVG(c,[],600,280)}${c?candleLegend([],1):''}
+    <p class="small" style="margin:8px 0 4px">Entry Scanner set-up: ${wsSet(r)}${r.setup?' · <a href="#entry-scanner">its levels are on the Entry Scanner</a>':''}</p>
+    <p class="small" style="margin:4px 0">Strength leads price ${ltYes(r.rs_leads)} · Strength at a new high ${ltYes(r.rs_new_high)} · 10 > 20 > 50-day ${ltYes(r.stacked)}</p>
+    <p class="small" style="margin:4px 0">Dollar volume <b>${ltM(r.dollar_vol_m)}</b> a day · ${pc(r.from_52wk_high_pct)} from the 52-week high · from the 10-day ${pc(r.d10_pct)}, 20-day ${pc(r.d20_pct)}, 50-day ${pc(r.d50_pct)}</p>
+    <div class="small" style="margin:4px 0">${wsMarks(r)}</div><div style="margin-top:6px">${slBox(tk,r.name,'Entry Scanner, daily routine: '+(b?b.name:'no bucket'),(r.setup?'Set-up: '+r.setup+'. ':'')+'Dollar volume '+ltM(r.dollar_vol_m)+' a day.')}</div>`;
+  document.getElementById('drw-x').onclick=trDrawerClose;requestAnimationFrame(()=>{back.classList.add('on');d.classList.add('on');d.scrollTop=0})}
+function wsTab(){const el=$('v-weekend-scan'),M=ESD(),W=WSD();
+  let h=`<h2>Valen scan</h2>`;
+  if(!M){el.innerHTML=h+`<div class="warn">The Entry Scanner file did not load (dist/entry_scanner.js), so this tab has no list. Run the Entry Scanner (aqev2/daily_scan/entry_scanner.py).</div>`;return}
+  if(!W||W.status==='FAILED'){el.innerHTML=h+`<div class="warn"><b>This tab was not built this run.</b> ${E((W&&W.reason)||'The Entry Scanner file was made before this tab existed: run the Entry Scanner again.')}</div>`;return}
+  const n=W.counts||{},f=wsF(),ch=W.changes||{},bn=b=>((W.buckets||[]).find(x=>x.n===b)||{name:'no bucket'}).name;
+  h+=`<p class="small" style="margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--gold);background:var(--goldd)"><b>Where these stocks come from:</b> ${E(W.source_note||'')}</p>`;
+  h+=`<p class="lede"><b>${E(W.headline||'')}</b></p><p class="small mute" style="margin:6px 0 0">${E(dShort(W.session))} close. The gates: ${E((W.gates||[]).join('; and '))}. ${n.trend_gate} of ${n.input} pass the first gate. A name sits in the first bucket it fits.${n.not_read?` ${n.not_read} stock${n.not_read===1?'':'s'} could not be read (too little history): ${E((W.not_read||[]).join(', '))}.`:''}</p>`;
+  if(W.status!=='OK')h+=`<div class="warn" style="margin-top:10px">${E(W.reason||'Partial')}</div>`;
+  const tl=a=>a.length?a.map(x=>`<b>${E(x.ticker)}</b> <span class="mute">(${E(bn(x.bucket))})</span>`).join(', '):'<span class="mute">none</span>';
+  h+=`<div class="panel" style="margin-top:12px;padding:10px 14px"><h3 style="margin:0 0 4px">What changed since the last session</h3>`+(ch.status==='OK'?
+    `<p class="small mute" style="margin:0 0 6px">Against the ${E(dShort(ch.since))} list (one snapshot per session).</p><p class="small" style="margin:3px 0">In (${ch.in.length}): ${tl(ch.in)}</p><p class="small" style="margin:3px 0">Out (${ch.out.length}): ${tl(ch.out)}</p><p class="small" style="margin:3px 0">Changed bucket (${ch.moved.length}): ${ch.moved.length?ch.moved.map(x=>`<b>${E(x.ticker)}</b> <span class="mute">(${E(bn(x.from))} → ${E(bn(x.to))})</span>`).join(', '):'<span class="mute">none</span>'}</p>`
+    :`<p class="small" style="color:var(--o)">${E(ch.reason||'No earlier snapshot to compare with.')}</p>`)+`</div>`;
+  const D=W.definitions||{},secs=[...new Set([...(W.rows||[]),...(W.no_bucket||[])].map(r=>r.sector).filter(Boolean))].sort();
+  h+=`<div class="small" style="margin:12px 0 0;padding:8px 10px;border-left:3px solid var(--gold);background:var(--goldd)"><b>The columns:</b> ${LTK.map(([k,,l])=>`<div style="margin:3px 0"><b>${E(l)}:</b> ${E(D[k]||'')}</div>`).join('')}<div style="margin:3px 0"><b>From the 52-week high, from the 10, 20 and 50-day:</b> how far the last close sits from the year's highest price and from each average (negative = below it).</div><div style="margin:3px 0"><b>Entry Scanner set-up:</b> the set-up the Entry Scanner finds on the same stock today, read from its own list. <b>Strong sector, theme or industry:</b> the desk's own tests (Where the money is).</div><div class="mute" style="margin:3px 0">Tap a row for its chart. Click a column heading to sort.</div></div>`;
+  const chip=(k,lab)=>`<button class="tbtn${f[k]?' gold':''}" data-wsc="${k}" style="min-height:34px">${f[k]?'✓ ':''}${E(lab)}</button>`;
+  h+=`<div class="panel" style="margin-top:14px;padding:10px 14px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Bucket</span><select data-wsf="b" style="min-height:34px"><option value="">All three</option>${(W.buckets||[]).map(b=>`<option value="${b.n}"${f.b===String(b.n)?' selected':''}>${b.n}. ${E(b.name)} (${(n.buckets||{})[b.key]??0})</option>`).join('')}<option value="0"${f.b==='0'?' selected':''}>Passed the gates, no bucket (${n.no_bucket})</option></select></label>
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Sector</span><select data-wsf="sec" style="min-height:34px"><option value="">All</option>${secs.map(s=>`<option${f.sec===s?' selected':''}>${E(s)}</option>`).join('')}</select></label>
+    ${chip('su','Forming a set-up')}${chip('mk','In a strong sector, theme or industry')}
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name or industry</span><input data-wsf="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
+    <button class="tbtn" data-ws-reset style="min-height:34px">Clear filters</button></div><p class="small mute" id="ws-count" style="margin:8px 0 0"></p></div><div id="ws-body"></div>`;
+  el.innerHTML=h;wsBody();
+  el.querySelectorAll('[data-wsf]').forEach(x=>x.addEventListener(x.tagName==='INPUT'?'input':'change',()=>{wsF()[x.dataset.wsf]=x.value;store.set('ws-f',WSF);wsBody()}));
+  el.querySelectorAll('[data-wsc]').forEach(b=>b.onclick=()=>{const f=wsF();f[b.dataset.wsc]=!f[b.dataset.wsc];store.set('ws-f',WSF);wsTab()});
+  const rs=el.querySelector('[data-ws-reset]');if(rs)rs.onclick=()=>{WSF=WSF0();store.set('ws-f',WSF);wsTab()}}
+const VIEWS={'trig-control':trControl,triggers:triggersTab,aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,'weekend-scan':wsTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#summary').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'summary';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
