@@ -341,6 +341,9 @@ def test_book_buy_levels_come_from_two_places_and_every_stock_carries_its_gate_a
     for t in b["triggers"]:
         if t["scope"] == "market" or t["role"] != "acts":
             continue
+        if t.get("cand"):     # a ticked name's own module level (PM, 7 Dec): only on a shortlisted stock
+            assert stocks[t["ticker"]]["shortlisted"], t["ticker"]
+            continue
         for src in t["sources"]:      # a buy level is an Entry Scanner set-up, a voice on ADVANCE, or the open check: nothing else
             assert src.startswith("Entry Scanner") or (src.startswith("AIC") and "(advance)" in src) or src.startswith("Daily Scan open rebound"), src
     for tk, s in stocks.items():

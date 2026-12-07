@@ -93,7 +93,7 @@ def _stock_expect(book: dict, items: dict, vols: dict | None = None) -> dict:
     out = {}
     for s in book["stocks"]:
         r = tier.stock_state(s, by.get(s["ticker"], []), items, mac, True, (vols or {}).get(s["ticker"]))
-        out[s["ticker"]] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace", "vol_text", "vol_light")}
+        out[s["ticker"]] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace", "vol_text", "vol_light", "gate_hold")}
     return out
 
 
@@ -137,6 +137,8 @@ def main(out_dir: str, status_path: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     book = json.loads(BOOK.read_text(encoding="utf-8"))
     status = json.loads(Path(status_path).read_text(encoding="utf-8"))
+    # the page reads a level the status file does not carry (a level newer than the last check) from the book's at-build reading: so does this test
+    status = {**status, "items": {**((book.get("at_build") or {}).get("items") or {}), **(status.get("items") or {})}}
     (out / "eval.json").write_text(json.dumps(eval_cases()), encoding="utf-8")
     (out / "status_real.json").write_text(json.dumps(status), encoding="utf-8")
     (out / "expect_real.json").write_text(json.dumps(_stock_expect(book, status["items"], status.get("vol"))), encoding="utf-8")

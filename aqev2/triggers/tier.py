@@ -84,10 +84,27 @@ def open_line(t: dict, it: dict) -> str:
     return f"skip if it opens over {num(t['level'])}"
 
 
+def gate_hold(s: dict) -> str | None:
+    """The gate on a ticked or armed name (PM, 7 Dec: "I respect the relative strength a lot"): watched on its own module's levels, but GO is held
+    while it does not pass the gate (strong group or leading theme, AND RS leader), and the tile says so. Exempt: ADVANCE, the open rebounds, UnR in a
+    strong sector. Mirrors trGateHold (every gate switch on, as the monitor assumes)."""
+    e = s.get("exempt") or {}
+    if e.get("advance") or e.get("rebound") or e.get("unr"):
+        return None
+    g = s.get("gate") or {}
+    out = []
+    if not (g.get("group") or g.get("theme")):
+        out.append("not in a strong group or a leading theme")
+    if not g.get("rs"):
+        out.append("not an RS leader" + (f" (RS {math.floor(g['rs_rank'] * 100 + 0.5)} of 100; the gate needs 80)" if g.get("rs_rank") is not None else ""))
+    return "the gate holds GO: " + " and ".join(out) if out else None
+
+
 def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, vol: dict | None = None, lane_gate: bool = True) -> dict:
-    """-> {cls, rank, word, reason, lvl, kind, stop, px, d, until, checks, pace}. Mirrors trStock line by line."""
+    """-> {cls, rank, word, reason, lvl, kind, stop, px, d, until, checks, pace, gate_hold}. Mirrors trStock line by line."""
     r = _stock_state(s, rows, items, mac, live, vol, lane_gate)
     r["pace"] = check.pace_text(vol)
+    r["gate_hold"] = gate_hold(s) if any(t.get("cand") and t["role"] == "acts" and watched(t, items.get(t["id"]) or {}) for t in rows) else None
     return r
 
 
@@ -181,7 +198,8 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
             checks["volume"] = {"ok": True, "text": "no volume test on this level" + (f"; {pt}" if pt else "")}
         if not live:
             why.append("met at the last close; waiting for the first price check")
-        firm = any(any(z.startswith(FIRM) or (z.startswith("AIC") and "(advance)" in z) for z in t["sources"]) for t, _ in metA)
+        # a ticked or armed name's own module levels (cand) count as named by the PM (PM, 7 Dec)
+        firm = any(t.get("cand") or any(z.startswith(FIRM) or (z.startswith("AIC") and "(advance)" in z) for z in t["sources"]) for t, _ in metA)
         clean = []
         if not firm:
             why.append("only a voice that is holding named this level; no scanner or advancing voice has met one")
@@ -218,6 +236,11 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
             why.append("; ".join(lb))
         if (s.get("exempt") or {}).get("rebound"):
             checks["committee"] = {"ok": not lb, "text": "; ".join(lb) if lb else ("the committee and the odds do not hold it back" if lane_gate else "switched off on Control")}
+        gh = gate_hold(s) if all(t.get("cand") for t, _ in metA) else None   # the gate holds GO on a ticked name's own levels (PM, 7 Dec)
+        if gh:
+            why.append(gh)
+            clean.append(gh)
+        checks["gate"] = {"ok": not gh, "text": gh or "passes the gate, or the level is not only from your tick"}
         if mac:
             why.append("the macro backdrop contradicts the view")
         checks["market"] = {"ok": not mac, "text": "the macro backdrop contradicts the view" if mac else "the macro backdrop does not contradict the view"}
