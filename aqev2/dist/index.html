@@ -1788,7 +1788,8 @@ const trSrcOn=k=>TRC.sources[k]!==undefined?!!TRC.sources[k]:['Weather','Market 
 const trMutedId=id=>TRC.allOff?!TRC.exceptions.includes(id):TRC.muted.includes(id);
 const trWxMuted=trMutedId;
 const trStockSrcOn=()=>['Entry Scanner','Daily Scan','AIC','TrendScan'].some(trSrcOn);
-const trModeEff=()=>TRC.mode==='all'?'all':TRC.mode==='shortlist'?'shortlist':'sections';
+/* until the PM chooses: 'Watch my shortlist only' once anything is ticked or armed (PM via the conductor, 7 Dec), else the gate (Sections) */
+const trModeEff=()=>TRC.mode==='all'?'all':TRC.mode==='shortlist'?'shortlist':TRC.mode==='sections'?'sections':(slAll().length||((trArmCur()||{}).tickers||[]).length?'shortlist':'sections');
 /* the four section cards: a filter brings a name in; the PM's switch per filter (saved in TRC.filters) decides which count */
 const trSecs=()=>(TRG()&&TRG().sections)||{};
 const trFilterDef=(sec,id)=>{const f=((trSecs()[sec]||{}).filters||[]).find(x=>x.id===id);return f?f.default!==false:true};
@@ -1803,7 +1804,7 @@ const trGatePass=s=>trExempt(s)||trGateParts(s).pass;
 const TR_MODES={sections:['Watch the gate','names that pass the gate (strong group or leading theme, and RS leader), the committee\'s ADVANCE names, the open rebounds and your shortlist'],shortlist:['Watch my shortlist only','only the stocks you sent to today\'s shortlist'],all:['Watch everything','every stock from every module switched on below']};
 function trHeldSet(){try{return new Set(((window.AQE_CHARTSCAN||{}).held_book||{}).held||[])}catch(e){return new Set()}}
 function trNearLevel(s){return TRG().triggers.some(t=>t.ticker===s.ticker&&t.role==='acts'&&t.level!=null&&['NEAR','AWAITING_CLOSE','PARTIAL','MET'].includes(trItem(t).state))}
-function trCovers(s,m){if(m==='all'||slHas(s.ticker))return true;if(m==='sections'&&trGatePass(s))return true;const x=TRC.extras;
+function trCovers(s,m){if(m==='all'||slHas(s.ticker)||s.armed)return true;   /* armed with ARM ALERTS = on the shortlist (PM, 7 Dec) */if(m==='sections'&&trGatePass(s))return true;const x=TRC.extras;
   if(x.es&&s.entry)return true;
   if(x.aic_adv&&s.aic&&s.aic.verdict==='ADVANCE')return true;
   if(x.aic_near&&s.aic&&s.aic.verdict==='ADVANCE'&&trNearLevel(s))return true;
@@ -1960,7 +1961,89 @@ function trStock0(s,W){const on=W.filter(x=>x.w.on);
     return{cls:'grey',rank:3,word:'Never undercut',reason:`never undercut: the low ${trNum(it.low)} stayed above ${trNum(t.level)}`+(pc!=null?` and yesterday's close ${trNum(pc)} was above it`:'')+': no set-up today',acts:[],lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
   return{cls:'grey',rank:3,word:'Not yet',reason:nextA?`next level ${trNum(nextA.t.level)}, ${nextA.it.dist_pct.toFixed(1)}% away`:'no acts-when level near',acts:[],d:nextA?nextA.it.dist_pct:null,open_only:openOnly}}
 function trStops(s,rows,price){const w=rows.filter(t=>t.role==='wrong'&&t.level!=null&&trWatch(t).on&&(price==null||t.level<price)).map(t=>t.level);return w.length?Math.max(...w):null}
-function trAll(){const B=TRG(),by={};B.triggers.forEach(t=>{if(t.scope!=='market')(by[t.ticker]=by[t.ticker]||[]).push(t)});
+/* ---------- ARM ALERTS (PM, 7 Dec 2026: "a button ... to say ARM ALERTS which then converts things into a trigger format, and arms it ready for premarket and daily alerts").
+   The book carries every module's own levels for every name (TRG().candidates: Daily Scan plans, TrendScan lines, Entry Scanner set-ups, the AIC voices).
+   Pressing ARM ALERTS matches today's ticks to them, keeps the armed set in this browser (and a backup list of names in the artifact's saved data), writes it
+   to the GitHub branch triggers-data through the PM's GitHub connector (the 5-minute monitor reads it), and arms this page's own checks at once.
+   No Claude session and no merge between the tick and the alerts. The monitor expands the compact levels exactly as trArmExpand does (armed.py expand). */
+const TRARM_FILE='armed.json',TRARM_OWNER='tongincomewheel',TRARM_REPO='aqe',TRARM_BRANCH='triggers-data';
+let TRARMSIG=null,TRARMMSG='',TRARMBUSY=false;
+const trArmLocal=()=>store.get('tr-armed',null);
+/* the newest armed set: the one this browser armed, or the one the monitor read on its last check (armed on another device) */
+function trArmCur(){const l=trArmLocal(),s=TRS&&TRS.armed&&TRS.armed.set;if(!s)return l;if(!l)return s;return (s.armed_at_iso||'')>=(l.armed_at_iso||'')?s:l}
+function trArmExpand(tk,c,s){const r=(s&&s.ref)||{};return Object.assign({},c,{ticker:tk,scope:'stock',plain:(c.texts||[''])[0],cand:true,armed:true,ref:{prev_vol:r.prev_vol??null,last_vol:r.volume??null,close_date:r.close_date??null,avg30_vol:r.avg30_vol??null}})}
+/* merge the armed set into the watch list (idempotent: undone and redone when the armed set changes) */
+function trArmApply(){const B=TRG();if(!B)return;const a=trArmCur(),sig=a?(a.armed_at_iso||'')+'|'+Object.keys(a.names||{}).join(','):'';if(sig===TRARMSIG)return;TRARMSIG=sig;
+  B.triggers=B.triggers.filter(t=>!t._armadd);B.triggers.forEach(t=>{delete t.armed});B.stocks=B.stocks.filter(s=>!s._armadd);B.stocks.forEach(s=>{delete s.armed});
+  Object.values(B.sections||{}).forEach(S_=>{S_.names=(S_.names||[]).filter(n=>!n._armadd)});
+  if(!a||!a.names)return;
+  const ids=new Map(B.triggers.map(t=>[t.id,t])),ab=(B.at_build=B.at_build||{}),it=(ab.items=ab.items||{});
+  for(const [tk,v] of Object.entries(a.names)){let s=B.stocks.find(z=>z.ticker===tk);
+    if(!s){s=Object.assign({blocked_by:[],sources:[]},v.stock||{},{ticker:tk,_armadd:true});B.stocks.push(s)}
+    if(s.no_levels)delete s.no_levels;
+    s.armed=true;
+    for(const c of (v.triggers||[])){const t=trArmExpand(tk,c,s),m=ids.get(t.id);if(m){m.armed=true;continue}
+      t._armadd=true;B.triggers.push(t);ids.set(t.id,t);
+      const r=s.ref||{};if(!it[t.id]&&r.close!=null)it[t.id]=trEvaluate(t,{price:r.close,high:r.high,low:r.low,volume:r.volume,date:r.close_date,prev_close:r.prev_close},{phase:'closed',session_date:r.close_date||B.session,frac:1,checked_at:B.built_at});
+      [...new Set(t.sources.map(trTag))].forEach(k=>{const S_=(B.sections||{})[k];if(S_&&!S_.names.some(n=>n.t===tk))S_.names.push({t:tk,name:s.name,via:['armed'],_armadd:true});
+        if(S_){s.tags=s.tags||{};if(!(s.tags[k]||[]).includes('armed'))s.tags[k]=(s.tags[k]||[]).concat('armed')}})}}
+  Object.values(B.sections||{}).forEach(S_=>{S_.names.sort((x,y)=>x.t<y.t?-1:x.t>y.t?1:0)})}
+/* the ticks -> the armed set, with the reason in words for every tick that has no level */
+function trArmBuild(){const B=TRG(),C=(B&&B.candidates)||{names:{},none:{},none_reasons:[]},L=slAll(),names={},none={},by={};let lv=0;
+  for(const r of L){const c=(C.names||{})[r.t];
+    if(c&&c.triggers&&c.triggers.length){names[r.t]={stock:c.stock,triggers:c.triggers,from:r.src||''};lv+=c.triggers.length;c.triggers.forEach(t=>[...new Set(t.sources.map(trTag))].forEach(k=>{by[k]=(by[k]||0)+1}))}
+    else none[r.t]=((C.none||{})[r.t]||[]).map(i=>C.none_reasons[i]).join('; ')||`no module lists it in the ${trDay(C.session||B.session)} data`}
+  const now=new Date();
+  return{version:1,armed_at:trWhen(now.toISOString()).replace(/,/g,''),armed_at_iso:now.toISOString(),session:C.session||B.session,book_built_at:B.built_at,tickers:L.map(r=>r.t),names,none,
+    counts:{names:Object.keys(names).length,levels:lv,by_module:by,no_level:Object.keys(none).length}}}
+function trShaOf(res){const txt=[];if(res){if(typeof res.payload==='string')txt.push(res.payload);(Array.isArray(res.content)?res.content:[]).forEach(b=>{if(b&&typeof b.text==='string')txt.push(b.text)})}
+  for(const x of txt){const m=/SHA[^0-9a-f]{0,12}([0-9a-f]{40})/i.exec(x);if(m)return m[1]}return null}
+/* write the armed set to the branch triggers-data (create, or replace with the file's current version id) */
+async function trArmWriteGh(a){const mcp=await trMcp();if(!mcp)throw new Error('the GitHub connector is not available on this view: open the desk in the Claude app with the GitHub connector switched on');
+  let sha=null,exists=false;
+  try{const r=await mcp.callTool('Github MCP Connector','get_file_contents',{owner:TRARM_OWNER,repo:TRARM_REPO,path:TRARM_FILE,ref:'refs/heads/'+TRARM_BRANCH},{cache:false});exists=true;sha=trShaOf(r)}
+  catch(e){exists=false}   /* not there yet: the first arm creates it */
+  if(exists&&!sha)throw new Error('the alerts file already exists but its version could not be read from the connector reply');
+  const inp={owner:TRARM_OWNER,repo:TRARM_REPO,branch:TRARM_BRANCH,path:TRARM_FILE,content:JSON.stringify(a),message:`ARM ALERTS ${a.armed_at}: ${a.counts.names} names, ${a.counts.levels} levels`};if(sha)inp.sha=sha;
+  const res=await mcp.callTool('Github MCP Connector','create_or_update_file',inp,{cache:false});
+  if(res&&res.isError)throw new Error((trShaOf(res)===null&&typeof res.payload==='string'?res.payload:'the connector refused the write').slice(0,200));
+  return res}
+const trArmMods=by=>Object.entries(by||{}).sort((x,y)=>y[1]-x[1]).map(([k,n])=>`${n} ${k}`).join(', ');
+function trArmMsgHtml(a,prev,gh,db){const c=a.counts,nl=Object.entries(a.none||{});
+  const pv=prev&&prev.names?Object.keys(prev.names):null,now=Object.keys(a.names),add=pv?now.filter(t=>!pv.includes(t)):[],rem=pv?pv.filter(t=>!now.includes(t)):[];
+  let h=`<p style="margin:8px 0 4px"><b>Armed ${c.names} name${c.names===1?'':'s'}, ${c.levels} level${c.levels===1?'':'s'}</b>${c.levels?`: ${E(trArmMods(c.by_module))} (a level two modules both wrote counts for each)`:''}.</p>`;
+  if(nl.length)h+=`<p class="small" style="margin:4px 0;color:var(--o)"><b>${nl.length} name${nl.length===1?' has':'s have'} no level the desk can check, so ${nl.length===1?'it is':'they are'} not watched:</b></p><ul class="small" style="margin:2px 0 6px 18px;padding:0">${nl.map(([t,w])=>`<li><b>${E(t)}</b>: ${E(w)}.</li>`).join('')}</ul>`;
+  h+=`<p class="small" style="margin:4px 0">Armed at <b>${E(a.armed_at)}</b>, on the levels of the ${E(trDay(a.session))} session.${pv?` ${add.length||rem.length?`${add.length?`Added: ${E(add.join(', '))}. `:''}${rem.length?`Removed: ${E(rem.join(', '))}.`:''}`:'Same names as the last time you armed.'}`:''}</p>`;
+  h+=gh==='ok'?`<p class="small" style="margin:4px 0"><b>Saved on GitHub.</b> The 5-minute monitor watches these from its next check, premarket included (from 08:00 New York, 21:00 SGT in winter). This page watches them now.</p>`
+    :`<p style="margin:6px 0;color:var(--red)"><b>Not armed on the server: the 5-minute monitor will not see these.</b> <span class="small">Reason: ${E(gh)}. This page is watching them now; press ARM ALERTS again once the GitHub connector works.</span></p>`;
+  if(db!=='ok')h+=`<p class="small mute" style="margin:2px 0">The backup list of armed names was not saved with this page (${E(db)}); the alerts do not need it.</p>`;
+  return h}
+async function trArmPress(){if(TRARMBUSY)return;const L=slAll();
+  if(!L.length){TRARMMSG='<p class="small" style="margin:8px 0 0;color:var(--o)"><b>Nothing to arm: tick names first</b> on the Daily Scan, TrendScan, the Entry Scanner, the daily routine or the AIC.</p>';trArmPaint();return}
+  TRARMBUSY=true;trArmPaint();
+  const prev=trArmCur(),a=trArmBuild();store.set('tr-armed',a);TRARMSIG=null;trArmApply();
+  let gh='ok',db='ok';
+  try{await trArmWriteGh(a)}catch(e){gh=(e&&(e.code?e.code+': ':'')+(e.message||String(e)))||'unknown reason'}
+  store.set('tr-armed-gh',{at:a.armed_at_iso,ok:gh==='ok',reason:gh==='ok'?null:gh});
+  try{const d=await slDb();if(d)await d.collection('triggers_control').doc('armed').set({armed_at:a.armed_at,armed_at_iso:a.armed_at_iso,session:a.session,tickers:a.tickers,counts:a.counts,none:a.none,server:gh==='ok'});else db='not available in this view'}catch(e){db=e.code||e.message||'refused'}
+  TRARMMSG=trArmMsgHtml(a,prev,gh,db);TRARMBUSY=false;trRedraw();trArmPaint()}
+/* the card's state line: what is armed, and whether the monitor has it (LOUD when it does not) */
+function trArmState(){const a=trArmCur(),g=store.get('tr-armed-gh',null),srv=TRS&&TRS.armed,L=slAll();
+  if(!a)return'<span class="small mute">Nothing armed yet. Tick names on the Daily Scan, TrendScan, the Entry Scanner, the daily routine or the AIC, then press ARM ALERTS.</span>';
+  let h=`<span class="small">Armed <b>${a.counts.names}</b> name${a.counts.names===1?'':'s'}, <b>${a.counts.levels}</b> levels on ${E(a.armed_at)}.</span>`;
+  if(srv&&srv.status==='OK'&&srv.armed_at_iso===a.armed_at_iso)h+=`<div class="small mute">The 5-minute monitor is watching them: its last check (${E(TRS.checked_at||'')}) read this set.</div>`;
+  else if(srv&&srv.status&&srv.status!=='OK'&&(!g||g.at!==a.armed_at_iso||!g.ok))h+=`<div class="small" style="color:var(--red)"><b>Not armed on the server: the 5-minute monitor will not see these.</b> ${E(srv.reason||'')}</div>`;
+  else if(g&&g.at===a.armed_at_iso&&!g.ok)h+=`<div class="small" style="color:var(--red)"><b>Not armed on the server: the 5-minute monitor will not see these.</b> Reason: ${E(g.reason||'unknown')}.</div>`;
+  else if(g&&g.at===a.armed_at_iso&&g.ok)h+='<div class="small mute">Saved on GitHub; the monitor picks it up at its next check.</div>';
+  else if(srv&&srv.status==='STALE')h+=`<div class="small" style="color:var(--red)"><b>${E(srv.reason||'')}</b></div>`;
+  const now=L.map(r=>r.t).sort().join(','),was=(a.tickers||[]).slice().sort().join(',');
+  if(now!==was)h+=`<div class="small" style="color:var(--o)"><b>Your ticks changed since you armed</b> (${L.length} ticked now, ${(a.tickers||[]).length} armed): press ARM ALERTS again to watch exactly what is ticked.</div>`;
+  return h}
+function trArmCard(){return`<div class="panel" id="tr-arm" style="padding:12px 14px;margin:0 0 10px"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+  <button type="button" id="tr-arm-btn" style="font-size:17px;font-weight:800;letter-spacing:.04em;padding:12px 22px;border-radius:10px;border:0;background:var(--blue);color:#fff;cursor:pointer;min-width:12em"${TRARMBUSY?' disabled':''}>${TRARMBUSY?'Arming…':'ARM ALERTS'}</button>
+  <div id="tr-arm-st" style="flex:1;min-width:16em">${trArmState()}</div></div><div id="tr-arm-msg">${TRARMMSG}</div></div>`}
+function trArmPaint(){const el=document.getElementById('tr-arm');if(!el)return;el.outerHTML=trArmCard();const b=document.getElementById('tr-arm-btn');if(b)b.onclick=trArmPress}
+function trAll(){trArmApply();const B=TRG(),by={};B.triggers.forEach(t=>{if(t.scope!=='market')(by[t.ticker]=by[t.ticker]||[]).push(t)});
   const st={};B.stocks.forEach(s=>{const rows=by[s.ticker]||[];st[s.ticker]={s,rows,res:trStock(s,rows)}});
   const mac=B.triggers.filter(t=>t.scope==='market'),watched=B.triggers.filter(t=>trWatch(t).on),
     met=watched.filter(t=>{const it=trItem(t);return it.state==='MET'&&t.role!=='wrong'&&t.role!=='block'&&t.role!=='target'&&t.cls!=='macro'});
@@ -2191,7 +2274,7 @@ function trBoardHtml(A){const T=trTiers(A),chg=trChangedSet();['go','ready','bro
   return`<div class="tbd-head"><span class="tbd-sum">${show.map(k=>NM[k]+' '+n(k)).join(' · ')}</span>${trvActive()?'<span class="small mute">filtered: a view only, Control still decides what is watched</span>':''}</div>${show.map(k=>tier(k,NM[k])).join('')}`}
 function trWatchingMuted(A){const w=A.watched.filter(t=>t.scope!=='market'),names=new Set(w.map(t=>t.ticker)).size;return`Watching ${names} name${names===1?'':'s'} · ${w.length} level${w.length===1?'':'s'}`}
 /* redraw the strip and tiles in place (no page reload); a tile whose tier changed since the last draw flips */
-function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=document.getElementById('trb-board');if(!sEl||!bEl||!TRG())return;
+function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=document.getElementById('trb-board');if(!sEl||!bEl||!TRG())return;{const as=document.getElementById('tr-arm-st');if(as)as.innerHTML=trArmState()}
   const A=trAll(),prev=TR_TIER,now={};Object.values(A.st).forEach(x=>{const k=trTierOf(x);if(k)now[x.s.ticker]=k});
   sEl.innerHTML=trTopStrip(A);bEl.innerHTML=trBoardHtml(A);
   const hl=document.getElementById('trb-hl');if(hl)hl.innerHTML=trHighlights(A);const mn=document.getElementById('trb-money');if(mn)mn.innerHTML=trMoneyHtml();
@@ -2525,7 +2608,7 @@ async function trRefreshNow(){if(TRBUSY)return;const B=TRG(),mcp=await trMcp();i
 function triggersTab(){const el=$('v-triggers'),B=TRG();
   if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>The watch list could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
   const A=trAll(),F=TRF();
-  el.innerHTML=`<h2>Monitor</h2><div id="trb-loud">${trLoud()}</div><div id="trb-hl"></div><div id="trb-strip"></div>${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-money"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
+  el.innerHTML=`<h2>Monitor</h2><div id="trb-loud">${trLoud()}</div><div id="trb-hl"></div><div id="trb-strip"></div>${trArmCard()}${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-money"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
   <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the price check, the log, and every stock. What is watched is on the Control page.</span></summary><div style="margin-top:10px">
    <div id="trb-src">${trSource()}</div><div id="trb-log" style="margin-top:16px">${trLogHtml()}</div>
    <h3 style="margin-top:16px">Every stock, with its chart and levels</h3>
@@ -2533,7 +2616,7 @@ function triggersTab(){const el=$('v-triggers'),B=TRG();
     <label>Show <select id="trf-state"><option value="">every stock</option><option value="green">green: act</option><option value="amber">amber: met but not clean, or waiting</option><option value="near">near</option><option value="grey">not yet</option><option value="red">invalidated</option><option value="off">not watched</option></select></label>
     <label>Source <select id="trf-src"><option value="">any</option>${['Entry Scanner','Daily Scan','AIC','TrendScan'].map(x=>`<option>${x}</option>`).join('')}</select></label>
     <label><input type="checkbox" id="trf-sl"> On my shortlist only</label><input id="trf-q" placeholder="Search ticker or name" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"><span id="trf-n" class="mute"></span></div><div id="tr-list"></div></div></details><div id="trb-changes" style="margin-top:12px"></div>`;
-  trcNote();trMiniWire(el);trBoardUpdate();
+  trcNote();trMiniWire(el);{const ab=document.getElementById('tr-arm-btn');if(ab)ab.onclick=trArmPress}trBoardUpdate();
   $('trf-state').value=F.state;$('trf-src').value=F.src;$('trf-sl').checked=F.sl;$('trf-q').value=F.q;
   const draw=()=>{const f={state:$('trf-state').value,src:$('trf-src').value,sl:$('trf-sl').checked,q:$('trf-q').value.trim().toLowerCase()};store.set('tr-f',f);
     let L=Object.values(A.st).filter(x=>(x.rows.length||x.s.no_levels)&&(!f.state||x.res.cls===f.state)&&(!f.src||x.s.sources.includes(f.src))&&(!f.sl||slHas(x.s.ticker))&&(!f.q||(x.s.ticker+' '+(x.s.name||'')).toLowerCase().includes(f.q)));

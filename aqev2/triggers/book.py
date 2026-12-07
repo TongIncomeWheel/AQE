@@ -213,6 +213,11 @@ def build(write: bool = True) -> dict:
         if t.get("cand"):
             for src in t["sources"]:
                 cand_tags.setdefault(_src_tag(src), set()).add(t["ticker"])
+    for k, tks in cand_tags.items():   # the tile's module tag (DS / TS / ES / AIC) for a ticked name's own levels
+        for tk in tks:
+            tg = stocks[tk].setdefault("tags", {}).setdefault(k, [])
+            if "armed" not in tg:
+                tg.append("armed")
     for k, fs, ns in (("Daily Scan", ds_f, ds_n), ("TrendScan", ts_f, ts_n), ("Entry Scanner", es_f, es_n), ("AIC", ai_f, ai_n)):
         fs.append({"id": "armed", "label": "Your ticks: this module's own levels",
                    "detail": {"Daily Scan": "a name you tick or arm is watched on the scan's plan: the check line, the do-not-chase line, the stop and the +15% mark",
@@ -294,6 +299,10 @@ def build(write: bool = True) -> dict:
             _fill(tk, s_)
             s_["shortlisted"] = False
         s_["sources"] = sorted({_src_tag(z) for t in trs for z in t["sources"]})
+        s_["tags"] = {k: list(v) for k, v in (s_.get("tags") or {}).items()}
+        for k in s_["sources"]:
+            if k in ("Daily Scan", "TrendScan", "Entry Scanner", "AIC") and "armed" not in s_["tags"].setdefault(k, []):
+                s_["tags"][k].append("armed")
         s_["name"] = s_.get("name") or cand["names"].get(tk)
         if s_.get("aic"):
             s_["aic"] = {k: v for k, v in s_["aic"].items() if k not in ("voices", "flip")}
