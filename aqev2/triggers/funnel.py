@@ -1,7 +1,7 @@
 """The gate, the buy levels and the evidence (PM design, 4 Dec night). Read from the files the desk already publishes; no level of our own.
 
-  GATE      is not a source. A name is watched only if it is in a strong group (industry rank in the top 30%, or the Entry Scanner's groups
-            layer says strong) OR in a leading theme, AND it is an RS leader (RS rank in the top 20%; the Entry Scanner's leader layer when no
+  GATE      is not a source. A name is watched only if it is in a strong group (a strong sector, leading theme or strong industry: the desk's
+            one tests, via the Entry Scanner's desk-wide list) OR in a leading theme, AND it is an RS leader (RS rank in the top 20%; the Entry Scanner's leader layer when no
             RS rank exists). The committee's ADVANCE names and the Daily Scan's "Open rebounds" lane skip the gate.
   BUY LEVELS come from ONE place: the Entry Scanner's set-ups (buy point, stop) and the committee's ADVANCE acts_when (the voices on ADVANCE).
   LANE      "Open rebounds": Daily Scan set-ups that start with Flush or Retrace, checked once at the open, SKIP if the open is 2% or more
@@ -20,7 +20,7 @@ from common import add_sessions, read_levels
 
 HORIZON = S.HORIZON
 AIC_ADVANCE_NEEDS = 3   # ADVANCE needs at least 3 of 7 voices (PM, 2 Dec; see aic.json rules)
-IND_TOP, RS_TOP, OPEN_GAP_PCT = 0.70, 0.80, 2.0
+RS_TOP, OPEN_GAP_PCT = 0.80, 2.0
 COMMITTEE_DOTS_MAX = 3
 OPEN_SETUPS = ("Flush", "Retrace")
 
@@ -39,6 +39,12 @@ def top_themes() -> list[str]:
     return [x["name"] for x in sorted(b, key=lambda x: -((x.get("rs_1m") or 0) + (x.get("thrust") or 0)))]
 
 
+def strong_industries() -> set[str]:
+    """The desk's ONE strong-industry test (data.json stock_industries.strong, PM 6 Dec); empty when the build lacks it."""
+    d, _ = S._load("data.json")
+    return set(((d or {}).get("stock_industries") or {}).get("strong") or [])
+
+
 def gate_for(scan_row, es_row, member, themes: list[str], strong: set | None = None, ticker: str | None = None) -> dict:
     """The three tests, each with the number that decided it. The page applies the PM's switches to these.
     One definition across the desk (conductor, 4 Dec): the finest desk-wide measure comes first and the coarse scan rank last.
@@ -53,7 +59,8 @@ def gate_for(scan_row, es_row, member, themes: list[str], strong: set | None = N
     elif scan_row and "strong_group" in scan_row:
         grp, grp_src = bool(scan_row["strong_group"]), "the scan's strong-group flag"
     else:
-        grp, grp_src = (ir is not None and ir >= IND_TOP) or es_strong, "industry rank or the Entry Scanner's groups layer"
+        ind_ = (scan_row or {}).get("industry") or (member or {}).get("industry")
+        grp, grp_src = (ind_ in strong_industries()) or es_strong, "the desk's strong-industry test or the Entry Scanner's groups layer"
     th = [x for x in ((member or {}).get("themes") or []) if x in themes]
     pct = lambda v: v / (100.0 if v > 1 else 1.0)
     rs_v, rs_src, rs = None, None, None

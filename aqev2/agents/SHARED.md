@@ -63,7 +63,12 @@ File cards sent in chat are snapshots and do NOT update; the PM does not want ne
   is, Daily Scan chip, Top picks, Entry Scanner gate 2 + `strong_sector`, live money, Triggers UnR watch); none ranks sectors
   on its own. The breadth label for half-or-more-above-the-50-day but not strong is BROAD. An empty list is a valid answer.
 - **ONE definition of a strong theme (PM 6 Dec):** the Theme leaders tab's own `leading` flag (basket trending up and in the top 20%
-  on 1-month strength). No section cuts its own top N. Industries: pending (see daily_scan MEMORY, 6 Dec).
+  on 1-month strength). No section cuts its own top N.
+- **ONE definition of a strong industry (PM 6 Dec, route b, "agree to rule"):** industries = the stocks' own industry labels
+  (3+ stocks). Strong = at least half its stocks above the 50-day AND an average 6-month gain in the top 30% (percentile 70+).
+  Built once in `market_v2.industry_funnel` -> `data.json stock_industries` (strong, rows, steps, rule); shown on the Industry
+  rank tab and the Where the money is Summary. The Industry rank tab's group funds show where fund money moves; they do NOT
+  define a strong industry (half of their 'leading' list are sectors, market slices or the dollar). FMP serves no fund holdings.
 - Before shipping a page change: `node --check` every inline script of index.html, open it in a browser
   (Playwright pre-installed), then republish. Commits end with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.

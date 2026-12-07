@@ -30,3 +30,29 @@ def test_top_five_cap_and_order():
 def test_exactly_half_passes_breadth_and_none_can_be_strong():
     assert MV.sector_funnel([row("A", 50.0)])["strong"] == ["A"]
     assert MV.sector_funnel([row("A", 49.9)])["strong"] == []
+
+
+def test_industry_funnel_breadth_and_top_30pct():
+    """The desk's ONE strong-industry test (PM 6 Dec): half the stocks above the 50-day AND an average 6-month gain in the
+    top 30% of industries; industries need 3+ stocks."""
+    import numpy as np
+    import pandas as pd
+    dates = pd.bdate_range("2026-01-01", periods=200)
+    rows, uni = [], {}
+    # 10 industries x 3 stocks; industry k gains k*5% over the window; industry 9 doubles, then drops 8% in the last
+    # 10 sessions: still the best 6-month gain, but its stocks are under their 50-day
+    for k in range(10):
+        for j in range(3):
+            t = f"I{k}S{j}"
+            uni[t] = {"industry": f"Ind{k}"}
+            path = np.linspace(100, 100 * (1 + 0.05 * k), 200) if k < 9 else np.linspace(100, 200, 200)
+            if k == 9:
+                path[-10:] = path[-11] * np.linspace(1, 0.92, 10)
+            rows += [{"ticker": t, "date": d, "close": c} for d, c in zip(dates, path)]
+    uni["LONE"] = {"industry": "Solo"}
+    rows += [{"ticker": "LONE", "date": d, "close": 100 + i} for i, d in enumerate(dates)]
+    f = MV.industry_funnel(pd.DataFrame(rows), uni)
+    assert f["status"] == "OK" and len(f["rows"]) == 10                       # "Solo" has 1 stock: not ranked
+    assert f["strong"] == ["Ind8", "Ind7", "Ind6"]                            # percentile 70+ of 10 = Ind9..Ind6; Ind9 fails breadth
+    r9 = next(r for r in f["rows"] if r["name"] == "Ind9")
+    assert r9["gain"] and not r9["breadth"] and "needs half" in r9["why"]

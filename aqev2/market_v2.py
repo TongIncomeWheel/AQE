@@ -280,6 +280,56 @@ def sector_funnel(rows: list[dict]) -> dict:
                       {"label": f"...and in the top {STRONG_TOP_N} of those on breadth: strong", "count": len(strong)}]}
 
 
+# ---- THE desk's one definition of a strong industry (PM, 6 Dec 2026: route b, "agree to rule") ----------------------
+# Industries are the stocks' own industry labels in the AQEv2 universe (not funds). Every section that calls an industry
+# strong reads this result (data.json stock_industries -> strong); none ranks industries on its own.
+IND_MIN_STOCKS = 3          # an industry needs at least 3 stocks on the list
+IND_BREADTH_MIN = 50.0      # step 1: at least half its stocks above their 50-day average
+IND_GAIN_PCT_MIN = 70.0     # step 2: average 6-month gain in the top 30% of industries (percentile 70 or more)
+IND_RULE = ("A strong industry passes both steps: (1) at least half its stocks are above their 50-day average; (2) the average "
+            "6-month gain of its stocks is in the top 30% of industries. Industries are the stocks' own industry labels, "
+            "with at least 3 stocks on the list.")
+
+
+def industry_funnel(panel: pd.DataFrame, uni: dict) -> dict:
+    """panel: daily bars (ticker, date, close); uni: {ticker: {industry}} -> {status, as_of, rule, steps, strong [names], rows}.
+    rows: every industry with 3+ stocks, strongest 6-month gain first: name, n, gain_6m_pct, pct, above_50, strong, why."""
+    p = panel[panel["ticker"].isin(set(uni))]
+    piv = p.pivot_table(index="date", columns="ticker", values="close").sort_index()
+    if len(piv) < 127:
+        return {"status": "UNAVAILABLE", "reason": f"needs 127 sessions of prices, has {len(piv)}"}
+    last = piv.iloc[-1]
+    g126 = (last / piv.iloc[-127] - 1).dropna()
+    ma50 = piv.rolling(50).mean().iloc[-1]
+    above = (last > ma50)[ma50.notna() & last.notna()]
+    ind = pd.Series({t: (uni.get(t) or {}).get("industry") for t in g126.index}).dropna()
+    gi = g126.reindex(ind.index).groupby(ind).agg(["mean", "count"])
+    gi = gi[gi["count"] >= IND_MIN_STOCKS].sort_values("mean", ascending=False)
+    if gi.empty:
+        return {"status": "UNAVAILABLE", "reason": "no industry has 3 or more stocks with 6 months of prices"}
+    gi["pct"] = gi["mean"].rank(pct=True) * 100
+    ab = above.reindex(ind.index).dropna().astype(float)
+    a50 = ab.groupby(ind.reindex(ab.index)).mean() * 100
+    rows = []
+    for name, v in gi.iterrows():
+        sh = a50.get(name)
+        sh = None if sh is None or not np.isfinite(sh) else round(float(sh), 1)
+        s1 = sh is not None and sh >= IND_BREADTH_MIN
+        s2 = float(v["pct"]) >= IND_GAIN_PCT_MIN
+        strong = s1 and s2
+        why = ("strong: " if strong else "") + (
+            f"{sh:.0f}% of its stocks above their 50-day" if sh is not None else "breadth not read") + (
+            f"{'' if s1 else ' (needs half)'}; average 6-month gain {float(v['mean']) * 100:+.1f}%, "
+            f"{'in' if s2 else 'outside'} the top 30% of industries")
+        rows.append({"name": name, "n": int(v["count"]), "gain_6m_pct": round(float(v["mean"]) * 100, 1),
+                     "pct": round(float(v["pct"]), 1), "above_50": sh, "breadth": s1, "gain": s2, "strong": strong, "why": why})
+    strong = [r["name"] for r in rows if r["strong"]]
+    return {"status": "OK", "as_of": str(piv.index[-1].date()), "rule": IND_RULE, "strong": strong, "rows": rows,
+            "steps": [{"label": "Industries with 3 or more stocks", "count": len(rows)},
+                      {"label": "...with at least half their stocks above the 50-day", "count": sum(1 for r in rows if r["breadth"])},
+                      {"label": "...and an average 6-month gain in the top 30%: strong", "count": len(strong)}]}
+
+
 def stage_read(st: dict) -> dict:
     """Plain read of the market's stage from SPY / QQQ / IWM (for the briefs)."""
     s = st.get("SPY") or {}

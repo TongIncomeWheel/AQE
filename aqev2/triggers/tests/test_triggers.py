@@ -278,12 +278,14 @@ import check  # noqa: E402
 TH = ["Lidar", "Biotechnology"]
 
 
-def test_gate_group_or_theme_and_rs_leader():
+def test_gate_group_or_theme_and_rs_leader(monkeypatch):
+    # strong industry = the desk's ONE strong-industry test (data.json stock_industries.strong, PM 6 Dec), never the scan's industry rank
+    monkeypatch.setattr(funnel, "strong_industries", lambda: {"Biotechnology"})
     scan = {"industry_rank": 0.84, "rs_rank": 0.85, "industry": "Biotechnology"}
     g = funnel.gate_for(scan, None, {"themes": ["Biotechnology"]}, TH)
     assert g["group"] and g["theme"] and g["rs"] and g["themes"] == ["Biotechnology"]
-    g = funnel.gate_for({"industry_rank": 0.69, "rs_rank": 0.79}, None, {"themes": ["Cruise"]}, TH)
-    assert not g["group"] and not g["theme"] and not g["rs"]      # just under the top 30% and the top 20%, and not in a top-8 theme
+    g = funnel.gate_for({"industry_rank": 0.99, "rs_rank": 0.79, "industry": "Banks - Regional"}, None, {"themes": ["Cruise"]}, TH)
+    assert not g["group"] and not g["theme"] and not g["rs"]      # a top industry rank alone is not a strong industry; under the top 20%; not a leading theme
     es = {"layers": {"groups": {"ok": True}, "leader": {"ok": True}}}
     g = funnel.gate_for(None, es, None, TH)                       # no scan row, no RS rank: the Entry Scanner's groups and leader layers decide
     assert g["group"] and g["rs"] and "leader layer" in g["rs_src"]
