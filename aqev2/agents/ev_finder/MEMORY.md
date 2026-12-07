@@ -42,3 +42,10 @@ fail; 22 only use risk-factor, policy, third-party or resolved wording and pass;
   Also: latest_session() takes a bar dated today only after 16:15 New York, so a run during US hours never uses a partial
   day. Laptop wording and run_ev_finder.bat removed. Calibration unchanged (Spearman 0.85, labels 89%, top-10 4 of 10).
   FRED still refuses cloud machines: the T-bill uses FMP's 3-month yield, labelled.
+- 2026-12-07 — Weekly refresh on the 4 Dec close (conductor, PM ask): 482 ranked, 51 clear. Full ranked list made sortable
+  (page's shared `sortable`/`thead`, key `ev`; filter survives a re-sort), rank score column added, plain note above the
+  top 10: ranked by score (return earns at most 50 points, full at 20%/yr), two per sector. Merged in #189.
+  PM questions answered: CRWV appears only in the peer's list (ours fails it: net debt 10.5x EBITDA); CRDO has net cash;
+  ORCL passes our leverage test (3.1-3.7x, cover 5x) although its debt rose $105bn -> $156bn in a year and free cash
+  flow was negative 4 quarters running (-$29bn). OPEN (offered, awaiting PM): tighten the debt check with the latest
+  quarter's balance sheet, a sustained cash-burn-funded-by-debt test, and lease commitments counted as debt.
