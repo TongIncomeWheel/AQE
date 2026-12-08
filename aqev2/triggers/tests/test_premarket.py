@@ -84,9 +84,9 @@ def test_a_premarket_run_never_marks_met_or_changes_the_history(tmp_path, monkey
         calls.append(path)
         sym = path.split("symbol=")[-1].split("&")[0]
         if path.startswith("aftermarket-quote"):
-            return [pm[sym]]
+            return [pm[sym]] if sym in pm else None   # (a name it does not know, e.g. a paper trade: no price)
         if path.startswith("historical-price-eod/full"):
-            return bars[sym]
+            return bars.get(sym)
         return None
 
     monkeypatch.setattr(monitor, "_get", fake_get)

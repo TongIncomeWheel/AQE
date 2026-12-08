@@ -11,6 +11,9 @@
 # GitHub may delay a scheduled run by several minutes; the page shows how old the last check is.
 # ARM ALERTS (PM, 7 Dec): the desk's button writes armed.json to triggers-data through the PM's GitHub connector; monitor.py reads it from
 # the tdata checkout (names the PM armed, with their own modules' levels). The job never writes armed.json; its push replays on top of it.
+# PAPER BOOK (PM, 8 Dec): the desk's Add paper trade / Close buttons write paper.json to triggers-data the same way. monitor.py marks every open
+# trade on every check (the `paper` block of triggers_status.json). The job writes paper.json ONCE only: when it is not on the branch yet, from the
+# committed seed aqev2/triggers/paper_seed.json (--create-paper). It never changes or closes a trade.
 name: Triggers monitor
 on:
   schedule:
@@ -57,7 +60,7 @@ jobs:
           if [ -z "$FMP_API_KEY" ]; then echo "::error::FMP_API_KEY secret is missing: the PM must add it in the repository settings"; exit 1; fi
           args=""
           if [ "${{ github.event.inputs.force }}" = "true" ]; then args="--force"; fi
-          python aqev2/triggers/monitor.py $args --book aqev2/dist/triggers.json --prev tdata/triggers_status.json --out tdata/triggers_status.json
+          python aqev2/triggers/monitor.py $args --book aqev2/dist/triggers.json --prev tdata/triggers_status.json --out tdata/triggers_status.json --paper tdata/paper.json --create-paper
       - name: Where the money is, live (sectors and themes vs the open, last close and last week)
         continue-on-error: true
         env:
@@ -72,7 +75,8 @@ jobs:
           if [ -z "$(git status --porcelain)" ]; then echo "nothing to publish (market closed or already settled)"; exit 0; fi
           git config user.name "aqev2-triggers"
           git config user.email "aqev2-triggers@users.noreply.github.com"
-          git add triggers_status.json
+          if [ -f triggers_status.json ]; then git add triggers_status.json; fi
+          if [ -f paper.json ]; then git add paper.json; fi   # (only ever new: created from the seed on the first run)
           if [ -f money_status.json ]; then git add money_status.json; fi
           git commit -q -m "Triggers status $(date -u +%Y-%m-%dT%H:%MZ)"
           # ARM ALERTS on the desk writes armed.json to this branch at any time (PM, 7 Dec): replay our status commit on top of it, never over it

@@ -24,6 +24,7 @@ import funnel as FN  # noqa: E402
 import tier as T  # noqa: E402
 import candidates as CD  # noqa: E402
 import armed as AR  # noqa: E402
+import paper as P  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
 DIST = S.DIST
@@ -356,8 +357,13 @@ def build(write: bool = True) -> dict:
             book["flag"]["sp_missing"] = "the S&P 500 price history could not be read at the last data refresh, so S&P levels and U-turns are not checked until the next price check"
     except Exception as exc:  # noqa: BLE001
         book["flag"] = {"status": "MISSING", "reason": f"the market card could not be built: {type(exc).__name__}: {exc}"}
+    # the PM's paper book (PM, 8 Dec), marked on the last close the same way the monitor marks it on every check (paper.py: one function)
+    try:
+        book["paper"] = P.book_block(charts, stocks, book["built_at"], book["built_at_iso"])
+    except Exception as exc:  # noqa: BLE001
+        book["paper"] = {"status": "MISSING", "reason": f"The paper book could not be marked at the data refresh ({type(exc).__name__}: {exc}).", "trades": None, "marks": {}}
     status = {"items": items_at_build}
-    old_ref = sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
+    old_ref =sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
     book["at_build"] = {"note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here."
                         + (f" {len(old_ref)} stocks only have a chart from an earlier session in the desk's files ({', '.join(old_ref[:8])}{'...' if len(old_ref) > 8 else ''}); they are read against that earlier close until the monitor runs." if old_ref else ""),
                         "stale_ref": old_ref,

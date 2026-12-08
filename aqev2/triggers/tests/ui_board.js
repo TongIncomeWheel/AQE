@@ -339,7 +339,8 @@ function mock(ageMin, tierChange) {
       const calls = await p.evaluate(() => window.__calls);
       const names = await p.evaluate(() => AQE_TR.watchedNames());
       ok(calls.every((c) => /^FMP:quote:[^,]+$/.test(c)) && calls.some((c) => c.endsWith(':^VIX')) && ['SPY', 'QQQ', 'IWM', 'XLU', 'XLK', 'XLRE', 'XLC'].every((x) => calls.includes('FMP:quote:' + x)), `refresh now: one symbol per call, indexes and sector funds included (${calls.length} calls)`);
-      ok(calls.length === names + 4 + 11, `refresh now: every name on the board + 4 indexes + 11 sector funds (${calls.length} = ${names}+15)`);
+      const pex = (await p.evaluate(() => AQE_PP.refreshExtra())).length;   /* the open paper trades not on the board (PM, 8 Dec) */
+      ok(calls.length === names + 4 + 11 + pex, `refresh now: every name on the board + 4 indexes + 11 sector funds + ${pex} paper names (${calls.length} = ${names}+15+${pex})`);
       ok(new Set(calls).size === calls.length, 'refresh now: nothing is read twice');
       const note = await p.textContent('#trb-rnote');
       ok(/Refreshed \d+ of \d+ at \d+ \w+ \d\d:\d\d SGT, by you/.test(note) && /themes stay as of the last GitHub check/.test(note), `refresh now: the note says what was done (${note.slice(0, 140)})`);
