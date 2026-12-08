@@ -1769,8 +1769,8 @@ let TRS=null,TRNOTE='The latest prices have not loaded yet.',TRVIA={status:null,
    page falls back to the PM's GitHub connector (declared: Github MCP Connector, get_file_contents). Either way TRVIA says which. */
 function trB64(b){try{return decodeURIComponent(escape(atob(String(b).replace(/\s/g,''))))}catch(e){return null}}
 function trGhParse(p){if(p==null)return null;if(typeof p==='string'){try{return JSON.parse(p)}catch(e){return null}}
-  if(Array.isArray(p)){for(const x of p){const rs=x&&x.resource,raw=rs&&rs.text!=null?rs.text:(rs&&rs.blob!=null?trB64(rs.blob):(x&&x.text!=null?x.text:x));const v=trGhParse(raw);if(v&&typeof v==='object'&&!Array.isArray(v)&&(v.items||v.groups||v.status))return v}return null}
-  if(typeof p==='object'){if(p.items||p.groups||p.status)return p;if(p.content!=null){if(typeof p.content==='string'&&p.encoding==='base64'){try{return JSON.parse(decodeURIComponent(escape(atob(p.content.replace(/\s/g,'')))))}catch(e){return null}}return trGhParse(p.content)}
+  if(Array.isArray(p)){for(const x of p){const rs=x&&x.resource,raw=rs&&rs.text!=null?rs.text:(rs&&rs.blob!=null?trB64(rs.blob):(x&&x.text!=null?x.text:x));const v=trGhParse(raw);if(v&&typeof v==='object'&&!Array.isArray(v)&&(v.items||v.groups||v.status||v.trades))return v}return null}
+  if(typeof p==='object'){if(p.items||p.groups||p.status||p.trades)return p;if(p.content!=null){if(typeof p.content==='string'&&p.encoding==='base64'){try{return JSON.parse(decodeURIComponent(escape(atob(p.content.replace(/\s/g,'')))))}catch(e){return null}}return trGhParse(p.content)}
     if(p.resource&&p.resource.text!=null)return trGhParse(p.resource.text);if(p.text!=null)return trGhParse(p.text)}return null}
 let TRDIRECTBAD=false;
 async function trGhRead(url,file,key){let err=TRDIRECTBAD?'direct read blocked':'';
@@ -2313,7 +2313,7 @@ function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=docu
   const fc=document.getElementById('trv-chips');if(fc)fc.innerHTML=trFilterHtml(A);const fq=document.getElementById('trv-q');if(fq&&document.activeElement!==fq&&fq.value!==TRV.q)fq.value=TRV.q;
   if(TRMCP===undefined)trMcp().then(()=>trToolsUpdate());
   const sr=document.getElementById('trb-src'),lg=document.getElementById('trb-log'),ld=document.getElementById('trb-loud');if(ld)ld.innerHTML=trLoud();if(sr)sr.innerHTML=trSource();if(lg)lg.innerHTML=trLogHtml();  /* the price check and the Log follow every re-read */
-  const w=document.getElementById('trb-watch');if(w)w.textContent=trWatchedMutedText(A);
+  const w=document.getElementById('trb-watch');if(w)w.textContent=trWatchedMutedText(A);ppPaint(false);  /* the paper book follows every re-read and refresh */
   if(Object.keys(prev).length||TR_TIER_SEEN)Object.keys(now).forEach(t=>{if(prev[t]!==now[t]){const el=bEl.querySelector(`.tile[data-tk="${CSS.escape(t)}"]`);if(el)el.classList.add('tl-flip')}});
   TR_TIER=now;TR_TIER_SEEN=true}
 let TR_TIER_SEEN=false;
@@ -2614,7 +2614,7 @@ async function trPremarketRefresh(mcp,names,extra){const B=TRG(),all=[...names,.
 const trSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function trRefreshNow(){if(TRBUSY)return;const B=TRG(),mcp=await trMcp();if(!mcp){TRRNOTE='Live refresh works when the desk is opened in Claude.';trToolsUpdate();return}
   const A=trAll(),names=[...new Set(A.watched.filter(t=>t.scope!=='market').map(t=>t.ticker))].filter(x=>B.stocks.some(s=>s.ticker===x)),
-    mk=trSymsOf('market',TR_MKT_DEF),sc=trSymsOf('sector',TR_SECT_DEF),extra=[...new Set([...mk,...sc])].filter(x=>!names.includes(x)),all=[...names,...extra];
+    mk=trSymsOf('market',TR_MKT_DEF),sc=trSymsOf('sector',TR_SECT_DEF),extra=[...new Set([...mk,...sc])].filter(x=>!names.includes(x)),all=[...names,...extra,...ppExtra(names,extra)];   /* (+ the open paper names not on the board; not before the open) */
   if(trPreNow()){TRBUSY=true;const R=await trPremarketRefresh(mcp,names,extra);
     if(R.fatal&&!Object.keys(R.qs).length){TRRNOTE=trMcpWords(R.fatal);TRBUSY=false;trBoardUpdate();return}
     const iso=new Date().toISOString(),lcOf=tk=>{const b=TRS&&TRS.premarket&&TRS.premarket.names&&TRS.premarket.names[tk];const st=B.stocks.find(x=>x.ticker===tk);return b&&b.last_close!=null?b.last_close:(st&&st.ref&&st.ref.close!=null?st.ref.close:null)};
@@ -2630,16 +2630,263 @@ async function trRefreshNow(){if(TRBUSY)return;const B=TRG(),mcp=await trMcp();i
     await trSleep(60)}
   if(fatal&&!Object.keys(qs).length){TRRNOTE=trMcpWords(fatal);TRBUSY=false;trBoardUpdate();return}
   const ctx=trCtxNow(),iso=new Date().toISOString(),sm=[];
-  trApplyQuotes(names,qs,ctx,iso,sm);extra.forEach(x=>{if(qs[x])TRMX.q[x]=qs[x]});TRMX.iso=iso;TRMX.missing=missing;
+  trApplyQuotes(names,qs,ctx,iso,sm);ppTake(qs,iso);extra.forEach(x=>{if(qs[x])TRMX.q[x]=qs[x]});TRMX.iso=iso;TRMX.missing=missing;
   const got=all.filter(x=>qs[x]).length;
   const nq=all.filter(x=>!qs[x]);
   TRRNOTE=`Refreshed ${got} of ${all.length} at ${trSgtDT(iso)} SGT, by you. The sector rows of the money card are recomputed; themes stay as of the last GitHub check.`+(nq.length?` No quote for ${nq.join(', ')}.`:'')+(fatal?' '+trMcpWords(fatal):'');
   TRBUSY=false;trBoardUpdate()}
+/* ---------- Paper book (PM, 8 Dec 2026: "put the paper trades on the desk" and "Update paper book along with every trigger refresh").
+   PAPER trades, never orders: nothing here places, sizes or suggests an order; the shares, entry, stop and target are the PM's own and every
+   number is arithmetic on them and his 1R. The trades are paper.json on branch triggers-data, written by Add paper trade / Close through the
+   GitHub connector (as ARM ALERTS writes armed.json). Marks, newest first: this page's own when you refresh prices, the 5-minute monitor's
+   (status file `paper`), the book's on the last close. ppMark = paper.py mark_trade (tests/ui_paper.js + paper_gen.py check they agree). */
+const PP_FILE='paper.json',PP_URL='https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/paper.json',PP_CAP=8,PP_R1=620;
+let PPDOC=null,PPREAD=null,PPQ={},PPMSG='',PPBUSY=false,PPFORM=false,PPCLOSE=null,PPRNOTE='';
+const ppRnd=(x,d=2)=>{if(x==null)return null;const m=10**d,s=x<0?-1:1;return s*Math.floor(Math.abs(x)*m+0.5+1e-9)/m+0};
+const ppF=x=>(x==null||x==='')?null:(isFinite(+x)?+x:null);
+const ppDay=iso=>iso?`${+String(iso).slice(8,10)} ${TR_MON[+String(iso).slice(5,7)-1]}`:'';
+const ppUsd=v=>(v<0?'-':'+')+'$'+Math.abs(ppRnd(v,0)).toLocaleString('en-US');
+const ppRw=(r,v)=>(v<0?'-':'+')+Math.abs(ppRnd(r,2)).toFixed(2)+'R';
+const ppR1=()=>{const B=TRG(),s=TRS&&TRS.paper;return +((s&&s.one_r)||(B&&B.paper&&B.paper.one_r)||PP_R1)};
+function ppIsSes(d){const B=TRG(),w=new Date(d+'T12:00:00Z').getUTCDay();return w>0&&w<6&&!((B&&B.holidays)||[]).includes(d)}
+function ppNextDay(d){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10)}
+function ppAddSes(d,n){while(n>0){d=ppNextDay(d);if(ppIsSes(d))n--}return d}
+/* the US session a trade was entered in: the New York date, or the next session after the 16:00 close or on a shut day (paper.py entry_session) */
+function ppEntrySes(iso){if(!iso)return null;const t=new Date(iso);if(isNaN(t))return null;
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(t).map(x=>[x.type,x.value]));
+  let d=`${p.year}-${p.month}-${p.day}`;if((+p.hour%24)*60+(+p.minute)>=960||!ppIsSes(d)){do{d=ppNextDay(d)}while(!ppIsSes(d))}return d}
+function ppRiskLabel(r){if(r==null)return null;if(Math.abs(r-.5)<=.06)return'½R';if(Math.abs(r-1)<=.08)return'1R';return ppRnd(r,2).toFixed(2)+'R'}
+function ppPrior(P,f){for(const p of P||[])if(p&&f(p))return p;return null}
+function ppMark(t,q,ctx,priors,r1){r1=+(r1||PP_R1);ctx=ctx||{};
+  const tk=String(t.ticker||'').toUpperCase(),sh=ppF(t.shares),en=ppF(t.entry),stop=ppF(t.stop),bp=ppF(t.buy_point),tg=ppF(t.target),fo=ppF(t.first_overhead),on=t.stop_on==='close'?'close':'trade',es=ppEntrySes(t.entered_at_iso);
+  const risk=(en!=null&&stop!=null&&sh!=null)?(en-stop)*sh:null,rr=risk!=null?risk/r1:null,sfe=(en!=null&&stop!=null&&en)?(en-stop)/en*100:null;
+  const m={id:t.id??null,ticker:tk,one_r:r1,stop,stop_on:on,buy_point:bp,entry_session:es,risk_usd:ppRnd(risk),risk_r:ppRnd(rr),risk_label:ppRiskLabel(rr),stop_from_entry_pct:ppRnd(sfe,1),
+    over_cap:!!(sfe!=null&&sfe>PP_CAP),cap_pct:PP_CAP,marked_at:ctx.at??null,marked_at_iso:ctx.at_iso??null,phase:ctx.phase??null};
+  if(t.status==='closed'){const ex=ppF(t.exit),pnl=(ex!=null&&en!=null&&sh!=null)?(ex-en)*sh:null;
+    Object.assign(m,{state:'closed',exit:ex,exit_at:t.exit_at??null,exit_reason:t.exit_reason??null,pnl_usd:ppRnd(pnl),pnl_r:ppRnd(pnl!=null?pnl/r1:null),pnl_pct:ppRnd(ex&&en?(ex/en-1)*100:null,1)});
+    m.sentence=pnl!=null?`${tk} closed at ${ppRnd(ex).toFixed(2)}${t.exit_at?` (${t.exit_at})`:''}: ${ppUsd(pnl)}, ${ppRw(pnl/r1,pnl)}${t.exit_reason?` (${t.exit_reason})`:''}.`:`${tk} closed; the exit price is missing.`;return m}
+  const same=p=>p.stop===stop&&p.stop_on===on,px=ppF((q||{}).price),qd=(q||{}).date||null;
+  if(px==null){const p=ppPrior(priors,p=>same(p)&&p.state==='open');if(p)return Object.assign({},p,{stale:true,note:`no price at this check; this is the mark of ${p.marked_at}`});
+    m.state='no_price';m.sentence=`${tk}: no price at this check, so it is not marked.`;return m}
+  if(es&&qd&&qd<es){m.state='before_entry';m.price_date=qd;m.sentence=`${tk} was entered in the ${ppDay(es)} session; the last price in hand is from ${ppDay(qd)}, so it is not marked yet.`;return m}
+  const hi=ppF(q.high),lo=ppF(q.low),pc=ppF(q.prev_close),bars=(q.bars||[]).filter(b=>!es||b.d>=es),pnl=(px-en)*sh;
+  Object.assign(m,{state:'open',price:ppRnd(px),price_date:qd,basis:({open:'live',premarket:'last close'})[ctx.phase]||'close',pnl_usd:ppRnd(pnl),pnl_r:ppRnd(pnl/r1),pnl_pct:ppRnd((px/en-1)*100,1),stop_dist_pct:ppRnd((px-stop)/px*100,1)});
+  let hit=null;
+  if(on==='trade'){const b=bars.find(b=>b.l!=null&&b.l<stop);if(b)hit={state:'HIT',on:b.d,price:b.l};else if(lo!=null&&lo<stop)hit={state:'HIT',on:qd,price:lo};else if(px<stop)hit={state:'HIT',on:qd,price:px}}
+  else{const b=bars.find(b=>b.c!=null&&b.c<stop);if(b)hit={state:'HIT_CLOSE',on:b.d,price:b.c};else if((ctx.phase==='closed'||ctx.phase==='premarket')&&px<stop)hit={state:'HIT_CLOSE',on:qd,price:px};
+    else if(ctx.phase==='open'&&pc!=null&&qd&&es&&qd>es&&pc<stop)hit={state:'HIT_CLOSE',on:'the previous session',price:pc}}
+  if(!hit){const p=ppPrior(priors,p=>same(p)&&(p.stop_state==='HIT'||p.stop_state==='HIT_CLOSE'));if(p){hit=Object.assign({},p.stop_hit||{});hit.state=p.stop_state}}
+  if(hit){const p=ppPrior(priors,p=>same(p)&&p.stop_state===hit.state&&p.stop_hit);m.stop_state=hit.state;m.stop_hit={on:hit.on??null,price:ppRnd(ppF(hit.price)),at:(p&&p.stop_hit.at)||ctx.at||null}}
+  else if(on==='close'&&ctx.phase==='open'&&px<stop)m.stop_state='UNDER';else m.stop_state='OK';
+  let conf=bp==null?{state:'none'}:{state:'unknown',session:es};
+  if(bp!=null&&es){const b=bars.find(b=>b.d===es);let close=null;
+    if(b&&b.c!=null)close=b.c;else if(qd===es&&(ctx.phase==='closed'||ctx.phase==='premarket'))close=px;else if(qd&&qd>es&&pc!=null&&ppAddSes(es,1)===qd)close=pc;
+    if(close!=null)conf={state:close>=bp?'yes':'no',session:es,close:ppRnd(close)};
+    else if(qd===es&&ctx.phase==='open')conf={state:'pending',session:es};
+    else{const p=ppPrior(priors,p=>p.buy_point===bp&&['yes','no'].includes((p.confirm||{}).state));if(p)conf=Object.assign({},p.confirm)}}
+  m.confirm=conf;
+  if(tg!=null){m.target=tg;m.target_dist_pct=ppRnd((tg/px-1)*100,1);const bh=bars.find(b=>b.h!=null&&b.h>=tg);
+    if(bh||(hi!=null&&hi>=tg)||px>=tg)m.target_hit={on:bh?bh.d:qd,price:ppRnd(bh?bh.h:Math.max(hi??px,px))};
+    else{const p=ppPrior(priors,p=>p.target===tg&&p.target_hit);if(p)m.target_hit=p.target_hit}}
+  if(fo!=null){m.first_overhead=fo;m.overhead_dist_pct=ppRnd((fo/px-1)*100,1)}
+  m.sentence=ppSentence(tk,m,stop,on,tg,fo);return m}
+function ppSentence(tk,m,stop,on,tg,fo){const pct=m.pnl_pct,isd=x=>!!x&&String(x).slice(0,2)==='20';
+  let s=`${tk} is ${Math.abs(pct).toFixed(1)}% ${m.pnl_usd>=0?'above':'below'} entry, ${ppRw(m.pnl_r,m.pnl_usd)} (${ppUsd(m.pnl_usd)})`;const st=m.stop_state,d=m.stop_dist_pct;
+  if(st==='HIT'){const h=m.stop_hit;s+=`; STOP HIT: it traded under the ${stop.toFixed(2)} stop (low ${h.price.toFixed(2)}${isd(h.on)?` on ${ppDay(h.on)}`:''}). The monitor flags it and never closes a paper trade`}
+  else if(st==='HIT_CLOSE'){const h=m.stop_hit;s+=`; STOP HIT ON THE CLOSE: it closed at ${h.price.toFixed(2)}${isd(h.on)?` on ${ppDay(h.on)}`:h.on?` in ${h.on}`:''}, under the ${stop.toFixed(2)} stop. The monitor flags it and never closes a paper trade`}
+  else if(st==='UNDER')s+=`; it is under the ${stop.toFixed(2)} stop now (${Math.abs(d).toFixed(1)}% under), which acts only on the close`;
+  else s+=`; the stop at ${stop.toFixed(2)} is ${d.toFixed(1)}% below`+(on==='close'?', and acts only on a close under it':'');
+  if(m.over_cap)s+=` (the stop was ${m.stop_from_entry_pct.toFixed(1)}% under the entry, over the desk's ${m.cap_pct.toFixed(0)}% cap)`;
+  if(tg!=null)s+=m.target_hit?`; the ${tg.toFixed(2)} target was reached (high ${m.target_hit.price.toFixed(2)})`:`; the ${tg.toFixed(2)} target is ${m.target_dist_pct.toFixed(1)}% above`;
+  else if(fo!=null)s+=m.overhead_dist_pct>0?`; the first overhead at ${fo.toFixed(2)} is ${m.overhead_dist_pct.toFixed(1)}% above`:`; it is through the first overhead at ${fo.toFixed(2)}`;
+  return s+'.'}
+/* the one-line answer (paper.py summarise) */
+function ppSummary(trades,marks){const op=trades.filter(t=>(t.status||'open')==='open'),cl=trades.filter(t=>t.status==='closed'),om=op.map(t=>marks[t.id]||{}),pr=om.filter(x=>x.state==='open');
+  const ou=pr.reduce((a,x)=>a+x.pnl_usd,0),cu=cl.reduce((a,t)=>a+((marks[t.id]||{}).pnl_usd||0),0),r1=(om.find(x=>x.one_r)||{}).one_r||PP_R1;
+  const o={open:op.length,closed:cl.length,marked:pr.length,open_pnl_usd:ppRnd(ou),open_pnl_r:ppRnd(ou/r1),closed_pnl_usd:ppRnd(cu),closed_pnl_r:ppRnd(cu/r1),
+    stop_hit:om.filter(x=>x.stop_state==='HIT'||x.stop_state==='HIT_CLOSE').map(x=>x.ticker).sort(),under_stop:om.filter(x=>x.stop_state==='UNDER').map(x=>x.ticker).sort(),
+    target_hit:om.filter(x=>x.target_hit).map(x=>x.ticker).sort(),not_marked:om.filter(x=>x.state!=='open').map(x=>x.ticker||'').sort()};
+  const rk=om.reduce((a,x)=>a+(x.risk_usd||0),0);o.open_risk_usd=ppRnd(rk);o.open_risk_r=ppRnd(rk/r1);   /* open risk in R (PM, 9 Dec) */
+  let h=`${op.length} paper trade${op.length===1?'':'s'} open`;
+  if(pr.length)h+=`, together ${ppRw(ou/r1,ou)} (${ppUsd(ou)})`+(pr.length<op.length?` on the ${pr.length} marked`:'');
+  if(op.length)h+=`; open risk ${Math.abs(ppRnd(rk/r1,2)).toFixed(2)}R ($${Math.abs(ppRnd(rk,0)).toLocaleString('en-US')}) from the entries to the stops`;
+  if(o.not_marked.length)h+=`; not marked yet: ${o.not_marked.join(', ')}`;
+  if(o.stop_hit.length)h+=`; STOP HIT: ${o.stop_hit.join(', ')}`;
+  if(o.under_stop.length)h+=`; under the stop now (acts on the close): ${o.under_stop.join(', ')}`;
+  if(o.target_hit.length)h+=`; target reached: ${o.target_hit.join(', ')}`;
+  if(cl.length)h+=`. ${cl.length} closed, together ${ppRw(cu/r1,cu)} (${ppUsd(cu)})`;
+  o.headline=h+'.';return o}
+/* which list of trades is newest: this page's own read or write, the monitor's last check, or the data refresh */
+const ppT=iso=>{const x=Date.parse(iso||'');return isNaN(x)?0:x};
+function ppSrc(){const B=TRG(),c=[],s=TRS&&TRS.paper,b=B&&B.paper;
+  if(PPDOC)c.push({doc:PPDOC,from:'page'});
+  if(s&&s.trades)c.push({doc:{trades:s.trades,updated_at:s.updated_at,updated_at_iso:s.updated_at_iso},from:'monitor'});
+  if(b&&b.trades)c.push({doc:{trades:b.trades,updated_at:b.updated_at,updated_at_iso:b.updated_at_iso},from:'book'});
+  return c.sort((x,y)=>ppT(y.doc.updated_at_iso)-ppT(x.doc.updated_at_iso))[0]||null}
+const ppTickers=()=>{const s=ppSrc();return s?[...new Set(s.doc.trades.filter(t=>(t.status||'open')==='open').map(t=>String(t.ticker).toUpperCase()))]:[]};
+/* the live quote this page holds for a name (Refresh now, Refresh ticked, or Refresh paper prices), newest */
+function ppLive(tk){const a=PPQ[tk],b=TRX.t[tk];if(a&&b)return ppT(a.iso)>=ppT(b.iso)?a:{iso:b.iso,q:b.q};return a||(b?{iso:b.iso,q:b.q}:null)}
+function ppRows(){const src=ppSrc();if(!src)return null;const B=TRG(),s=TRS&&TRS.paper,bk=B&&B.paper,r1=ppR1(),rows=[];
+  for(const t of src.doc.trades){const tk=String(t.ticker||'').toUpperCase(),stop=ppF(t.stop),bp=ppF(t.buy_point),on=t.stop_on==='close'?'close':'trade';
+    const fits=x=>x&&x.state!=='closed'&&x.stop===stop&&x.stop_on===on&&x.buy_point===bp;
+    const sm=s&&s.marks&&s.marks[t.id],bm=bk&&bk.marks&&bk.marks[t.id],pri=[fits(sm)?sm:null,fits(bm)?bm:null];let m,by;
+    if(t.status==='closed'){m=ppMark(t,null,{},[],r1);by='closed'}
+    else{const lv=ppLive(tk);
+      if(lv&&(!pri[0]||ppT(lv.iso)>ppT(pri[0].marked_at_iso))){const c=trCtxNow();m=ppMark(t,lv.q,{phase:c.phase,at:trWhen(lv.iso).replace(/,/g,''),at_iso:lv.iso},pri,r1);by='page'}
+      else if(pri[0]){m=pri[0];by='monitor'}else if(pri[1]){m=pri[1];by='book'}
+      else{const st=B&&B.stocks.find(x=>x.ticker===tk),r=(st&&st.ref)||{};
+        m=ppMark(t,r.close!=null?{price:r.close,high:r.high,low:r.low,date:r.close_date,prev_close:r.prev_close}:null,{phase:'closed',at:B&&B.built_at,at_iso:B&&B.built_at_iso},[],r1);by='book'}}
+    rows.push({t,m,by})}
+  return{rows,src}}
+const PP_BY={page:'by your refresh on this page',monitor:'by the 5-minute check',book:'at the last data refresh'};
+function ppWhen(r){const m=r.m;if(!m||!m.marked_at_iso)return'';return`${m.basis==='live'?'live':m.basis==='last close'?'last close':'close'}, ${trSgtHM(m.marked_at_iso)} SGT`}
+function ppConfirm(m){const c=m.confirm||{};
+  if(c.state==='yes')return`<span style="color:var(--g)"><b>Yes</b></span><div class="small mute">closed ${trNum(c.close)} on ${ppDay(c.session)}, at or over the buy point</div>`;
+  if(c.state==='no')return`<span style="color:var(--o)"><b>No</b></span><div class="small mute">closed ${trNum(c.close)} on ${ppDay(c.session)}, under the ${trNum(m.buy_point)} buy point</div>`;
+  if(c.state==='pending')return`<span class="mute">Not yet</span><div class="small mute">the ${ppDay(c.session)} close decides</div>`;
+  if(c.state==='none')return'<span class="mute">No buy point</span>';return'<span class="mute">Not read yet</span>'}
+function ppStopCell(t,m){const st=m.stop_state,w=t.stop_on==='close'?'on a close under':'on a trade under';
+  const flag=st==='HIT'?'<div style="color:var(--red)"><b>STOP HIT</b></div>':st==='HIT_CLOSE'?'<div style="color:var(--red)"><b>STOP HIT ON THE CLOSE</b></div>':st==='UNDER'?'<div style="color:var(--o)"><b>Under it now</b>: acts only on the close</div>':'';
+  return`<b>${trNum(t.stop)}</b><div class="small mute">acts ${w}</div>${flag}`}
+function ppRowHtml(r){const t=r.t,m=r.m,op=m.state==='open',pc=v=>v==null?'':`style="color:${v<0?'var(--red)':'var(--g)'}"`;
+  const tg=t.target!=null&&t.target!==''?`<b>${trNum(t.target)}</b> target${op&&m.target_dist_pct!=null?`<div class="small mute">${m.target_hit?'<b style="color:var(--gold)">reached</b>':m.target_dist_pct.toFixed(1)+'% above'}</div>`:''}`
+    :t.first_overhead!=null&&t.first_overhead!==''?`No target<div class="small mute">first overhead ${trNum(t.first_overhead)}${op&&m.overhead_dist_pct!=null?`, ${m.overhead_dist_pct>0?m.overhead_dist_pct.toFixed(1)+'% above':'through it'}`:''}</div>`:'<span class="mute">No target</span>';
+  const risk=`$${Math.round(m.risk_usd||0).toLocaleString('en-US')} <b>${E(m.risk_label||'')}</b><div class="small mute">stop ${m.stop_from_entry_pct!=null?m.stop_from_entry_pct.toFixed(1):'–'}% under entry</div>${m.over_cap?`<div class="small" style="color:var(--o)"><b>over the desk's ${m.cap_pct}% cap</b></div>`:''}`;
+  const dist=op?`${m.stop_dist_pct.toFixed(1)}%<div class="small mute">${m.stop_dist_pct>=0?'above the stop':'under the stop'}</div>`:'–';
+  const hitCls=(m.stop_state==='HIT'||m.stop_state==='HIT_CLOSE')?' style="border-left:3px solid var(--red)"':'';
+  return`<tr data-pprow="${E(t.id)}"${hitCls}><td><b>${E(t.ticker)}</b></td><td class="num">${E(t.shares)}</td>
+   <td class="num"><b>${trNum(t.entry)}</b><div class="small mute" style="white-space:normal">${E(t.entered_at||'')}</div></td><td>${ppStopCell(t,m)}</td><td class="num">${t.buy_point!=null?trNum(t.buy_point):'–'}</td><td class="small">${tg}</td>
+   <td class="num">${op?`<b>${trNum(m.price)}</b><div class="small mute">${ppWhen(r)}</div>`:`<span class="mute">${m.state==='before_entry'?'entered after the last close':'no price'}</span>`}</td>
+   <td class="num" ${op?pc(m.pnl_usd):''}>${op?ppUsd(m.pnl_usd):'–'}</td><td class="num" ${op?pc(m.pnl_usd):''}>${op?ppRw(m.pnl_r,m.pnl_usd):'–'}</td>
+   <td class="num">${risk}</td><td class="num">${dist}</td><td>${op?ppConfirm(m):'<span class="mute">–</span>'}</td>
+</tr>
+   <tr class="pp-words"><td colspan="12" class="small" style="padding-top:0;border-top:0"><div style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span>${E(m.sentence||'')}${m.stale?` <span class="mute">(${E(m.note||'')})</span>`:''}${t.size_note?`<br><span class="mute">Size: ${E(t.size_note)}.</span>`:''}${t.levels_from?`<br><span class="mute">Levels: ${E(t.levels_from)}.</span>`:''}</span><button type="button" class="tbtn" data-pp="close" data-id="${E(t.id)}" style="min-height:28px;padding:3px 12px">Close</button></div></td></tr>`}
+function ppLoudHtml(){const B=TRG(),s=TRS&&TRS.paper,b=B&&B.paper,src=ppSrc();
+  const red=w=>`<div class="small" style="margin:6px 0;padding:8px 10px;border:2px solid var(--red);border-radius:8px;background:rgba(200,40,40,.08)"><b style="color:var(--red)">${w}</b></div>`;
+  if(!src)return red(`The paper book could not be read. ${E((s&&s.reason)||(b&&b.reason)||(PPREAD&&PPREAD.why)||'Neither the last price check nor the last data refresh carried it.')}`);
+  if(s&&s.status&&s.status!=='OK'&&src.from!=='page')return red(E(s.reason||'The paper book was not read cleanly on the last check.'));
+  if(!s&&b&&b.status&&b.status!=='OK'&&src.from!=='page')return red(E(b.reason||'The paper book was not read cleanly at the last data refresh.'));
+  return''}
+function ppMainHtml(){const R=ppRows();
+  if(!R)return`${ppLoudHtml()}`;
+  const op=R.rows.filter(r=>r.m.state!=='closed'),cl=R.rows.filter(r=>r.m.state==='closed'),marks=Object.fromEntries(R.rows.map(r=>[r.t.id,r.m])),S=ppSummary(R.src.doc.trades,marks);
+  const bys=[...new Set(op.map(r=>r.by))],newest=op.map(r=>r.m).filter(m=>m.marked_at_iso).sort((a,b)=>ppT(b.marked_at_iso)-ppT(a.marked_at_iso))[0];
+  const when=newest?`Marked ${E(newest.marked_at)} ${bys.map(b=>PP_BY[b]).filter(Boolean).join(' and ')}.`:'Not marked yet: the first price check after the entry marks it.';
+  const head=`<tr><th>Stock</th><th class="num">Shares</th><th class="num">Entry</th><th>Stop</th><th class="num">Buy point</th><th>Target</th><th class="num">Price</th><th class="num">P&amp;L $</th><th class="num">P&amp;L R</th><th class="num">Risk at entry</th><th class="num">To the stop</th><th>Confirmed on the close</th></tr>`;
+  const cr=cl.map(r=>`<tr><td><b>${E(r.t.ticker)}</b></td><td class="num">${E(r.t.shares)}</td><td class="num">${trNum(r.t.entry)}<div class="small mute">${E(r.t.entered_at||'')}</div></td><td class="num">${trNum(r.m.exit)}<div class="small mute">${E(r.t.exit_at||'')}</div></td><td class="num" style="color:${(r.m.pnl_usd||0)<0?'var(--red)':'var(--g)'}">${r.m.pnl_usd!=null?ppUsd(r.m.pnl_usd):'–'}</td><td class="num" style="color:${(r.m.pnl_usd||0)<0?'var(--red)':'var(--g)'}">${r.m.pnl_usd!=null?ppRw(r.m.pnl_r,r.m.pnl_usd):'–'}</td><td class="small">${E(r.t.exit_reason||'')}</td></tr>`).join('');
+  return`${ppLoudHtml()}<p class="lede" style="margin:8px 0 2px"><b>${E(S.headline)}</b></p><p class="small mute" style="margin:0 0 8px">${when} The risk at entry is the shares times the gap from the entry to the stop; R is that against your 1R of $${ppR1().toLocaleString('en-US')}.</p>
+   ${op.length?`<div class="scroll"><table class="pp-t"><thead>${head}</thead><tbody>${op.map(ppRowHtml).join('')}</tbody></table></div>`:'<p class="small mute">No paper trade is open.</p>'}
+   ${cl.length?`<details style="margin-top:8px"><summary class="small"><b>${cl.length} closed paper trade${cl.length===1?'':'s'}</b>, together ${ppRw(S.closed_pnl_r,S.closed_pnl_usd)} (${ppUsd(S.closed_pnl_usd)})</summary><div class="scroll"><table><thead><tr><th>Stock</th><th class="num">Shares</th><th class="num">Entry</th><th class="num">Exit</th><th class="num">Result $</th><th class="num">Result R</th><th>Why closed</th></tr></thead><tbody>${cr}</tbody></table></div></details>`:''}`}
+/* the forms (repainted only when you press a button, so typing is never wiped by the 30-second refresh) */
+function ppNowLocal(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));return`${p.year}-${p.month}-${p.day}T${(+p.hour%24).toString().padStart(2,'0')}:${p.minute}`}
+const PP_IN='padding:5px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink);width:7.5em';
+function ppFormHtml(){if(PPCLOSE){const R=ppRows(),r=R&&R.rows.find(x=>x.t.id===PPCLOSE);if(!r)return'';const t=r.t;
+    return`<div class="panel" style="padding:10px 12px;margin-top:8px;background:var(--panel2)"><b>Close the ${E(t.ticker)} paper trade</b> <span class="small mute">(${E(t.shares)} shares from ${trNum(t.entry)}; a paper record only, no order)</span>
+     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:8px" class="small"><label>Exit price<br><input id="pp-x-px" inputmode="decimal" style="${PP_IN}" value="${r.m.price!=null?r.m.price:''}"></label>
+     <label>Why<br><select id="pp-x-why" style="${PP_IN};width:auto"><option>Stop hit</option><option>Target reached</option><option>My call</option><option>Other</option></select></label><label>Note (optional)<br><input id="pp-x-note" style="${PP_IN};width:16em"></label>
+     <button type="button" class="tbtn" data-pp="close-save"${PPBUSY?' disabled':''}>${PPBUSY?'Saving…':'Record the close'}</button><button type="button" class="tbtn" data-pp="cancel">Cancel</button></div><p class="small" id="pp-x-live" style="margin:6px 0 0"></p></div>`}
+  if(!PPFORM)return'';
+  return`<div class="panel" style="padding:10px 12px;margin-top:8px;background:var(--panel2)"><b>Add a paper trade</b> <span class="small mute">(a paper record only: nothing is ordered; the shares are yours)</span>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:8px" class="small">
+    <label>Ticker<br><input id="pp-f-tk" style="${PP_IN};width:6em;text-transform:uppercase"></label><label>Shares<br><input id="pp-f-sh" inputmode="numeric" style="${PP_IN};width:5em"></label>
+    <label>Entry price<br><input id="pp-f-en" inputmode="decimal" style="${PP_IN}"></label><label>Stop<br><input id="pp-f-st" inputmode="decimal" style="${PP_IN}"></label>
+    <label>The stop acts on<br><select id="pp-f-on" style="${PP_IN};width:auto"><option value="trade">a trade under it</option><option value="close">a close under it</option></select></label>
+    <label>Buy point<br><input id="pp-f-bp" inputmode="decimal" style="${PP_IN}"></label><label>Target (optional)<br><input id="pp-f-tg" inputmode="decimal" style="${PP_IN}"></label>
+    <label>First overhead (optional)<br><input id="pp-f-fo" inputmode="decimal" style="${PP_IN}"></label><label>Entered (Singapore time)<br><input id="pp-f-at" type="datetime-local" value="${ppNowLocal()}" style="${PP_IN};width:auto"></label>
+    <label>Note (optional)<br><input id="pp-f-note" style="${PP_IN};width:16em"></label></div>
+   <p class="small" id="pp-f-live" style="margin:8px 0 4px">Type the shares, the entry and the stop to see the risk.</p>
+   <button type="button" class="tbtn" data-pp="add-save"${PPBUSY?' disabled':''}>${PPBUSY?'Saving…':'Save the paper trade'}</button> <button type="button" class="tbtn" data-pp="cancel">Cancel</button></div>`}
+const ppVal=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
+function ppFormRead(){const tk=ppVal('pp-f-tk').toUpperCase(),sh=ppF(ppVal('pp-f-sh')),en=ppF(ppVal('pp-f-en')),st=ppF(ppVal('pp-f-st')),bp=ppF(ppVal('pp-f-bp')),tg=ppVal('pp-f-tg')===''?null:ppF(ppVal('pp-f-tg')),fo=ppVal('pp-f-fo')===''?null:ppF(ppVal('pp-f-fo')),at=ppVal('pp-f-at');
+  const bad=[];if(!/^[A-Z][A-Z0-9.\-]{0,9}$/.test(tk))bad.push('a ticker');if(!(sh>0)||Math.floor(sh)!==sh)bad.push('a whole number of shares');if(!(en>0))bad.push('the entry price');
+  if(!(st>0))bad.push('the stop');else if(en>0&&st>=en)bad.push('a stop under the entry');if(!(bp>0))bad.push('the buy point');if(ppVal('pp-f-tg')!==''&&!(tg>0))bad.push('a target as a number, or leave it empty');
+  if(ppVal('pp-f-fo')!==''&&!(fo>0))bad.push('a first overhead as a number, or leave it empty');if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(at))bad.push('when it was entered');
+  return{tk,sh,en,st,bp,tg,fo,at,on:ppVal('pp-f-on')==='close'?'close':'trade',note:ppVal('pp-f-note'),bad}}
+function ppFormLive(){const el=document.getElementById('pp-f-live');if(!el)return;const f=ppFormRead(),r1=ppR1();
+  if(!(f.sh>0&&f.en>0&&f.st>0)){el.innerHTML='Type the shares, the entry and the stop to see the risk.';return}
+  if(f.st>=f.en){el.innerHTML='<span style="color:var(--red)">The stop must be under the entry.</span>';return}
+  const risk=(f.en-f.st)*f.sh,pct=(f.en-f.st)/f.en*100;
+  el.innerHTML=`Risk at entry: <b>$${ppRnd(risk,0).toLocaleString('en-US')}</b>, <b>${ppRnd(risk/r1,2).toFixed(2)}R</b> of your $${r1.toLocaleString('en-US')}${/^(½R|1R)$/.test(ppRiskLabel(risk/r1))?` (${ppRiskLabel(risk/r1)})`:''}. The stop is ${pct.toFixed(1)}% under the entry${pct>PP_CAP?`: <b style="color:var(--o)">over the desk's ${PP_CAP}% cap</b>`:''}.`}
+function ppCloseLive(){const el=document.getElementById('pp-x-live');if(!el)return;const R=ppRows(),r=R&&R.rows.find(x=>x.t.id===PPCLOSE),px=ppF(ppVal('pp-x-px'));if(!r||!(px>0)){if(el)el.textContent='';return}
+  const pnl=(px-ppF(r.t.entry))*ppF(r.t.shares);el.innerHTML=`Result: <b>${ppUsd(pnl)}</b>, <b>${ppRw(pnl/ppR1(),pnl)}</b>.`}
+function ppParse(res){const blocks=[];if(res){if(Array.isArray(res.content))res.content.forEach(b=>{const rs=b&&b.resource;blocks.push(rs&&rs.text!=null?rs.text:rs&&rs.blob!=null?trB64(rs.blob):b&&b.text)});
+  if(res.structuredContent)blocks.push(res.structuredContent);if(res.payload!=null)blocks.push(res.payload)}
+  for(const x of blocks){let v=x;if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){continue}}
+    if(v&&typeof v==='object'&&!Array.isArray(v)){if(Array.isArray(v.trades))return v;if(typeof v.content==='string'&&v.encoding==='base64'){try{const j=JSON.parse(trB64(v.content));if(j&&Array.isArray(j.trades))return j}catch(e){}}}}
+  return null}
+/* write paper.json on triggers-data: read the file as it is now (so a change made on another device is kept), apply the change, save with its version id */
+async function ppWrite(mut,msg){const mcp=await trMcp();if(!mcp)throw new Error('the GitHub connector is not available on this view: open the desk in the Claude app with the GitHub connector switched on');
+  let sha=null,exists=false,cur=null;
+  try{const r=await mcp.callTool('Github MCP Connector','get_file_contents',{owner:TRARM_OWNER,repo:TRARM_REPO,path:PP_FILE,ref:'refs/heads/'+TRARM_BRANCH},{cache:false});exists=true;sha=trShaOf(r);cur=ppParse(r)}
+  catch(e){exists=false}   /* not there yet: this write creates it (the monitor would otherwise create it from the seed on its first run) */
+  if(exists&&!sha)throw new Error('the paper book is on GitHub but its version could not be read from the connector reply, so it was not changed');
+  if(exists&&!cur)throw new Error('the paper book on GitHub could not be read, so it was not changed');
+  const base=JSON.parse(JSON.stringify(cur||(ppSrc()||{doc:{trades:[]}}).doc));base.trades=base.trades||[];
+  const doc=mut(base),now=new Date();doc.version=1;doc.updated_at=trWhen(now.toISOString()).replace(/,/g,'');doc.updated_at_iso=now.toISOString();
+  const inp={owner:TRARM_OWNER,repo:TRARM_REPO,branch:TRARM_BRANCH,path:PP_FILE,content:JSON.stringify(doc,null,1),message:msg};if(sha)inp.sha=sha;
+  const res=await mcp.callTool('Github MCP Connector','create_or_update_file',inp,{cache:false});
+  if(res&&res.isError)throw new Error((typeof res.payload==='string'?res.payload:'the connector refused the write').slice(0,200));
+  PPDOC=doc;return doc}
+const ppErr=e=>(e&&(e.code?e.code+': ':'')+(e.message||String(e)))||'unknown reason';
+async function ppAddSave(){if(PPBUSY)return;const f=ppFormRead();
+  if(f.bad.length){PPMSG=`<p class="small" style="color:var(--red);margin:6px 0"><b>Not saved: please give ${E(f.bad.join(', '))}.</b></p>`;ppPaintMsg();return}
+  const iso=f.at+':00+08:00',id=`${f.tk}-${f.at.slice(0,10).replace(/-/g,'')}-${f.at.slice(11,16).replace(':','')}`,when=trWhen(iso).replace(/,/g,'');
+  const t={id,ticker:f.tk,shares:f.sh,entry:f.en,entered_at:when,entered_at_iso:iso,stop:f.st,stop_on:f.on,buy_point:f.bp,target:f.tg,first_overhead:f.fo,levels_from:null,
+    size_note:f.note||`risk at entry $${ppRnd((f.en-f.st)*f.sh,0).toLocaleString('en-US')} (${ppRnd((f.en-f.st)*f.sh/ppR1(),2).toFixed(2)}R)`,status:'open',exit:null,exit_at:null,exit_at_iso:null,exit_reason:null,from:'PM, on the desk'};
+  PPBUSY=true;ppPaintForm();
+  try{await ppWrite(d=>{let k=t.id,n=2;while(d.trades.some(x=>x.id===k))k=`${t.id}-${n++}`;t.id=k;d.trades.push(t);return d},`Paper trade: ${f.sh} ${f.tk} at ${f.en} (stop ${f.st})`);
+    PPMSG=`<p class="small" style="margin:6px 0"><b>Saved on GitHub: ${f.sh} ${E(f.tk)} at ${trNum(f.en)}, stop ${trNum(f.st)}.</b> The 5-minute check marks it from its next run; this page marks it when you refresh prices.</p>`;PPFORM=false}
+  catch(e){PPMSG=`<p style="margin:6px 0;color:var(--red)"><b>Not saved: the paper book on GitHub is unchanged.</b> <span class="small">Reason: ${E(ppErr(e))}. Your entries are still in the form; press Save again once the GitHub connector works.</span></p>`}
+  PPBUSY=false;ppPaint(true)}
+async function ppCloseSave(){if(PPBUSY||!PPCLOSE)return;const px=ppF(ppVal('pp-x-px')),why=ppVal('pp-x-why'),note=ppVal('pp-x-note'),id=PPCLOSE;
+  if(!(px>0)){PPMSG='<p class="small" style="color:var(--red);margin:6px 0"><b>Not saved: please give the exit price.</b></p>';ppPaintMsg();return}
+  const now=new Date(),reason=note?`${why}: ${note}`:why;PPBUSY=true;ppPaintForm();
+  try{let tk='';await ppWrite(d=>{const t=d.trades.find(x=>x.id===id);if(!t)throw new Error('that trade is no longer in the paper book on GitHub');if(t.status==='closed')throw new Error('that trade is already closed on GitHub');
+      tk=t.ticker;Object.assign(t,{status:'closed',exit:px,exit_at:trWhen(now.toISOString()).replace(/,/g,''),exit_at_iso:now.toISOString(),exit_reason:reason});return d},`Paper trade closed: ${id} at ${px}`);
+    PPMSG=`<p class="small" style="margin:6px 0"><b>Saved on GitHub: the ${E(tk)} paper trade is closed at ${trNum(px)}.</b> It is in the closed list below.</p>`;PPCLOSE=null}
+  catch(e){PPMSG=`<p style="margin:6px 0;color:var(--red)"><b>Not saved: the paper book on GitHub is unchanged.</b> <span class="small">Reason: ${E(ppErr(e))}.</span></p>`}
+  PPBUSY=false;ppPaint(true)}
+/* live prices for the open paper names through the same FMP connector the Monitor uses (one quote per name) */
+async function ppRefresh(){if(PPBUSY)return;const tk=ppTickers();if(!tk.length)return;const mcp=await trMcp();if(!mcp){PPRNOTE='Live prices work when the desk is opened in Claude.';ppPaint(true);return}
+  if(trPreNow()){PPRNOTE='Before the open the paper book is marked on the last close; the open and the close decide.';ppPaint(true);return}
+  PPBUSY=true;PPRNOTE=`Refreshing ${tk.length} paper price${tk.length===1?'':'s'}…`;ppPaint(true);const iso=new Date().toISOString(),miss=[];
+  try{for(const x of tk){const qs=await trFetchQuotes(mcp,[x]);if(qs[x])PPQ[x]={iso,q:qs[x]};else miss.push(x);await trSleep(60)}
+    PPRNOTE=`Refreshed ${tk.length-miss.length} of ${tk.length} at ${trSgtDT(iso)} SGT, by you.`+(miss.length?` No quote for ${miss.join(', ')}.`:'')}
+  catch(e){PPRNOTE=trMcpWords(e)}
+  PPBUSY=false;ppPaint(true)}
+/* the open paper names Refresh now prices on top of the board, the indexes and the sector funds */
+function ppExtra(names,extra){return ppTickers().filter(x=>!names.includes(x)&&!extra.includes(x))}
+function ppTake(qs,iso){ppTickers().forEach(x=>{if(qs[x])PPQ[x]={iso,q:qs[x]}})}
+async function ppLoad(){try{const j=await trGhRead(PP_URL,PP_FILE,'paper');if(j&&Array.isArray(j.trades)){PPDOC=PPDOC&&ppT(PPDOC.updated_at_iso)>ppT(j.updated_at_iso)?PPDOC:j;PPREAD={ok:true}}else PPREAD={ok:false,why:'the paper book on GitHub has no list of trades'}}
+  catch(e){PPREAD={ok:false,why:e.message||'unknown reason'}}ppPaint(false)}
+function ppCard(){return`<div class="panel" id="tr-paper" style="padding:12px 14px;margin:0 0 12px;border-left:3px solid var(--purple)">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">Paper book</h3><span class="trp" style="border:1px solid var(--purple);color:var(--purple)">PAPER · no orders</span>
+   <span class="small mute" style="flex:1;min-width:16em">Your paper trades, marked on every price check. Nothing here places or suggests an order; the shares are yours.</span>
+   <button type="button" class="tbtn" data-pp="refresh">Refresh paper prices</button><button type="button" class="tbtn" data-pp="add">Add paper trade</button></div>
+  <div id="pp-rnote" class="small mute" style="margin-top:4px">${E(PPRNOTE)}</div><div id="pp-main">${ppMainHtml()}</div><div id="pp-msg">${PPMSG}</div><div id="pp-form">${ppFormHtml()}</div></div>`}
+function ppPaintMsg(){const el=document.getElementById('pp-msg');if(el)el.innerHTML=PPMSG}
+/* what was typed in the form survives a repaint (Saving..., a refused write) */
+function ppKeep(fn){const k={};document.querySelectorAll('#pp-form input,#pp-form select').forEach(x=>{if(x.id)k[x.id]=x.value});fn();Object.entries(k).forEach(([id,v])=>{const x=document.getElementById(id);if(x)x.value=v})}
+function ppPaintForm(){const el=document.getElementById('pp-form');if(el)ppKeep(()=>{el.innerHTML=ppFormHtml()});ppFormLive();ppCloseLive()}
+/* full: the whole card (after a button); otherwise only the marks and the summary, so a form being typed in is left alone */
+function ppPaint(full){const box=document.getElementById('trb-paper');if(!box)return;
+  if(full||!document.getElementById('tr-paper')){ppKeep(()=>{box.innerHTML=ppCard()});ppFormLive();ppCloseLive();return}
+  const m=document.getElementById('pp-main');if(m)m.innerHTML=ppMainHtml();const n=document.getElementById('pp-rnote');if(n)n.textContent=PPRNOTE}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-pp]');if(!b)return;const a=b.dataset.pp;
+  if(a==='add'||a==='close'||a==='cancel'){const f=document.getElementById('pp-form');if(f)f.innerHTML=''}   /* a new form starts empty */
+  if(a==='add'){PPFORM=true;PPCLOSE=null;PPMSG='';ppPaint(true);const f=document.getElementById('pp-f-tk');if(f)f.focus()}
+  else if(a==='close'){PPCLOSE=b.dataset.id;PPFORM=false;PPMSG='';ppPaint(true)}
+  else if(a==='cancel'){PPFORM=false;PPCLOSE=null;PPMSG='';ppPaint(true)}
+  else if(a==='add-save')ppAddSave();else if(a==='close-save')ppCloseSave();else if(a==='refresh')ppRefresh()});
+document.addEventListener('input',e=>{const x=e.target;if(!x||!x.id)return;if(x.id.startsWith('pp-f-'))ppFormLive();else if(x.id.startsWith('pp-x-'))ppCloseLive()});
+document.addEventListener('change',e=>{const x=e.target;if(x&&x.id&&x.id.startsWith('pp-f-'))ppFormLive()});
+window.AQE_PP={mark:ppMark,entrySes:ppEntrySes,summary:ppSummary,rows:ppRows,src:ppSrc,load:ppLoad,
+  refreshExtra:()=>{const B=TRG(),A=trAll(),n=[...new Set(A.watched.filter(t=>t.scope!=='market').map(t=>t.ticker))].filter(x=>B.stocks.some(s=>s.ticker===x)),e=[...new Set([...trSymsOf('market',TR_MKT_DEF),...trSymsOf('sector',TR_SECT_DEF)])].filter(x=>!n.includes(x));return ppExtra(n,e)}};  /* read by the browser check */
 /* ---------- Monitor page (PM 4 Dec): everything you read. The flag, then green, then getting close, one watching line; all else behind ONE click */
 function triggersTab(){const el=$('v-triggers'),B=TRG();
   if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>The watch list could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
   const A=trAll(),F=TRF();
-  el.innerHTML=`<h2>Monitor</h2><div id="trb-loud">${trLoud()}</div><div id="trb-hl"></div><div id="trb-strip"></div>${trArmCard()}${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-money"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
+  el.innerHTML=`<h2>Monitor</h2><div id="trb-loud">${trLoud()}</div><div id="trb-hl"></div><div id="trb-strip"></div>${trArmCard()}${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-money"></div><div id="trb-paper"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
   <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the price check, the log, and every stock. What is watched is on the Control page.</span></summary><div style="margin-top:10px">
    <div id="trb-src">${trSource()}</div><div id="trb-log" style="margin-top:16px">${trLogHtml()}</div>
    <h3 style="margin-top:16px">Every stock, with its chart and levels</h3>
@@ -2647,7 +2894,7 @@ function triggersTab(){const el=$('v-triggers'),B=TRG();
     <label>Show <select id="trf-state"><option value="">every stock</option><option value="green">green: act</option><option value="amber">amber: met but not clean, or waiting</option><option value="near">near</option><option value="grey">not yet</option><option value="red">invalidated</option><option value="off">not watched</option></select></label>
     <label>Source <select id="trf-src"><option value="">any</option>${['Entry Scanner','Daily Scan','AIC','TrendScan'].map(x=>`<option>${x}</option>`).join('')}</select></label>
     <label><input type="checkbox" id="trf-sl"> On my shortlist only</label><input id="trf-q" placeholder="Search ticker or name" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"><span id="trf-n" class="mute"></span></div><div id="tr-list"></div></div></details><div id="trb-changes" style="margin-top:12px"></div>`;
-  trcNote();trMiniWire(el);{const ab=document.getElementById('tr-arm-btn');if(ab)ab.onclick=trArmPress}trBoardUpdate();
+  trcNote();trMiniWire(el);{const ab=document.getElementById('tr-arm-btn');if(ab)ab.onclick=trArmPress}ppPaint(true);trBoardUpdate();
   $('trf-state').value=F.state;$('trf-src').value=F.src;$('trf-sl').checked=F.sl;$('trf-q').value=F.q;
   const draw=()=>{const f={state:$('trf-state').value,src:$('trf-src').value,sl:$('trf-sl').checked,q:$('trf-q').value.trim().toLowerCase()};store.set('tr-f',f);
     let L=Object.values(A.st).filter(x=>(x.rows.length||x.s.no_levels)&&(!f.state||x.res.cls===f.state)&&(!f.src||x.s.sources.includes(f.src))&&(!f.sl||slHas(x.s.ticker))&&(!f.q||(x.s.ticker+' '+(x.s.name||'')).toLowerCase().includes(f.q)));

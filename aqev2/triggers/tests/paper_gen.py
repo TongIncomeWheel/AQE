@@ -1,0 +1,84 @@
+"""Cases for the paper book browser check (ui_paper.js): what the PYTHON marking (paper.py, as the monitor and the book run it) answers for each,
+so the page's ppMark / ppEntrySes / ppSummary must give the same.
+
+  python3 paper_gen.py <out_dir>
+
+    cases.json    [{name, t, q, ctx, priors, expect}]   one trade, one quote, one check; expect = paper.mark_trade
+    sessions.json [[iso, session]]                       entry_session
+    summary.json  {trades, marks, expect}                summarise
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import paper as P  # noqa: E402
+
+SEED = json.loads(P.SEED.read_text(encoding="utf-8"))
+TR = {t["ticker"]: t for t in SEED["trades"]}
+OPEN = {"phase": "open", "at": "Tue 08 Dec 23:40 SGT", "at_iso": "2026-12-08T23:40:00+08:00"}
+LATER = {"phase": "open", "at": "Wed 09 Dec 00:10 SGT", "at_iso": "2026-12-09T00:10:00+08:00"}
+CLOSED = {"phase": "closed", "at": "Wed 09 Dec 05:20 SGT", "at_iso": "2026-12-09T05:20:00+08:00"}
+PRE = {"phase": "premarket", "at": "Wed 09 Dec 21:40 SGT", "at_iso": "2026-12-09T21:40:00+08:00"}
+
+
+def q(price, low=None, high=None, date="2026-12-08", prev_close=None, bars=None):
+    return {"price": price, "low": low if low is not None else price, "high": high if high is not None else price, "date": date, "prev_close": prev_close, **({"bars": bars} if bars else {})}
+
+
+def main(out_dir: str) -> None:
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    cases = []
+
+    def add(name, t, qq, ctx, priors=None):
+        cases.append({"name": name, "t": t, "q": qq, "ctx": ctx, "priors": priors or [], "expect": P.mark_trade(t, qq, ctx, priors or [], 620.0)})
+        return cases[-1]["expect"]
+
+    for tk in TR:
+        for px in (TR[tk]["entry"] * 0.97, TR[tk]["entry"], TR[tk]["entry"] * 1.021, TR[tk]["entry"] * 1.13):
+            add(f"{tk} live at {px:.2f}", TR[tk], q(round(px, 2)), OPEN)
+    add("MORN confirm from the previous close", TR["MORN"], q(243.0, prev_close=241.05), OPEN)
+    add("MORN confirm yes from the previous close", TR["MORN"], q(243.0, prev_close=241.5), OPEN)
+    h = add("MGNI trade under the stop", TR["MGNI"], q(28.9, low=28.55), OPEN)
+    add("MGNI hit carried", TR["MGNI"], q(29.4, low=29.3), LATER, [h])
+    add("MGNI hit not carried on a raised stop", {**TR["MGNI"], "stop": 28.0}, q(29.4, low=29.3), LATER, [h])
+    u = add("DIS under the close stop intraday", TR["DIS"], q(114.8, low=114.5), OPEN)
+    add("DIS traded under, closed over", TR["DIS"], q(116.0, low=114.5), CLOSED, [u])
+    hc = add("DIS closed under", TR["DIS"], q(114.9, low=114.5), CLOSED, [u])
+    add("DIS hit on the close carried", TR["DIS"], q(118.0, date="2026-12-09"), LATER, [hc])
+    add("DIS previous close under", TR["DIS"], q(117.0, date="2026-12-09", prev_close=114.9), OPEN)
+    add("DIS premarket on a close under", TR["DIS"], q(114.0, date="2026-12-08"), PRE)
+    add("MGNI confirm yes on the close", TR["MGNI"], q(30.9), CLOSED)
+    add("DIS confirm no on the close", TR["DIS"], q(133.0), CLOSED)
+    add("DIS before the entry", TR["DIS"], q(132.94, date="2026-12-07"), CLOSED)
+    p0 = add("MGNI first mark", TR["MGNI"], q(31.0), OPEN)
+    add("MGNI no price, last mark kept", TR["MGNI"], {"price": None}, LATER, [p0])
+    add("MGNI no price, nothing before", TR["MGNI"], None, LATER)
+    add("MGNI target reached on the high", TR["MGNI"], q(34.5, high=34.85), OPEN)
+    tg = add("MGNI target reached at the price", TR["MGNI"], q(35.1), OPEN)
+    add("MGNI target carried", TR["MGNI"], q(34.0), LATER, [tg])
+    add("MORN through the first overhead", TR["MORN"], q(252.0, prev_close=241.05), OPEN)
+    bars = [{"d": "2026-12-07", "h": 31, "l": 28.0, "c": 30.25}, {"d": "2026-12-08", "h": 31.2, "l": 28.5, "c": 31.0}, {"d": "2026-12-09", "h": 34.9, "l": 30.6, "c": 31.8}]
+    add("MGNI bars since the entry", TR["MGNI"], q(31.8, low=30.6, high=34.9, date="2026-12-09", prev_close=31.0, bars=bars), CLOSED)
+    dbars = [{"d": "2026-12-08", "h": 134, "l": 114, "c": 114.5}, {"d": "2026-12-09", "h": 120, "l": 116, "c": 119}]
+    add("DIS bars with a close under", TR["DIS"], q(119, low=116, high=120, date="2026-12-09", prev_close=114.5, bars=dbars), CLOSED)
+    add("MGNI closed", {**TR["MGNI"], "status": "closed", "exit": 32.10, "exit_at": "Thu 10 Dec 01:15 SGT", "exit_reason": "My call"}, q(33.0), OPEN)
+    add("MORN closed at a loss", {**TR["MORN"], "status": "closed", "exit": 231.5, "exit_at": "Thu 10 Dec 01:15 SGT", "exit_reason": "Stop hit"}, None, OPEN)
+    add("a 1R trade", {**TR["MGNI"], "shares": 277}, q(31.0), OPEN)
+    add("a 0.3R trade with no buy point", {**TR["MGNI"], "shares": 83, "buy_point": None}, q(31.0), OPEN)
+    add("a half-cent price", TR["MGNI"], q(31.125, low=31.005), OPEN)
+    (out / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
+    isos = ["2026-12-08T03:07:00+08:00", "2026-12-08T22:49:00+08:00", "2026-12-09T05:30:00+08:00", "2026-12-12T23:00:00+08:00", "2026-12-25T23:00:00+08:00",
+            "2027-07-02T22:00:00+08:00", "2027-07-03T04:05:00+08:00", "2027-07-06T03:59:00+08:00", "2027-07-06T04:01:00+08:00", "2026-12-08T09:30:00Z"]
+    (out / "sessions.json").write_text(json.dumps([[i, P.entry_session(i)] for i in isos]), encoding="utf-8")
+    tr = json.loads(json.dumps(SEED["trades"])) + [{**TR["MGNI"], "id": "MGNI-closed", "status": "closed", "exit": 32.1}]
+    marks = {t["id"]: P.mark_trade(t, q(round(t["entry"] * 1.01, 2), low=(28.0 if t["ticker"] == "MGNI" else None)), OPEN, [], 620.0) for t in tr}
+    (out / "summary.json").write_text(json.dumps({"trades": tr, "marks": marks, "expect": P.summarise(tr, marks)}), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

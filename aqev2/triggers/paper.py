@@ -1,0 +1,446 @@
+"""The PM's paper book (PM, 8 Dec 2026: "put the paper trades on the desk" and "Update paper book along with every trigger refresh").
+
+PAPER trades are NOT orders. Nothing here places, sizes or suggests an order: the shares, entry, stop and target are the PM's own,
+and every number below is arithmetic on them and on his 1R ($620, aegis_fund.md -> one_r_usd).
+
+One file, `paper.json`, on the branch `triggers-data` (the monitor's data branch, the same pattern as ARM ALERTS' armed.json):
+
+    {version: 1, updated_at (SGT words), updated_at_iso, note,
+     trades: [{id, ticker, shares, entry, entered_at (SGT words), entered_at_iso, stop, stop_on: "trade" | "close", buy_point,
+               target (number or null), first_overhead (number or null), size_note, status: "open" | "closed",
+               exit, exit_at, exit_at_iso, exit_reason, from}]}
+
+The desk's "Add paper trade" and "Close" buttons write it through the PM's GitHub connector. The 5-minute monitor (monitor.py) only
+READS it, except once: when the file is not on the branch yet, the workflow's run creates it from `paper_seed.json` (committed here).
+It marks every trade on every check (`mark_trade`) and writes the marks into triggers_status.json as `paper`; book.py marks the same
+trades on the last close (`book_block`), so the page has marks before the first check. The monitor never closes a trade: it flags.
+
+The page's JS port (ppMark in dist/index.html) is checked against this file by tests/ui_paper.js (+ tests/paper_gen.py).
+
+    python aqev2/triggers/paper.py --book    # re-mark the paper trades inside dist/triggers.json/js without rebuilding the book
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import sys
+import urllib.error
+import urllib.request
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import NY, SGT, add_sessions, is_session, sgt_stamp  # noqa: E402
+import tier as T  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+SEED = HERE / "paper_seed.json"
+FILE = "paper.json"
+RAW_URL = "https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/paper.json"
+FUND = ROOT / "aegis" / "plugin" / "aegis-core" / "config" / "aegis_fund.md"
+ONE_R_FALLBACK = 620.0
+STOP_CAP_PCT = T.GO_STOP_CAP   # the desk's 8% cap on the stop's distance (tier.GO_STOP_CAP): a paper stop further away is said, never blocked
+
+
+def one_r() -> float:
+    """The PM's 1R in dollars, from aegis_fund.md (one_r_usd); $620 when the file cannot be read."""
+    try:
+        m = re.search(r"^one_r_usd:\s*([0-9.]+)", FUND.read_text(encoding="utf-8"), re.M)
+        if m:
+            return float(m.group(1))
+    except Exception:  # noqa: BLE001
+        pass
+    return ONE_R_FALLBACK
+
+
+def rnd(x, d: int = 2):
+    """Round half away from zero (the page's ppRnd does exactly the same, so both print the same numbers)."""
+    if x is None:
+        return None
+    m = 10 ** d
+    s = -1 if x < 0 else 1
+    return s * math.floor(abs(x) * m + 0.5 + 1e-9) / m + 0.0
+
+
+def _f(x):
+    try:
+        return None if x is None or x == "" else float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def day_words(iso: str | None) -> str:
+    if not iso:
+        return ""
+    d = date.fromisoformat(str(iso)[:10])
+    return f"{d.day} {d.strftime('%b')}"
+
+
+def usd(v) -> str:
+    """Dollars with the sign of the value itself: "+$21", "-$3"."""
+    return f"{'-' if v < 0 else '+'}${abs(rnd(v, 0)):,.0f}"
+
+
+def rwords(r, v) -> str:
+    """R with the sign of the dollars it comes from (so -$3 never reads +0.00R): "-0.00R", "+0.18R"."""
+    return f"{'-' if v < 0 else '+'}{abs(rnd(r, 2)):.2f}R"
+
+
+def entry_session(iso: str | None) -> str | None:
+    """The US session a trade was entered in: the New York date, or the next session when it was entered after the 16:00 close or on a day the market is shut."""
+    if not iso:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=SGT)
+    et = dt.astimezone(NY)
+    d = et.date()
+    if (et.hour, et.minute) >= (16, 0) or not is_session(d):
+        while True:
+            d += timedelta(days=1)
+            if is_session(d):
+                break
+    return d.isoformat()
+
+
+def risk_label(r) -> str | None:
+    if r is None:
+        return None
+    if abs(r - 0.5) <= 0.06:
+        return "½R"
+    if abs(r - 1) <= 0.08:
+        return "1R"
+    return f"{rnd(r, 2):.2f}R"
+
+
+# ---------------------------------------------------------------- reading the file
+def seed() -> dict:
+    return json.loads(SEED.read_text(encoding="utf-8"))
+
+
+def valid(d) -> bool:
+    return isinstance(d, dict) and isinstance(d.get("trades"), list)
+
+
+def load(path: Path, create: bool = False) -> tuple[dict | None, dict]:
+    """The paper book from the monitor's checkout of triggers-data. -> (doc or None, info {status, reason, source, created}).
+    Absent: with `create` (the workflow) the seed is written there, so the first run works without anyone pressing anything;
+    without it (a dry run on a laptop) the seed's trades are marked and the block is LOUD. Unreadable: LOUD, nothing marked
+    (an older seed could show trades the PM has already closed)."""
+    path = Path(path)
+    if not path.exists():
+        if create:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(SEED.read_text(encoding="utf-8"), encoding="utf-8")
+            return seed(), {"status": "OK", "reason": None, "source": "seed", "created": True,
+                            "note": "The paper book was not on GitHub yet: this check created it from the seed trades."}
+        return seed(), {"status": "MISSING", "source": "seed", "created": False,
+                        "reason": "The paper book is not on GitHub yet: the seed trades are shown; the monitor's first run writes the file."}
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        return None, {"status": "MISSING", "source": "file", "created": False,
+                      "reason": f"The paper book could not be read ({type(exc).__name__}): nothing is marked until it is fixed."}
+    if not valid(d):
+        return None, {"status": "MISSING", "source": "file", "created": False,
+                      "reason": "The paper book is not in the expected shape (no list of trades): nothing is marked until it is fixed."}
+    return d, {"status": "OK", "reason": None, "source": "file", "created": False}
+
+
+def read_remote(timeout: float = 10.0) -> tuple[dict | None, dict]:
+    """For book.py: the paper book as it is on triggers-data now (the repo is public). Not there yet: the seed, said so.
+    Cannot be reached: the seed, LOUD (the seed may hold trades the PM has closed since)."""
+    try:
+        req = urllib.request.Request(RAW_URL, headers={"User-Agent": "aqev2-desk/1.0", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            d = json.loads(r.read().decode())
+        if valid(d):
+            return d, {"status": "OK", "reason": None, "source": "triggers-data", "created": False}
+        return None, {"status": "MISSING", "source": "triggers-data", "created": False,
+                      "reason": "The paper book on GitHub is not in the expected shape: nothing is marked until it is fixed."}
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return seed(), {"status": "MISSING", "source": "seed", "created": False,
+                            "reason": "The paper book is not on GitHub yet: the seed trades are shown; the monitor's first run writes the file."}
+        why = f"HTTP {exc.code}"
+    except Exception as exc:  # noqa: BLE001
+        why = type(exc).__name__
+    return seed(), {"status": "MISSING", "source": "seed", "created": False,
+                    "reason": f"The paper book on GitHub could not be read at the data refresh ({why}): the seed trades are shown and may be out of date."}
+
+
+def open_tickers(doc: dict | None) -> list:
+    return sorted({str(t["ticker"]).upper() for t in (doc or {}).get("trades", []) if t.get("status", "open") == "open" and t.get("ticker")})
+
+
+# ---------------------------------------------------------------- marking one trade
+def _prior(priors, pred):
+    for p in priors or []:
+        if p and pred(p):
+            return p
+    return None
+
+
+def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None = None) -> dict:
+    """One trade's mark. q = {price, high, low, date, prev_close, bars?} (bars = finished daily bars [{d, h, l, c}], oldest first, when the
+    caller has them: book.py). ctx = {phase: open | premarket | closed, at (SGT words), at_iso}. priors = earlier marks of this trade
+    (the last check's, then the book's): a stop hit, a confirmed close and a reached target are carried, on the same levels only."""
+    r1 = float(r1 or ONE_R_FALLBACK)
+    tk = str(t.get("ticker", "")).upper()
+    sh, en, stop = _f(t.get("shares")), _f(t.get("entry")), _f(t.get("stop"))
+    bp, tg, fo = _f(t.get("buy_point")), _f(t.get("target")), _f(t.get("first_overhead"))
+    on = "close" if t.get("stop_on") == "close" else "trade"
+    es = entry_session(t.get("entered_at_iso"))
+    risk = (en - stop) * sh if None not in (en, stop, sh) else None
+    rr = risk / r1 if risk is not None else None
+    sfe = (en - stop) / en * 100 if None not in (en, stop) and en else None
+    m = {"id": t.get("id"), "ticker": tk, "one_r": r1, "stop": stop, "stop_on": on, "buy_point": bp, "entry_session": es,
+         "risk_usd": rnd(risk), "risk_r": rnd(rr), "risk_label": risk_label(rr), "stop_from_entry_pct": rnd(sfe, 1),
+         "over_cap": bool(sfe is not None and sfe > STOP_CAP_PCT), "cap_pct": STOP_CAP_PCT,
+         "marked_at": ctx.get("at"), "marked_at_iso": ctx.get("at_iso"), "phase": ctx.get("phase")}
+    if t.get("status") == "closed":
+        ex = _f(t.get("exit"))
+        pnl = (ex - en) * sh if None not in (ex, en, sh) else None
+        m.update({"state": "closed", "exit": ex, "exit_at": t.get("exit_at"), "exit_reason": t.get("exit_reason"),
+                  "pnl_usd": rnd(pnl), "pnl_r": rnd(pnl / r1 if pnl is not None else None), "pnl_pct": rnd((ex / en - 1) * 100 if ex and en else None, 1)})
+        m["sentence"] = (f"{tk} closed at {rnd(ex):.2f}" + (f" ({t.get('exit_at')})" if t.get("exit_at") else "") + f": {usd(pnl)}, {rwords(pnl / r1, pnl)}"
+                         + (f" ({t['exit_reason']})" if t.get("exit_reason") else "") + ".") if pnl is not None else f"{tk} closed; the exit price is missing."
+        return m
+    same_stop = lambda p: p.get("stop") == stop and p.get("stop_on") == on   # noqa: E731
+    px = _f((q or {}).get("price"))
+    qd = (q or {}).get("date")
+    if px is None:
+        p = _prior(priors, lambda p: same_stop(p) and p.get("state") == "open")
+        if p:   # no price at this check: the last mark is shown, with its time
+            return {**p, "stale": True, "note": f"no price at this check; this is the mark of {p.get('marked_at')}"}
+        m.update({"state": "no_price", "sentence": f"{tk}: no price at this check, so it is not marked."})
+        return m
+    if es and qd and qd < es:
+        m.update({"state": "before_entry", "price_date": qd,
+                  "sentence": f"{tk} was entered in the {day_words(es)} session; the last price in hand is from {day_words(qd)}, so it is not marked yet."})
+        return m
+    hi, lo, pc = _f(q.get("high")), _f(q.get("low")), _f(q.get("prev_close"))
+    bars = [b for b in (q.get("bars") or []) if not es or b["d"] >= es]
+    pnl = (px - en) * sh
+    m.update({"state": "open", "price": rnd(px), "price_date": qd, "basis": {"open": "live", "premarket": "last close"}.get(ctx.get("phase"), "close"),
+              "pnl_usd": rnd(pnl), "pnl_r": rnd(pnl / r1), "pnl_pct": rnd((px / en - 1) * 100, 1),
+              "stop_dist_pct": rnd((px - stop) / px * 100, 1)})
+    # the stop: a TRADE under it (stop_on "trade"), or a CLOSE under it (stop_on "close": under it during the session only warns)
+    hit = None
+    if on == "trade":
+        b = next((b for b in bars if b.get("l") is not None and b["l"] < stop), None)
+        if b:
+            hit = {"state": "HIT", "on": b["d"], "price": b["l"]}
+        elif lo is not None and lo < stop:
+            hit = {"state": "HIT", "on": qd, "price": lo}
+        elif px < stop:
+            hit = {"state": "HIT", "on": qd, "price": px}
+    else:
+        b = next((b for b in bars if b.get("c") is not None and b["c"] < stop), None)
+        if b:
+            hit = {"state": "HIT_CLOSE", "on": b["d"], "price": b["c"]}
+        elif ctx.get("phase") in ("closed", "premarket") and px < stop:
+            hit = {"state": "HIT_CLOSE", "on": qd, "price": px}
+        elif ctx.get("phase") == "open" and pc is not None and qd and es and qd > es and pc < stop:
+            hit = {"state": "HIT_CLOSE", "on": "the previous session", "price": pc}
+    if hit is None:
+        p = _prior(priors, lambda p: same_stop(p) and p.get("stop_state") in ("HIT", "HIT_CLOSE"))
+        if p:
+            hit = dict(p.get("stop_hit") or {})
+            hit["state"] = p["stop_state"]
+    if hit:
+        p = _prior(priors, lambda p: same_stop(p) and p.get("stop_state") == hit["state"] and p.get("stop_hit"))
+        m["stop_state"] = hit["state"]
+        m["stop_hit"] = {"on": hit.get("on"), "price": rnd(_f(hit.get("price"))), "at": (p["stop_hit"].get("at") if p else None) or ctx.get("at")}
+    elif on == "close" and ctx.get("phase") == "open" and px < stop:
+        m["stop_state"] = "UNDER"
+    else:
+        m["stop_state"] = "OK"
+    # confirmed on the close: the entry session's close at or above the buy point, once that session has closed
+    conf = {"state": "none"} if bp is None else {"state": "unknown", "session": es}
+    if bp is not None and es:
+        b = next((b for b in bars if b["d"] == es), None)
+        close = None
+        if b and b.get("c") is not None:
+            close = b["c"]
+        elif qd == es and ctx.get("phase") in ("closed", "premarket"):
+            close = px
+        elif qd and qd > es and pc is not None and add_sessions(es, 1) == qd:
+            close = pc
+        if close is not None:
+            conf = {"state": "yes" if close >= bp else "no", "session": es, "close": rnd(close)}
+        elif qd == es and ctx.get("phase") == "open":
+            conf = {"state": "pending", "session": es}
+        else:
+            p = _prior(priors, lambda p: p.get("buy_point") == bp and (p.get("confirm") or {}).get("state") in ("yes", "no"))
+            if p:
+                conf = dict(p["confirm"])
+    m["confirm"] = conf
+    # the target (or the first overhead when there is no target)
+    if tg is not None:
+        m["target"] = tg
+        m["target_dist_pct"] = rnd((tg / px - 1) * 100, 1)
+        bh = next((b for b in bars if b.get("h") is not None and b["h"] >= tg), None)
+        if bh or (hi is not None and hi >= tg) or px >= tg:
+            m["target_hit"] = {"on": bh["d"] if bh else qd, "price": rnd(bh["h"] if bh else max(hi or px, px))}
+        else:
+            p = _prior(priors, lambda p: p.get("target") == tg and p.get("target_hit"))
+            if p:
+                m["target_hit"] = p["target_hit"]
+    if fo is not None:
+        m["first_overhead"] = fo
+        m["overhead_dist_pct"] = rnd((fo / px - 1) * 100, 1)
+    m["sentence"] = sentence(tk, m, stop, on, tg, fo)
+    return m
+
+
+def sentence(tk: str, m: dict, stop, on, tg, fo) -> str:
+    pct = m["pnl_pct"]
+    s = f"{tk} is {abs(pct):.1f}% {'above' if m['pnl_usd'] >= 0 else 'below'} entry, {rwords(m['pnl_r'], m['pnl_usd'])} ({usd(m['pnl_usd'])})"
+    st, d = m["stop_state"], m["stop_dist_pct"]
+    if st == "HIT":
+        h = m["stop_hit"]
+        s += f"; STOP HIT: it traded under the {stop:.2f} stop (low {h['price']:.2f}" + (f" on {day_words(h['on'])}" if h.get("on") and h["on"][:2] == "20" else "") + "). The monitor flags it and never closes a paper trade"
+    elif st == "HIT_CLOSE":
+        h = m["stop_hit"]
+        s += f"; STOP HIT ON THE CLOSE: it closed at {h['price']:.2f}" + (f" on {day_words(h['on'])}" if h.get("on") and h["on"][:2] == "20" else f" in {h.get('on')}" if h.get("on") else "") + f", under the {stop:.2f} stop. The monitor flags it and never closes a paper trade"
+    elif st == "UNDER":
+        s += f"; it is under the {stop:.2f} stop now ({abs(d):.1f}% under), which acts only on the close"
+    else:
+        s += f"; the stop at {stop:.2f} is {d:.1f}% below" + (", and acts only on a close under it" if on == "close" else "")
+    if m.get("over_cap"):
+        s += f" (the stop was {m['stop_from_entry_pct']:.1f}% under the entry, over the desk's {m['cap_pct']:.0f}% cap)"
+    if tg is not None:
+        if m.get("target_hit"):
+            s += f"; the {tg:.2f} target was reached (high {m['target_hit']['price']:.2f})"
+        else:
+            s += f"; the {tg:.2f} target is {m['target_dist_pct']:.1f}% above"
+    elif fo is not None:
+        od = m["overhead_dist_pct"]
+        s += f"; the first overhead at {fo:.2f} is {od:.1f}% above" if od > 0 else f"; it is through the first overhead at {fo:.2f}"
+    return s + "."
+
+
+# ---------------------------------------------------------------- the whole book
+def summarise(trades: list, marks: dict) -> dict:
+    op = [t for t in trades if t.get("status", "open") == "open"]
+    cl = [t for t in trades if t.get("status") == "closed"]
+    om = [marks.get(t.get("id")) or {} for t in op]
+    priced = [x for x in om if x.get("state") == "open"]
+    o_usd = sum(x["pnl_usd"] for x in priced)
+    c_usd = sum((marks.get(t.get("id")) or {}).get("pnl_usd") or 0 for t in cl)
+    r1 = next((x.get("one_r") for x in om if x.get("one_r")), None) or ONE_R_FALLBACK
+    out = {"open": len(op), "closed": len(cl), "marked": len(priced), "open_pnl_usd": rnd(o_usd), "open_pnl_r": rnd(o_usd / r1),
+           "closed_pnl_usd": rnd(c_usd), "closed_pnl_r": rnd(c_usd / r1),
+           "stop_hit": sorted(x["ticker"] for x in om if x.get("stop_state") in ("HIT", "HIT_CLOSE")),
+           "under_stop": sorted(x["ticker"] for x in om if x.get("stop_state") == "UNDER"),
+           "target_hit": sorted(x["ticker"] for x in om if x.get("target_hit")),
+           "not_marked": sorted(x.get("ticker") or "" for x in om if x.get("state") != "open")}
+    risk = sum(x.get("risk_usd") or 0 for x in om)   # open risk: every open trade's shares times entry minus stop (PM, 9 Dec: "the total open risk in R")
+    out["open_risk_usd"], out["open_risk_r"] = rnd(risk), rnd(risk / r1)
+    h = f"{len(op)} paper trade{'' if len(op) == 1 else 's'} open"
+    if priced:
+        h += f", together {rwords(o_usd / r1, o_usd)} ({usd(o_usd)})" + (f" on the {len(priced)} marked" if len(priced) < len(op) else "")
+    if op:
+        h += f"; open risk {abs(rnd(risk / r1, 2)):.2f}R (${abs(rnd(risk, 0)):,.0f}) from the entries to the stops"
+    if out["not_marked"]:
+        h += f"; not marked yet: {', '.join(out['not_marked'])}"
+    if out["stop_hit"]:
+        h += f"; STOP HIT: {', '.join(out['stop_hit'])}"
+    if out["under_stop"]:
+        h += f"; under the stop now (acts on the close): {', '.join(out['under_stop'])}"
+    if out["target_hit"]:
+        h += f"; target reached: {', '.join(out['target_hit'])}"
+    if cl:
+        h += f". {len(cl)} closed, together {rwords(c_usd / r1, c_usd)} ({usd(c_usd)})"
+    out["headline"] = h + "."
+    return out
+
+
+def block(doc: dict | None, info: dict, quotes: dict, ctx: dict, prev_block: dict | None = None, book_block_: dict | None = None, r1: float | None = None) -> dict:
+    """The `paper` block of the status file (and of the book): the trades as read, one mark per trade, the summary. LOUD when the file is missing."""
+    r1 = r1 or one_r()
+    out = {"status": info.get("status", "OK"), "reason": info.get("reason"), "source": info.get("source"), "created": bool(info.get("created")),
+           "note": info.get("note"), "one_r": r1, "phase": ctx.get("phase"), "marked_at": ctx.get("at"), "marked_at_iso": ctx.get("at_iso"),
+           "updated_at": (doc or {}).get("updated_at"), "updated_at_iso": (doc or {}).get("updated_at_iso"), "trades": (doc or {}).get("trades") if doc else None,
+           "marks": {}, "summary": None, "headline": None}
+    if doc is None:
+        return out
+    pm = (prev_block or {}).get("marks") or {}
+    bm = (book_block_ or {}).get("marks") or {}
+    for t in doc.get("trades", []):
+        tk = str(t.get("ticker", "")).upper()
+        out["marks"][t.get("id")] = mark_trade(t, quotes.get(tk), ctx, [pm.get(t.get("id")), bm.get(t.get("id"))], r1)
+    out["summary"] = summarise(doc.get("trades", []), out["marks"])
+    out["headline"] = out["summary"]["headline"]
+    no_px = [x["ticker"] for t in doc.get("trades", []) if t.get("status", "open") == "open" for x in [out["marks"][t.get("id")]] if x.get("state") == "no_price" or x.get("stale")]
+    if no_px and out["status"] == "OK":
+        out["status"] = "PARTIAL"
+        out["reason"] = f"No price for {', '.join(sorted(no_px))} at this check: {'its row shows' if len(no_px) == 1 else 'their rows show'} the last mark, or none."
+    return out
+
+
+def bars_of(chart: dict | None) -> list:
+    if not chart or not chart.get("d"):
+        return []
+    return [{"d": d, "h": h, "l": lo, "c": c} for d, h, lo, c in zip(chart["d"], chart.get("h") or [], chart.get("l") or [], chart.get("c") or []) if c is not None]
+
+
+def quotes_from_charts(tickers, charts: dict, stocks: dict) -> dict:
+    """book.py: the last finished bar of each paper name (its chart's bars, so a stop hit or a confirmed close since the entry is seen),
+    or the stock's last close in the book when no chart is in hand."""
+    out = {}
+    for tk in tickers:
+        b = bars_of(charts.get(tk))
+        if b:
+            out[tk] = {"price": b[-1]["c"], "high": b[-1]["h"], "low": b[-1]["l"], "date": b[-1]["d"], "prev_close": b[-2]["c"] if len(b) > 1 else None, "bars": b}
+            continue
+        r = (stocks.get(tk) or {}).get("ref") or {}
+        if r.get("close") is not None:
+            out[tk] = {"price": r["close"], "high": r.get("high"), "low": r.get("low"), "date": r.get("close_date"), "prev_close": r.get("prev_close")}
+    return out
+
+
+def book_block(charts: dict, stocks: dict, built_at: str, built_at_iso: str, doc_info=None) -> dict:
+    """The paper marks on the last close, for the book (the page shows them until the first monitor check)."""
+    doc, info = doc_info or read_remote()
+    tks = open_tickers(doc)
+    missing = [tk for tk in tks if tk not in charts and tk not in stocks]
+    if missing:   # a paper name no module charts: its daily chart from the AQEv2 price file, when this machine has it
+        try:
+            import candidates as CD
+            charts = {**charts, **CD.panel_charts(missing, datetime.now(NY).date().isoformat())}
+        except Exception:  # noqa: BLE001
+            pass
+    q = quotes_from_charts(tks, charts, stocks)
+    return block(doc, info, q, {"phase": "closed", "at": built_at, "at_iso": built_at_iso})
+
+
+def patch_book(book_path: Path | None = None) -> dict:
+    """Re-mark the paper trades inside the existing dist/triggers.json and triggers.js, without rebuilding the book
+    (a full rebuild needs the price file, which only the build machine has)."""
+    import book as BK
+    bp = Path(book_path) if book_path else BK.DIST / "triggers.json"
+    book = json.loads(bp.read_text(encoding="utf-8"))
+    charts = {**BK._ref_charts(), **(book.get("charts") or {})}
+    stocks = {s["ticker"]: s for s in book.get("stocks", [])}
+    now = datetime.now(SGT)
+    book["paper"] = book_block(charts, stocks, sgt_stamp(now), now.isoformat(timespec="seconds"))
+    bp.write_text(json.dumps(book, indent=1, default=str), encoding="utf-8")
+    bp.with_suffix(".js").write_text("window.AQE_TRIGGERS=" + json.dumps(book, default=str).replace("</", "<\\/") + ";\n", encoding="utf-8")
+    return book["paper"]
+
+
+if __name__ == "__main__":
+    if "--book" in sys.argv:
+        p = patch_book()
+        print(f"{p['status']} · {p.get('reason') or ''} · {p.get('headline')}")
+        for t in p.get("trades") or []:
+            print("  ", p["marks"][t["id"]]["sentence"])
+    else:
+        print(__doc__)

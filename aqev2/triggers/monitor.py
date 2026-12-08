@@ -26,6 +26,7 @@ import tier as T  # noqa: E402
 import weather as W  # noqa: E402
 import flag as F  # noqa: E402
 import armed as AR  # noqa: E402
+import paper as P  # noqa: E402
 from common import NY, SGT, sgt_stamp  # noqa: E402
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -164,8 +165,12 @@ def expired_log(triggers: list, pitems: dict, items: dict, session_date: str, ch
     return out
 
 
-def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: datetime | None = None, armed_path: Path | None = None) -> dict | None:
+def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: datetime | None = None, armed_path: Path | None = None,
+        paper_path: Path | None = None, create_paper: bool = False) -> dict | None:
     now = now or datetime.now(timezone.utc)
+    # the PM's paper book (PM, 8 Dec): paper.json on triggers-data, written by the desk's buttons. The workflow's run creates it from the
+    # committed seed when it is not there yet (create_paper), before any skip, so the first run works without anyone pressing anything.
+    pdoc, pinfo = P.load(paper_path or (prev_path.parent / P.FILE), create=create_paper)
     book = json.loads(book_path.read_text(encoding="utf-8"))
     # ARM ALERTS (PM, 7 Dec): the names the PM armed on the Monitor, with their own modules' levels, written by the page to triggers-data/armed.json.
     # Watched on top of the book's own lanes; a missing or stale armed set is LOUD in the status file.
@@ -187,10 +192,11 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         frac = check.volume_fraction(ph["minutes"] * 390 / ph["close_minutes"])
     syms = sorted({t["ticker"] for t in book["triggers"] if t["kind"] not in ("manual", "static", "relative_return")}
                   | {x for t in book["triggers"] if t["kind"] == "relative_return" for x in t["symbols"]})
+    ptk = P.open_tickers(pdoc)   # the open paper trades are priced on every check too (one quote each, unless the name is watched already)
     quotes, missing = {}, []
     day0 = (now.astimezone(NY) - timedelta(days=7)).date().isoformat()
     day1 = now.astimezone(NY).date().isoformat()
-    for s in syms:
+    for s in sorted(set(syms) | set(ptk)):
         if live:  # regular-hours quote
             r = _get("quote?symbol=" + urllib.parse.quote(s))
             time.sleep(0.25)
@@ -226,6 +232,10 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             if not premarket_price(pm_q[s], now)["reliable"] and any(t["ticker"] == s and t["kind"] == "open_gap" for t in book["triggers"]):   # the open-rebounds lane: fall back to the last trade, for display only
                 pm_trade[s] = _get("aftermarket-trade?symbol=" + urllib.parse.quote(s))
                 time.sleep(0.25)
+    pquotes = {s: (None if (quotes.get(s) or {}).get("stale") else quotes.get(s)) for s in ptk}
+    for s in set(ptk) - set(syms):   # a paper-only name never counts in the trigger checks' price tally
+        quotes.pop(s, None)
+    missing = [s for s in missing if s in syms]
     stale = [s for s, q in quotes.items() if q.get("stale")]
     for s in stale:
         quotes[s] = None
@@ -342,6 +352,9 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         status["premarket"] = premarket_block(book, quotes, pm_q, now, pm_trade)
     for k, v in wx_items.items():
         status["items"][k] = v
+    # the paper book, marked on this check (the monitor flags a stop or a target; it never closes a trade)
+    status["paper"] = P.block(pdoc, pinfo, pquotes, {"phase": "open" if live else "premarket" if pre else "closed", "at": checked, "at_iso": now.isoformat(timespec="seconds")},
+                              prev.get("paper"), book.get("paper"))
     if wx and any(v["state"] == "NO_QUOTE" for v in wx_items.values()):
         status["status"] = "PARTIAL" if status["status"] == "OK" else status["status"]
         status["reason"] = ((status["reason"] + " ") if status.get("reason") else "") + "Some live Weather checks had no price history and read 'No price'."
@@ -359,9 +372,13 @@ if __name__ == "__main__":
     ap.add_argument("--prev", default=str(DIST / "triggers_status.json"))
     ap.add_argument("--out", default=str(DIST / "triggers_status.json"))
     ap.add_argument("--armed", default=None, help="the armed set written by ARM ALERTS (default: armed.json next to --prev)")
+    ap.add_argument("--paper", default=None, help="the PM's paper book (default: paper.json next to --prev)")
+    ap.add_argument("--create-paper", action="store_true", help="write the committed seed there when the paper book is absent (the workflow passes it)")
     a = ap.parse_args()
-    s = run(Path(a.book), Path(a.prev), Path(a.out), a.force, armed_path=Path(a.armed) if a.armed else None)
+    s = run(Path(a.book), Path(a.prev), Path(a.out), a.force, armed_path=Path(a.armed) if a.armed else None,
+            paper_path=Path(a.paper) if a.paper else None, create_paper=a.create_paper)
     if s:
         print(f"{s['status']} · {s['checked_at']} · {s['phase']} · quotes {s['quotes_ok']}/{s['quotes_wanted']} · {s['summary']['headline']}")
+        print(f"paper: {s['paper']['status']} · {s['paper'].get('reason') or ''} {s['paper'].get('headline') or ''}")
         if s["status"] == "FAILED":
             sys.exit(1)

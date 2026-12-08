@@ -73,3 +73,7 @@ File cards sent in chat are snapshots and do NOT update; the PM does not want ne
   (Playwright pre-installed), then republish. Commits end with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Work on your own branch; the conductor merges to `main`.
+- 2026-12-09 — PM STANDING PROCEDURE, BEFORE ANY ENTRY (paper or real). PM's words: "Before any entry, check what the market is doing for the day, including where money is flowing. This is intraday" and "Total risk and today's taken risk, where is it sector or segment exposed. This is to prevent over trading". Show, intraday, beside the size:
+  1. Market today: SPY / QQQ / IWM / RSP % change; the S&P 500 against its 50- and 200-day and the house-view lines; money flow = the 11 SPDR sector funds ranked by today's % change (leaders and laggards); breadth = RSP vs SPY and IWM vs SPY.
+  2. Risk: total open risk ($ and R on the 1R of $620), risk taken TODAY (this US session), and exposure by sector and by industry (sum of risk), including the new entry.
+  Also standing (PM 8 Dec): no volume confirmation (the time-of-day prorated pace under the set-up's multiple) means max ½R ($310) on the entry. Readings and arithmetic only: the PM sets no caps yet, AQE sets none.
