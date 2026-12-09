@@ -53,3 +53,10 @@ About 23 quote calls + 3 news/calendar calls a refresh, one symbol a call, paced
   Theme (all 96 baskets from `data.themes`, leading first then one-month strength, bar of the 1-month return, "Today" = the
   monitor's intraday theme move where it watches it (marked monitor) else the 1-day close, LEADING tag). One ranked-bar
   renderer `dshBarRows`. Strong / leading are the desk's ONE definitions; nothing re-ranked.
+- 2026-12-09 (conductor, PM: "bring the module in to see open/Live positions on the dashboard. the only position in
+  AQE/AEGIS book is BB. everything else is separate") — Real positions already flowed from `data.json journal.open_positions`
+  (live FMP mark, broker stop `stop_live_broker`); the journal was empty because the Aegis Daily scheduled task was paused
+  after 25 Nov. The task is back on (Stages 1-2 only, v1 stage removed; the Aegis book is BB only, every option leg and other
+  equity ruled outside Aegis). Added to the risk card: "Real P&L today" and "Real P&L open" boxes (only when a Real row
+  exists). Real P&L today needs a live quote (q.prev); off-line it reads "no price". Checked with BB injected: open risk
+  3.38R ($2,097) = paper $1,842 + BB $255; BB row 700 @ 10.76, stop 10.40, +$249 (+0.40R).

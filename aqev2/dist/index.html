@@ -3243,12 +3243,15 @@ function dshRisk(){const B=dshBook(),r1=ppR1(),s=dshSession(),P=ppRows(),J=(D&&D
   const open=B.filter(b=>b.risk!=null),tot=open.reduce((a,b)=>a+Math.max(0,b.risk),0),today=open.filter(b=>b.es===s).reduce((a,b)=>a+Math.max(0,b.risk),0),noStop=B.filter(b=>b.risk==null);
   const by=k=>{const m={};open.forEach(b=>{const v=dshSec(b.tk)[k]||'Not mapped';(m[v]=m[v]||{v:0,t:[]}).v+=Math.max(0,b.risk);m[v].t.push(b.tk)});return Object.entries(m).sort((a,b)=>b[1].v-a[1].v)};
   const pp=B.filter(b=>b.book==='Paper'),pT=pp.map(dshToday),pTk=pT.filter(x=>x!=null),pnlT=pTk.reduce((a,x)=>a+x,0),pnlS=pp.filter(b=>b.pnl!=null).reduce((a,b)=>a+b.pnl,0);
+  const rl=B.filter(b=>b.book==='Real'),rT=rl.map(dshToday).filter(x=>x!=null),rnT=rT.reduce((a,x)=>a+x,0),rnS=rl.filter(b=>b.pnl!=null).reduce((a,b)=>a+b.pnl,0),rPr=rl.filter(b=>b.pnl!=null).length;
   const cl=P?P.rows.filter(r=>r.t.status==='closed'):[],clP=cl.reduce((a,r)=>a+(r.m.pnl_usd||0),0);
   const big=(lab,usd,r,sub,tone)=>`<div class="dsh-kpi"><span>${lab}</span><b class="${tone||''}">${usd}</b><em>${r}</em>${sub?`<small>${sub}</small>`:''}</div>`;
   let h=`<p class="dsh-call"><b>Open risk ${dshR(tot/r1)} (${dshUsd(tot)})</b> across ${open.length} position${open.length===1?'':'s'}; <b>${dshR(today/r1)} (${dshUsd(today)}) taken in the ${E(dshDay(s))} US session.</b>${by('sector')[0]?` The largest cluster is ${E(by('sector')[0][0])}, ${dshR(by('sector')[0][1].v/r1)}.`:''}</p>`;
   h+=`<div class="dsh-kpis">${big('Open risk',dshUsd(tot),dshR(tot/r1),'entries to stops')}${big('Taken today',dshUsd(today),dshR(today/r1),E(dshDay(s))+' session')}
     ${big('Paper P&amp;L today',pTk.length?dshUsd(pnlT,1):'–',pTk.length?dshR(pnlT/r1,1):'no price',pTk.length<pp.length?`${pTk.length} of ${pp.length} priced`:'',pnlT>0?'dsh-up':pnlT<0?'dsh-dn':'')}
-    ${big('Paper P&amp;L open',dshUsd(pnlS,1),dshR(pnlS/r1,1),'since entry',pnlS>0?'dsh-up':pnlS<0?'dsh-dn':'')}</div>`;
+    ${big('Paper P&amp;L open',dshUsd(pnlS,1),dshR(pnlS/r1,1),'since entry',pnlS>0?'dsh-up':pnlS<0?'dsh-dn':'')}
+    ${rl.length?big('Real P&amp;L today',rT.length?dshUsd(rnT,1):'–',rT.length?dshR(rnT/r1,1):'no price',rT.length<rl.length?`${rT.length} of ${rl.length} priced`:'Aegis book',rnT>0?'dsh-up':rnT<0?'dsh-dn':''):''}
+    ${rl.length?big('Real P&amp;L open',rPr?dshUsd(rnS,1):'–',rPr?dshR(rnS/r1,1):'no price','since entry, Aegis book',rnS>0?'dsh-up':rnS<0?'dsh-dn':''):''}</div>`;
   const bars=(rows)=>{const mx=Math.max(1,...rows.map(x=>x[1].v));return rows.map(([k,x])=>`<div class="dsh-bar"><span title="${E(x.t.join(', '))}">${E(k)}</span><i style="width:${(x.v/mx*100).toFixed(0)}%"></i><b>${dshR(x.v/r1)}</b><em>${E(x.t.join(', '))}</em></div>`).join('')};
   h+=open.length?`<div class="dsh-two"><div><h4>Risk by sector</h4>${bars(by('sector'))}</div><div><h4>Risk by industry</h4>${bars(by('industry'))}</div></div>`:'<p class="small mute">No open position carries a stop, so there is no open risk to show.</p>';
   if(cl.length)h+=`<p class="small" style="margin:6px 0 0">Closed paper trades: ${cl.length}, together ${dshR(clP/r1,1)} (${dshUsd(clP,1)}).</p>`;
