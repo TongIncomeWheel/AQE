@@ -301,6 +301,10 @@ a.dsh-tile:hover{outline:1px solid var(--gold)}
 span.dsh-word.dsh-fgw-xf,span.dsh-word.dsh-fgw-f,span.dsh-word.dsh-fgw-n,span.dsh-word.dsh-fgw-g,span.dsh-word.dsh-fgw-xg{background:none;font-size:13px}
 .dsh-fgt td{height:auto}.dsh-fgc{width:92px;white-space:nowrap;text-align:right}.dsh-fgc b{display:inline-block;width:24px;text-align:right;font:600 12px var(--mono)}
 .dsh-pill{display:inline-block;font:600 10.5px var(--font);padding:0 6px;border-radius:999px;border:1px solid var(--warn);color:var(--warn);white-space:nowrap;vertical-align:1px}
+.dsh-rank .dsh-t td{vertical-align:middle}.dsh-rn{max-width:220px}
+.dsh-bc{width:46%;min-width:170px;white-space:nowrap}.dsh-db{display:inline-block;position:relative;width:calc(100% - 80px);height:8px;vertical-align:middle;background:linear-gradient(var(--rule),var(--rule)) 50% 0/1px 100% no-repeat}
+.dsh-db i{position:absolute;top:0;height:8px;border-radius:2px}.dsh-db i.p{background:var(--pos)}.dsh-db i.n{background:var(--neg)}.dsh-dbv{display:inline-block;width:76px;text-align:right;font:500 12px var(--mono)}
+.dsh-tag{font:700 10px var(--font);letter-spacing:.05em;padding:1px 6px;border-radius:999px;background:var(--goldd);color:var(--goldb);border:1px solid var(--gold);white-space:nowrap}
 .dsh-mini{display:inline-block;width:56px;height:5px;border-radius:3px;background:var(--hi);vertical-align:middle;margin-right:4px;overflow:hidden}.dsh-mini i{display:block;height:100%;background:var(--gold)}
 </style>
 </head>
@@ -3203,9 +3207,26 @@ function dshMoney(){const S=(D.brief&&D.brief.sectors)||{},rows=S.rows||[],stron
   h+=`<p class="small" style="margin:6px 0 0"><b>${dshLk('#sectors','Strong sectors')}</b> <span class="mute">(the desk's one test: breadth, rising trend and strength, top 5)</span>: ${(S.strong||[]).length?(S.strong||[]).map(E).join(', '):'none pass today'}.</p>`;
   if(M)h+=`<p class="small" style="margin:6px 0 0"><b>Money since the open</b> <span class="mute">(monitor, ${E(M.checked_at)})</span>: ${E(M.headline)}</p>`;
   else h+=`<p class="small" style="margin:6px 0 0;color:var(--o)">The intraday money read is not available: ${E(TRFAIL.money||'the monitor has not written one yet')}.</p>`;
-  const th=((D.themes&&D.themes.baskets)||[]).filter(b=>b.leading).sort((a,b)=>(b.rs_1m??0)-(a.rs_1m??0));
-  h+=`<p class="small" style="margin:6px 0 0"><b>${dshLk('#themes','Leading themes ('+th.length+')')}</b>: ${th.length?th.map(b=>`${E(b.display_name||b.name)} <span class="mute">${b.ret_pct&&b.ret_pct['1m']!=null?(b.ret_pct['1m']>0?'+':'')+Number(b.ret_pct['1m']).toFixed(1)+'% 1m':''}</span>`).join(', '):'none today'}.</p>`;
-  return dshCard('Where the money is',h,'','#money','quotes')}
+  return dshCard('Where the money is',dshMTabs()+(DSHMT==='industry'?dshInd():DSHMT==='theme'?dshThm():h),'','#money','quotes')}
+/* Where the money is: Sector / Industry / Theme tabs (PM 9 Dec: "the latter 2 in text is a bit hard to read"). Each is a ranked bar list;
+   strong / leading come from the desk's ONE definitions (brief.sectors, stock_industries, themes.baskets[].leading). */
+let DSHMT=['sector','industry','theme'].includes(store.get('dsh-mt','sector'))?store.get('dsh-mt','sector'):'sector';
+function dshMTabs(){const b=(k,l)=>`<button type="button" class="dsh-seg${DSHMT===k?' on':''}" data-dshmt="${k}">${l}</button>`;return`<div class="dsh-segs" role="tablist" aria-label="Sector, industry or theme">${b('sector','Sector')}${b('industry','Industry')}${b('theme','Theme')}</div>`}
+/* one ranked row: name, a bar from zero (right = up, left = down) with the value, then up to two extra cells and a tag */
+function dshBarRows(rows,mx,cols){return`<div class="dsh-scroll dsh-rank" style="max-height:470px"><table class="dsh-t"><thead><tr><th>${E(cols[0])}</th><th class="num">${E(cols[1])}</th><th class="dsh-bc">${E(cols[2])}</th>${cols.slice(3).map(c=>`<th class="num">${E(c)}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(r=>{const v=r.v,w=v==null?0:Math.min(50,Math.abs(v)/mx*50);
+  return`<tr><td class="dsh-rn">${r.href?dshLk(r.href,E(r.name)):E(r.name)}${r.sub?`<div class="dsh-sub">${E(r.sub)}</div>`:''}</td><td class="num">${r.n!=null?E(r.n):''}</td>
+    <td class="dsh-bc"><span class="dsh-db" title="${E(r.name)}: ${v==null?'no reading':(v>0?'+':'')+v.toFixed(1)+'%'}"><i class="${v>=0?'p':'n'}" style="${v>=0?'left:50%':'right:50%'};width:${w.toFixed(1)}%"></i></span><span class="dsh-dbv">${v==null?'–':dshCol(v,(v>0?'+':'')+v.toFixed(1)+'%')}</span></td>
+    ${(r.x||[]).map(x=>`<td class="num">${x}</td>`).join('')}<td>${r.tag?`<span class="dsh-tag">${E(r.tag)}</span>`:''}</td></tr>`}).join('')}</tbody></table></div>`}
+function dshInd(){const I=(D&&D.stock_industries)||{};if(I.status!=='OK'||!(I.rows||[]).length)return`<div class="dsh-loud">The industry ranking is not in data.json: ${E(I.reason||'stock_industries missing')}.</div>`;
+  const R=I.rows.slice().sort((a,b)=>(b.strong-a.strong)||(b.gain_6m_pct-a.gain_6m_pct)),ns=R.filter(r=>r.strong).length,mx=Math.max(1,...R.map(r=>Math.abs(r.gain_6m_pct||0)));
+  let h=`<p class="dsh-call"><b>${ns} of ${R.length} industries pass the strong test</b> (at least half the stocks above the 50-day and a 6-month gain in the top 30%). Strongest: ${R.filter(r=>r.strong).slice(0,3).map(r=>E(r.name)+' '+dshPct(r.gain_6m_pct,1)).join(', ')||'none'}.</p>`;
+  return h+dshBarRows(R.map(r=>({name:r.name,href:'#industry',n:r.n,v:r.gain_6m_pct,x:[`${Number(r.above_50).toFixed(0)}%`],tag:r.strong?'STRONG':null})),mx,['Industry','Stocks','6-month gain','Above 50d'])+`<p class="dsh-sub" style="margin:4px 0 0">All ${R.length} industries with 3 or more stocks, strong first, then by 6-month gain. As of ${E(dshDay(I.as_of||D.meta.session))} close.</p>`}
+function dshThm(){const T=(D&&D.themes)||{},B=T.baskets||[];if(T.status!=='OK'||!B.length)return`<div class="dsh-loud">The theme ranking is not in data.json: ${E(T.reason||'themes missing')}.</div>`;
+  const live={};((TRM&&TRM.groups)||[]).forEach(g=>{if(g.kind==='theme'&&g.vs_prev_close_pct!=null)live[g.name]=g.vs_prev_close_pct});const hasLive=Object.keys(live).length>0;
+  const R=B.slice().sort((a,b)=>(b.leading-a.leading)||((b.rs_1m??0)-(a.rs_1m??0))),nl=R.filter(b=>b.leading).length,m1=b=>b.ret_pct&&b.ret_pct['1m']!=null?+b.ret_pct['1m']:null,mx=Math.max(1,...R.map(b=>Math.abs(m1(b)||0)));
+  const td=b=>{const n=b.display_name||b.name,v=live[n]!=null?live[n]:(b.ret_pct&&b.ret_pct['1d']);return v==null?'–':`${dshCol(v,(v>0?'+':'')+Number(v).toFixed(1)+'%')}${live[n]!=null?'<div class="dsh-sub">monitor</div>':''}`};
+  let h=`<p class="dsh-call"><b>${nl} of ${R.length} themes are leading</b> (trending up and in the top 20% on one-month strength): ${R.filter(b=>b.leading).slice(0,4).map(b=>E(b.display_name||b.name)+' '+dshPct(m1(b),1)).join(', ')||'none'}.</p>`;
+  return h+dshBarRows(R.map(b=>({name:b.display_name||b.name,href:'#themes',sub:b.stage_name||'',n:b.n_names,v:m1(b),x:[td(b)],tag:b.leading?'LEADING':null})),mx,['Theme','Stocks','1-month','Today'])+`<p class="dsh-sub" style="margin:4px 0 0">All ${R.length} themes, leading first, then by one-month strength. "Today" is ${hasLive?'the monitor\'s latest intraday read (marked monitor) where it watches the theme, else ':''}the last close.</p>`}
 /* the held book: paper rows (ppRows, the Paper book's own marks) and the journal's stock positions */
 function dshBook(){const out=[],P=ppRows(),r1=ppR1();
   if(P)P.rows.filter(r=>(r.t.status||'open')==='open').forEach(r=>{const m=r.m,t=r.t,tk=String(t.ticker).toUpperCase(),q=DSHQ[tk];
@@ -3337,6 +3358,7 @@ function dshDraw(){const el=$('v-dashboard');if(!el||!D)return;const keep=el.que
   document.body.classList.toggle('dsh-comfy',DSHCOMFY);dshFlash(el);
   el.querySelectorAll('[data-dshd]').forEach(b=>b.onclick=()=>{DSHCOMFY=b.dataset.dshd==='1';store.set('dsh-comfy',DSHCOMFY);dshDraw()});
   dshStatus();$('dsh-ref').onclick=()=>dshRefresh(false);
+  el.querySelectorAll('[data-dshmt]').forEach(b=>b.onclick=()=>{DSHMT=b.dataset.dshmt;store.set('dsh-mt',DSHMT);dshDraw()});
   el.querySelectorAll('[data-dshheld]').forEach(b=>b.onclick=()=>{DSHHELD=b.dataset.dshheld;store.set('dsh-held',DSHHELD);dshDraw()})}
 /* ---------- VIX, live (PM 9 Dec): level, change, against its 50- and 200-day, a 90-session line, one word. Cut-offs written on the card. */
 const DSH_VIXW=[[15,'calm'],[20,'normal'],[30,'nervous'],[Infinity,'fearful']];

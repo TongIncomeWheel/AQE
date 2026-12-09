@@ -47,3 +47,9 @@ About 23 quote calls + 3 news/calendar calls a refresh, one symbol a call, paced
   (or no connector), LOUD band and fallback to the build's `brief.calendar.earnings` list. Capability now needs FMP `calendar` too.
   Layout held as is: the conductor drew a canvas proposal (https://claude.ai/artifact/Rbqc3G9HzgQaALNSfTaxbQ); wait for the PM's
   choice between it and this preview before any layout rework.
+- 2026-12-09 (PM: "where the money should have the Sector / Industry / Theme - the latter 2 in text is a bit hard to read") —
+  Where the money is card now has three tabs (store `dsh-mt`): Sector (heat map of the 11 funds, as before), Industry (all
+  127 industries from `data.stock_industries`, strong first then 6-month gain, bar from zero, % above the 50-day, STRONG tag),
+  Theme (all 96 baskets from `data.themes`, leading first then one-month strength, bar of the 1-month return, "Today" = the
+  monitor's intraday theme move where it watches it (marked monitor) else the 1-day close, LEADING tag). One ranked-bar
+  renderer `dshBarRows`. Strong / leading are the desk's ONE definitions; nothing re-ranked.
