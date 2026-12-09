@@ -1,0 +1,30 @@
+# Dashboard — section memory
+
+## What it is
+One dense screen, first in the rail and the desk's landing route (`#dashboard`; an empty hash now lands here, not on
+Summary). PM's brief (9 Dec 2026): "like a Bloomberg terminal" as a LAYOUT idea only (dense, dark, multi-panel); every
+word, number and colour is ours (palette: `aqev2/design/_shared/spec.md`).
+
+## Panels and sources (nothing recomputed)
+| Panel | Reads |
+|---|---|
+| Answer line + tape | Weather (`data.weather_one`), live FMP quotes SPY QQQ IWM RSP ^GSPC ^VIX, open risk, monitor GO names |
+| Market | `weather_one`, latest `house_view.days`, `brief.technicals` 20/50/200-day (SPY QQQ IWM; RSP has none), `stage_weather.market` stage + distribution days, RSP and IWM vs SPY today |
+| Where the money is | 11 sector funds live (else `brief.sectors.rows` chg_1d), heat map, strong = `brief.sectors.strong_etfs` (the ONE definition), `money_status.json` headline, leading themes = `themes.baskets[].leading` |
+| Open risk and performance | `ppRows()` (paper) + journal stock positions; risk = (entry − stop) × shares; taken today = entry session = this US session (`trCtxNow`); by sector/industry via `sector_query` members, then `triggers.js` stocks, then `aic.js` names |
+| Held positions | Paper: `ppRows()` marks (page live > monitor > close), confirmed on the close = `ppMark.confirm`. Real: `data.journal.open_positions` (stop = `stop_live_broker` / `stop_reference`) and option legs. Filter Paper / Real / All in browser store `dsh-held` |
+| Shortlist and alerts | `slAll()`, `trArmCur()`, monitor `TRS.names[].tier` (go / ready / broken), `TRS.items` state NEAR |
+| Key levels | `triggers.js` market triggers from Market read on ^GSPC; acts / wrong-if levels on held + ticked + armed names, nearest first |
+| News and macro | FMP `news` (general-news, search-stock-news on held + watched), `economics` economics-calendar (US, High/Medium, UTC → SGT); fallback `brief.calendar.ahead` |
+| Desk view | `aic.js` chair verdict (first sentence) + counts, house view daily / money / weekly headlines |
+
+Refresh: on first open and on the Refresh button; every 5 minutes while the US market is open and the tab is visible.
+About 23 quote calls + 3 news/calendar calls a refresh, one symbol a call, paced.
+
+## Log
+- 2026-12-09 — Built v1 on branch `claude/aqe-dashboard` (draft PR). Preview artifact "AqE Dashboard (preview)",
+  separate from the pinned desk. Page capability for the preview: FMP `quote`, `aftermarket-quote`, `news`, `economics`;
+  Github MCP Connector `get_file_contents`, `create_or_update_file`; `db`, `user`, `comments`. Open: the real book reads
+  the journal from the last data build (25 Nov, 14 days old at build) and flags its age; the journal has 0 stock
+  positions and 43 option legs. RSP has no 20/50/200-day in `brief.technicals` (shown as –). Not checked live in Claude
+  (the connector calls only run in the viewer): the news and economics reply shapes were read from real calls in-session.
