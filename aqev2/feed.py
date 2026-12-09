@@ -174,6 +174,9 @@ def pull_prices(tickers, old: pd.DataFrame | None):
     panel = new if old is None or not len(old) else pd.concat([old, new])
     panel = (panel.dropna(subset=["close"]).drop_duplicates(["ticker", "date"], keep="last")
              .sort_values(["ticker", "date"]).reset_index(drop=True))
+    # Never keep a weekend bar. FMP sent Sunday 6 Dec 2026 bars for 12 names; one such row leaves a gap in
+    # every stock's moving averages, and breadth read 0.3% above the 50-day instead of 46%.
+    panel = panel[pd.to_datetime(panel["date"]).dt.dayofweek < 5].reset_index(drop=True)
     return panel, failed
 
 

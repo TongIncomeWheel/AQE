@@ -37,3 +37,15 @@ Read `aqev2/agents/SHARED.md` first. Owns the **AIC** section (left rail): CIO w
 - Tally bar: PM set ADVANCE at 3 of 7 on 2 Dec 2026 (run 1 used 4 of 7 and advanced nothing). Our own clause: advance also needs more voices on advance than on pass. PASS stays 4 of 7, quorum 5.
 - Conductor: merge, rebuild, republish (aic.js added to the artifact file list).
 - 2026-12-05 — PM: ONE definition of a strong sector (see SHARED.md). market_v2.sector_funnel builds it; data.json brief.sectors carries strong / strong_etfs / funnel / rows[].strength; assessment STRONG = passes the test, BROAD = half+ above the 50-day but not strong. AIC: packet strong_sectors reads Entry Scanner sectors side strong, so it follows the test with no code change.
+
+- **Run 5, session 2026-12-08 (conductor, 9 Dec).** 248 names (45 scan, 207 Entry Scanner set-ups, 4 both): 0 ADVANCE,
+  85 HOLD, 163 PASS; 7 of 7 voices counted, all forms passed `check` first time. Contested: ATEN and PANW (3 ADVANCE /
+  4 HOLD each). QA filed 1 fatal (ATEN parabolic) + 6 serious + 2 notes; O'Neil, Livermore, Seow conceded ATEN; O'Neil,
+  Minervini conceded PANW; Seow stood on PANW (buy stop above 474.29). Near-misses at 2 of 7: ADPT, BOX (Minervini +
+  Raschke), LFST (Elder + Raschke), HAS (Elder + Wyckoff), TNL, XNCR (Raschke + Wyckoff).
+  Lessons: (1) the first packet was built on a build broken by weekend price bars (breadth 0.3%); the voices were stopped
+  and the packet rebuilt; check `brief.breadth.above_50` before `run.py packet`. (2) The QA seat looks for
+  `forms/elder.json`; the file is `forms/elder-lens.json`, so it wrongly reported Elder's form missing: tell it the
+  path in the task text. (3) QA read the identical scan odds on two names as a join fault: the odds belong to the
+  set-up family, not the stock; say so in the QA task text next time. (4) O'Neil's first rebuttal quoted figures from the
+  challenge text that were not in its own slice (29.79, 28.55, 29.53); one SendMessage fixed it.
