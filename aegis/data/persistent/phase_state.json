@@ -2,11 +2,11 @@
  "x_version": "1.1.0",
  "phases": {
   "post_market": {
-   "status": "partial",
-   "run_date": "2026-11-25",
-   "run_at_utc": "2026-11-25T22:25:03+00:00",
-   "journal_date": "2026-11-25",
-   "note": "Journal, portfolio ledger, and today's rendered trade-journal md verified pushed+read-back on GitHub main (commits 572a2a5/2088e5b/ca7e6ea/81ac806/16e1242). Trade journal RECOVERY data (data/persistent/trade_journal.json, 591 fills, 39 trades, ~325KB) is rebuilt correctly and committed to the local git clone in this container, but could NOT be delivered to GitHub main this run -- the file exceeds what a single connector push_files/create_or_update_file call can carry in this session (confirmed failure: response exceeds output-token ceiling). This is an environment/connector capacity limit, not a data defect. Until it is pushed, AQE/committee readers of main will still see the STALE INCOMPLETE_PUSH_IN_PROGRESS_DO_NOT_TRUST placeholder for this one file. PM/engineering should push data/persistent/trade_journal.json to main from a session/tool that can carry the full payload (e.g. local PC git push, or a connector call chunked differently)."
+   "status": "ok",
+   "run_date": "2026-12-09",
+   "run_at_utc": "2026-12-09T13:18:04+00:00",
+   "journal_date": "2026-12-08",
+   "note": "Scheduled run 2026-12-09, Stages 1-2 only (PM override 9 Dec 2026, Aegis book = BB only). Journal verified pushed+read-back on GitHub main (commit 22fafd2b19e81452c98cdf79270338616a709dc9); aegis_membership.json (BB added, commit f07f55555a290d871852e4f289b954be56e566d7) and option_membership.json (42 BB-only-ruling rejections, commit 847e83fb60fcf3f4520222799fb71c9a5db0659c) both verified pushed+read-back. overnight_brief_2026-12-08.json and dyncap_ledger.json pushed (commit f07f5556...), not independently diffed. trade_journal.json (persistent store) was found corrupted on disk (poison sentinel key + missing schema keys from the 2026-11-25 run's failed 591-fill push) and was schema-repaired locally so the batch could run -- this repair restores ONE seeded fill (OXY) only, does NOT restore the lost ~591-fill history, and has NOT been pushed to GitHub main (still carries the stale INCOMPLETE_PUSH_IN_PROGRESS placeholder there). portfolio_ledger.json and the Stage-3 trade-journal render were not run this session (Stage 3 explicitly skipped per PM instruction) and are not pushed. Raw broker_pull payloads for 2026-12-08 (tiger_filled_orders.json, tiger_option_positions.json) remain local-only, committed but not pushed, due to connector payload-size risk. Native git push from this container still gets 403 'not in this session's authorized repository set' -- unresolved from within this session."
   },
   "premarket_data": {
    "status": "ok",
