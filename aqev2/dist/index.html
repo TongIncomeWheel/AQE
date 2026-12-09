@@ -293,7 +293,7 @@ a.dsh-tile:hover{outline:1px solid var(--gold)}
 .dsh-w-calm{color:var(--pos)}.dsh-w-normal{color:var(--text-2)}.dsh-w-nervous{color:var(--warn)}.dsh-w-fearful{color:var(--neg)}
 .dsh-spark{display:block;overflow:visible}.dsh-line{fill:none;stroke:var(--info);stroke-width:1.6;vector-effect:non-scaling-stroke}.dsh-dot{fill:var(--info);stroke:var(--surface);stroke-width:1.5}
 .dsh-ref{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
-.dsh-fg{display:flex;gap:12px;align-items:center;margin-bottom:6px}.dsh-fg-n{font:600 34px/1 var(--mono)}.dsh-fg-n small{font:500 11px var(--font);color:var(--text-2);margin-left:3px}
+.dsh-fg{display:flex;gap:12px;align-items:center;margin-bottom:6px}.dsh-fg-n{font:600 34px/1 var(--mono);white-space:nowrap}.dsh-fg-n small{font:500 11px var(--font);color:var(--text-2);margin-left:3px}
 .dsh-fgbar{position:relative;display:flex;height:10px;border-radius:5px;overflow:visible;gap:2px;margin:4px 0 2px}.dsh-fgbar i{display:block;height:100%}.dsh-fgbar i:first-child{border-radius:5px 0 0 5px}.dsh-fgbar i:last-of-type{border-radius:0 5px 5px 0}
 .dsh-fgbar em{position:absolute;top:-4px;width:3px;height:18px;margin-left:-1.5px;background:var(--text);border:1px solid var(--surface);border-radius:2px}
 .dsh-fgax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:6px}
@@ -3375,9 +3375,9 @@ function dshFGCard(){const F=window.AQE_FG;
   if(ok.length<P.length)h+=`<div class="dsh-loud"><b>${ok.length} of ${P.length} inputs.</b> Missing: ${E(P.filter(p=>p.status!=='OK').map(p=>p.label+' ('+(p.reason||'not read')+')').join('; '))}.</div>`;
   if(hist.length>5)h+=dshSpark(hist,{h:34,refs:[25,50,75],label:'The gauge over the last year; dashed lines at 25, 50 and 75'})+'<div class="dsh-sub">The gauge over the last year (dashed: 25, 50, 75).</div>';
   h+=`<table class="dsh-t dsh-fgt"><tbody>${P.map(p=>{const ok=p.status==='OK';const val=!ok?'<span class="dsh-dn">missing</span>':p.key==='breadth'?(p.sub||[]).map(s=>`${s.unit==='%'?Number(s.value).toFixed(1)+'%':(s.value>0?'+':'')+s.value}`).join(' · '):`${p.value>0?'+':''}${Number(p.value).toFixed(2)}${p.unit==='%'?'%':' pts'}`;
-    return`<tr title="${E(p.what)}${ok&&p.low!=null?'. One-year range '+Number(p.low).toFixed(2)+' to '+Number(p.high).toFixed(2):''}"><td>${E(p.label)}<div class="dsh-sub">${E(p.what)}</div></td><td class="num small">${val}<div class="dsh-sub">${ok?(p.live?'live':'close'):''}</div></td>
+    return`<tr title="${E(p.what)}${ok&&p.low!=null?'. One-year range '+Number(p.low).toFixed(2)+' to '+Number(p.high).toFixed(2):''}"><td>${E(p.label)}</td><td class="num small">${val}<div class="dsh-sub">${ok?(p.live?'live':'close'):''}</div></td>
       <td class="dsh-fgc">${ok?`<span class="dsh-mini"><i style="width:${p.score.toFixed(0)}%"></i></span><b>${dshK('fg-'+p.key,p.score,Math.round(p.score))}</b>`:'–'}</td></tr>`}).join('')}</tbody></table>`;
-  h+=`<p class="dsh-sub" style="margin:4px 0 0">Our own gauge: each input scored 0 to 100 by where it sits in its own one-year range (0 = the year's most fearful reading), then averaged. Bands: ${E(F.rule&&F.rule.bands||'')}. Built ${E(F.built_at||'')}.</p>`;
+  h+=`<p class="dsh-sub" style="margin:4px 0 0">${P.map(p=>`<b>${E(p.label)}</b>: ${E(p.what)}`).join('. ')}.</p><p class="dsh-sub" style="margin:4px 0 0">Our own gauge: each input scored 0 to 100 by where it sits in its own one-year range (0 = the year's most fearful reading), then averaged. Bands: ${E(F.rule&&F.rule.bands||'')}. Built ${E(F.built_at||'')}.</p>`;
   return dshCard('Fear and greed',h,'','#summary',live?'quotes':'file')}
 let DSHFIRST=true,DSHCOMFY=!!store.get('dsh-comfy',false);
 function dashTab(){dshDraw();if(DSHFIRST){DSHFIRST=false;dshRefresh(true)}}

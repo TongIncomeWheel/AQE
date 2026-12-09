@@ -236,7 +236,7 @@ def build() -> dict:
         out["status"] = "PARTIAL"
         out["reason"] = f"{len(ok)} of {len(INPUTS)} inputs: missing " + "; ".join(f"{p['label']} ({p['reason']})" for p in out["parts"] if p["status"] != "OK")
     if hist:
-        h = pd.concat(hist, axis=1).dropna(how="all").iloc[-WINDOW:]
+        h = pd.concat(hist, axis=1, sort=True).dropna(how="all").iloc[-WINDOW:]
         g = h.mean(axis=1, skipna=True).dropna()
         out["history"] = [[str(i.date()), round(float(x), 1)] for i, x in g.items()]
         out["history_inputs"] = sorted(hist)
