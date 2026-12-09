@@ -300,6 +300,7 @@ a.dsh-tile:hover{outline:1px solid var(--gold)}
 .dsh-fgw-xf{background:var(--neg);color:var(--neg)}.dsh-fgw-f{background:color-mix(in srgb,var(--neg) 50%,var(--surface));color:var(--neg-fg)}.dsh-fgw-n{background:var(--hi);color:var(--text-2)}.dsh-fgw-g{background:color-mix(in srgb,var(--pos) 50%,var(--surface));color:var(--pos-fg)}.dsh-fgw-xg{background:var(--pos);color:var(--pos)}
 span.dsh-word.dsh-fgw-xf,span.dsh-word.dsh-fgw-f,span.dsh-word.dsh-fgw-n,span.dsh-word.dsh-fgw-g,span.dsh-word.dsh-fgw-xg{background:none;font-size:13px}
 .dsh-fgt td{height:auto}.dsh-fgc{width:92px;white-space:nowrap;text-align:right}.dsh-fgc b{display:inline-block;width:24px;text-align:right;font:600 12px var(--mono)}
+.dsh-pill{display:inline-block;font:600 10.5px var(--font);padding:0 6px;border-radius:999px;border:1px solid var(--warn);color:var(--warn);white-space:nowrap;vertical-align:1px}
 .dsh-mini{display:inline-block;width:56px;height:5px;border-radius:3px;background:var(--hi);vertical-align:middle;margin-right:4px;overflow:hidden}.dsh-mini i{display:block;height:100%;background:var(--gold)}
 </style>
 </head>
@@ -3140,7 +3141,13 @@ async function dshQuotes(mcp,syms){const out={},miss=[];let fatal=null;
   return{out,miss,fatal}}
 const dshHeld=()=>{const P=ppTickers(),J=((D&&D.journal&&D.journal.open_positions)||[]).map(p=>String(p.ticker||p.symbol||'').toUpperCase()).filter(Boolean);return[...new Set([...P,...J])]};
 const dshWatch=()=>{const a=trArmCur(),A=a?(a.tickers||Object.keys(a.names||{})):[];return[...new Set([...slAll().map(x=>x.t),...A])]};
-let DSHLIVE='connecting';
+let DSHLIVE='connecting',DSHERN=null,DSHEERR=null;
+/* the next 5 US trading days, from today's New York date (today counts while it is a session) */
+function dshNext5(){let d=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date());const o=[];if(!ppIsSes(d))d=ppAddSes(d,1);o.push(d);while(o.length<5){d=ppAddSes(d,1);o.push(d)}return o}
+/* earnings dates for held, paper and shortlisted names: FMP's earnings calendar, else the build's own list (LOUD) */
+function dshErnMap(){if(DSHERN)return{m:DSHERN,src:'live'};const D5=dshNext5(),m={},W=new Set([...dshHeld(),...dshWatch()]);
+  (((D&&D.brief&&D.brief.calendar)||{}).earnings||[]).forEach(x=>{const d=String(x.date||'').slice(0,10);if(W.has(x.symbol)&&D5.includes(d)&&(!m[x.symbol]||d<m[x.symbol]))m[x.symbol]=d});return{m,src:'build'}}
+const dshErn=tk=>{const d=dshErnMap().m[tk];return d?` <span class="dsh-pill" title="Earnings report due ${E(dshDay(d))}">earnings ${E(dshDay(d))}</span>`:''};
 async function dshRefresh(auto){if(DSHBUSY)return;DSHBUSY=true;if(!DSHQAT)DSHLIVE='connecting';DSHNOTE='Reading the monitor files on GitHub…';dshStatus();
   try{await Promise.all([trLoad(true),trMoneyLoad()])}catch(e){}
   const mcp=await trMcp();
@@ -3153,8 +3160,10 @@ async function dshRefresh(auto){if(DSHBUSY)return;DSHBUSY=true;if(!DSHQAT)DSHLIV
     try{DSHNEWS=dshRead(await mcp.callTool('FMP','news',{endpoint:'general-news',limit:14}));DSHNERR=null}catch(e){DSHNEWS=null;DSHNERR=trMcpWords(e)}
     const nm=[...new Set([...held,...dshWatch()])].slice(0,40);
     if(nm.length){try{DSHNAMES=dshRead(await mcp.callTool('FMP','news',{endpoint:'search-stock-news',symbols:nm,limit:20}))}catch(e){DSHNAMES=null}}else DSHNAMES=[];
-    const f=new Date(),t=new Date(Date.now()+4*864e5),ymd=d=>d.toISOString().slice(0,10);
-    try{DSHMAC=dshRead(await mcp.callTool('FMP','economics',{endpoint:'economics-calendar',from_date:ymd(new Date(Date.now()-864e5)),to_date:ymd(t)}));DSHMERR=null}catch(e){DSHMAC=null;DSHMERR=trMcpWords(e)}}
+    const D5=dshNext5(),ymd=d=>d.toISOString().slice(0,10);
+    try{DSHMAC=dshRead(await mcp.callTool('FMP','economics',{endpoint:'economics-calendar',from_date:ymd(new Date(Date.now()-864e5)),to_date:D5[D5.length-1]}));DSHMERR=null}catch(e){DSHMAC=null;DSHMERR=trMcpWords(e)}
+    try{const a=dshRead(await mcp.callTool('FMP','calendar',{endpoint:'earnings-calendar',from_date:D5[0],to_date:D5[D5.length-1]})),W=new Set([...held,...dshWatch()]),m={};
+      a.forEach(x=>{const s=x&&x.symbol,d=x&&String(x.date||'').slice(0,10);if(s&&W.has(s)&&D5.includes(d)&&(!m[s]||d<m[s]))m[s]=d});DSHERN=m;DSHEERR=null}catch(e){DSHERN=null;DSHEERR=trMcpWords(e)}}
   DSHNOTE='';DSHBUSY=false;dshDraw();
   clearTimeout(DSHT);if(trPhaseNow()==='open')DSHT=setTimeout(()=>{if(!document.hidden&&(location.hash||'#dashboard').slice(1)==='dashboard')dshRefresh(true)},5*60000)}
 /* a price: live first, else the last close in the data files */
@@ -3233,7 +3242,7 @@ function dshHeldCard(){const B=dshBook(),f=DSHHELD,rows=B.filter(b=>f==='all'||b
   if(rows.length)h+=`<div class="dsh-scroll"><table class="dsh-t"><thead><tr><th>Book</th><th>Ticker</th><th class="num">Shares</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Price</th><th class="num">P&amp;L</th><th class="num">R</th><th class="num">To stop</th><th class="num">Risk</th><th>Confirmed on the close</th><th>Sector · industry</th></tr></thead><tbody>${rows.map(b=>{const sc=dshSec(b.tk),c=b.conf||{},st=b.stopState;
     const cf=c.state==='yes'?`<span class="dsh-up"><b>Yes</b></span> <span class="mute">${dshPx(c.close)} on ${E(ppDay(c.session))}</span>`:c.state==='no'?`<span style="color:var(--o)"><b>No</b></span> <span class="mute">${dshPx(c.close)} under ${dshPx(b.m&&b.m.buy_point)}</span>`:c.state==='pending'?'<span class="mute">the close decides</span>':c.state==='none'?'<span class="mute">no buy point</span>':'<span class="mute">–</span>';
     const flag=st==='HIT'||st==='HIT_CLOSE'?' <b class="dsh-dn">STOP HIT</b>':st==='UNDER'?' <b style="color:var(--o)">under</b>':'';
-    return`<tr${flag?' class="dsh-hit"':''}><td><span class="chip ${b.book==='Paper'?'c-n':'c-y'}" style="font-size:11px;padding:1px 7px">${b.book}</span></td><td>${dshLk(b.book==='Paper'?'#triggers':'#stages','<b class="dsh-tkr">'+E(b.tk)+'</b>',b.book==='Paper'?'Paper book on the Monitor':'Held book on Stage weather')}</td><td class="num">${E(b.sh)}</td><td class="num">${dshPx(b.entry)}</td><td class="num">${b.stop!=null?dshPx(b.stop):'<span class="dsh-dn">none</span>'}${flag}</td>
+    return`<tr${flag?' class="dsh-hit"':''}><td><span class="chip ${b.book==='Paper'?'c-n':'c-y'}" style="font-size:11px;padding:1px 7px">${b.book}</span></td><td>${dshLk(b.book==='Paper'?'#triggers':'#stages','<b class="dsh-tkr">'+E(b.tk)+'</b>',b.book==='Paper'?'Paper book on the Monitor':'Held book on Stage weather')}${dshErn(b.tk)}</td><td class="num">${E(b.sh)}</td><td class="num">${dshPx(b.entry)}</td><td class="num">${b.stop!=null?dshPx(b.stop):'<span class="dsh-dn">none</span>'}${flag}</td>
       <td class="num">${dshK('hp-'+b.book+b.tk,b.price,b.price!=null?dshPx(b.price):'–')}<div class="dsh-sub">${E(b.by==='page'||b.by==='live'?'live':b.by==='monitor'?'monitor':b.by==='journal'?'journal mark':'last close')}</div></td><td class="num">${dshK('hl-'+b.book+b.tk,b.pnl,b.pnl!=null?dshCol(b.pnl,dshUsd(b.pnl,1)):'–')}</td><td class="num">${b.pr!=null?dshCol(b.pr,dshR(b.pr,1)):'–'}</td>
       <td class="num">${b.dist!=null?`${b.dist.toFixed(1)}%`:'–'}</td><td class="num">${b.risk!=null?`${dshUsd(b.risk)} <span class="mute">${ppRiskLabel(b.riskR)||''}</span>`:'–'}</td><td class="small">${cf}</td><td class="small">${E(sc.sector||'–')}<div class="dsh-sub">${E(sc.industry||'')}</div></td></tr>`}).join('')}</tbody></table></div>`;
   if(f!=='real'&&!P)h+=`<div class="dsh-loud">The paper book could not be read: ${E(TRFAIL.status||'no paper file on GitHub and none in triggers.js')}.</div>`;
@@ -3250,7 +3259,7 @@ function dshShort(){const L=slAll(),a=trArmCur(),A=a?(a.tickers||Object.keys(a.n
   let h=`<p class="dsh-call"><b>${L.length} ticked, ${A.length} armed${a?` (${E(a.armed_at)})`:''}.</b> ${TRS?`Of the watched names, ${go.length} GO, ${rd.length} ready and ${br.length} broken at the monitor's ${E(TRS.checked_at)} check; ${nk.length} within reach of a level.`:''}</p>`;
   if(!TRS)h+=`<div class="dsh-loud">The monitor's status file could not be read, so GO / READY / BROKEN is unknown here: ${E(TRFAIL.status||TRNOTE||'unknown reason')}.</div>`;
   if(TRS&&TRS.armed&&TRS.armed.status&&TRS.armed.status!=='OK')h+=`<div class="dsh-loud">The monitor did not read the armed set: ${E(TRS.armed.reason||'')}</div>`;
-  const nm=tk=>{const n=N[tk];return`<span class="dsh-tk" title="${E(n&&n.reason||'')}">${E(tk)}</span>`};
+  const nm=tk=>{const n=N[tk];return`<span class="dsh-tk" title="${E(n&&n.reason||'')}">${E(tk)}</span>${dshErn(tk)}`};
   const row=(lab,cls,arr,why)=>`<div class="dsh-tier"><span class="chip ${cls}">${lab} ${arr.length}</span><div>${arr.length?arr.map(t=>`${nm(t)}${why?`<span class="dsh-sub"> ${E(why(t))}</span>`:''}`).join(' '):'<span class="mute">none</span>'}</div></div>`;
   h+=row('GO','c-g',go,t=>(N[t]||{}).reason||'')+row('READY','c-y',rd)+row('BROKEN','c-r',br)+
     `<div class="dsh-tier"><span class="chip c-n">NEAR ${nk.length}</span><div>${nk.length?nk.map(t=>`${E(t)} <span class="dsh-sub">${near[t].map(x=>`${dshPx(x.lv)}${x.d!=null?' ('+Math.abs(x.d).toFixed(1)+'%)':''}`).join(', ')}</span>`).join(' · '):'<span class="mute">none</span>'}</div></div>`;
@@ -3266,15 +3275,20 @@ function dshLevels(){const B=TRG(),hv=dshHV(),g=dshP('^GSPC');let h='';
     if(px==null)return;lv.push({t,px,d:(t.level/px-1)*100,state:it.state||'–',held:dshHeld().includes(t.ticker)})});
   lv.sort((a,b)=>Math.abs(a.d)-Math.abs(b.d));
   h+=`<h4 style="margin-top:10px">Nearest levels on held and shortlisted names (${lv.length})</h4>`;
-  h+=lv.length?`<div class="dsh-scroll" style="max-height:300px"><table class="dsh-t"><thead><tr><th>Name</th><th>Level</th><th class="num">Price</th><th class="num">Away</th><th>Monitor</th></tr></thead><tbody>${lv.map(x=>`<tr><td><b>${E(x.t.ticker)}</b>${x.held?' <span class="chip c-n" style="font-size:10px;padding:0 6px">held</span>':''}</td><td class="small"><span style="color:${x.t.role==='acts'?'var(--g)':'var(--red)'}">${x.t.role==='acts'?'acts':'wrong if'}</span> ${E((TR_KIND[x.t.kind]||'').replace(/^an? /,''))} <b>${dshPx(x.t.level)}</b></td><td class="num">${dshPx(x.px)}</td><td class="num">${dshPct(x.d,1)}</td><td class="small">${E(String(x.state).replace(/_/g,' ').toLowerCase())}</td></tr>`).join('')}</tbody></table></div>`
+  h+=lv.length?`<div class="dsh-scroll" style="max-height:300px"><table class="dsh-t"><thead><tr><th>Name</th><th>Level</th><th class="num">Price</th><th class="num">Away</th><th>Monitor</th></tr></thead><tbody>${lv.map(x=>`<tr><td><b>${E(x.t.ticker)}</b>${dshErn(x.t.ticker)}${x.held?' <span class="chip c-n" style="font-size:10px;padding:0 6px">held</span>':''}</td><td class="small"><span style="color:${x.t.role==='acts'?'var(--g)':'var(--red)'}">${x.t.role==='acts'?'acts':'wrong if'}</span> ${E((TR_KIND[x.t.kind]||'').replace(/^an? /,''))} <b>${dshPx(x.t.level)}</b></td><td class="num">${dshPx(x.px)}</td><td class="num">${dshPct(x.d,1)}</td><td class="small">${E(String(x.state).replace(/_/g,' ').toLowerCase())}</td></tr>`).join('')}</tbody></table></div>`
     :`<p class="small mute">${B?'No held or shortlisted name has a level in the trigger book.':'The trigger book (triggers.js) did not load.'}</p>`;
   return dshCard('Key levels to watch',h,'','#triggers','quotes')}
 function dshNews(){let h='';const hv=dshHV(),[,dd]=dshLast(hv&&hv.days),[,mm]=dshLast(hv&&hv.money);
   /* macro: live calendar, else the data file's own */
   const sgtT=s=>{const t=Date.parse(String(s).replace(' ','T')+'Z');return isNaN(t)?E(s):dshSgt(t)};
-  let mac=null;if(DSHMAC)mac=DSHMAC.filter(x=>x.country==='US'&&['High','Medium'].includes(x.impact)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  h+=`<h4>Macro calendar, US <span class="mute">(SGT)</span></h4>`;
-  if(mac){h+=mac.length?`<div class="dsh-scroll" style="max-height:230px"><table class="dsh-t">${mac.map(x=>{const done=x.actual!=null;return`<tr${x.impact==='High'?' class="dsh-hi"':''}><td class="small" style="white-space:nowrap">${sgtT(x.date)}</td><td class="small"><b>${E(x.event)}</b></td><td class="num small">${done?`<b>${E(x.actual)}</b>`:'<span class="mute">due</span>'}</td><td class="num small mute">est ${E(x.estimate??'–')} · prev ${E(x.previous??'–')}</td></tr>`}).join('')}</table></div>`:'<p class="small mute">No high or medium US releases in the next four days.</p>'}
+  const D5=dshNext5(),nyD=s=>{const t=Date.parse(String(s).replace(' ','T')+'Z');return isNaN(t)?'':new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date(t))};
+  let mac=null;if(DSHMAC)mac=DSHMAC.filter(x=>x.country==='US'&&['High','Medium'].includes(x.impact)&&nyD(x.date)<=D5[4]).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const EM=dshErnMap(),ek=Object.keys(EM.m).sort((a,b)=>EM.m[a].localeCompare(EM.m[b])||a.localeCompare(b));
+  h+=`<h4>Earnings in the next 5 trading days, held and shortlisted (${ek.length})</h4>`;
+  if(EM.src!=='live')h+=`<div class="dsh-loud">FMP's earnings calendar was not read${DSHEERR?': '+E(DSHEERR):DSHQERR?' (no FMP connector in this view)':''}. These dates come from the last data build's earnings list, which covers the larger companies only.</div>`;
+  h+=ek.length?`<p class="small" style="margin:2px 0 6px">${ek.map(t=>`<b class="dsh-tkr">${E(t)}</b> <span class="dsh-pill">${E(dshDay(EM.m[t]))}</span>`).join(' · ')}</p>`:'<p class="small mute" style="margin:2px 0 6px">None of your held or shortlisted names reports in the next 5 trading days.</p>';
+  h+=`<h4>Macro calendar, US, next 5 trading days <span class="mute">(SGT; high and medium impact; high shaded)</span></h4>`;
+  if(mac){h+=mac.length?`<div class="dsh-scroll" style="max-height:230px"><table class="dsh-t">${mac.map(x=>{const done=x.actual!=null;return`<tr${x.impact==='High'?' class="dsh-hi"':''}><td class="small" style="white-space:nowrap">${sgtT(x.date)}</td><td class="small"><b>${E(x.event)}</b></td><td class="num small">${done?`<b>${E(x.actual)}</b>`:'<span class="mute">due</span>'}</td><td class="num small mute">est ${E(x.estimate??'–')} · prev ${E(x.previous??'–')}</td></tr>`}).join('')}</table></div>`:'<p class="small mute">No high or medium US releases in the next 5 trading days.</p>'}
   else{const C=(D.brief&&D.brief.calendar)||{};h+=`<div class="dsh-loud">Live macro calendar not read${DSHMERR?': '+E(DSHMERR):DSHQERR?' (no FMP connector in this view)':' yet'}. This is the calendar from the last data build (New York times).</div>`;
     h+=(C.ahead||[]).length?`<div class="dsh-scroll" style="max-height:230px"><table class="dsh-t">${(C.ahead||[]).map(x=>`<tr><td class="small" style="white-space:nowrap">${E(x.date)}</td><td class="small"><b>${E(x.event)}</b></td><td class="num small mute">est ${E(x.estimate??'–')}</td></tr>`).join('')}</table></div>`:''}
   const art=(x)=>{const u=dshUrl(x.url),t=Date.parse(String(x.publishedDate||'').replace(' ','T')+'Z');return`<li><span class="dsh-sub">${isNaN(t)?'':dshSgt(t)} · ${E(x.publisher||x.site||'')}${x.symbol?` · <b>${E(x.symbol)}</b>`:''}</span><div>${u?`<a href="${E(u)}" target="_blank" rel="noopener">${E(x.title)}</a>`:E(x.title)}</div></li>`};

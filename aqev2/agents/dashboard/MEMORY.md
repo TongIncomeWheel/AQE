@@ -41,3 +41,9 @@ About 23 quote calls + 3 news/calendar calls a refresh, one symbol a call, paced
   `dsh-comfy`); titles, tickers, tiles and the tape link to their desk section; checked in dark and light at 1440 and 1920.
   Layout: Market 4 · Fear and greed 3 · Money 5 / Risk 4 · Shortlist 4 · Levels 4 / Held 12 / News 8 · Desk view 4.
   Quotes now also read HYG and IEF (25 calls a refresh).
+- 2026-12-09 (v2b) — News and macro: the US macro calendar now covers the next 5 trading days (`dshNext5`, the desk's own session
+  calendar). Earnings within 5 trading days on held, paper and shortlisted names from FMP `calendar` earnings-calendar: a pill
+  "earnings Thu 11 Dec" on the Held, Shortlist and Key-levels rows and a list at the top of the News card. If the endpoint fails
+  (or no connector), LOUD band and fallback to the build's `brief.calendar.earnings` list. Capability now needs FMP `calendar` too.
+  Layout held as is: the conductor drew a canvas proposal (https://claude.ai/artifact/Rbqc3G9HzgQaALNSfTaxbQ); wait for the PM's
+  choice between it and this preview before any layout rework.
