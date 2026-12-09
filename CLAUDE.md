@@ -34,6 +34,7 @@ Each desk section has its own agent and durable memory. Read `aqev2/agents/SHARE
 | Where the money is | `aqev2-where-the-money-is` | `aqev2/agents/where_the_money_is/MEMORY.md` |
 | Daily Scan (scan, reason lines, Top picks, Playbook funnel, Entry Scanner, TrendScan, Today's shortlist) | `aqev2-daily-scan` | `aqev2/agents/daily_scan/MEMORY.md` |
 | AIC (AI Committee: 7 voices + QA review the Daily Scan Main/Watch and Entry Scanner set-up names; tally by code; CIO write-up; on demand, "run the AIC") | `aqev2-aic` (skill `.claude/skills/aic`) | `aqev2/agents/aic/MEMORY.md` |
+| Dashboard (first in the rail, the landing route `#dashboard`: market, money, held positions Paper/Real, open risk, shortlist and alerts, key levels, news and macro, AIC in one line) | `aqev2-dashboard` | `aqev2/agents/dashboard/MEMORY.md` |
 | Triggers (levels from the Daily Scan, Entry Scanner, today's shortlist, TrendScan, Market read and AIC; 30-minute monitor on GitHub; Trigger book / Market triggers / Log) | `aqev2-triggers` | `aqev2/agents/triggers/MEMORY.md` |
 | EV Finder (independent) | `aqev2-ev-finder` (own session, branch `claude/ev-finder`) | `aqev2/agents/ev_finder/MEMORY.md` |
 Update the section memory at the end of every piece of work.
