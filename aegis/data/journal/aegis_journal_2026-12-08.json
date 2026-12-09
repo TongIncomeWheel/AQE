@@ -1,0 +1,614 @@
+{
+ "date": "2026-12-08",
+ "dyncap": {
+  "value": 60287.65,
+  "one_r": 904.31,
+  "method": "D-99 fix: recomputed AFTER Aegis-membership classify by tools/recompute_dyncap.py: allocated 75000.00 + realised -14912.43 (archived -14912.43 + not-yet-archived 0.00) + unrealised 200.08 (AEGIS-confirmed/pending_review positions only -- non-Aegis excluded_non_aegis names and hedge MTM both excluded) = 60287.65. 1R = 1.5% [RB:capital.one_r_pct_of_dyncap]. AEGIS book only [RB:identity.capital_segregation]."
+ },
+ "open_positions": [
+  {
+   "ticker": "BB",
+   "qty": 700.0,
+   "entry": 10.7641714,
+   "entry_date": "2026-12-08",
+   "stop_reference": null,
+   "stop_live_broker": 10.4,
+   "stop_match": null,
+   "stop_order": {
+    "type": "STP",
+    "stop": 10.4,
+    "limit": null,
+    "qty": 700.0,
+    "time_in_force": "GTC",
+    "status": "HELD",
+    "order_id": 45592638845094910,
+    "source": "tiger_open_orders.json"
+   },
+   "tp1": null,
+   "tp2": null,
+   "tp3": null,
+   "trigger": null,
+   "broker": "TIGER",
+   "mark_price": 11.05,
+   "unrealised_usd": 200.08,
+   "aegis_status": "confirmed",
+   "aqe_snapshot": null,
+   "aqe_snapshot_as_of": null
+  }
+ ],
+ "closed_trades": [],
+ "option_positions": [],
+ "hedge": null,
+ "metrics": {
+  "as_of": "2026-12-08",
+  "gross_exposure_usd": 0.0,
+  "leverage": 0.0,
+  "net_beta_dollar": 0.0,
+  "nav_beta": 0.0,
+  "sector_concentration_pct": {},
+  "var": {
+   "var_95_1m_usd": 0.0,
+   "systematic_ann_usd": 0.0,
+   "idiosyncratic_ann_usd": 0.0,
+   "net_beta_dollar": 0.0,
+   "gross_exposure_usd": 0.0,
+   "market_vol_ann_pct": 15.74,
+   "method": "single-factor parametric (variance-covariance), 95% 1-month, z=1.645 (D-42)",
+   "dyncap_usd": 60287.65,
+   "var_pct_of_dyncap": 0.0,
+   "soft_pct": 18.0,
+   "hard_pct": 20.0,
+   "soft_breach": false,
+   "var_ok": true
+  },
+  "computed_from_aqe_dated": [],
+  "mixed_vintage": false,
+  "excluded_no_aqe_data": [
+   "BB"
+  ],
+  "excluded_pending_review": [],
+  "missing_beta_or_vol": [],
+  "unmarked_cost_basis_proxy": [],
+  "note": "positions in excluded_no_aqe_data/excluded_pending_review/missing_beta_or_vol are OMITTED from leverage/nav_beta/sector/VaR, not defaulted to zero. Beta/vol come from historical_store.py (FMP), sector from the AQE snapshot — see module docstring. Stop audit is NOT computed here — see premarket's stop-update, the only place the comparison is fresh."
+ },
+ "review_flags": [
+  {
+   "ticker": "BB",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +700 BB @ 10.75 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "BLDR",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +2 BLDR @ 4.45 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +5 COIN @ -1.8 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +2 COIN @ -1.41 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +2 COIN @ -1.19 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +3 COIN @ -1.16 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +5 COIN @ -1.05 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +3 COIN @ -0.97 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +5 COIN @ -0.91 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +3 COIN @ -0.71 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 COIN @ -0.66 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 COIN @ -0.61 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 COIN @ -0.41 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +2 CRCL @ -1.4 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 CRCL @ -0.91 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 CRCL @ -0.78 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 CRCL @ -0.62 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 CRCL @ -0.6 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +4 CRCL @ -0.59 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +4 CRCL @ -0.59 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +2 CRCL @ -0.51 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +2 CRCL @ -0.5 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +4 CRCL @ -0.33 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "INTC",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled -220 INTC @ 55.62 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "INTC",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +220 INTC @ 55.6288 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "KKR",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +3 KKR @ -1.51 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "KVYO",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +2 KVYO @ 4.15 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +44 MARA @ -0.13 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +8 MARA @ -0.11 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +41 MARA @ -0.06 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +12 MARA @ -0.05 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +47 MARA @ -0.05 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +24 MARA @ -0.04 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +29 MARA @ -0.04 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +44 MARA @ -0.04 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +41 MARA @ -0.03 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +23 MARA @ -0.02 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +68 MARA @ -0.02 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +16 MARA @ 0.11 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +300 MARA @ 9.0 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +500 MARA @ 9.0 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1200 MARA @ 9.0 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MSFT",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 MSFT @ -19.88 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MSFT",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 MSFT @ -5.71 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "NFLX",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +3 NFLX @ -0.94 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "NFLX",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +3 NFLX @ -0.65 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "NFLX",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +3 NFLX @ 1.34 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "ORCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 ORCL @ -4.51 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "ORCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 ORCL @ -3.1 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "ORCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 ORCL @ -0.93 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "ORCL",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 ORCL @ -0.91 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "SOFI",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +9 SOFI @ -0.22 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "SOFI",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +9 SOFI @ -0.16 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "SOFI",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +9 SOFI @ 0.0 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "VST",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +3 VST @ -1.54 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "WDC",
+   "type": "unmatched_fill",
+   "detail": "TIGER filled +1 WDC @ -1.0 but that ticker was not in yesterday's Aegis book — not booked as an Aegis close. Another strategy on the same account, or a new Aegis entry pending membership review.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "entry_date_estimated",
+   "detail": "No single BUY fill in this pull matches COIN's current qty of 500 exactly (partial builds across multiple fills, or a qty change since); entry_date set to the earliest BUY fill found (2026-11-20) rather than a today's-run-date guess, but treat it as an estimate, not confirmed fact.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "entry_date_estimated",
+   "detail": "No single BUY fill in this pull matches CRCL's current qty of 800 exactly (partial builds across multiple fills, or a qty change since); entry_date set to the earliest BUY fill found (2026-11-20) rather than a today's-run-date guess, but treat it as an estimate, not confirmed fact.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "CRDO",
+   "type": "entry_date_estimated",
+   "detail": "No single BUY fill in this pull matches CRDO's current qty of 100 exactly (partial builds across multiple fills, or a qty change since); entry_date set to the earliest BUY fill found (2026-12-02) rather than a today's-run-date guess, but treat it as an estimate, not confirmed fact.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "entry_date_estimated",
+   "detail": "No single BUY fill in this pull matches MARA's current qty of 22800 exactly (partial builds across multiple fills, or a qty change since); entry_date set to the earliest BUY fill found (2026-11-20) rather than a today's-run-date guess, but treat it as an estimate, not confirmed fact.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "NVDA",
+   "type": "entry_date_estimated",
+   "detail": "No single BUY fill in this pull matches NVDA's current qty of 0.45155 exactly (partial builds across multiple fills, or a qty change since); entry_date set to the earliest BUY fill found (2026-12-02) rather than a today's-run-date guess, but treat it as an estimate, not confirmed fact.",
+   "severity": "low",
+   "since": null
+  },
+  {
+   "ticker": "KO",
+   "type": "entry_date_unknown",
+   "detail": "No prior journal and no matching BUY fill in this pull for KO — entry_date stamped with today's run date (2026-12-08) as a placeholder, NOT a confirmed entry date.",
+   "severity": "medium",
+   "since": null
+  },
+  {
+   "ticker": "MCD",
+   "type": "entry_date_unknown",
+   "detail": "No prior journal and no matching BUY fill in this pull for MCD — entry_date stamped with today's run date (2026-12-08) as a placeholder, NOT a confirmed entry date.",
+   "severity": "medium",
+   "since": null
+  },
+  {
+   "ticker": "COIN",
+   "type": "no_live_stop",
+   "detail": "No working SELL stop order found at the broker for COIN — this position is currently UNPROTECTED. stop_live_broker is null, not a guess.",
+   "severity": "high",
+   "since": null
+  },
+  {
+   "ticker": "CRCL",
+   "type": "no_live_stop",
+   "detail": "No working SELL stop order found at the broker for CRCL — this position is currently UNPROTECTED. stop_live_broker is null, not a guess.",
+   "severity": "high",
+   "since": null
+  },
+  {
+   "ticker": "CRDO",
+   "type": "no_live_stop",
+   "detail": "No working SELL stop order found at the broker for CRDO — this position is currently UNPROTECTED. stop_live_broker is null, not a guess.",
+   "severity": "high",
+   "since": null
+  },
+  {
+   "ticker": "KO",
+   "type": "no_live_stop",
+   "detail": "No working SELL stop order found at the broker for KO — this position is currently UNPROTECTED. stop_live_broker is null, not a guess.",
+   "severity": "high",
+   "since": null
+  },
+  {
+   "ticker": "MARA",
+   "type": "no_live_stop",
+   "detail": "No working SELL stop order found at the broker for MARA — this position is currently UNPROTECTED. stop_live_broker is null, not a guess.",
+   "severity": "high",
+   "since": null
+  },
+  {
+   "ticker": "MCD",
+   "type": "no_live_stop",
+   "detail": "No working SELL stop order found at the broker for MCD — this position is currently UNPROTECTED. stop_live_broker is null, not a guess.",
+   "severity": "high",
+   "since": null
+  },
+  {
+   "ticker": "NVDA",
+   "type": "no_live_stop",
+   "detail": "No working SELL stop order found at the broker for NVDA — this position is currently UNPROTECTED. stop_live_broker is null, not a guess.",
+   "severity": "high",
+   "since": null
+  },
+  {
+   "ticker": "BB",
+   "type": "auto_included_unrecognized",
+   "detail": "fill not matched to a staged Aegis order or the known-membership file — AUTO-INCLUDED as a confirmed Aegis position (D-106) and counted in every metric. PM's only lever: reject it to remove and permanently exclude.",
+   "severity": "high",
+   "since": "2026-12-08"
+  },
+  {
+   "ticker": "BB",
+   "type": "no_aqe_data",
+   "detail": "held position has never been refreshed with AQE data — excluded from leverage/beta/sector/VaR until the next premarket refresh finds it",
+   "severity": "high",
+   "since": "2026-12-08"
+  },
+  {
+   "ticker": "WDC",
+   "type": "option_reject",
+   "detail": "PM 2026-12-09: Aegis book is BB only; all options belong to other books",
+   "severity": "low",
+   "since": "2026-12-08"
+  }
+ ],
+ "broker_sync": {
+  "last_sync_utc": "2026-12-09T13:18:02Z",
+  "sync_phase": "POST_MARKET",
+  "connectors": [
+   "TIGER"
+  ],
+  "sources": "FULL",
+  "built_by": "tools/journal_build.py (D-93, deterministic)",
+  "equity_rows": 8,
+  "option_legs": 46,
+  "fills_seen": 100,
+  "closes_booked": 0,
+  "fills_unmatched": 56,
+  "option_pull_ran": true,
+  "open_orders_pull_ran": true
+ },
+ "provenance": {
+  "pull_dir": "data/eod/2026-12-08/broker_pull",
+  "prior_journal": "aegis_journal_2026-11-25.json",
+  "payloads_present": [
+   "tiger_account_summary.json",
+   "tiger_filled_orders.json",
+   "tiger_open_orders.json",
+   "tiger_option_positions.json",
+   "tiger_stock_positions.json"
+  ]
+ }
+}
