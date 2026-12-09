@@ -28,3 +28,16 @@ About 23 quote calls + 3 news/calendar calls a refresh, one symbol a call, paced
   the journal from the last data build (25 Nov, 14 days old at build) and flags its age; the journal has 0 stock
   positions and 43 option legs. RSP has no 20/50/200-day in `brief.technicals` (shown as –). Not checked live in Claude
   (the connector calls only run in the viewer): the news and economics reply shapes were read from real calls in-session.
+- 2026-12-09 (v2, PM via the conductor) — (1) **VIX, live** in the Market card: level, change, vs its 50- and 200-day (live quote's
+  priceAvg50/200, else fear_greed.js), 90-session line with dashed 20 and 30, word calm <15 / normal 15-20 / nervous 20-30 /
+  fearful 30+ (written on the card). (2) **Fear and greed**, our own 0-100 gauge: `aqev2/fear_greed.py` (ONE definition, recorded
+  in SHARED.md) -> `dist/fear_greed.js`; hooked into build.py after money_live and into bundle.py's file list; tests
+  `aqev2/tests/test_fear_greed.py`. The card re-scores the five price inputs live (`dshFGParts`, same formula, the builder's
+  one-year low/high, `ma50_live` / `ma125_live` = mean of the last 49 / 124 closes, `base_live` = close 20 sessions back);
+  breadth stays at the close. (3) Financial-UI checklist: semantic CSS names (--pos --neg --warn --info --surface --surface-2
+  --text --text-2 --muted) mapped to the desk tokens; tabular numbers; ▲/▼ beside every coloured change; tick flash (data-k
+  cells, ~400 ms, CSS only; the card re-renders and the moved cells flash); each card's header badge LIVE / STALE (>10 min in
+  market hours, card dimmed) / NOT LIVE / CONNECTING / CLOSE with the reason on hover; Compact / Comfortable toggle (store
+  `dsh-comfy`); titles, tickers, tiles and the tape link to their desk section; checked in dark and light at 1440 and 1920.
+  Layout: Market 4 · Fear and greed 3 · Money 5 / Risk 4 · Shortlist 4 · Levels 4 / Held 12 / News 8 · Desk view 4.
+  Quotes now also read HYG and IEF (25 calls a refresh).

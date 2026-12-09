@@ -77,3 +77,11 @@ File cards sent in chat are snapshots and do NOT update; the PM does not want ne
   1. Market today: SPY / QQQ / IWM / RSP % change; the S&P 500 against its 50- and 200-day and the house-view lines; money flow = the 11 SPDR sector funds ranked by today's % change (leaders and laggards); breadth = RSP vs SPY and IWM vs SPY.
   2. Risk: total open risk ($ and R on the 1R of $620), risk taken TODAY (this US session), and exposure by sector and by industry (sum of risk), including the new entry.
   Also standing (PM 8 Dec): no volume confirmation (the time-of-day prorated pace under the set-up's multiple) means max ½R ($310) on the entry. Readings and arithmetic only: the PM sets no caps yet, AQE sets none.
+- **ONE definition of fear and greed (PM 9 Dec 2026, via the Dashboard):** the desk's own 0-100 gauge, no outside index. Built once in
+  `aqev2/fear_greed.py` -> `dist/fear_greed.js` (window.AQE_FG). Six inputs, each scored 0-100 by where today's value sits in its own
+  one-year range (252 sessions; 0 = the year's most fearful reading): VIX against its 50-day (reversed); SPY against its 125-day;
+  breadth (average of the % of AQEv2 stocks above the 50-day and new highs less new lows); RSP less SPY, HYG less IEF and SPY less IEF
+  over 20 sessions. Gauge = the average of the inputs read; a missing input is LOUD ("k of 6 inputs"). Bands: 0-24 Extreme fear,
+  25-44 Fear, 45-55 Neutral, 56-75 Greed, 76-100 Extreme greed. The Dashboard re-scores the five price inputs live with the same
+  formula and the builder's reference numbers; breadth stays at the close. VIX words (same file): under 15 calm, 15-20 normal,
+  20-30 nervous, 30+ fearful. Any section that shows fear and greed or a VIX word reads this; none builds its own.

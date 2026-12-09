@@ -220,7 +220,8 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .tl-dots{margin-top:3px;font-size:11px;letter-spacing:2px;color:var(--gold)}.tl-dots .o{color:var(--border)}
 .tl-badge{display:inline-block;margin-top:5px;font:700 11.5px var(--font);padding:2px 8px;border-radius:999px;background:rgba(90,164,238,.18);color:#7fb8f5;border:1px solid #2f6fb5}.tl-badge.dn{background:rgba(224,170,40,.14);color:var(--y);border-color:var(--y)}
 .trmods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.trmod{border:1px solid var(--border);border-radius:12px;background:var(--panel2);min-width:0}.trmod-w{grid-column:1/-1}.trmod>header{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border)}.trmod.off .trmn,.trmod.off .trbody{opacity:.55}.trmod .trmn{font-size:16px}.trmod .trcnt{margin-left:auto;white-space:nowrap}.trmod>.trbody{padding:6px 14px 12px}.trsw-big{width:60px;height:34px}.trsw-big span:before{width:28px;height:28px}.trsw-big input:checked+span:before{transform:translateX(26px)}.trscroll{max-height:340px;overflow:auto}.trstocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px}.trstk{display:flex;gap:10px;align-items:center;padding:4px 0;cursor:pointer}.trstk.off{opacity:.5}.trstk .trt{min-width:52px}.trstk .trn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:760px){.trmods{grid-template-columns:1fr}.trmod tr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}.trmod td{display:block;border:0;padding:0}.trmod td.small:nth-child(2){flex:1 1 140px}.trmod .trcnt{white-space:normal}}
-/* Dashboard (PM 9 Dec): dense multi-panel screen; palette tokens only */
+/* Dashboard (PM 9 Dec): dense multi-panel screen; palette tokens only. Semantic names (financial-UI checklist) map to spec.md. */
+:root{--pos:var(--g);--pos-fg:var(--gfg);--neg:var(--red);--neg-fg:var(--rfg);--warn:var(--o);--info:var(--blue);--surface:var(--panel);--surface-2:var(--panel2);--text:var(--ink);--text-2:var(--mute);--muted:var(--faint)}
 body.dsh-on .wrap{max-width:none;padding:0 14px}
 body.dsh-on .foot{display:none}
 .dsh-head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;margin:14px 0 8px}
@@ -233,8 +234,8 @@ body.dsh-on .foot{display:none}
 .dsh-ph{font-weight:700;color:var(--mute)}.dsh-ph.live{color:var(--g)}
 .dsh-src{padding:1px 7px;border-radius:999px;border:1px solid var(--border)}.dsh-src.ok{color:var(--mute)}.dsh-src.bad{color:var(--o);border-color:var(--o)}
 .dsh-g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:stretch}
-.dsh-g>div{display:flex;min-width:0}.dsh-g .s3{grid-column:span 3}.dsh-g .s4{grid-column:span 4}.dsh-g .s5{grid-column:span 5}.dsh-g .s8{grid-column:span 8}
-@media(max-width:1350px){.dsh-g .s3,.dsh-g .s4,.dsh-g .s5{grid-column:span 6}.dsh-g .s8{grid-column:span 12}}
+.dsh-g>div{display:flex;min-width:0}.dsh-g .s3{grid-column:span 3}.dsh-g .s12{grid-column:span 12}.dsh-g .s4{grid-column:span 4}.dsh-g .s5{grid-column:span 5}.dsh-g .s8{grid-column:span 8}
+@media(max-width:1350px){.dsh-g .s3,.dsh-g .s4,.dsh-g .s5{grid-column:span 6}.dsh-g .s8{grid-column:span 12}.dsh-g .s5{grid-column:span 12}}
 @media(max-width:820px){.dsh-g .s3,.dsh-g .s4,.dsh-g .s5,.dsh-g .s8{grid-column:span 12}.dsh-head{flex-direction:column}.dsh-stat{margin-left:0}}
 .dsh-p{flex:1;min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:9px 12px 11px;font-size:13px;line-height:1.42}
 .dsh-p>header{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-bottom:1px solid var(--rule);margin:0 0 7px;padding-bottom:5px}
@@ -242,7 +243,7 @@ body.dsh-on .foot{display:none}
 .dsh-p>header span{font-size:11px;color:var(--faint);text-align:right}
 .dsh-p h4{font:700 11px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:6px 0 4px}
 .dsh-call{margin:0 0 7px}
-.dsh-up{color:var(--gfg)}.dsh-dn{color:var(--rfg)}
+.dsh-up{color:var(--pos-fg)}.dsh-dn{color:var(--neg-fg)}
 .dsh-sub{font-size:11.5px;color:var(--faint)}
 .dsh-loud{border:1px solid rgba(255,80,0,.45);border-left:3px solid var(--red);border-radius:8px;background:rgba(255,80,0,.08);padding:5px 9px;margin:6px 0;font-size:12.5px}
 .dsh-t{width:100%;border-collapse:collapse;font-size:12.5px}
@@ -270,6 +271,36 @@ body.dsh-on .foot{display:none}
 .dsh-tier .chip{font-size:11.5px;justify-content:center}.dsh-tk{font:600 12.5px var(--mono);margin-right:2px}
 .dsh-news{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}.dsh-news li{padding:4px 0;border-bottom:1px solid var(--rule)}.dsh-news a{color:var(--ink);text-decoration:none}.dsh-news a:hover{color:var(--goldb);text-decoration:underline}
 .dsh-det summary{cursor:pointer;margin-top:6px}
+
+.dsh-p,.dsh-t,.dsh-tp,.dsh-kpi,.dsh-tile,.dsh-bar,.dsh-fg{font-variant-numeric:tabular-nums}
+.dsh-t td.num,.dsh-t th.num{text-align:right}
+.dsh-tkr,.dsh-tk,.dsh-tile b{font-family:var(--mono)}
+.dsh-lk,a.dsh-tile,a.dsh-tp{color:inherit;text-decoration:none}.dsh-lk:hover,a.dsh-tp:hover b{text-decoration:underline;text-decoration-color:var(--gold)}
+a.dsh-tile:hover{outline:1px solid var(--gold)}
+.dsh-p>header h3 a{color:inherit;text-decoration:none}.dsh-p>header h3 a:hover{text-decoration:underline}
+[data-k]{border-radius:3px;transition:background-color .4s ease-out}
+[data-flash=up]{background:color-mix(in srgb,var(--pos) 35%,transparent);transition:none}[data-flash=dn]{background:color-mix(in srgb,var(--neg) 35%,transparent);transition:none}
+.dsh-st{font:700 10px var(--font);font-style:normal;letter-spacing:.06em;padding:1px 6px;border-radius:999px;border:1px solid currentColor;margin-right:4px}
+.dsh-st-live{color:var(--pos)}.dsh-st-live::before{content:"● "}.dsh-st-stale{color:var(--warn)}.dsh-st-off{color:var(--neg)}.dsh-st-connecting{color:var(--info)}.dsh-st-file{color:var(--muted)}
+.dsh-stale{opacity:.72}
+.dsh-loud{border-color:color-mix(in srgb,var(--neg) 45%,transparent);background:color-mix(in srgb,var(--neg) 8%,transparent)}
+.dsh-t tr.dsh-hit td{background:color-mix(in srgb,var(--neg) 8%,transparent)}
+.dsh-t td{height:30px}body.dsh-comfy .dsh-t td{padding:7px 6px;height:38px}body.dsh-comfy .dsh-p{font-size:14px}
+.dsh-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dsh-act .dsh-segs{margin:0}
+.dsh-vix{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--rule)}
+.dsh-vix-l{display:flex;flex-direction:column;gap:1px}.dsh-vix-l b{font:600 20px var(--mono)}.dsh-k{font-size:10.5px;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em}
+.dsh-word{display:inline-block;font:700 11px var(--font);text-transform:uppercase;letter-spacing:.05em;padding:1px 7px;border-radius:999px;border:1px solid var(--border);margin-top:2px;width:max-content}
+.dsh-w-calm{color:var(--pos)}.dsh-w-normal{color:var(--text-2)}.dsh-w-nervous{color:var(--warn)}.dsh-w-fearful{color:var(--neg)}
+.dsh-spark{display:block;overflow:visible}.dsh-line{fill:none;stroke:var(--info);stroke-width:1.6;vector-effect:non-scaling-stroke}.dsh-dot{fill:var(--info);stroke:var(--surface);stroke-width:1.5}
+.dsh-ref{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.dsh-fg{display:flex;gap:12px;align-items:center;margin-bottom:6px}.dsh-fg-n{font:600 34px/1 var(--mono)}.dsh-fg-n small{font:500 11px var(--font);color:var(--text-2);margin-left:3px}
+.dsh-fgbar{position:relative;display:flex;height:10px;border-radius:5px;overflow:visible;gap:2px;margin:4px 0 2px}.dsh-fgbar i{display:block;height:100%}.dsh-fgbar i:first-child{border-radius:5px 0 0 5px}.dsh-fgbar i:last-of-type{border-radius:0 5px 5px 0}
+.dsh-fgbar em{position:absolute;top:-4px;width:3px;height:18px;margin-left:-1.5px;background:var(--text);border:1px solid var(--surface);border-radius:2px}
+.dsh-fgax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:6px}
+.dsh-fgw-xf{background:var(--neg);color:var(--neg)}.dsh-fgw-f{background:color-mix(in srgb,var(--neg) 50%,var(--surface));color:var(--neg-fg)}.dsh-fgw-n{background:var(--hi);color:var(--text-2)}.dsh-fgw-g{background:color-mix(in srgb,var(--pos) 50%,var(--surface));color:var(--pos-fg)}.dsh-fgw-xg{background:var(--pos);color:var(--pos)}
+span.dsh-word.dsh-fgw-xf,span.dsh-word.dsh-fgw-f,span.dsh-word.dsh-fgw-n,span.dsh-word.dsh-fgw-g,span.dsh-word.dsh-fgw-xg{background:none;font-size:13px}
+.dsh-fgt td{height:auto}.dsh-fgc{width:92px;white-space:nowrap;text-align:right}.dsh-fgc b{display:inline-block;width:24px;text-align:right;font:600 12px var(--mono)}
+.dsh-mini{display:inline-block;width:56px;height:5px;border-radius:3px;background:var(--hi);vertical-align:middle;margin-right:4px;overflow:hidden}.dsh-mini i{display:block;height:100%;background:var(--gold)}
 </style>
 </head>
 <body>
@@ -365,6 +396,7 @@ body.dsh-on .foot{display:none}
 <script src="aic.js" onerror="this.remove()"></script>
 <script src="triggers.js" onerror="this.remove()"></script>
 <script src="money_live_ref.js" onerror="this.remove()"></script>
+<script src="fear_greed.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3071,8 +3103,13 @@ const dshF=store.get('dsh-held','all');let DSHHELD=['paper','real','all'].includ
 const dshUsd=(v,sign)=>v==null||!isFinite(v)?'–':(sign?(v<0?'-':v>0?'+':''):(v<0?'-':''))+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
 const dshR=(v,sign)=>v==null||!isFinite(v)?'–':(sign?(v<0?'-':v>0?'+':''):(v<0?'-':''))+Math.abs(v).toFixed(2)+'R';
 const dshPx=v=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const dshPct=(v,d=2)=>v==null||!isFinite(v)?'<span class="mute">–</span>':`<span class="${v>0?'dsh-up':v<0?'dsh-dn':''}">${v>0?'+':''}${Number(v).toFixed(d)}%</span>`;
-const dshCol=(v,s)=>`<span class="${v>0?'dsh-up':v<0?'dsh-dn':''}">${s}</span>`;
+const dshPct=(v,d=2)=>v==null||!isFinite(v)?'<span class="mute">–</span>':`<span class="${v>0?'dsh-up':v<0?'dsh-dn':''}">${v>0?'▲ +':v<0?'▼ ':''}${Number(v).toFixed(d)}%</span>`;
+/* a live number: keyed so a refresh can flash the cells that moved (CSS only, ~400 ms) */
+let DSHPREV={};const dshK=(k,v,html)=>`<span data-k="${E(k)}" data-v="${v==null||!isFinite(v)?'':Number(v).toFixed(4)}">${html}</span>`;
+function dshFlash(el){const now={};el.querySelectorAll('[data-k]').forEach(n=>{const k=n.dataset.k,v=n.dataset.v;now[k]=v;const p=DSHPREV[k];
+  if(p!=null&&p!==''&&v!==''&&p!==v){n.dataset.flash=+v>+p?'up':'dn';setTimeout(()=>{delete n.dataset.flash},420)}});DSHPREV=now}
+const dshCol=(v,s)=>`<span class="${v>0?'dsh-up':v<0?'dsh-dn':''}">${v>0?'▲ ':v<0?'▼ ':''}${s}</span>`;
+const dshLk=(href,html,t)=>`<a class="dsh-lk" href="${href}"${t?` title="${E(t)}"`:''}>${html}</a>`;
 const dshDay=iso=>{try{return new Date(iso+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})}catch(e){return iso||''}};
 const dshSgt=ms=>{try{return new Date(ms).toLocaleString('en-GB',{timeZone:'Asia/Singapore',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})+' SGT'}catch(e){return''}};
 const dshUrl=u=>/^https:\/\//i.test(String(u||''))?String(u):null;
@@ -3096,19 +3133,21 @@ async function dshQuotes(mcp,syms){const out={},miss=[];let fatal=null;
   for(let i=0;i<syms.length;i++){const s=syms[i];DSHNOTE=`Reading live prices ${i+1} of ${syms.length}…`;dshStatus();
     const one=async()=>{const a=dshRead(await mcp.callTool('FMP','quote',{endpoint:'quote',symbol:s}));const r=a[0];
       if(r&&r.price!=null){out[s]={price:+r.price,prev:r.previousClose!=null?+r.previousClose:null,open:r.open,high:r.dayHigh,low:r.dayLow,volume:r.volume,ts:r.timestamp?+r.timestamp:null,
+        avg50:r.priceAvg50!=null?+r.priceAvg50:null,avg200:r.priceAvg200!=null?+r.priceAvg200:null,yh:r.yearHigh!=null?+r.yearHigh:null,yl:r.yearLow!=null?+r.yearLow:null,
         chg:r.changesPercentage!=null?+r.changesPercentage:(r.changePercentage!=null?+r.changePercentage:(r.previousClose?(r.price/r.previousClose-1)*100:null)),date:r.timestamp?trNYDate(+r.timestamp>1e11?r.timestamp/1000:r.timestamp):null}}else miss.push(s)};
     try{await one()}catch(e){if(e&&e.code==='rate_limited'){await trSleep(1200);try{await one()}catch(e2){fatal=e2;break}}else if(dshFatal(e)){fatal=e;break}else miss.push(s)}
     await trSleep(60)}
   return{out,miss,fatal}}
 const dshHeld=()=>{const P=ppTickers(),J=((D&&D.journal&&D.journal.open_positions)||[]).map(p=>String(p.ticker||p.symbol||'').toUpperCase()).filter(Boolean);return[...new Set([...P,...J])]};
 const dshWatch=()=>{const a=trArmCur(),A=a?(a.tickers||Object.keys(a.names||{})):[];return[...new Set([...slAll().map(x=>x.t),...A])]};
-async function dshRefresh(auto){if(DSHBUSY)return;DSHBUSY=true;DSHNOTE='Reading the monitor files on GitHub…';dshStatus();
+let DSHLIVE='connecting';
+async function dshRefresh(auto){if(DSHBUSY)return;DSHBUSY=true;if(!DSHQAT)DSHLIVE='connecting';DSHNOTE='Reading the monitor files on GitHub…';dshStatus();
   try{await Promise.all([trLoad(true),trMoneyLoad()])}catch(e){}
   const mcp=await trMcp();
-  if(!mcp){DSHQERR='Live prices, news and the macro calendar come from your FMP connector, which this view cannot reach (the desk must be opened in Claude with FMP connected). Every number below is the last close from the data files.';DSHNOTE='';DSHBUSY=false;dshDraw();return}
-  const held=dshHeld(),syms=[...DSH_IDX.map(x=>x[0]),'^GSPC','^VIX',...DSH_SECT,...held.filter(t=>!DSH_SECT.includes(t))];
+  if(!mcp){DSHLIVE='off';DSHQERR='Live prices, news and the macro calendar come from your FMP connector, which this view cannot reach (the desk must be opened in Claude with FMP connected). Every number below is the last close from the data files.';DSHNOTE='';DSHBUSY=false;dshDraw();return}
+  const held=dshHeld(),syms=[...DSH_IDX.map(x=>x[0]),'^GSPC','^VIX','HYG','IEF',...DSH_SECT,...held.filter(t=>!DSH_SECT.includes(t))];
   const R=await dshQuotes(mcp,syms);const iso=new Date().toISOString();
-  if(R.fatal&&!Object.keys(R.out).length){DSHQERR=trMcpWords(R.fatal)}else{DSHQ=Object.assign(DSHQ,R.out);DSHQAT=iso;DSHQMISS=R.miss;DSHQERR=R.fatal?trMcpWords(R.fatal):null;
+  if(R.fatal&&!Object.keys(R.out).length){DSHQERR=trMcpWords(R.fatal);DSHLIVE='off'}else{DSHLIVE='live';DSHQ=Object.assign(DSHQ,R.out);DSHQAT=iso;DSHQMISS=R.miss;DSHQERR=R.fatal?trMcpWords(R.fatal):null;
     held.forEach(t=>{const q=R.out[t];if(q)PPQ[t]={iso,q:{price:q.price,high:q.high,low:q.low,volume:q.volume,date:q.date,open:q.open,prev_close:q.prev}}})}
   if(!R.fatal||Object.keys(R.out).length){DSHNOTE='Reading headlines and the macro calendar…';dshStatus();
     try{DSHNEWS=dshRead(await mcp.callTool('FMP','news',{endpoint:'general-news',limit:14}));DSHNERR=null}catch(e){DSHNEWS=null;DSHNERR=trMcpWords(e)}
@@ -3130,33 +3169,34 @@ function dshPhaseWords(){const p=trPhaseNow();return p==='open'?'US market open'
 /* ---------- panels */
 function dshMarket(){const W=D.weather_one||{},hv=dshHV(),[dk,dd]=dshLast(hv&&hv.days),T=(D.brief&&D.brief.technicals)||{},SW=window.AQE_STAGES||{},sm={};
   (SW.market||[]).forEach(m=>sm[m.symbol]=m);
-  let h=`<div class="dsh-wx"><span class="chip ${W.word==='BULLISH'||W.word==='MILDLY BULLISH'?'c-g':W.word==='BEARISH'||W.word==='MILDLY BEARISH'?'c-r':'c-y'}">${E(W.word||'NO READING')}</span> <b>${E(W.passed??'–')} of ${E(W.known??'–')}</b> <span class="mute">weather checks holding (${E(dshDay(D.meta.session))} close)</span></div>`;
+  let h=`<div class="dsh-wx"><a class="dsh-lk" href="#summary"><span class="chip ${W.word==='BULLISH'||W.word==='MILDLY BULLISH'?'c-g':W.word==='BEARISH'||W.word==='MILDLY BEARISH'?'c-r':'c-y'}">${E(W.word||'NO READING')}</span> <b>${E(W.passed??'–')} of ${E(W.known??'–')}</b></a> <span class="mute">weather checks holding (${E(dshDay(D.meta.session))} close)</span></div>`;
   if(W.status!=='OK')h+=`<div class="dsh-loud">The Weather reading is missing: ${E(W.reason||'not in data.json')}.</div>`;
   h+=dd?`<p class="dsh-call"><b>House view: ${E((dd.outlook||'').toLowerCase())}.</b> ${E(dd.headline||'')} <span class="mute">(written ${E(dd.written_at||'')})</span></p>`:`<div class="dsh-loud">No house view in house_view.js.</div>`;
-  h+=`<table class="dsh-t"><thead><tr><th></th><th class="num">Price</th><th class="num">Day</th><th class="num">20d</th><th class="num">50d</th><th class="num">200d</th><th>Stage</th><th class="num" title="Heavy-volume down days in the last 25 sessions">Dist</th></tr></thead><tbody>`;
-  DSH_IDX.forEach(([s,n])=>{const p=dshP(s),t=T[s],ma=(t&&t.daily&&t.daily.ma)||{},m=sm[s],vs=k=>p&&ma[k]?dshPct((p.price/ma[k]-1)*100,1):'<span class="mute">–</span>';
-    h+=`<tr><td title="${E(n)}"><b>${E(s)}</b><div class="dsh-sub">${E(n)}</div></td><td class="num">${p?dshPx(p.price):'–'}${p&&p.last?'<sup class="mute">c</sup>':''}</td><td class="num">${dshPct(p&&p.chg)}</td><td class="num">${vs('20')}</td><td class="num">${vs('50')}</td><td class="num">${vs('200')}</td>
-      <td class="small">${m&&m.status==='OK'?`${E(m.stage_name)}<div class="dsh-sub">${E(m.weeks)} wk</div>`:'<span class="mute">–</span>'}</td><td class="num">${m&&m.dist_days!=null?`<span class="${m.dist_warning?'dsh-dn':''}">${E(m.dist_days)}</span>`:'–'}</td></tr>`});
-  const v=dshP('^VIX');h+=`<tr><td><b>VIX</b><div class="dsh-sub">fear gauge</div></td><td class="num">${v?dshPx(v.price):'–'}${v&&v.last?'<sup class="mute">c</sup>':''}</td><td class="num">${dshPct(v&&v.chg)}</td><td colspan="5"></td></tr></tbody></table><p class="dsh-sub" style="margin:4px 0 0">vs 20d, 50d, 200d: how far the price sits from each average. Dist: heavy-volume down days in 25 sessions${(SW.market||[]).some(m=>m.dist_warning)?'; 4 or more is a warning, now on '+E((SW.market||[]).filter(m=>m.dist_warning).map(m=>m.name).join(', ')):''}.</p>`;
+  h+=`<table class="dsh-t"><thead><tr><th></th><th class="num">Price</th><th class="num">Day</th><th class="num" title="% from the 20-day average">20d</th><th class="num">50d</th><th class="num">200d</th><th class="num" title="Heavy-volume down days in the last 25 sessions">Dist</th></tr></thead><tbody>`;
+  DSH_IDX.forEach(([s,n])=>{const p=dshP(s),t=T[s],ma=(t&&t.daily&&t.daily.ma)||{},m=sm[s],vs=k=>{if(!(p&&ma[k]))return'<span class="mute">–</span>';const x=(p.price/ma[k]-1)*100;return`<span class="${x>0?'dsh-up':x<0?'dsh-dn':''}">${x>0?'+':''}${x.toFixed(1)}</span>`};
+    h+=`<tr><td title="${E(n)}"><b class="dsh-tkr">${E(s)}</b><div class="dsh-sub">${m&&m.status==='OK'?E(m.stage_name)+' '+E(m.weeks)+'w':E(n)}</div></td><td class="num">${dshK('px-'+s,p&&p.price,p?dshPx(p.price):'–')}${p&&p.last?'<sup class="mute">c</sup>':''}</td><td class="num">${dshK('ch-'+s,p&&p.chg,dshPct(p&&p.chg))}</td><td class="num">${vs('20')}</td><td class="num">${vs('50')}</td><td class="num">${vs('200')}</td>
+      <td class="num">${m&&m.dist_days!=null?`<span class="${m.dist_warning?'dsh-dn':''}">${E(m.dist_days)}</span>`:'–'}</td></tr>`});
+  h+=`</tbody></table><p class="dsh-sub" style="margin:4px 0 0">Under each fund: its stage and weeks in it. 20d, 50d, 200d: % from each average. Dist: heavy-volume down days in 25 sessions${(SW.market||[]).some(m=>m.dist_warning)?'; 4 or more is a warning, now on '+E((SW.market||[]).filter(m=>m.dist_warning).map(m=>m.name).join(', ')):''}.</p>`;
   const sp=dshP('SPY'),rp=dshP('RSP'),iw=dshP('IWM');
   if(sp&&rp&&sp.chg!=null&&rp.chg!=null&&iw&&iw.chg!=null){const a=rp.chg-sp.chg,b=iw.chg-sp.chg;
     h+=`<p class="small" style="margin:6px 0 0"><b>Breadth today:</b> the average stock (RSP) is ${a>=0?'ahead of':'behind'} the S&P 500 by ${Math.abs(a).toFixed(2)} points and small caps ${b>=0?'ahead':'behind'} by ${Math.abs(b).toFixed(2)}${sp.last?' (last close)':''}. ${a>=0&&b>=0?'Participation is broad.':a<0&&b<0?'Big caps are carrying the index.':'Mixed participation.'}</p>`}
+  h+=dshVix();
   if(SW.headline)h+=`<p class="small mute" style="margin:6px 0 0">${E(SW.headline)}</p>`;
-  return dshCard('Market',h,`${D.meta.session?'stages and averages to the '+dshDay(D.meta.session)+' close':''}`,'#summary')}
+  return dshCard('Market',h,'','#summary','quotes')}
 function dshMoney(){const S=(D.brief&&D.brief.sectors)||{},rows=S.rows||[],strong=new Set(S.strong_etfs||[]);
   const L=DSH_SECT.map(s=>{const r=rows.find(x=>x.etf===s)||{},p=dshP(s);return{s,name:r.name||s,chg:p?p.chg:null,last:p?p.last:true,strong:strong.has(s),assess:r.assessment}}).sort((a,b)=>(b.chg??-99)-(a.chg??-99));
   const live=L.some(x=>!x.last),k=L.filter(x=>x.chg!=null),up=k.filter(x=>x.chg>0).length;
   let h='';const M=TRM&&TRM.status!=='MISSING'&&TRM.headline?TRM:null;
   h+=k.length?`<p class="dsh-call"><b>${up} of ${k.length} sector funds are up ${live?'today':'on the last close'}.</b> Leading: ${k.slice(0,3).map(x=>`${E(x.name)} ${dshPct(x.chg,1)}`).join(', ')}. Lagging: ${k.slice(-3).reverse().map(x=>`${E(x.name)} ${dshPct(x.chg,1)}`).join(', ')}.</p>`:'<div class="dsh-loud">No sector prices: neither live quotes nor the data file.</div>';
   const mx=Math.max(1,...k.map(x=>Math.abs(x.chg)));
-  h+=`<div class="dsh-heat">${L.map(x=>{const a=x.chg==null?0:Math.min(1,Math.abs(x.chg)/mx),bg=x.chg==null?'var(--hi)':x.chg>=0?`rgba(0,200,5,${(.15+.65*a).toFixed(2)})`:`rgba(255,80,0,${(.15+.65*a).toFixed(2)})`;
-    return`<div class="dsh-tile" style="background:${bg}" title="${E(x.name)}: ${x.assess?E(x.assess.toLowerCase()):''}"><b>${E(x.s)}</b>${x.strong?'<i class="dsh-star" aria-label="strong sector">★</i>':''}<span>${E(x.name)}</span><em>${x.chg==null?'–':(x.chg>0?'+':'')+x.chg.toFixed(2)+'%'}</em></div>`}).join('')}</div>`;
-  h+=`<p class="small" style="margin:6px 0 0"><b>Strong sectors</b> <span class="mute">(the desk's one test: breadth, rising trend and strength, top 5)</span>: ${(S.strong||[]).length?(S.strong||[]).map(E).join(', '):'none pass today'}.</p>`;
+  h+=`<div class="dsh-heat">${L.map(x=>{const a=x.chg==null?0:Math.min(1,Math.abs(x.chg)/mx),bg=x.chg==null||Math.abs(x.chg)<0.05?'var(--hi)':`color-mix(in srgb, ${x.chg>0?'var(--pos)':'var(--neg)'} ${Math.round(18+52*a)}%, var(--surface))`;
+    return`<a class="dsh-tile" href="#sectors" style="background:${bg}" title="${E(x.name)}: ${x.assess?E(x.assess.toLowerCase()):''}${x.strong?', passes the strong test':''}"><b>${E(x.s)}</b>${x.strong?'<i class="dsh-star" aria-label="strong sector">★</i>':''}<span>${E(x.name)}</span><em>${dshK('sec-'+x.s,x.chg,x.chg==null?'–':(x.chg>0?'▲ +':x.chg<0?'▼ ':'')+x.chg.toFixed(2)+'%')}</em></a>`}).join('')}</div>`;
+  h+=`<p class="small" style="margin:6px 0 0"><b>${dshLk('#sectors','Strong sectors')}</b> <span class="mute">(the desk's one test: breadth, rising trend and strength, top 5)</span>: ${(S.strong||[]).length?(S.strong||[]).map(E).join(', '):'none pass today'}.</p>`;
   if(M)h+=`<p class="small" style="margin:6px 0 0"><b>Money since the open</b> <span class="mute">(monitor, ${E(M.checked_at)})</span>: ${E(M.headline)}</p>`;
   else h+=`<p class="small" style="margin:6px 0 0;color:var(--o)">The intraday money read is not available: ${E(TRFAIL.money||'the monitor has not written one yet')}.</p>`;
   const th=((D.themes&&D.themes.baskets)||[]).filter(b=>b.leading).sort((a,b)=>(b.rs_1m??0)-(a.rs_1m??0));
-  h+=`<p class="small" style="margin:6px 0 0"><b>Leading themes (${th.length})</b>: ${th.length?th.map(b=>`${E(b.display_name||b.name)} <span class="mute">${b.ret_pct&&b.ret_pct['1m']!=null?(b.ret_pct['1m']>0?'+':'')+Number(b.ret_pct['1m']).toFixed(1)+'% 1m':''}</span>`).join(', '):'none today'}.</p>`;
-  return dshCard('Where the money is',h,live?'sector funds live':'sector funds at the last close','#money')}
+  h+=`<p class="small" style="margin:6px 0 0"><b>${dshLk('#themes','Leading themes ('+th.length+')')}</b>: ${th.length?th.map(b=>`${E(b.display_name||b.name)} <span class="mute">${b.ret_pct&&b.ret_pct['1m']!=null?(b.ret_pct['1m']>0?'+':'')+Number(b.ret_pct['1m']).toFixed(1)+'% 1m':''}</span>`).join(', '):'none today'}.</p>`;
+  return dshCard('Where the money is',h,'','#money','quotes')}
 /* the held book: paper rows (ppRows, the Paper book's own marks) and the journal's stock positions */
 function dshBook(){const out=[],P=ppRows(),r1=ppR1();
   if(P)P.rows.filter(r=>(r.t.status||'open')==='open').forEach(r=>{const m=r.m,t=r.t,tk=String(t.ticker).toUpperCase(),q=DSHQ[tk];
@@ -3184,7 +3224,7 @@ function dshRisk(){const B=dshBook(),r1=ppR1(),s=dshSession(),P=ppRows(),J=(D&&D
   if(cl.length)h+=`<p class="small" style="margin:6px 0 0">Closed paper trades: ${cl.length}, together ${dshR(clP/r1,1)} (${dshUsd(clP,1)}).</p>`;
   if(noStop.length)h+=`<div class="dsh-loud">${noStop.length} held position${noStop.length===1?' has':'s have'} no stop in the journal (${E(noStop.map(b=>b.tk).join(', '))}), so their risk is not counted.</div>`;
   h+=`<p class="small mute" style="margin:6px 0 0">1R = $${r1.toLocaleString('en-US')}. Standing rule: with no volume confirmation the most risked on an entry is ½R ($${(r1/2).toLocaleString('en-US')}). Readings and arithmetic only; no cap is set.</p>`;
-  return dshCard('Open risk and performance',h,'before any entry: read this and the market card','#triggers')}
+  return dshCard('Open risk and performance',h,'','#triggers','quotes')}
 function dshHeldCard(){const B=dshBook(),f=DSHHELD,rows=B.filter(b=>f==='all'||b.book.toLowerCase()===f),r1=ppR1(),J=(D&&D.journal)||{},P=ppRows();
   const btn=(k,l)=>`<button type="button" class="dsh-seg${f===k?' on':''}" data-dshheld="${k}">${l}</button>`;
   const head=`<div class="dsh-segs">${btn('paper','Paper')}${btn('real','Real')}${btn('all','All')}</div>`;
@@ -3193,8 +3233,8 @@ function dshHeldCard(){const B=dshBook(),f=DSHHELD,rows=B.filter(b=>f==='all'||b
   if(rows.length)h+=`<div class="dsh-scroll"><table class="dsh-t"><thead><tr><th>Book</th><th>Ticker</th><th class="num">Shares</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Price</th><th class="num">P&amp;L</th><th class="num">R</th><th class="num">To stop</th><th class="num">Risk</th><th>Confirmed on the close</th><th>Sector · industry</th></tr></thead><tbody>${rows.map(b=>{const sc=dshSec(b.tk),c=b.conf||{},st=b.stopState;
     const cf=c.state==='yes'?`<span class="dsh-up"><b>Yes</b></span> <span class="mute">${dshPx(c.close)} on ${E(ppDay(c.session))}</span>`:c.state==='no'?`<span style="color:var(--o)"><b>No</b></span> <span class="mute">${dshPx(c.close)} under ${dshPx(b.m&&b.m.buy_point)}</span>`:c.state==='pending'?'<span class="mute">the close decides</span>':c.state==='none'?'<span class="mute">no buy point</span>':'<span class="mute">–</span>';
     const flag=st==='HIT'||st==='HIT_CLOSE'?' <b class="dsh-dn">STOP HIT</b>':st==='UNDER'?' <b style="color:var(--o)">under</b>':'';
-    return`<tr${flag?' class="dsh-hit"':''}><td><span class="chip ${b.book==='Paper'?'c-n':'c-y'}" style="font-size:11px;padding:1px 7px">${b.book}</span></td><td><b>${E(b.tk)}</b></td><td class="num">${E(b.sh)}</td><td class="num">${dshPx(b.entry)}</td><td class="num">${b.stop!=null?dshPx(b.stop):'<span class="dsh-dn">none</span>'}${flag}</td>
-      <td class="num">${b.price!=null?dshPx(b.price):'–'}<div class="dsh-sub">${E(b.by==='page'||b.by==='live'?'live':b.by==='monitor'?'monitor':b.by==='journal'?'journal mark':'last close')}</div></td><td class="num">${b.pnl!=null?dshCol(b.pnl,dshUsd(b.pnl,1)):'–'}</td><td class="num">${b.pr!=null?dshCol(b.pr,dshR(b.pr,1)):'–'}</td>
+    return`<tr${flag?' class="dsh-hit"':''}><td><span class="chip ${b.book==='Paper'?'c-n':'c-y'}" style="font-size:11px;padding:1px 7px">${b.book}</span></td><td>${dshLk(b.book==='Paper'?'#triggers':'#stages','<b class="dsh-tkr">'+E(b.tk)+'</b>',b.book==='Paper'?'Paper book on the Monitor':'Held book on Stage weather')}</td><td class="num">${E(b.sh)}</td><td class="num">${dshPx(b.entry)}</td><td class="num">${b.stop!=null?dshPx(b.stop):'<span class="dsh-dn">none</span>'}${flag}</td>
+      <td class="num">${dshK('hp-'+b.book+b.tk,b.price,b.price!=null?dshPx(b.price):'–')}<div class="dsh-sub">${E(b.by==='page'||b.by==='live'?'live':b.by==='monitor'?'monitor':b.by==='journal'?'journal mark':'last close')}</div></td><td class="num">${dshK('hl-'+b.book+b.tk,b.pnl,b.pnl!=null?dshCol(b.pnl,dshUsd(b.pnl,1)):'–')}</td><td class="num">${b.pr!=null?dshCol(b.pr,dshR(b.pr,1)):'–'}</td>
       <td class="num">${b.dist!=null?`${b.dist.toFixed(1)}%`:'–'}</td><td class="num">${b.risk!=null?`${dshUsd(b.risk)} <span class="mute">${ppRiskLabel(b.riskR)||''}</span>`:'–'}</td><td class="small">${cf}</td><td class="small">${E(sc.sector||'–')}<div class="dsh-sub">${E(sc.industry||'')}</div></td></tr>`}).join('')}</tbody></table></div>`;
   if(f!=='real'&&!P)h+=`<div class="dsh-loud">The paper book could not be read: ${E(TRFAIL.status||'no paper file on GitHub and none in triggers.js')}.</div>`;
   if(f!=='paper'){const age=J.latest_date?Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(J.latest_date))/864e5):null;
@@ -3202,7 +3242,7 @@ function dshHeldCard(){const B=dshBook(),f=DSHHELD,rows=B.filter(b=>f==='all'||b
     else{h+=`<p class="small${age!=null&&age>3?'':' mute'}" style="margin:6px 0 0;${age!=null&&age>3?'color:var(--o)':''}">${age!=null&&age>3?'<b>Real book is '+age+' days old.</b> ':''}Real positions come from the trade journal of ${E(dshDay(J.latest_date))}: ${(J.open_positions||[]).length} stock position${(J.open_positions||[]).length===1?'':'s'}${(J.option_positions||[]).length?`, ${(J.option_positions||[]).length} option legs`:''}. A Build data &amp; refresh pulls the newest journal.</p>`;
       const O=J.option_positions||[];if(O.length){const u=O.reduce((a,o)=>a+(+o.unrealised_usd||0),0);
         h+=`<details class="dsh-det"><summary class="small">Option legs in the journal (${O.length}): unrealised&nbsp;${dshCol(u,dshUsd(u,1))}&nbsp;at the journal's marks</summary><div class="dsh-scroll" style="max-height:220px"><table class="dsh-t"><thead><tr><th>Underlying</th><th>Leg</th><th>Expiry</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Mark</th><th class="num">Unrealised</th></tr></thead><tbody>${O.map(o=>`<tr><td><b>${E(o.underlying)}</b></td><td>${E(o.strike)} ${o.right==='C'?'call':o.right==='P'?'put':E(o.right)}</td><td>${E(o.expiry)}</td><td class="num">${E(o.qty)}</td><td class="num">${dshPx(o.entry)}</td><td class="num">${dshPx(o.mark_price)}</td><td class="num">${dshCol(+o.unrealised_usd||0,dshUsd(o.unrealised_usd,1))}</td></tr>`).join('')}</tbody></table></div></details>`}}}
-  return dshCard('Held positions',head+h,'paper marks: page, monitor or close; real: the journal','#triggers')}
+  return dshCard('Held positions',head+h,'','#triggers','quotes')}
 function dshShort(){const L=slAll(),a=trArmCur(),A=a?(a.tickers||Object.keys(a.names||{})):[],W=new Set([...L.map(x=>x.t),...A]),N=(TRS&&TRS.names)||{},B=TRG();
   const tier=k=>[...W].filter(t=>N[t]&&N[t].tier===k).sort();const go=tier('go'),rd=tier('ready'),br=tier('broken');
   const near={};if(TRS&&B)Object.entries(TRS.items||{}).forEach(([id,it])=>{if(it.state!=='NEAR')return;const t=B.triggers.find(x=>x.id===id);if(t&&W.has(t.ticker))(near[t.ticker]=near[t.ticker]||[]).push({lv:t.level,d:it.dist_pct,role:t.role})});
@@ -3216,7 +3256,7 @@ function dshShort(){const L=slAll(),a=trArmCur(),A=a?(a.tickers||Object.keys(a.n
     `<div class="dsh-tier"><span class="chip c-n">NEAR ${nk.length}</span><div>${nk.length?nk.map(t=>`${E(t)} <span class="dsh-sub">${near[t].map(x=>`${dshPx(x.lv)}${x.d!=null?' ('+Math.abs(x.d).toFixed(1)+'%)':''}`).join(', ')}</span>`).join(' · '):'<span class="mute">none</span>'}</div></div>`;
   const notOn=L.filter(x=>!A.includes(x.t)).map(x=>x.t);if(a&&notOn.length)h+=`<p class="small" style="color:var(--o);margin:6px 0 0">Ticked but not armed: ${E(notOn.join(', '))}. Press ARM ALERTS on the Monitor to watch them.</p>`;
   if(!L.length&&!A.length)h+='<p class="small mute">Nothing ticked or armed yet. Tick names on the Daily Scan, TrendScan, the Entry Scanner or the AIC.</p>';
-  return dshCard('Shortlist and alerts',h,TRS?'monitor '+E(TRS.checked_at):'monitor not read','#shortlist')}
+  return dshCard('Shortlist and alerts',h,'','#shortlist','monitor')}
 function dshLevels(){const B=TRG(),hv=dshHV(),g=dshP('^GSPC');let h='';
   const ml=B?(B.triggers||[]).filter(t=>t.scope==='market'&&t.level!=null&&t.ticker==='^GSPC'&&(t.sources||[]).some(s=>s.startsWith('Market read'))).sort((a,b)=>b.level-a.level):[];
   h+=`<h4>S&amp;P 500 lines from the house view${g?` <span class="mute">(index ${dshPx(g.price)}${g.last?', last close':', live'})</span>`:''}</h4>`;
@@ -3228,7 +3268,7 @@ function dshLevels(){const B=TRG(),hv=dshHV(),g=dshP('^GSPC');let h='';
   h+=`<h4 style="margin-top:10px">Nearest levels on held and shortlisted names (${lv.length})</h4>`;
   h+=lv.length?`<div class="dsh-scroll" style="max-height:300px"><table class="dsh-t"><thead><tr><th>Name</th><th>Level</th><th class="num">Price</th><th class="num">Away</th><th>Monitor</th></tr></thead><tbody>${lv.map(x=>`<tr><td><b>${E(x.t.ticker)}</b>${x.held?' <span class="chip c-n" style="font-size:10px;padding:0 6px">held</span>':''}</td><td class="small"><span style="color:${x.t.role==='acts'?'var(--g)':'var(--red)'}">${x.t.role==='acts'?'acts':'wrong if'}</span> ${E((TR_KIND[x.t.kind]||'').replace(/^an? /,''))} <b>${dshPx(x.t.level)}</b></td><td class="num">${dshPx(x.px)}</td><td class="num">${dshPct(x.d,1)}</td><td class="small">${E(String(x.state).replace(/_/g,' ').toLowerCase())}</td></tr>`).join('')}</tbody></table></div>`
     :`<p class="small mute">${B?'No held or shortlisted name has a level in the trigger book.':'The trigger book (triggers.js) did not load.'}</p>`;
-  return dshCard('Key levels to watch',h,'house view and the trigger book','#triggers')}
+  return dshCard('Key levels to watch',h,'','#triggers','quotes')}
 function dshNews(){let h='';const hv=dshHV(),[,dd]=dshLast(hv&&hv.days),[,mm]=dshLast(hv&&hv.money);
   /* macro: live calendar, else the data file's own */
   const sgtT=s=>{const t=Date.parse(String(s).replace(' ','T')+'Z');return isNaN(t)?E(s):dshSgt(t)};
@@ -3243,7 +3283,7 @@ function dshNews(){let h='';const hv=dshHV(),[,dd]=dshLast(hv&&hv.days),[,mm]=ds
   h+=`<h4 style="margin-top:10px">Market headlines</h4>`;
   h+=DSHNEWS==null?`<div class="dsh-loud">Market headlines not read${DSHQERR?' (no FMP connector in this view)':DSHNERR?': '+E(DSHNERR):': press Refresh'}.</div>`:DSHNEWS.length?`<ul class="dsh-news">${DSHNEWS.map(art).join('')}</ul>`:'<p class="small mute">The news feed returned no stories.</p>';
   h+=`<p class="dsh-sub" style="margin-top:6px">Outside headlines are inputs to read, not the desk's view; the desk's view is the house view.</p>`;
-  return dshCard('News and macro',h,DSHQAT?'read '+dshSgt(Date.parse(DSHQAT)):'not read yet','#daily')}
+  return dshCard('News and macro',h,'','#daily','quotes')}
 function dshDesk(){const hv=dshHV(),[wk,ww]=dshLast(hv&&hv.weeks),[dk,dd]=dshLast(hv&&hv.days),[mk,mm]=dshLast(hv&&hv.money),A=window.AQE_AIC;let h='';
   if(A&&A.status==='OK'){const v=String((A.chair&&A.chair.verdict)||'');const one=v.split(/(?<=\.)\s/)[0]||v;
     h+=`<h4>AIC <span class="mute">(${E(dshDay(A.session))} close, run ${E(A.run_at)})</span></h4><p class="small" style="margin:2px 0 4px"><b>${E(one)}</b></p><p class="dsh-sub">${E(A.counts_sentence||'')}</p>`}
@@ -3252,13 +3292,20 @@ function dshDesk(){const hv=dshHV(),[wk,ww]=dshLast(hv&&hv.weeks),[dk,dd]=dshLas
   if(mm)h+=`<h4 style="margin-top:10px">Where the money went <span class="mute">(${E(dshDay(mk))})</span></h4><p class="small" style="margin:2px 0">${E(mm.headline)}</p>`;
   if(ww)h+=`<h4 style="margin-top:10px">Week ahead <span class="mute">(week of ${E(dshDay(wk))})</span></h4><p class="small" style="margin:2px 0">${E(ww.headline)}</p>`;
   if(!hv)h+='<div class="dsh-loud">house_view.js did not load: no house view.</div>';
-  return dshCard('Desk view',h,'house view and committee','#aic')}
-function dshCard(t,body,meta,link){return`<section class="dsh-p" aria-label="${E(t)}"><header><h3>${E(t)}</h3><span>${E(meta||'')}${link?` · <a href="${link}">open</a>`:''}</span></header>${body}</section>`}
+  return dshCard('Desk view',h,'house view and committee','#aic','file')}
+/* each card says whether its numbers are live: connecting / live / stale (older than 10 minutes in market hours) / not live, with the reason */
+function dshState(kind){if(kind==='file')return{s:'file',w:'from the last data build'};
+  if(kind==='monitor'){if(!TRS)return{s:'off',w:TRFAIL.status||'monitor file not read'};const a=Math.round((Date.now()-Date.parse(TRS.checked_at_iso))/60000);return trLiveHours()&&a>15?{s:'stale',w:`monitor check ${a} min old`}:{s:'live',w:`monitor ${TRS.checked_at}`}}
+  if(DSHLIVE==='connecting')return{s:'connecting',w:'reading live prices'};if(DSHLIVE==='off')return{s:'off',w:'not live: last close'};
+  const a=DSHQAT?Math.round((Date.now()-Date.parse(DSHQAT))/60000):null;return trPhaseNow()==='open'&&a!=null&&a>10?{s:'stale',w:`live prices ${a} min old`}:{s:'live',w:`live ${trSgtHM(DSHQAT)} SGT`}}
+const DSH_SW={live:'LIVE',stale:'STALE',off:'NOT LIVE',connecting:'CONNECTING',file:'CLOSE'};
+function dshCard(t,body,meta,link,kind){const st=dshState(kind||'file');return`<section class="dsh-p${st.s==='stale'?' dsh-stale':''}" aria-label="${E(t)}"><header><h3>${link?`<a href="${link}">${E(t)}</a>`:E(t)}</h3><span><i class="dsh-st dsh-st-${st.s}" title="${E(st.w)}">${DSH_SW[st.s]}</i>${meta?' '+E(meta):''}</span></header>${body}</section>`}
 function dshTape(){const s=[...DSH_IDX.map(x=>[x[0],x[1]]),['^GSPC','S&P index'],['^VIX','VIX']];
-  return s.map(([k,n])=>{const p=dshP(k);return`<div class="dsh-tp"><span>${E(n)}</span><b>${p?dshPx(p.price):'–'}</b>${dshPct(p&&p.chg)}</div>`}).join('')}
+  return s.map(([k,n])=>{const p=dshP(k);return`<a class="dsh-tp" href="#summary"><span>${E(n)}</span><b>${dshK('tp-'+k,p&&p.price,p?dshPx(p.price):'–')}</b>${dshPct(p&&p.chg)}</a>`}).join('')}
 function dshAnswer(){const W=D.weather_one||{},r1=ppR1(),B=dshBook(),tot=B.filter(b=>b.risk!=null).reduce((a,b)=>a+Math.max(0,b.risk),0),sp=dshP('SPY'),M=TRM&&TRM.headline&&TRM.status!=='MISSING'?TRM:null;
   const N=(TRS&&TRS.names)||{},Wt=new Set(dshWatch()),go=[...Wt].filter(t=>N[t]&&N[t].tier==='go');
-  return`<b>${E((W.word||'No reading').toLowerCase().replace(/^./,c=>c.toUpperCase()))}, ${E(W.passed??'–')} of ${E(W.known??'–')} checks.</b> The S&amp;P 500 fund is ${sp&&sp.chg!=null?`${sp.chg>=0?'up':'down'} ${Math.abs(sp.chg).toFixed(2)}%`:'unpriced'}${sp&&sp.last?' on the last close':' today'}; ${M&&M.into&&M.into.length?'money is going into '+E(M.into.slice(0,3).join(', ')):'no intraday money read'}. Open risk <b>${dshR(tot/r1)}</b> (${dshUsd(tot)}); ${go.length?`<b>${go.length} watched name${go.length===1?' is':'s are'} GO</b> (${E(go.join(', '))})`:'no watched name is GO'}.`}
+  const FP=dshFGParts().filter(p=>p.status==='OK'),fs=FP.length?FP.reduce((x,p)=>x+p.score,0)/FP.length:null;
+  return`<b>${E((W.word||'No reading').toLowerCase().replace(/^./,c=>c.toUpperCase()))}, ${E(W.passed??'–')} of ${E(W.known??'–')} checks.</b>${fs!=null?` Fear and greed <b>${Math.round(fs)}</b> (${dshFGBand(fs)[1].toLowerCase()}).`:''} The S&amp;P 500 fund is ${sp&&sp.chg!=null?`${sp.chg>=0?'up':'down'} ${Math.abs(sp.chg).toFixed(2)}%`:'unpriced'}${sp&&sp.last?' on the last close':' today'}; ${M&&M.into&&M.into.length?'money is going into '+E(M.into.slice(0,3).join(', ')):'no intraday money read'}. Open risk <b>${dshR(tot/r1)}</b> (${dshUsd(tot)}); ${go.length?`<b>${go.length} watched name${go.length===1?' is':'s are'} GO</b> (${E(go.join(', '))})`:'no watched name is GO'}.`}
 function dshStatus(){const n=document.getElementById('dsh-status');if(!n)return;const ph=dshPhaseWords();
   const src=[['live prices',DSHQAT&&!DSHQERR?`${Object.keys(DSHQ).length} quotes ${trSgtHM(DSHQAT)} SGT`:null,DSHQERR],['monitor',TRS?TRS.checked_at:null,TRFAIL.status],['money',TRM&&TRM.status!=='MISSING'?TRM.checked_at:null,TRFAIL.money]];
   n.innerHTML=`<span class="dsh-ph${trPhaseNow()==='open'?' live':''}">${E(ph)}</span> ${src.map(([k,ok,bad])=>`<span class="dsh-src ${ok?'ok':'bad'}">${E(k)}: ${E(ok||'not read')}</span>`).join(' ')}${DSHNOTE?` <span class="mute">${E(DSHNOTE)}</span>`:''}`;
@@ -3266,15 +3313,59 @@ function dshStatus(){const n=document.getElementById('dsh-status');if(!n)return;
 function dshDraw(){const el=$('v-dashboard');if(!el||!D)return;const keep=el.querySelector('.dsh-g .dsh-scroll');
   let loud='';if(DSHQERR)loud+=`<div class="dsh-loud"><b>Not live.</b> ${E(DSHQERR)}</div>`;if(DSHQMISS.length)loud+=`<div class="dsh-loud">No live quote for ${E(DSHQMISS.join(', '))}: those show the last close.</div>`;
   if(D.meta.errors&&D.meta.errors.length)loud+=`<div class="dsh-loud">The last data build reported: ${E(D.meta.errors.join('; '))}</div>`;
-  el.innerHTML=`<div class="dsh-head"><div><h2>Dashboard</h2><p class="dsh-ans">${dshAnswer()}</p></div><div class="dsh-act"><button type="button" class="tbtn gold" id="dsh-ref">↻ Refresh</button></div></div>
+  el.innerHTML=`<div class="dsh-head"><div><h2>Dashboard</h2><p class="dsh-ans">${dshAnswer()}</p></div><div class="dsh-act"><div class="dsh-segs" role="group" aria-label="Row density"><button type="button" class="dsh-seg${DSHCOMFY?'':' on'}" data-dshd="0">Compact</button><button type="button" class="dsh-seg${DSHCOMFY?' on':''}" data-dshd="1">Comfortable</button></div><button type="button" class="tbtn gold" id="dsh-ref">↻ Refresh</button></div></div>
     <div class="dsh-bar0"><div class="dsh-tape">${dshTape()}</div><div id="dsh-status" class="dsh-stat"></div></div>${loud}
-    <div class="dsh-g"><div class="s4">${dshMarket()}</div><div class="s4">${dshMoney()}</div><div class="s4">${dshRisk()}</div>
-      <div class="s8">${dshHeldCard()}</div><div class="s4">${dshShort()}</div>
-      <div class="s4">${dshLevels()}</div><div class="s5">${dshNews()}</div><div class="s3">${dshDesk()}</div></div>
+    <div class="dsh-g"><div class="s4">${dshMarket()}</div><div class="s3">${dshFGCard()}</div><div class="s5">${dshMoney()}</div>
+      <div class="s4">${dshRisk()}</div><div class="s4">${dshShort()}</div><div class="s4">${dshLevels()}</div>
+      <div class="s12">${dshHeldCard()}</div>
+      <div class="s8">${dshNews()}</div><div class="s4">${dshDesk()}</div></div>
     <p class="dsh-sub" style="margin:10px 0 0">Prices marked <sup>c</sup> are the last close (${E(dshDay(D.meta.session))}); unmarked prices are live from FMP. Times are Singapore. Readings and arithmetic only: AQEv2 makes no trade decision and sets no size.</p>`;
+  document.body.classList.toggle('dsh-comfy',DSHCOMFY);dshFlash(el);
+  el.querySelectorAll('[data-dshd]').forEach(b=>b.onclick=()=>{DSHCOMFY=b.dataset.dshd==='1';store.set('dsh-comfy',DSHCOMFY);dshDraw()});
   dshStatus();$('dsh-ref').onclick=()=>dshRefresh(false);
   el.querySelectorAll('[data-dshheld]').forEach(b=>b.onclick=()=>{DSHHELD=b.dataset.dshheld;store.set('dsh-held',DSHHELD);dshDraw()})}
-let DSHFIRST=true;
+/* ---------- VIX, live (PM 9 Dec): level, change, against its 50- and 200-day, a 90-session line, one word. Cut-offs written on the card. */
+const DSH_VIXW=[[15,'calm'],[20,'normal'],[30,'nervous'],[Infinity,'fearful']];
+const dshVixWord=v=>{for(const[t,w]of DSH_VIXW)if(v<t)return w;return'fearful'};
+function dshSpark(pts,o){o=o||{};const W=o.w||220,H=o.h||40,P=3;if(!pts||pts.length<2)return'';const ys=pts.map(p=>p[1]),lo=Math.min(...ys,...(o.refs||[]).filter(x=>x!=null)),hi=Math.max(...ys,...(o.refs||[]).filter(x=>x!=null)),sp=hi-lo||1;
+  const X=i=>P+i*(W-2*P)/(pts.length-1),Y=v=>H-P-(v-lo)/sp*(H-2*P),d=pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  const refs=(o.refs||[]).filter(x=>x!=null&&x>=lo&&x<=hi).map(r=>`<line x1="${P}" x2="${W-P}" y1="${Y(r).toFixed(1)}" y2="${Y(r).toFixed(1)}" class="dsh-ref"/>`).join('');
+  const l=pts[pts.length-1];return`<svg class="dsh-spark" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" role="img" aria-label="${E(o.label||'')}"><title>${E(o.label||'')}</title>${refs}<path d="${d}" class="dsh-line"/><circle cx="${X(pts.length-1).toFixed(1)}" cy="${Y(l[1]).toFixed(1)}" r="2.6" class="dsh-dot"/></svg>`}
+function dshVix(){const F=window.AQE_FG||{},V=F.vix||{},q=DSHQ['^VIX'],px=q?q.price:V.close,chg=q?q.chg:V.chg_1d,m50=(q&&q.avg50)||V.ma50,m200=(q&&q.avg200)||V.ma200;
+  if(px==null)return`<div class="dsh-loud">VIX not read: ${DSHQERR?'no FMP connector in this view':'no live quote yet'}${V.reason?', and no history in fear_greed.js ('+E(V.reason)+')':''}.</div>`;
+  const w=dshVixWord(px),d50=m50?(px/m50-1)*100:null,d200=m200?(px/m200-1)*100:null,pts=(V.spark||[]).slice();if(q&&pts.length&&q.date&&q.date>pts[pts.length-1][0])pts.push([q.date,px]);
+  return`<div class="dsh-vix"><div class="dsh-vix-l"><span class="dsh-k">VIX ${q?'live':'<span class="mute">last close</span>'}</span><b>${dshK('vix',px,dshPx(px))}</b>${dshPct(chg)}<span class="dsh-word dsh-w-${w}">${w}</span></div>
+    <div class="dsh-vix-r">${dshSpark(pts,{h:38,refs:[20,30],label:'VIX, last 90 sessions; dashed lines at 20 and 30'})}<div class="dsh-sub">${d50!=null?`${dshPct(d50,1)} vs 50-day (${dshPx(m50)})`:''}${d200!=null?` · ${dshPct(d200,1)} vs 200-day (${dshPx(m200)})`:''}</div></div></div>
+    <p class="dsh-sub" style="margin:2px 0 0">VIX words: under 15 calm, 15 to 20 normal, 20 to 30 nervous, 30 or more fearful. Dashed lines at 20 and 30.</p>`}
+/* ---------- Fear and greed: the desk's own gauge (aqev2/fear_greed.py is the ONE definition). Live here: the five price inputs are
+   re-scored on live quotes with the builder's formula and reference numbers; breadth stays at the last close. */
+const DSH_FGB=[[25,'Extreme fear','xf'],[45,'Fear','f'],[56,'Neutral','n'],[76,'Greed','g'],[101,'Extreme greed','xg']];
+const dshFGBand=s=>{for(const b of DSH_FGB)if(s<b[0])return b;return DSH_FGB[4]};
+const dshClamp=x=>Math.max(0,Math.min(100,x));
+function dshFGParts(){const F=window.AQE_FG;if(!F||!F.parts)return[];const L=s=>DSHQ[s]&&!DSHQ[s].last?DSHQ[s].price:null;
+  return F.parts.map(p=>{if(p.status!=='OK')return Object.assign({},p);const r=p.ref||{};let v=null;
+    if(p.key==='vix'&&L('^VIX')!=null&&r.ma50_live)v=(L('^VIX')/((49*r.ma50_live+L('^VIX'))/50)-1)*100;
+    else if(p.key==='momentum'&&L('SPY')!=null&&r.ma125_live)v=(L('SPY')/((124*r.ma125_live+L('SPY'))/125)-1)*100;
+    else if(r.base_live&&L(r.a)!=null&&L(r.b)!=null)v=(L(r.a)/r.base_live[r.a]-1)*100-(L(r.b)/r.base_live[r.b]-1)*100;
+    if(v==null||p.high==null||p.high<=p.low)return Object.assign({live:false},p);
+    const x=dshClamp((v-p.low)/(p.high-p.low)*100);return Object.assign({},p,{value:v,score:Math.round((p.greed_high?x:100-x)*10)/10,live:true})})}
+function dshFGCard(){const F=window.AQE_FG;
+  if(!F)return dshCard('Fear and greed','<div class="dsh-loud">fear_greed.js did not load: the gauge has no reading. Run Build data &amp; refresh (aqev2/fear_greed.py).</div>','','#summary','file');
+  if(F.status==='FAILED')return dshCard('Fear and greed',`<div class="dsh-loud">The gauge was not built: ${E(F.reason||'unknown reason')}.</div>`,'','#summary','file');
+  const P=dshFGParts(),ok=P.filter(p=>p.status==='OK'),sc=ok.length?ok.reduce((a,p)=>a+p.score,0)/ok.length:null,b=sc==null?null:dshFGBand(sc),live=ok.some(p=>p.live);
+  const hist=(F.history||[]).slice();if(live&&sc!=null)hist.push(['now',sc]);
+  let h=sc==null?'<div class="dsh-loud">No input could be read.</div>':`<div class="dsh-fg"><div class="dsh-fg-n">${dshK('fg',sc,Math.round(sc))}<small>of 100</small></div><div><span class="dsh-word dsh-fgw-${b[2]}">${b[1]}</span>
+    <div class="dsh-sub">${live?'live, ':'last close, '}${ok.length} of ${P.length} inputs${F.week_ago!=null?` · a week ago ${Math.round(F.week_ago)}, a month ago ${Math.round(F.month_ago)}`:''}</div></div></div>
+    <div class="dsh-fgbar" role="img" aria-label="Gauge at ${Math.round(sc)} of 100: ${b[1]}">${DSH_FGB.map((x,i)=>{const lo=i?DSH_FGB[i-1][0]:0,hi=Math.min(100,x[0]);return`<i class="dsh-fgw-${x[2]}" style="width:${hi-lo}%" title="${x[1]}: ${lo} to ${hi-1}"></i>`}).join('')}<em style="left:${sc.toFixed(1)}%"></em></div>
+    <div class="dsh-fgax"><span>0 fear</span><span>50</span><span>greed 100</span></div>`;
+  if(ok.length<P.length)h+=`<div class="dsh-loud"><b>${ok.length} of ${P.length} inputs.</b> Missing: ${E(P.filter(p=>p.status!=='OK').map(p=>p.label+' ('+(p.reason||'not read')+')').join('; '))}.</div>`;
+  if(hist.length>5)h+=dshSpark(hist,{h:34,refs:[25,50,75],label:'The gauge over the last year; dashed lines at 25, 50 and 75'})+'<div class="dsh-sub">The gauge over the last year (dashed: 25, 50, 75).</div>';
+  h+=`<table class="dsh-t dsh-fgt"><tbody>${P.map(p=>{const ok=p.status==='OK';const val=!ok?'<span class="dsh-dn">missing</span>':p.key==='breadth'?(p.sub||[]).map(s=>`${s.unit==='%'?Number(s.value).toFixed(1)+'%':(s.value>0?'+':'')+s.value}`).join(' · '):`${p.value>0?'+':''}${Number(p.value).toFixed(2)}${p.unit==='%'?'%':' pts'}`;
+    return`<tr title="${E(p.what)}${ok&&p.low!=null?'. One-year range '+Number(p.low).toFixed(2)+' to '+Number(p.high).toFixed(2):''}"><td>${E(p.label)}<div class="dsh-sub">${E(p.what)}</div></td><td class="num small">${val}<div class="dsh-sub">${ok?(p.live?'live':'close'):''}</div></td>
+      <td class="dsh-fgc">${ok?`<span class="dsh-mini"><i style="width:${p.score.toFixed(0)}%"></i></span><b>${dshK('fg-'+p.key,p.score,Math.round(p.score))}</b>`:'–'}</td></tr>`}).join('')}</tbody></table>`;
+  h+=`<p class="dsh-sub" style="margin:4px 0 0">Our own gauge: each input scored 0 to 100 by where it sits in its own one-year range (0 = the year's most fearful reading), then averaged. Bands: ${E(F.rule&&F.rule.bands||'')}. Built ${E(F.built_at||'')}.</p>`;
+  return dshCard('Fear and greed',h,'','#summary',live?'quotes':'file')}
+let DSHFIRST=true,DSHCOMFY=!!store.get('dsh-comfy',false);
 function dashTab(){dshDraw();if(DSHFIRST){DSHFIRST=false;dshRefresh(true)}}
 
 const VIEWS={dashboard:dashTab,'trig-control':trControl,triggers:triggersTab,aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,'weekend-scan':wsTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */

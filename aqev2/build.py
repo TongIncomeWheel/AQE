@@ -345,6 +345,10 @@ def main():
     r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "money_live.py")], capture_output=True, text=True, timeout=5 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or r.stdout.strip().splitlines() or ["no output"])[-1]
     print(f"  money_live  {'OK · ' if r.returncode == 0 else 'FAILED (the live money card will say why): '}{tail[:300]}")
+    # Fear and greed (aqev2/fear_greed.py): the desk's own 0-100 gauge, six inputs on their one-year range (the ONE definition).
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "fear_greed.py")], capture_output=True, text=True, timeout=5 * 60)
+    tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or r.stdout.strip().splitlines() or ["no output"])[-1]
+    print(f"  fear_greed  {'OK · ' if r.returncode == 0 else 'FAILED (the gauge says why): '}{tail[:300]}")
     # Triggers (aqev2/triggers/): the trigger book from the six sources, read once against the last close. Last, so it
     # sees this build's scan, Entry Scanner and TrendScan. The 30-minute monitor (GitHub job) refreshes it live.
     r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "triggers", "book.py")], capture_output=True, text=True, timeout=5 * 60)
