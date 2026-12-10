@@ -24,7 +24,8 @@ session: stop, push a notification with the reason, and write the pilot log with
 ## 2. Shortlist sync (the PM's ticks on the desk)
 `db_list` on artifact `d2abf11c-46a0-4cd4-9bb0-299abeef5cb2`, collection `shortlist`, `as_file:true`, `limit:1000`;
 write the rows as `[{id, data}]` to a scratch file; `python3 aqev2/triggers/shortlist_sync.py <file>`.
-If the artifact tools are not available, keep the committed `aqev2/dist/shortlist.json` and say so in the report.
+If the artifact tools are not available in this session (scheduled sessions may run without them), keep the committed
+`aqev2/dist/shortlist.json` and say so: the follow-up task (section 10) syncs the shortlist and re-arms later in the morning.
 
 ## 3. Build, pilot list
 ```bash
@@ -53,6 +54,7 @@ git checkout -- aqev2/archive/cs_weekly/ aqev2/dist/cs_view.json aqev2/dist/cs_v
 Checks before publishing: `node --check` on every inline `<script>` of `aqev2/dist/index.html` and on every
 `aqev2/dist/*.js`; open the page with Playwright (`python3 -m http.server` in `aqev2/dist`), no page errors, the
 Dashboard and the AIC view render. Then `list_files` and `publish_files` to the desk artifact (retry once if refused).
+No artifact tools in this session: skip the publish and say so; the follow-up task (section 10) publishes from main.
 
 ## 7. Arm the triggers
 ```bash
@@ -85,3 +87,9 @@ and `paper.json` on `triggers-data`. Write `aqev2/pilot/REVIEW.md`, answer first
 - **Entry and trade-management triggers**: GO / confirmed / wrong-if events, how many followed through, how often a
   stop or wrong-if level was hit first; the paper book's R.
 Commit, PR, merge, notify the PM with the headline. Then disable this scheduled task.
+
+## 10. Follow-up in the conductor's session (11:07 SGT, scheduled task "AQEv2 pilot publish and shortlist re-arm")
+Runs where the artifact tools are. `git fetch origin main` and work on a clean checkout of it. If the pilot log for the newest
+closed session `D` is not on main yet, the routine is still running or failed: say which, and check once more an hour later.
+Otherwise: shortlist sync (section 2), `python3 aqev2/pilot/watch.py arm`, push `armed.json` (section 7) only if the
+set changed, `python3 aqev2/bundle.py`, the checks of section 6, and publish to the desk artifact. Push one line to the PM.
