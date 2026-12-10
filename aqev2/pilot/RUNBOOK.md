@@ -93,3 +93,7 @@ Runs where the artifact tools are. `git fetch origin main` and work on a clean c
 closed session `D` is not on main yet, the routine is still running or failed: say which, and check once more an hour later.
 Otherwise: shortlist sync (section 2), `python3 aqev2/pilot/watch.py arm`, push `armed.json` (section 7) only if the
 set changed, `python3 aqev2/bundle.py`, the checks of section 6, and publish to the desk artifact. Push one line to the PM.
+Then refresh Mission control (separate artifact, slug `d183b804-e29d-4ba6-aed3-01170188fe99`): `python3 aqev2/mission/build.py`,
+`node --check` its script, and `publish_files` (`index.html` and `data.json` from `aqev2/dist/mission/`) onto that slug.
+Its live view reads `triggers_status.json` and `money_status.json` from branch `triggers-data` by itself; the rebuild carries
+the new session's sectors, levels and AIC.
