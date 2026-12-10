@@ -127,7 +127,9 @@ def build(write: bool = True) -> dict:
     info["Adhoc insights"], ins = S.insights()
     info["Weather"], wx = W.build()
     # candidate levels for every name on every module (PM 7 Dec): watched only when the name is ticked (today's shortlist, below) or armed on the Monitor
-    cand = CD.build(extra=[s_["t"] for s_ in sl if s_.get("t")])   # a ticked name no module gives a level gets the desk's standard levels (PM, 7 Dec)
+    # the pilot watch list (aqev2/pilot/watch.py, PM 10 Dec) is armed by the pilot routine: its names need levels too
+    pilot, _ = S._load("pilot_watch.json")
+    cand = CD.build(extra=[s_["t"] for s_ in sl if s_.get("t")] + [p_["t"] for p_ in (pilot or {}).get("items") or []])   # a ticked name no module gives a level gets the desk's standard levels (PM, 7 Dec)
     sl_set = {s["t"]: s for s in sl if s.get("t")}
     sl_items = [{**it, "cand": True} for tk in sl_set for it in cand["items"].get(tk, [])]
     items = base + mk + ins + sl_items

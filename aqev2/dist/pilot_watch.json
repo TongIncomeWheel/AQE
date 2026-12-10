@@ -1,0 +1,2966 @@
+{
+ "status": "OK",
+ "reason": null,
+ "session": "2026-12-09",
+ "built_at": "Thu 10 Dec 15:27 SGT",
+ "strong_sectors": [
+  "Health Care",
+  "Staples"
+ ],
+ "strong_etfs": [
+  "XLV",
+  "XLP"
+ ],
+ "rule": "1. Strong sectors: the desk's ONE strong-sector test (market_v2.sector_funnel, the Where the money is lens), read from\n     dist/data.json brief.sectors.strong_etfs. Nothing is re-decided here.\n  2. In those sectors: every name a desk module gives a level (Daily Scan, Entry Scanner, TrendScan, AIC), and every RS leader:\n     strength rank 80 or better, trend Rising or Basing (a trend with legs, or a base building), no more than 20% above its\n     50-day (not stretched), within 25% of its 52-week high (room, and near leadership).\n  3. Special watch (PM, 10 Dec): every stock of the Gambling, Gambling Online, Advertising Technology and Cyber Security\n     theme baskets, whatever their sector.\n  4. Names pinned by an agreed deal are left out (they cannot run); the list and reason are in config.json.\n  The PM's own shortlist is always armed as well. AQE makes no decision and sets no size: these are levels to watch.",
+ "pilot": {
+  "start": "2026-12-10",
+  "end": "2026-12-23",
+  "why": "Two-week consistency pilot while the PM travels: daily system consistency, signal accuracy, entry and trade-management triggers (PM, 10 Dec 2026)."
+ },
+ "excluded_deal_pinned": {
+  "BWIN": "price pinned by an agreed deal (AIC, 9 Dec)",
+  "INSM": "price pinned by an agreed deal (AIC, 9 Dec)",
+  "LIND": "price pinned by an agreed deal (AIC, 9 Dec)",
+  "LNTH": "price pinned by an agreed deal (AIC, 9 Dec)",
+  "OGN": "price pinned by an agreed deal (AIC, 9 Dec)",
+  "PAYO": "price pinned by an agreed deal (AIC, 9 Dec)",
+  "PEN": "price pinned by an agreed deal (AIC, 9 Dec)"
+ },
+ "counts": {
+  "names": 223,
+  "Strong sector RS leader": 102,
+  "Strong sector, desk module": 105,
+  "Special watch": 46
+ },
+ "items": [
+  {
+   "t": "A",
+   "name": "Agilent Technologies, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 91, trend Rising, +4.0% from its 50-day, -3.3% from its high",
+   "rs": 91,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ABBV",
+   "name": "AbbVie Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 81, trend Rising, +2.2% from its 50-day, -3.8% from its high. Health Care is a strong sector; levels from TrendScan",
+   "rs": 81,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ABCL",
+   "name": "AbCellera Biologics Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 99, trend Rising, -2.0% from its 50-day, -21.6% from its high",
+   "rs": 99,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ABT",
+   "name": "Abbott Laboratories",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 42,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ACHC",
+   "name": "Acadia Healthcare Company, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 95, trend Rising, +2.8% from its 50-day, -14.2% from its high. Health Care is a strong sector; levels from AIC, Daily Scan",
+   "rs": 95,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ADPT",
+   "name": "Adaptive Biotechnologies Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 98, trend Rising, +12.8% from its 50-day, -2.5% from its high",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ADUS",
+   "name": "Addus HomeCare Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from AIC, Entry Scanner",
+   "rs": 66,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ALKS",
+   "name": "Alkermes plc",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 93, trend Rising, +14.6% from its 50-day, -6.3% from its high. Health Care is a strong sector; levels from AIC, Entry Scanner",
+   "rs": 93,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "AMGN",
+   "name": "Amgen Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 90, trend Rising, +7.4% from its 50-day, -1.4% from its high",
+   "rs": 90,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "AMLX",
+   "name": "Amylyx Pharmaceuticals, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 98, trend Rising, +9.5% from its 50-day, -23.0% from its high",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "AMRX",
+   "name": "Amneal Pharmaceuticals, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 96, trend Rising, +8.3% from its 50-day, -5.1% from its high. Health Care is a strong sector; levels from TrendScan",
+   "rs": 96,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "APP",
+   "name": "AppLovin Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": 52,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "APPS",
+   "name": null,
+   "sector": null,
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": null,
+   "stage": null,
+   "in_price_file": false
+  },
+  {
+   "t": "ARDT",
+   "name": "Ardent Health Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 98, trend Rising, +19.6% from its 50-day, -10.0% from its high",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ARQT",
+   "name": "Arcutis Biotherapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 84, trend Rising, +8.9% from its 50-day, -10.0% from its high",
+   "rs": 84,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ATEN",
+   "name": "A10 Networks, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 97,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ATRC",
+   "name": "AtriCure, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 96, trend Rising, +3.6% from its 50-day, -11.5% from its high",
+   "rs": 96,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "AVAH",
+   "name": "Aveanna Healthcare Holdings Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 89, trend Rising, -0.9% from its 50-day, -16.0% from its high",
+   "rs": 89,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "AVTR",
+   "name": "Avantor, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 82, trend Rising, -12.1% from its 50-day, -21.4% from its high",
+   "rs": 82,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BAX",
+   "name": "Baxter International Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 84, trend Rising, +2.1% from its 50-day, -13.6% from its high",
+   "rs": 84,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BB",
+   "name": "BlackBerry Limited",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 99,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BBIO",
+   "name": "BridgeBio Pharma, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 84, trend Rising, +19.4% from its 50-day, -3.8% from its high",
+   "rs": 84,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BDX",
+   "name": "Becton, Dickinson and Company",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 87, trend Rising, +4.3% from its 50-day, -5.1% from its high",
+   "rs": 87,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BHC",
+   "name": "Bausch Health Companies Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 96,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BHVN",
+   "name": "Biohaven Ltd.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 86, trend Rising, +7.3% from its 50-day, -19.3% from its high. Health Care is a strong sector; levels from TrendScan",
+   "rs": 86,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BIIB",
+   "name": "Biogen Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from AIC, Daily Scan",
+   "rs": 95,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BIO",
+   "name": "Bio-Rad Laboratories, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 72,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BJ",
+   "name": "BJ's Wholesale Club Holdings, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from TrendScan",
+   "rs": 65,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BLTE",
+   "name": "Belite Bio, Inc",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 14,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "BMY",
+   "name": "Bristol-Myers Squibb Company",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 55,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BRKR",
+   "name": "Bruker Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner",
+   "rs": 76,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BSX",
+   "name": "Boston Scientific Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner",
+   "rs": 11,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "BTI",
+   "name": "British American Tobacco p.l.c.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner",
+   "rs": 51,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "BTSG",
+   "name": "BrightSpring Health Services, Inc. Common Stock",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 93, trend Rising, +4.5% from its 50-day, -7.9% from its high",
+   "rs": 93,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BUD",
+   "name": "Anheuser-Busch InBev SA/NV",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 57,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "BYD",
+   "name": "Boyd Gaming Corporation",
+   "sector": "Consumer Discretionary",
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": 31,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "CAG",
+   "name": "Conagra Brands, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner",
+   "rs": 23,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "CAH",
+   "name": "Cardinal Health, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 80, trend Rising, +3.1% from its 50-day, -6.6% from its high",
+   "rs": 80,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CCEP",
+   "name": "Coca-Cola Europacific Partners PLC",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 81, trend Rising, +7.7% from its 50-day, -1.0% from its high",
+   "rs": 81,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CDNA",
+   "name": "CareDx, Inc",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 100, trend Rising, +13.6% from its 50-day, -7.0% from its high",
+   "rs": 100,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CELC",
+   "name": "Celcuity Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 7,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "CELH",
+   "name": "Celsius Holdings, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from TrendScan",
+   "rs": 64,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "CGON",
+   "name": "CG Oncology Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 92, trend Rising, +13.7% from its 50-day, -13.7% from its high",
+   "rs": 92,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CHEF",
+   "name": "The Chefs' Warehouse, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples; Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples",
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 90, trend Rising, +1.6% from its 50-day, -8.1% from its high. Consumer Staples is a strong sector; levels from TrendScan",
+   "rs": 90,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CHKP",
+   "name": "Check Point Software Technologies Ltd.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 80,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CLBT",
+   "name": "Cellebrite DI Ltd.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 21,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "CNC",
+   "name": "Centene Corp.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 86, trend Rising, -4.5% from its 50-day, -17.6% from its high",
+   "rs": 86,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CON",
+   "name": "Concentra Group Holdings Parent, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 97, trend Rising, +8.4% from its 50-day, -2.1% from its high",
+   "rs": 97,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "COO",
+   "name": "The Cooper Companies, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 32,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "COTY",
+   "name": "Coty Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 98, trend Rising, +19.7% from its 50-day, -6.5% from its high",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CPB",
+   "name": "Campbell Soup Company",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner",
+   "rs": 30,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CRL",
+   "name": "Charles River Laboratories International, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 97, trend Rising, +3.1% from its 50-day, -10.1% from its high",
+   "rs": 97,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CRTO",
+   "name": null,
+   "sector": null,
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": null,
+   "stage": null,
+   "in_price_file": false
+  },
+  {
+   "t": "CRWD",
+   "name": "CrowdStrike Holdings, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 96,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CYTK",
+   "name": "Cytokinetics, Incorporated",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 9,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "CZR",
+   "name": "Caesars Entertainment, Inc.",
+   "sector": "Consumer Discretionary",
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": 52,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "DAO",
+   "name": "Youdao, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 94, trend Rising, -5.9% from its 50-day, -19.1% from its high",
+   "rs": 94,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "DDOG",
+   "name": "Datadog, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 47,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "DEO",
+   "name": "Diageo plc",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 83, trend Rising, +9.1% from its 50-day, -2.1% from its high",
+   "rs": 83,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "DFTX",
+   "name": "Definium Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 95,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "DGX",
+   "name": "Quest Diagnostics Incorporated",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 87, trend Rising, +7.9% from its 50-day, -1.8% from its high",
+   "rs": 87,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "DKNG",
+   "name": "DraftKings Inc.",
+   "sector": "Consumer Discretionary",
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": 4,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "DLTR",
+   "name": "Dollar Tree, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 84, trend Rising, +9.4% from its 50-day, -7.1% from its high",
+   "rs": 84,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "DNLI",
+   "name": "Denali Therapeutics Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 61,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "DNTH",
+   "name": "Dianthus Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from AIC, Entry Scanner",
+   "rs": 88,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "DXCM",
+   "name": "DexCom, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 52,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "DYN",
+   "name": "Dyne Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 36,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "EHC",
+   "name": "Encompass Health Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 79,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ELAN",
+   "name": "Elanco Animal Health Incorporated",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 84, trend Rising, +15.9% from its 50-day, -1.0% from its high",
+   "rs": 84,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ELF",
+   "name": "e.l.f. Beauty, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples; Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples",
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 96, trend Rising, +8.7% from its 50-day, -4.4% from its high. Consumer Staples is a strong sector; levels from AIC, Daily Scan",
+   "rs": 96,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ELVN",
+   "name": "Enliven Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 94, trend Rising, +9.9% from its 50-day, -18.8% from its high",
+   "rs": 94,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ERAS",
+   "name": "Erasca, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 99,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "EW",
+   "name": "Edwards Lifesciences Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 82, trend Rising, +10.0% from its 50-day, -2.4% from its high",
+   "rs": 82,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "EWTX",
+   "name": "Edgewise Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 92, trend Rising, +9.8% from its 50-day, -7.4% from its high",
+   "rs": 92,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "EXEL",
+   "name": "Exelixis, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 92, trend Rising, +5.1% from its 50-day, -6.2% from its high",
+   "rs": 92,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "FFIV",
+   "name": "F5, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 78,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "FLUT",
+   "name": "Flutter Entertainment plc",
+   "sector": "Consumer Discretionary",
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": 2,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "FRPT",
+   "name": "Freshpet, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner",
+   "rs": 41,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "FTNT",
+   "name": "Fortinet, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 95,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "GH",
+   "name": "Guardant Health, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 90, trend Rising, +0.7% from its 50-day, -13.8% from its high",
+   "rs": 90,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "GILD",
+   "name": "Gilead Sciences, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 85, trend Rising, +5.2% from its 50-day, -4.5% from its high",
+   "rs": 85,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "GKOS",
+   "name": "Glaukos Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 99, trend Rising, +16.6% from its 50-day, -9.2% from its high. Health Care is a strong sector; levels from AIC, Daily Scan",
+   "rs": 99,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "GMAB",
+   "name": "Genmab A/S",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 99, trend Rising, +18.3% from its 50-day, -6.4% from its high. Health Care is a strong sector; levels from AIC, Daily Scan",
+   "rs": 99,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "GRDN",
+   "name": "Guardian Pharmacy Services, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 93, trend Rising, +17.6% from its 50-day, -4.5% from its high",
+   "rs": 93,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "GSK",
+   "name": "GSK plc",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner",
+   "rs": 47,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "HAE",
+   "name": "Haemonetics Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 95, trend Rising, +5.5% from its 50-day, -4.7% from its high",
+   "rs": 95,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "HALO",
+   "name": "Halozyme Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 87, trend Rising, -7.1% from its 50-day, -23.9% from its high",
+   "rs": 87,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "HCA",
+   "name": "HCA Healthcare, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 59,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "HCM",
+   "name": "HUTCHMED (China) Limited",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 70,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "HLN",
+   "name": "Haleon plc",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner",
+   "rs": 45,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "HNGE",
+   "name": "Hinge Health, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 99, trend Rising, +8.4% from its 50-day, -4.8% from its high",
+   "rs": 99,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "HSIC",
+   "name": "Henry Schein, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 57,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "HUM",
+   "name": "Humana Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 94, trend Rising, +1.8% from its 50-day, -8.4% from its high",
+   "rs": 94,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "IBTA",
+   "name": null,
+   "sector": null,
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": null,
+   "stage": null,
+   "in_price_file": false
+  },
+  {
+   "t": "ICLR",
+   "name": "ICON Public Limited Company",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 92, trend Rising, +8.8% from its 50-day, -5.5% from its high",
+   "rs": 92,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "IDXX",
+   "name": "IDEXX Laboratories, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 84, trend Rising, +14.8% from its 50-day, -2.0% from its high",
+   "rs": 84,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "IMNM",
+   "name": "Immunome, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 17,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "INCY",
+   "name": "Incyte Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 63,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "IOVA",
+   "name": "Iovance Biotherapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Daily Scan",
+   "rs": 96,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "IPAR",
+   "name": "Inter Parfums, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 93, trend Rising, +10.3% from its 50-day, -4.5% from its high",
+   "rs": 93,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "IQV",
+   "name": "IQVIA Holdings Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 81, trend Rising, -1.3% from its 50-day, -8.4% from its high",
+   "rs": 81,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "JAZZ",
+   "name": "Jazz Pharmaceuticals plc",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 80, trend Rising, +10.5% from its 50-day, -4.1% from its high. Health Care is a strong sector; levels from TrendScan",
+   "rs": 80,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "JBS",
+   "name": "Jbs N.V.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner",
+   "rs": 32,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "JNJ",
+   "name": "Johnson & Johnson",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner",
+   "rs": 63,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "KHC",
+   "name": "The Kraft Heinz Company",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner",
+   "rs": 46,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "KMB",
+   "name": "Kimberly-Clark Corporation",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 56,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "KOD",
+   "name": "Kodiak Sciences Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 100, trend Rising, +14.3% from its 50-day, -6.5% from its high",
+   "rs": 100,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "KRYS",
+   "name": "Krystal Biotech, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 82, trend Rising, +11.0% from its 50-day, -5.7% from its high. Health Care is a strong sector; levels from TrendScan",
+   "rs": 82,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "KVYO",
+   "name": "Klaviyo, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": 86,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "KYMR",
+   "name": "Kymera Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from AIC, Daily Scan",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "LFST",
+   "name": "LifeStance Health Group, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 97, trend Rising, +9.4% from its 50-day, -6.9% from its high. Health Care is a strong sector; levels from AIC, Daily Scan",
+   "rs": 97,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "LFTO",
+   "name": "Liftoff Mobile, Inc. Common Stock",
+   "sector": "Communication Services",
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": null,
+   "stage": null,
+   "in_price_file": true
+  },
+  {
+   "t": "LGND",
+   "name": "Ligand Pharmaceuticals Incorporated",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 84, trend Rising, -1.5% from its 50-day, -7.8% from its high. Health Care is a strong sector; levels from AIC, Entry Scanner, TrendScan",
+   "rs": 84,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "LH",
+   "name": "Labcorp Holdings Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 92, trend Rising, +10.5% from its 50-day, -0.5% from its high",
+   "rs": 92,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "LIVN",
+   "name": "LivaNova PLC",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 92, trend Rising, +16.2% from its 50-day, -0.4% from its high",
+   "rs": 92,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "LKFT",
+   "name": "Lakefront Biotherapeutics N.V.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 86, trend Rising, +14.1% from its 50-day, -4.6% from its high",
+   "rs": 86,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "LLY",
+   "name": "Eli Lilly and Company",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 88, trend Rising, +6.3% from its 50-day, -4.6% from its high",
+   "rs": 88,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "LQDA",
+   "name": "Liquidia Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 85,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "LRN",
+   "name": "Stride, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from TrendScan",
+   "rs": 50,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "LVS",
+   "name": "Las Vegas Sands Corp.",
+   "sector": "Consumer Discretionary",
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": 7,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "MAX",
+   "name": null,
+   "sector": null,
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": null,
+   "stage": null,
+   "in_price_file": false
+  },
+  {
+   "t": "MBX",
+   "name": "MBX Biosciences, Inc. Common Stock",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from AIC, Daily Scan, Entry Scanner",
+   "rs": 99,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "MCK",
+   "name": "McKesson Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 84, trend Rising, +5.3% from its 50-day, -4.3% from its high",
+   "rs": 84,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "MCRI",
+   "name": null,
+   "sector": null,
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": null,
+   "stage": null,
+   "in_price_file": false
+  },
+  {
+   "t": "MD",
+   "name": "Pediatrix Medical Group, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 87, trend Rising, +4.1% from its 50-day, -9.7% from its high",
+   "rs": 87,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "MDLN",
+   "name": "Medline Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from AIC, Entry Scanner",
+   "rs": null,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "MDT",
+   "name": "Medtronic Plc",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 48,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "MEDP",
+   "name": "Medpace Holdings, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 75,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "MGM",
+   "name": "MGM Resorts International",
+   "sector": "Consumer Discretionary",
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": 14,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "MGNI",
+   "name": "Magnite, Inc.",
+   "sector": "Communication Services",
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "MIRM",
+   "name": "Mirum Pharmaceuticals, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 80, trend Basing, +17.9% from its 50-day, -16.7% from its high",
+   "rs": 80,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "MKC",
+   "name": "McCormick & Company, Incorporated",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from TrendScan",
+   "rs": 19,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "MLCO",
+   "name": null,
+   "sector": null,
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": null,
+   "stage": null,
+   "in_price_file": false
+  },
+  {
+   "t": "MOH",
+   "name": "Molina Healthcare, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 82, trend Rising, +6.7% from its 50-day, -10.1% from its high. Health Care is a strong sector; levels from AIC, Entry Scanner",
+   "rs": 82,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "MRNA",
+   "name": "Moderna, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 100, trend Rising, +11.7% from its 50-day, -10.8% from its high",
+   "rs": 100,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "MRVI",
+   "name": "Maravai LifeSciences Holdings, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 95, trend Rising, -3.9% from its 50-day, -24.2% from its high. Health Care is a strong sector; levels from TrendScan",
+   "rs": 95,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "MTD",
+   "name": "Mettler-Toledo International Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 91, trend Rising, +3.0% from its 50-day, -5.2% from its high",
+   "rs": 91,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "MZTI",
+   "name": "The Marzetti Company",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner",
+   "rs": 33,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "NAMS",
+   "name": "NewAmsterdam Pharma Company N.V.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 20,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "NBIX",
+   "name": "Neurocrine Biosciences, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner",
+   "rs": 65,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "NEO",
+   "name": "NeoGenomics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 94, trend Rising, +8.9% from its 50-day, -9.5% from its high. Health Care is a strong sector; levels from TrendScan",
+   "rs": 94,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "NET",
+   "name": "Cloudflare, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 93,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "NEXN",
+   "name": null,
+   "sector": null,
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": null,
+   "stage": null,
+   "in_price_file": false
+  },
+  {
+   "t": "NTSK",
+   "name": "Netskope, Inc. Class A Common Stock",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 100,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "NVO",
+   "name": "Novo Nordisk A/S",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 34,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "NVST",
+   "name": "Envista Holdings Corp",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 39,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "NWL",
+   "name": "Newell Brands Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples; Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples",
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 90, trend Rising, +9.0% from its 50-day, -13.0% from its high. Consumer Staples is a strong sector; levels from TrendScan",
+   "rs": 90,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "OKTA",
+   "name": "Okta, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ONC",
+   "name": "BeOne Medicines AG",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 94, trend Rising, +14.6% from its 50-day, -1.8% from its high",
+   "rs": 94,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "OPCH",
+   "name": "Option Care Health, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 83, trend Rising, +2.4% from its 50-day, -14.4% from its high",
+   "rs": 83,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ORKA",
+   "name": "Oruka Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 98, trend Rising, +2.7% from its 50-day, -17.2% from its high",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PACS",
+   "name": "PACS Group, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 87, trend Rising, +3.6% from its 50-day, -6.8% from its high. Health Care is a strong sector; levels from AIC, Daily Scan",
+   "rs": 87,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PANW",
+   "name": "Palo Alto Networks, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PBH",
+   "name": "Prestige Consumer Healthcare Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner",
+   "rs": 24,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "PCVX",
+   "name": "Vaxcyte, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 26,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "PENN",
+   "name": "PENN Entertainment, Inc.",
+   "sector": "Consumer Discretionary",
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": 69,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PEP",
+   "name": "PepsiCo, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 31,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "PFGC",
+   "name": "Performance Food Group Co",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from TrendScan",
+   "rs": 77,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PG",
+   "name": "The Procter & Gamble Company",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 80, trend Rising, +8.1% from its 50-day, -1.0% from its high",
+   "rs": 80,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PGNY",
+   "name": "Progyny, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 96, trend Rising, +17.3% from its 50-day, -2.7% from its high",
+   "rs": 96,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PHG",
+   "name": "Koninklijke Philips N.V.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner",
+   "rs": 67,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PLSE",
+   "name": "Pulse Biosciences, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 99, trend Rising, +2.9% from its 50-day, -12.2% from its high. Health Care is a strong sector; levels from AIC, Daily Scan",
+   "rs": 99,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PLTR",
+   "name": "Palantir Technologies Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 77,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PM",
+   "name": "Philip Morris International Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from TrendScan",
+   "rs": 58,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "PPC",
+   "name": "Pilgrim's Pride Corporation",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 18,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "PRGO",
+   "name": "Perrigo Company plc",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 87, trend Rising, -1.1% from its 50-day, -8.3% from its high",
+   "rs": 87,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PSMT",
+   "name": "PriceSmart, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from TrendScan",
+   "rs": 69,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "PTCT",
+   "name": "PTC Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 18,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "PTGX",
+   "name": "Protagonist Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 89, trend Rising, +8.6% from its 50-day, -7.1% from its high. Health Care is a strong sector; levels from AIC, Daily Scan",
+   "rs": 89,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PUBM",
+   "name": null,
+   "sector": null,
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": null,
+   "stage": null,
+   "in_price_file": false
+  },
+  {
+   "t": "PVLA",
+   "name": "Palvella Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 81, trend Rising, +5.5% from its 50-day, -14.6% from its high",
+   "rs": 81,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "QLYS",
+   "name": "Qualys, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "QNST",
+   "name": null,
+   "sector": null,
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": null,
+   "stage": null,
+   "in_price_file": false
+  },
+  {
+   "t": "RBRK",
+   "name": "Rubrik, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 93,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "REGN",
+   "name": "Regeneron Pharmaceuticals, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 94, trend Rising, +19.3% from its 50-day, -1.5% from its high",
+   "rs": 94,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "RGEN",
+   "name": "Repligen Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 80, trend Rising, +1.5% from its 50-day, -10.9% from its high. Health Care is a strong sector; levels from TrendScan",
+   "rs": 80,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "RLAY",
+   "name": "Relay Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 95, trend Rising, +5.6% from its 50-day, -9.6% from its high. Health Care is a strong sector; levels from AIC, Daily Scan, Entry Scanner, TrendScan",
+   "rs": 95,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "RMD",
+   "name": "ResMed Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 56,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ROIV",
+   "name": "Roivant Sciences Ltd.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 95, trend Rising, +18.3% from its 50-day, -3.9% from its high",
+   "rs": 95,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "RPD",
+   "name": null,
+   "sector": null,
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": null,
+   "stage": null,
+   "in_price_file": false
+  },
+  {
+   "t": "RPRX",
+   "name": "Royalty Pharma plc",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 93, trend Rising, +9.7% from its 50-day, -2.9% from its high. Health Care is a strong sector; levels from TrendScan",
+   "rs": 93,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "RRR",
+   "name": "Red Rock Resorts, Inc.",
+   "sector": "Consumer Discretionary",
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": 12,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "RSI",
+   "name": "Rush Street Interactive, Inc.",
+   "sector": "Consumer Discretionary",
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": 2,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "RVTY",
+   "name": "Revvity, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 94, trend Rising, -2.2% from its 50-day, -11.8% from its high. Health Care is a strong sector; levels from AIC, Entry Scanner",
+   "rs": 94,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "RYTM",
+   "name": "Rhythm Pharmaceuticals, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 85, trend Rising, +19.0% from its 50-day, -0.8% from its high. Health Care is a strong sector; levels from AIC, Entry Scanner",
+   "rs": 85,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "S",
+   "name": "SentinelOne, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 99,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "SEPN",
+   "name": "Septerna Inc",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 96, trend Rising, +14.7% from its 50-day, -8.2% from its high. Health Care is a strong sector; levels from AIC, Daily Scan",
+   "rs": 96,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "SFD",
+   "name": "Smithfield Foods, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner",
+   "rs": 13,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "SFM",
+   "name": "Sprouts Farmers Market, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from TrendScan",
+   "rs": 4,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "SGHC",
+   "name": "Super Group (SGHC) Limited",
+   "sector": "Consumer Discretionary",
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": 28,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "SGRY",
+   "name": "Surgery Partners, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 98, trend Rising, +20.0% from its 50-day, -5.3% from its high",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "SMMT",
+   "name": "Summit Therapeutics Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 96,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "SNY",
+   "name": "Sanofi",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 80, trend Rising, +18.0% from its 50-day, -2.2% from its high. Health Care is a strong sector; levels from AIC, Entry Scanner",
+   "rs": 80,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "SOLV",
+   "name": "Solventum Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner",
+   "rs": 58,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "SYK",
+   "name": "Stryker Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner",
+   "rs": 41,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "SYRE",
+   "name": "Spyre Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 98, trend Rising, +6.5% from its 50-day, -8.0% from its high",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "SYY",
+   "name": "Sysco Corporation",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner",
+   "rs": 42,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "TAK",
+   "name": "Takeda Pharmaceutical Company Limited",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 89, trend Rising, +7.9% from its 50-day, -4.1% from its high",
+   "rs": 89,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "TAP",
+   "name": "Molson Coors Beverage Company",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Entry Scanner",
+   "rs": 25,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "TBBB",
+   "name": "BBB Foods Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 97, trend Rising, +7.6% from its 50-day, -5.8% from its high",
+   "rs": 97,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "TENB",
+   "name": "Tenable Holdings, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 99,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "TFX",
+   "name": "Teleflex Incorporated",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 90, trend Rising, +14.9% from its 50-day, -1.7% from its high",
+   "rs": 90,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "TGT",
+   "name": "Target Corporation",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 91, trend Rising, +6.8% from its 50-day, -5.0% from its high",
+   "rs": 91,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "TGTX",
+   "name": "TG Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 98, trend Rising, +15.1% from its 50-day, -2.8% from its high. Health Care is a strong sector; levels from AIC, Daily Scan",
+   "rs": 98,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "THC",
+   "name": "Tenet Healthcare Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 84, trend Rising, +1.8% from its 50-day, -7.8% from its high. Health Care is a strong sector; levels from TrendScan",
+   "rs": 84,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "TMO",
+   "name": "Thermo Fisher Scientific Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 85, trend Rising, +1.3% from its 50-day, -4.3% from its high",
+   "rs": 85,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "TNGX",
+   "name": "Tango Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 96,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "TSN",
+   "name": "Tyson Foods, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from AIC, Entry Scanner",
+   "rs": 67,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "TTD",
+   "name": "The Trade Desk, Inc.",
+   "sector": "Communication Services",
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": 11,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "TVTX",
+   "name": "Travere Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 87, trend Rising, +7.8% from its 50-day, -17.6% from its high",
+   "rs": 87,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "TWST",
+   "name": "Twist Bioscience Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Daily Scan, TrendScan",
+   "rs": 98,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "U",
+   "name": "Unity Software Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": 97,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "UFPT",
+   "name": "UFP Technologies, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 87, trend Rising, +4.0% from its 50-day, -9.0% from its high",
+   "rs": 87,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "UHS",
+   "name": "Universal Health Services, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 40,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "UNFI",
+   "name": "United Natural Foods, Inc.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector, desk module: Consumer Staples",
+   "groups": [
+    "Strong sector, desk module: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; levels from Daily Scan",
+   "rs": 88,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "USFD",
+   "name": "US Foods Holding Corp.",
+   "sector": "Consumer Staples",
+   "src": "Pilot: Strong sector RS leader: Consumer Staples",
+   "groups": [
+    "Strong sector RS leader: Consumer Staples"
+   ],
+   "why": "Consumer Staples is a strong sector; RS 85, trend Rising, +8.2% from its 50-day, -2.0% from its high",
+   "rs": 85,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "VERA",
+   "name": "Vera Therapeutics, Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from TrendScan",
+   "rs": 12,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "VTRS",
+   "name": "Viatris Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 92, trend Rising, +5.6% from its 50-day, -4.8% from its high",
+   "rs": 92,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "WAT",
+   "name": "Waters Corporation",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector RS leader: Health Care; Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector RS leader: Health Care",
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; RS 86, trend Rising, +4.3% from its 50-day, -3.4% from its high. Health Care is a strong sector; levels from TrendScan",
+   "rs": 86,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "WYNN",
+   "name": "Wynn Resorts, Limited",
+   "sector": "Consumer Discretionary",
+   "src": "Pilot: Special watch: Gaming",
+   "groups": [
+    "Special watch: Gaming"
+   ],
+   "why": "Gaming special watch (Gambling basket)",
+   "rs": 14,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "ZETA",
+   "name": "Zeta Global Holdings Corp.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Ad Tech",
+   "groups": [
+    "Special watch: Ad Tech"
+   ],
+   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "rs": 95,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ZS",
+   "name": "Zscaler, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Special watch: Cyber",
+   "groups": [
+    "Special watch: Cyber"
+   ],
+   "why": "Cyber special watch (Cyber Security basket)",
+   "rs": 97,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "ZTS",
+   "name": "Zoetis Inc.",
+   "sector": "Health Care",
+   "src": "Pilot: Strong sector, desk module: Health Care",
+   "groups": [
+    "Strong sector, desk module: Health Care"
+   ],
+   "why": "Health Care is a strong sector; levels from Entry Scanner, TrendScan",
+   "rs": 30,
+   "stage": "Basing",
+   "in_price_file": true
+  }
+ ]
+}
