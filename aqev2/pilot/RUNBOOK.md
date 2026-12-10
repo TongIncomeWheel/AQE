@@ -14,7 +14,7 @@ Plain English, answer first, LOUD on anything missing. Singapore time. `git add`
   ("No US session since <date>; nothing run") and stop.
 - After the session of `end` in `aqev2/pilot/config.json` (23 Dec), run the **final review** (section 9) instead.
 
-## 1. Data (a fresh clone has no price file: the first feed pulls ~3 years, about 45-50 minutes)
+## 1. Data (a fresh clone has no price file: the first feed pulls ~3 years, about 11-15 minutes on a fresh clone)
 ```bash
 TZ=Asia/Singapore python3 aqev2/feed.py
 ```
