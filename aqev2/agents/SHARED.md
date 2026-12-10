@@ -85,3 +85,4 @@ File cards sent in chat are snapshots and do NOT update; the PM does not want ne
   25-44 Fear, 45-55 Neutral, 56-75 Greed, 76-100 Extreme greed. The Dashboard re-scores the five price inputs live with the same
   formula and the builder's reference numbers; breadth stays at the close. VIX words (same file): under 15 calm, 15-20 normal,
   20-30 nervous, 30+ fearful. Any section that shows fear and greed or a VIX word reads this; none builds its own.
+- 2026-12-10 — PM STANDING RULE ON MERGES: "stop asking me for merges unless it's a new feature; daily data update is normal". The conductor merges daily data and run PRs (build outputs, house view, AIC runs, archives, memory notes, small fixes to existing behaviour) without asking, then resets the working branch to main. Ask the PM only for a PR that adds a new feature, a new tab or module, or changes how a reading is computed; anything touching `aegis/` still needs the PM's word.
