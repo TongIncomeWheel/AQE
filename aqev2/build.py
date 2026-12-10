@@ -191,6 +191,11 @@ def build_journal():
                                           "broker": t.get("broker"), "note": t.get("source")})
             row.update({"qty": _num(t.get("qty"), 4), "entry": _num(t.get("entry"), 4),
                         "exit": _num(t.get("exit"), 4), "partial": t.get("partial")})
+    # Broker-confirmed fixes to a journal row (v2 file; the Aegis journal itself is not edited here).
+    fixes, _ = _load(os.path.join(ROOT, "aqev2", "data", "journal_corrections.json"))
+    for tid, fx in ((fixes or {}).get("trades") or {}).items():
+        if tid in trades:
+            trades[tid].update({"pnl": _num(fx.get("pnl")), "note": fx.get("note"), "corrected": True})
     closed = sorted(trades.values(), key=lambda t: t["exit_date"] or "")
     pnls = [t["pnl"] for t in closed if t["pnl"] is not None]
     last5 = sum(pnls[-5:]) if len(pnls) >= 5 else None
