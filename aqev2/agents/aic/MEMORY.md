@@ -49,3 +49,10 @@ Read `aqev2/agents/SHARED.md` first. Owns the **AIC** section (left rail): CIO w
   path in the task text. (3) QA read the identical scan odds on two names as a join fault: the odds belong to the
   set-up family, not the stock; say so in the QA task text next time. (4) O'Neil's first rebuttal quoted figures from the
   challenge text that were not in its own slice (29.79, 28.55, 29.53); one SendMessage fixed it.
+
+## Run 6 — 2026-12-09 close (Fed day), run 10 Dec SGT
+- Result: 0 advance, 66 hold, 185 pass of 251 (40 scan, 214 Entry Scanner set-ups, 3 both). Spawn: 7 voices + QA + 6 round-2 seats, all `aqev2-aic-<voice>` agent types (14 agents, plus 4 one-line fix resumes via SendMessage).
+- Round 1: MBX 3 (O'Neil, Livermore, Seow), PANW 4 (O'Neil, Seow, Minervini, Raschke). QA: 2 fatal (MBX stop 2.91 daily ranges vs 1.5 limit; UPS failed strength check), 4 serious, 2 notes. MBX: all three conceded. PANW: Minervini and Raschke conceded, O'Neil and Seow stood -> 2. UPS: Seow conceded, Wyckoff and Raschke stood -> 2.
+- Ten names finished one vote short: PANW, PRCH, MGNI, RYTM, GEO, VAC, RLAY, MOH, LEVI, UPS.
+- Check fixes: Minervini (voice_note > 700, two case_for > 300), Elder (voice_note > 700), Raschke (figure 300000 not in packet), Wyckoff (3.75 not in packet). Fixed by resuming the same agent with SendMessage and the exact issue list: quicker than a re-spawn, same isolation.
+- Lessons: (1) Tell the QA seat the merged forms are `forms/<voice>.json` FILES (I wrongly said elder-lens was a folder; it then could not find seow.json and inferred Seow's votes; a second pass fixed it). (2) Seven names have deal-pinned prices (BWIN, INSM, LIND, LNTH, OGN, PAYO, PEN: under 1% range for 8+ sessions): real prices, not a data fault; O'Neil advanced LIND on it. Worth a packet flag ("price pinned, likely pending deal") so no seat reads a pinned price as a base. (3) INSM prints stop = trigger (170.26).
