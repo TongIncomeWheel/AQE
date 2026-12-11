@@ -30,6 +30,7 @@ import flag as F  # noqa: E402
 import armed as AR  # noqa: E402
 import paper as P  # noqa: E402
 import review as RV  # noqa: E402
+import radius as RD  # noqa: E402
 from common import NY, SGT, sgt_stamp  # noqa: E402
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -400,9 +401,18 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         lpath = prev_path.parent / "aic_live.json"   # the live committee sittings on GOs (PM, 12 Dec), when one has been written
         live = json.loads(lpath.read_text(encoding="utf-8")) if lpath.exists() else None
         status["review"] = RV.block(book, status.get("names") or {}, vols, status.get("paper"), status.get("weather"), status.get("flag"), ph["session_date"],
-                                    live=live)
+                                    live=live, quotes={"ok": status.get("quotes_ok"), "wanted": status.get("quotes_wanted"),
+                                                       "missing": status.get("quotes_missing"), "stale": status.get("quotes_stale")})
     except Exception as exc:  # noqa: BLE001
         status["review"] = {"status": "MISSING", "reason": f"The GO review could not be built at this check ({type(exc).__name__}: {exc}).", "names": {}}
+    # the impact radius (PM, 12 Dec: "a trading terminal with triggers, impact radius on market and weather ..."): the desk's S&P lines against
+    # the paper book on beta, the sector-fund radius, and each GO, READY and held name's beta (radius.py; dist/betas.json from the build)
+    try:
+        nm = status.get("names") or {}
+        status["radius"] = RD.impact(status.get("paper"), status.get("flag"), status.get("weather"), RD.load_betas(),
+                                     [t for t, v in nm.items() if (v or {}).get("tier") in ("go", "ready")])
+    except Exception as exc:  # noqa: BLE001
+        status["radius"] = {"status": "MISSING", "reason": f"The impact radius could not be built at this check ({type(exc).__name__}: {exc})."}
     out_path.write_text(json.dumps(status, indent=1), encoding="utf-8")
     return status
 

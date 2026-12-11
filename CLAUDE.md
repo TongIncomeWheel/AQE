@@ -23,7 +23,7 @@ This repo also holds the **Aegis PMA desk** (`aegis/`). AQEv2 and Aegis are one 
 | `.claude/skills/market-brief/` | Writes the daily/weekly house view + money write-up into `dist/house_view.json` |
 | `.claude/skills/adhoc-insight/` | Turns a guru update the PM drops in chat into an Adhoc insights entry (`dist/insights.json`) |
 | `aqev2/aic/` | The AIC module: packet, voice cards, contracts, tally, run helper, archive. Details: `aqev2/aic/README.md` |
-| `aqev2/triggers/` | **Triggers** (PM 3 Dec): trigger book from six sources (`book.py`), 30-minute monitor (`monitor.py`, run by `.github/workflows/triggers-monitor.yml`, results to branch `triggers-data`), tests, README. Details: `aqev2/triggers/README.md` |
+| `aqev2/triggers/` | **Triggers** (PM 3 Dec): trigger book from six sources (`book.py`), the Trigger terminal at the top of the Monitor (triggers, execution review, levels, impact radius from `radius.py`), 30-minute monitor (`monitor.py`, run by `.github/workflows/triggers-monitor.yml`, results to branch `triggers-data`), tests, README. Details: `aqev2/triggers/README.md` |
 | `aqev2/pilot/` | **Two-week pilot** (PM, 10-23 Dec 2026, while travelling): `watch.py` builds the day's pilot watch list (strong-sector RS leaders, strong-sector module names, Gaming / Ad Tech / Cyber special watch), arms it with the shortlist headlessly, and writes the daily pilot log (`log/`). `RUNBOOK.md` is the routine a scheduled session runs each weekday morning SGT |
 | `aegis/` | Aegis PMA desk (committee, journal, fund config). Not AQEv2 code |
 

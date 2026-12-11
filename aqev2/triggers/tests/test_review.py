@@ -65,3 +65,63 @@ def test_missing_quote_keeps_the_last_tier():
     assert out["MDLN"]["tier"] == "go" and out["MDLN"]["stale"] and out["MDLN"]["changes"] == []
     out2 = T.compute_names(book, {}, prev, "Sat 12 Dec 01:59 SGT", "2026-12-11T17:59:07+00:00", "2026-12-11")
     assert out2["MDLN"]["tier"] != "go"   # without the guard, no levels/price would have changed it
+
+
+def test_market_said_once_book_watch_and_price_note():
+    """Polish (12 Dec): the market is said once at the top, not in every line; held names near the stop or with a live PASS are flagged;
+    one stale price is one sentence in the header."""
+    names = {"HHH": {"tier": "go", "changes": []}, "BBB": {"tier": "go", "changes": []}}
+    bk = {"stocks": [{"ticker": "HHH", "sources": ["Daily Scan"]}, {"ticker": "BBB", "sources": ["AIC"]}], "holidays": []}
+    pap = {"trades": [{"id": "H1", "ticker": "HHH", "status": "open", "stop": 99.0}, {"id": "K1", "ticker": "KKK", "status": "open", "stop": 50.0}],
+           "marks": {"H1": {"risk_r": 0.5, "pnl_r": -0.4, "stop_dist_pct": 0.9, "stop_state": "OK"}, "K1": {"risk_r": 0.5, "stop_dist_pct": 6.0, "stop_state": "OK"}},
+           "summary": {"open_risk_r": 1.0}, "headline": "2 paper trades open."}
+    live = {"reads": {"KKK": {"verdict": "PASS", "counts": {"ADVANCE": 0, "HOLD": 1, "PASS": 6}, "voters": 7, "session_date": "2026-12-11"}}}
+    r = RV.block(bk, names, {"HHH": {"pace": 0.4}, "BBB": {"pace": 0.4}}, pap, {"met": 4, "of": 16}, {"call": "MILDLY BEARISH", "word": "Mildly bearish"},
+                 "2026-12-11", SECT, live, quotes={"ok": 330, "wanted": 331, "missing": [], "stale": ["OGN"]})
+    assert "the market check fails for all of them" in r["headline"] and r["market"]["check"]["fails_for"] == 2
+    assert all("market" in v["fails"] and "market is against" not in v["line"] for v in r["names"].values())
+    assert r["book"]["watch"]["flags"] == {"H1": ["it is 0.9% above its stop 99.0"], "K1": ["the live committee passes on it (6 of 7)"]}
+    assert "Held names to look at: HHH: it is 0.9% above its stop 99.0; KKK:" in r["book"]["line"]
+    assert r["quotes_note"].startswith("Prices: 330 of 331 live this check; OGN had only an earlier day's price")
+    assert RV.quotes_note(331, 331) == ""
+
+
+def test_sector_rank_carries_both_bases(tmp_path):
+    f = tmp_path / "sq.json"
+    f.write_text('{"sectors": [{"etf": "XLK", "name": "Technology", "fund": {"chg_1d": -1.0}, "members": [{"ticker": "BBB"}]},'
+                 ' {"etf": "XLV", "name": "Health Care", "fund": {"chg_1d": 0.5}, "members": [{"ticker": "AAA"}]}]}')
+    m = RV.sector_map(f)
+    assert m["AAA"]["sector"] == "Healthcare" and (m["AAA"]["rank"], m["AAA"]["move_rank"], m["AAA"]["chg_1d"]) == (2, 1, 0.5)
+    assert (m["BBB"]["rank"], m["BBB"]["move_rank"], m["BBB"]["move_of"]) == (1, 2, 2)
+
+
+def test_impact_radius_ladder_book_and_sectors():
+    """The impact radius (PM, 12 Dec): the desk's S&P lines against the paper book on beta; the spread line is never read as an S&P line;
+    a stop needing more than a 10% S&P fall shows no S&P level; the sector radius sums each fund's 1% move."""
+    import radius as RD
+    betas = {"asof": "2026-12-10", "window": 120, "betas": {"AAA": [1.0, 0.5, 120, 1.2, 0.6, "XLV"], "BBB": [0.1, 0.05, 120, 0.8, 0.4, "XLK"]}}
+    paper = {"trades": [{"id": "A1", "ticker": "AAA", "shares": 100, "entry": 100, "stop": 95.0, "status": "open"},
+                        {"id": "B1", "ticker": "BBB", "shares": 62, "entry": 50, "stop": 49.0, "status": "open"}],
+             "marks": {"A1": {"price": 100.0, "one_r": 620}, "B1": {"price": 50.0, "one_r": 620}}}
+    flag = {"sp_now": 7000, "word": "Mildly bearish", "levels": [
+        {"id": "sp6650", "plain": "S&P 500 closes under 6,650", "means": "bearish", "thr": 6650, "hit": False},
+        {"id": "sp7200", "plain": "S&P 500 closes above 7,200", "means": "back to neutral", "thr": 7200, "hit": False},
+        {"id": "spread360", "plain": "the junk-bond spread is back above 360bp", "means": "back to neutral", "thr": 360, "hit": True, "dist_pct": 1.4}]}
+    sect = {"AAA": ("Healthcare", "XLV"), "BBB": ("Technology", "XLK")}
+    r = RD.impact(paper, flag, {"met": 4, "of": 16}, betas, ["AAA"], sect)
+    assert [x["level"] for x in r["ladder"]] == [7200, 6650]                      # the spread line is not an S&P line
+    dn = r["down"]
+    assert dn["level"] == 6650 and dn["stops_hit"] == ["AAA"]                       # -5% on beta 1.0 reaches the 95 stop
+    assert abs(dn["book_dr"] - round((100 * 100 * 1.0 * -0.05 + 62 * 50 * 0.1 * -0.05) / 620, 2)) < 1e-9
+    a = {t["ticker"]: t for t in r["book"]}
+    assert a["AAA"]["stop_sp"] == 6650 and a["BBB"]["stop_sp"] is None            # BBB barely follows the S&P: no index level
+    assert r["per_1pct_r"] == round((100 * 100 * 1.0 + 62 * 50 * 0.1) * 0.01 / 620, 2)
+    assert r["sectors"][0]["sector"] == "Healthcare" and r["sectors"][0]["per_1pct_r"] == round(100 * 100 * 1.2 * 0.01 / 620, 2)
+    assert "the market check needs 8 (4 short)" in r["weather"]["line"] and r["names"]["AAA"]["beta"] == 1.0
+    assert RD.stop_in_sp(100, 80, 1.0, 7000) is None and RD.impact(paper, flag, {}, {}, [])["status"] == "MISSING"   # >10% S&P fall; no betas is LOUD
+
+
+def test_on_deck_pre_review():
+    names = {"BBB": {"tier": "ready", "changes": []}}
+    r = RV.block(_book(), names, {"BBB": {"pace": 0.5}}, PAPER, *GOOD_MK, "2026-12-11", SECT)
+    assert r["names"] == {} and r["on_deck"]["BBB"]["would_be"] == "REVIEW" and set(r["on_deck"]["BBB"]["fails"]) == {"conviction", "volume"}

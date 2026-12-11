@@ -29,21 +29,26 @@ SECTOR_CAP_R = 2.0          # open paper risk in one sector after the entry (PM 
 BOOK_CAP_R = 6.0            # open paper risk in the whole book after the entry (PM may change)
 ENTRY_R = 0.5               # the PM's entry size while volume has not confirmed: half R
 BEARISH = ("MILDLY BEARISH", "BEARISH")
+STOP_NEAR_PCT = 1.5         # a held name this close above its stop is flagged in the book
 SECTOR_WORD = {"Health Care": "Healthcare", "Consumer Staples": "Staples", "Consumer Discretionary": "Discretionary"}
 
 
 def sector_map(path: Path | None = None) -> dict:
-    """{ticker: {sector, etf, rank, of, assessment}} from the sector drill-down (rank = the desk's order of the 11 sector funds)."""
+    """{ticker: {sector, etf, rank, of, move_rank, move_of, chg_1d, assessment}} from the sector drill-down.
+    rank = the desk's strength order of the 11 sector funds (trend, breadth, month); move_rank = the order of today's fund move."""
     try:
         q = json.loads(Path(path or SECTOR_FILE).read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         return {}
     secs = q.get("sectors") or []
+    moves = sorted(((s.get("fund") or {}).get("chg_1d"), s.get("etf")) for s in secs if (s.get("fund") or {}).get("chg_1d") is not None)
+    mrank = {etf: i for i, (_, etf) in enumerate(sorted(moves, key=lambda m: -m[0]), 1)}
     out = {}
     for i, s in enumerate(secs, 1):
         for m in s.get("members") or []:
             out[m["ticker"]] = {"sector": SECTOR_WORD.get(s.get("name"), s.get("name")), "etf": s.get("etf"), "rank": i, "of": len(secs),
-                                "assessment": s.get("assessment"), "industry": m.get("industry")}
+                                "assessment": s.get("assessment"), "industry": m.get("industry"),
+                                "move_rank": mrank.get(s.get("etf")), "move_of": len(mrank), "chg_1d": (s.get("fund") or {}).get("chg_1d")}
     return out
 
 
@@ -169,8 +174,8 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
                         + (f", {held[0]['pnl_r']:+.2f}R" if held[0].get("pnl_r") is not None else "") + "): an add, not a new entry")
     book_ok = (not held) and sec_now + ENTRY_R <= SECTOR_CAP_R + 1e-9 and bk["total"] + ENTRY_R <= BOOK_CAP_R + 1e-9
     checks["book"] = {"ok": book_ok, "text": "; ".join(book_txt)}
-    checks["source"] = {"ok": not standard_only, "text": ("desk standard levels only: no scan, committee or chart set-up behind it" if standard_only
-                                                          else "named by " + ", ".join(x for x in sources if x != STANDARD))}
+    checks["source"] = {"ok": not standard_only, "text": ("only desk standard levels behind it: no scan, committee or chart set-up" if standard_only
+                                                          else "more than standard levels: named by " + ", ".join(x for x in sources if x != STANDARD))}
     fails = [k for k, v in checks.items() if not v["ok"]]
     grade = "ACTION-READY" if not fails else "REVIEW"
     short = {"conviction": (f"the live committee {'holds' if aic.get('verdict') == 'HOLD' else 'passes on'} it ({adv} of {voters} advance)" if lv
@@ -187,13 +192,15 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
         line = (f"{tk} is action-ready: {checks['conviction']['text']}, {checks['volume']['text']}, and {sname} stays at "
                 f"{_fmt_r(sec_now + ENTRY_R)} of open risk after a half-R entry.")
     else:
-        parts = [short[k] for k in fails]
-        line = f"{tk} goes to review, not action-ready: " + (", ".join(parts[:-1]) + ", and " + parts[-1] if len(parts) > 1 else parts[0]) + "."
+        parts = [short[k] for k in fails if k != "market"]   # the market is the same for every GO: said once, at the top
+        line = (f"{tk} goes to review: " + (", ".join(parts[:-1]) + ", and " + parts[-1] if len(parts) > 1 else parts[0]) + "."
+                if parts else f"{tk} goes to review only because of the market; its own checks pass.")
     if hist["go_days_3s"] > 1 or hist["go_3s"] > 1:
         line += (f" It has been GO on {hist['go_days_3s']} of the last 3 sessions" + (f" (it turned GO {hist['go_3s']} times)" if hist["go_3s"] > hist["go_days_3s"] else "")
                  + (f"; today's {hist['repeat_today'] + 1} flips count as one signal." if hist["repeat_today"] else "."))
     return {"ticker": tk, "grade": grade, "fails": fails, "checks": checks, "line": line,
             "sector": sname, "sector_etf": (sec or {}).get("etf"), "sector_rank": (sec or {}).get("rank"), "sector_of": (sec or {}).get("of"),
+            "sector_move_rank": (sec or {}).get("move_rank"), "sector_move_of": (sec or {}).get("move_of"), "sector_chg_1d": (sec or {}).get("chg_1d"),
             "sector_assessment": (sec or {}).get("assessment"), "industry": (sec or {}).get("industry") or (s.get("gate") or {}).get("industry"),
             "committee": ({"verdict": aic.get("verdict"), "advance": adv, "voters": voters, "read": "live" if lv else "morning (stale)",
                            "at": (lv or {}).get("at")} if aic else None),
@@ -203,10 +210,42 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
             "stale": bool((rec or {}).get("stale"))}
 
 
+def book_watch(paper: dict | None, live: dict | None, session_date: str) -> dict:
+    """Held names that need a look: a live committee PASS today, or a price within STOP_NEAR_PCT above the stop."""
+    p, reads = paper or {}, (live or {}).get("reads") or {}
+    marks, flags, watch = p.get("marks") or {}, {}, []
+    for t in p.get("trades") or []:
+        if t.get("status", "open") != "open":
+            continue
+        tk, m, fl = str(t.get("ticker", "")).upper(), marks.get(t.get("id")) or {}, []
+        lr = reads.get(tk) or {}
+        if lr.get("verdict") == "PASS" and lr.get("session_date") in (None, session_date):
+            c = lr.get("counts") or {}
+            fl.append(f"the live committee passes on it ({int(c.get('PASS') or 0)} of {int(lr.get('voters') or sum(int(v or 0) for v in c.values()))})")
+        sd = m.get("stop_dist_pct")
+        if sd is not None and sd <= STOP_NEAR_PCT and m.get("stop_state") in (None, "OK"):
+            fl.append(f"it is {sd:.1f}% above its stop {t.get('stop')}")
+        if fl:
+            flags[t.get("id")] = fl
+            watch.append(f"{tk}: {' and '.join(fl)}")
+    return {"flags": flags, "line": ("Held names to look at: " + "; ".join(watch) + ".") if watch else ""}
+
+
+def quotes_note(ok: int | None, wanted: int | None, missing=(), stale=()) -> str:
+    """One sentence for the card header when a few prices are missing, so PARTIAL is said once, not on every line."""
+    missing, stale = list(missing or []), list(stale or [])
+    if not (missing or stale):
+        return ""
+    bits = ([f"{', '.join(missing)} had no price"] if missing else []) + ([f"{', '.join(stale)} had only an earlier day's price"] if stale else [])
+    return (f"Prices: {ok} of {wanted} live this check; " if ok is not None and wanted else "Prices: ") + " and ".join(bits) + \
+        " (their levels show 'No price'; a GO keeps its last reading, flagged stale)."
+
+
 def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict | None, flag: dict | None, session_date: str,
-          sectors: dict | None = None, live: dict | None = None) -> dict:
-    """live = the live committee sittings on GOs (aic_live.json on triggers-data): {reads: {TK: {verdict, counts, voters, at, at_iso, session_date}}}."""
-    """The status file's `review` block: one review per GO name, the market line, the book line, and the answer first."""
+          sectors: dict | None = None, live: dict | None = None, quotes: dict | None = None) -> dict:
+    """The status file's `review` block: one review per GO name, the market line (said once), the book line, and the answer first.
+    live = the live committee sittings on GOs (aic_live.json on triggers-data): {reads: {TK: {verdict, counts, voters, at, at_iso, session_date}}}.
+    quotes = {ok, wanted, missing, stale} from the monitor, for the one-line price note."""
     sectors = sectors if sectors is not None else sector_map()
     st = {s["ticker"]: s for s in book.get("stocks", [])}
     hol = tuple(book.get("holidays") or ())
@@ -216,6 +255,13 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
     rev = {tk: review_one(tk, st.get(tk) or {}, names.get(tk) or {}, (vols or {}).get(tk), mk, bk, sectors.get(tk), history(names.get(tk), session_date, hol),
                           ((live or {}).get("reads") or {}).get(tk), session_date)
            for tk in gos}
+    deck = sorted(tk for tk, v in (names or {}).items() if (v or {}).get("tier") == "ready")
+    pre = {}
+    for tk in deck:   # the same checks on the READY names, so the terminal shows what would hold each one back if it triggered now
+        v = review_one(tk, st.get(tk) or {}, names.get(tk) or {}, (vols or {}).get(tk), mk, bk, sectors.get(tk), history(names.get(tk), session_date, hol),
+                       ((live or {}).get("reads") or {}).get(tk), session_date)
+        pre[tk] = {"would_be": v["grade"], "fails": v["fails"], "committee": v["committee"], "sector": v["sector"], "held": bool(v["held"]),
+                   "sector_rank": v["sector_rank"], "sector_move_rank": v["sector_move_rank"]}
     ready = [t for t in gos if rev[t]["grade"] == "ACTION-READY"]
     by_sec: dict = {}
     for t in gos:
@@ -225,10 +271,18 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
             if gos else "No GO at this check")
     if top and len(gos) > 1 and top[1] / len(gos) >= 0.6:
         head += f"; {top[1]} of {len(gos)} are {top[0]}"
+    mfail = [t for t in gos if "market" in rev[t]["fails"]]
+    mk["check"] = {"ok": not mfail, "fails_for": len(mfail),
+                   "text": (rev[gos[0]]["checks"]["market"]["text"] if gos else "")}
+    if gos and len(mfail) == len(gos):
+        head += "; the market check fails for " + ("all of them" if len(gos) > 1 else "it")
     sug = (paper or {}).get("summary") or {}
-    book_line = (paper or {}).get("headline") or "Paper book not in hand at this check."
-    return {"headline": head + ".", "market": mk, "book": {**bk, "line": book_line, "trail": sug.get("trail") or []},
-            "names": rev, "action_ready": ready, "by_sector": by_sec,
+    bw = book_watch(paper, live, session_date)
+    book_line = ((paper or {}).get("headline") or "Paper book not in hand at this check.") + (" " + bw["line"] if bw["line"] else "")
+    q = quotes or {}
+    return {"headline": head + ".", "market": mk, "book": {**bk, "line": book_line, "trail": sug.get("trail") or [], "watch": bw},
+            "quotes_note": quotes_note(q.get("ok"), q.get("wanted"), q.get("missing"), q.get("stale")),
+            "names": rev, "action_ready": ready, "by_sector": by_sec, "on_deck": pre,
             "live_committee": {"reads": sorted(t for t in gos if (rev[t].get("committee") or {}).get("read") == "live"),
                                "missing": sorted(t for t in gos if (rev[t].get("committee") or {}).get("read") != "live"),
                                "source": (live or {}).get("source") or "aic_live.json on triggers-data (absent: no live sitting yet)"},
@@ -237,4 +291,5 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
                       "text": ("ACTION-READY needs all five: a LIVE committee sitting today advances it (3 of 7 or more; the morning read is shown but never enough); weather half good "
                                "or a desk call that is not bearish; volume at or above its normal pace for the time of day; not held already and the "
                                "sector and book stay inside their caps after a half-R entry; and more than desk standard levels behind it. "
+                               "Sector rank: the desk's strength order of the 11 sector funds, with today's move order beside it. "
                                "Anything else goes to review. Readings only: no decision, no size.")}}
