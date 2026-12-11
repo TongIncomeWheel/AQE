@@ -6,7 +6,7 @@ and every number below is arithmetic on them and on his 1R ($620, aegis_fund.md 
 One file, `paper.json`, on the branch `triggers-data` (the monitor's data branch, the same pattern as ARM ALERTS' armed.json):
 
     {version: 1, updated_at (SGT words), updated_at_iso, note,
-     trades: [{id, ticker, shares, entry, entered_at (SGT words), entered_at_iso, stop, stop_on: "trade" | "close", buy_point,
+     trades: [{id, ticker, shares, entry, entered_at (SGT words), entered_at_iso, stop, initial_stop (when the stop was raised), stop_on: "trade" | "close", buy_point,
                target (number or null), first_overhead (number or null), size_note, status: "open" | "closed",
                exit, exit_at, exit_at_iso, exit_reason, from}]}
 
@@ -42,6 +42,11 @@ RAW_URL = "https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/p
 FUND = ROOT / "aegis" / "plugin" / "aegis-core" / "config" / "aegis_fund.md"
 ONE_R_FALLBACK = 620.0
 STOP_CAP_PCT = T.GO_STOP_CAP   # the desk's 8% cap on the stop's distance (tier.GO_STOP_CAP): a paper stop further away is said, never blocked
+# The trail rule (PM, 11 Dec 2026: agreed). Once a trade CLOSES at +1R or better (R = its own risk a share, entry minus the first stop), the
+# stop goes to breakeven with the fees of both sides; from a close at +2R it trails under the 21-day average, acting on a close under it.
+# Raise only. A SUGGESTION on the row: the PM decides, nothing here or in the routine moves a stop.
+TRAIL_BE_R, TRAIL_MA_R, TRAIL_MA_DAYS = 1.0, 2.0, 21
+FEE_PER_SHARE, FEE_MIN = 0.0145, 1.99   # an estimate a side from Tiger's own BB fills (9 Dec: ~$10 a side on 700 shares), with Tiger's minimum
 
 
 def one_r() -> float:
@@ -295,8 +300,57 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
     if fo is not None:
         m["first_overhead"] = fo
         m["overhead_dist_pct"] = rnd((fo / px - 1) * 100, 1)
+    allbars = q.get("bars") or []
+    closes = [b["c"] for b in bars]
+    if ctx.get("phase") in ("closed", "premarket") and qd and (not es or qd >= es) and not any(b["d"] == qd for b in bars):
+        closes.append(px)   # the session is over: its close counts
+    cs = [b["c"] for b in allbars if b.get("c") is not None]
+    ma21 = sum(cs[-TRAIL_MA_DAYS:]) / TRAIL_MA_DAYS if len(cs) >= TRAIL_MA_DAYS else None
+    m["trail"] = trail(t, m, closes, ma21, priors)
     m["sentence"] = sentence(tk, m, stop, on, tg, fo)
     return m
+
+
+def ceil_cent(x: float) -> float:
+    return math.ceil(x * 100 - 1e-9) / 100
+
+
+def trail(t: dict, m: dict, closes: list, ma21, priors=None) -> dict:
+    """The trail rule's reading for one open trade. closes = the closes since the entry session (finished days; the day's close once the
+    session is over); ma21 = the 21-day average on the last close (None when not in hand). Earlier marks of the same trade (same entry and
+    first stop) give the best close and the average when this check has no daily bars (the monitor)."""
+    sh, en, stop = _f(t.get("shares")), _f(t.get("entry")), _f(t.get("stop"))
+    ist = _f(t.get("initial_stop")) or stop
+    if None in (sh, en, ist) or not sh or en <= ist:
+        return {"step": "none", "suggest": None, "text": None}
+    rps = en - ist
+    fee = max(FEE_MIN, FEE_PER_SHARE * sh)
+    be = ceil_cent(en + 2 * fee / sh)
+    p = _prior(priors, lambda p: (p.get("trail") or {}).get("entry") == en and (p.get("trail") or {}).get("risk_per_share") == rnd(rps, 4))
+    pt = (p or {}).get("trail") or {}
+    best = max([c for c in closes if c is not None] + ([pt["best_close"]] if pt.get("best_close") is not None else []), default=None)
+    if ma21 is None and pt.get("ma21") is not None:
+        ma21 = pt["ma21"]
+    out = {"entry": en, "risk_per_share": rnd(rps, 4), "best_close": rnd(best), "best_close_r": rnd((best - en) / rps) if best is not None else None,
+           "breakeven": be, "fees_est": rnd(2 * fee), "ma21": rnd(ma21), "step": "none", "suggest": None, "acts_on": None, "text": None}
+    if best is None or (best - en) / rps < TRAIL_BE_R:
+        return out
+    r = (best - en) / rps
+    if r >= TRAIL_MA_R and ma21 is not None:
+        lvl, on = (rnd(ma21), "close") if rnd(ma21) > be else (be, "trade")
+        out.update({"step": "trail21", "level": lvl})
+        why = f"its best close {best:.2f} is +{r:.1f}R on the trade's own risk ({rps:.2f} a share), so the rule trails the stop under the 21-day average ({rnd(ma21):.2f})" + (
+            f", not below breakeven with fees ({be:.2f})" if on == "trade" else ", acting on a close under it")
+    else:
+        lvl, on = be, "trade"
+        out.update({"step": "breakeven", "level": lvl})
+        why = f"its best close {best:.2f} is +{r:.1f}R on the trade's own risk ({rps:.2f} a share), so the rule raises the stop to breakeven with fees of both sides ({be:.2f}, fees about ${2 * fee:.0f})" + (
+            "; the 21-day average is not in hand for the +2R step" if r >= TRAIL_MA_R else "")
+    if stop is not None and lvl > stop + 0.005:
+        out.update({"suggest": lvl, "acts_on": on, "text": f"Trail rule: {why}. Suggested stop {lvl:.2f} (now {stop:.2f}); your call, nothing moves it"})
+    else:
+        out["text"] = f"Trail rule: {why}; the stop at {stop:.2f} is already at or above it"
+    return out
 
 
 def sentence(tk: str, m: dict, stop, on, tg, fo) -> str:
@@ -323,7 +377,8 @@ def sentence(tk: str, m: dict, stop, on, tg, fo) -> str:
     elif fo is not None:
         od = m["overhead_dist_pct"]
         s += f"; the first overhead at {fo:.2f} is {od:.1f}% above" if od > 0 else f"; it is through the first overhead at {fo:.2f}"
-    return s + "."
+    tr = (m.get("trail") or {}).get("text")
+    return s + "." + (f" {tr}." if tr else "")
 
 
 # ---------------------------------------------------------------- the whole book
@@ -340,7 +395,8 @@ def summarise(trades: list, marks: dict) -> dict:
            "stop_hit": sorted(x["ticker"] for x in om if x.get("stop_state") in ("HIT", "HIT_CLOSE")),
            "under_stop": sorted(x["ticker"] for x in om if x.get("stop_state") == "UNDER"),
            "target_hit": sorted(x["ticker"] for x in om if x.get("target_hit")),
-           "not_marked": sorted(x.get("ticker") or "" for x in om if x.get("state") != "open")}
+           "not_marked": sorted(x.get("ticker") or "" for x in om if x.get("state") != "open"),
+           "trail": sorted(f"{x['ticker']} to {x['trail']['suggest']:.2f}" for x in om if (x.get("trail") or {}).get("suggest") is not None)}
     risk = sum(x.get("risk_usd") or 0 for x in om)   # open risk: every open trade's shares times entry minus stop (PM, 9 Dec: "the total open risk in R")
     out["open_risk_usd"], out["open_risk_r"] = rnd(risk), rnd(risk / r1)
     h = f"{len(op)} paper trade{'' if len(op) == 1 else 's'} open"
@@ -356,6 +412,8 @@ def summarise(trades: list, marks: dict) -> dict:
         h += f"; under the stop now (acts on the close): {', '.join(out['under_stop'])}"
     if out["target_hit"]:
         h += f"; target reached: {', '.join(out['target_hit'])}"
+    if out["trail"]:
+        h += f"; the trail rule suggests raising the stop: {', '.join(out['trail'])}"
     if cl:
         h += f". {len(cl)} closed, together {rwords(c_usd / r1, c_usd)} ({usd(c_usd)})"
     out["headline"] = h + "."

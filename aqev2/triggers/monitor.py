@@ -4,7 +4,7 @@ dist/triggers_status.json. Python only: no AI is involved, so it can run on a pl
     python aqev2/triggers/monitor.py            # only acts when the US market is open (or in the 45 minutes after the close)
     python aqev2/triggers/monitor.py --force    # check now whatever the clock says (dry run; labelled as last close)
 
-Prices: FMP /stable/quote while the market is open, the official end-of-day bar after it (one call per symbol: the batch quote is not on the plan). ~110 calls a run, paced at 4 a second
+Prices: FMP /stable/quote while the market is open, the official end-of-day bar after it (one call per symbol: the batch quote is not on the plan). one call per name, 8 at a time, paced at 4 a second in all (~280 names: about 75 seconds)
 inside the shared 300-a-minute limit. Key: FMP_API_KEY from the environment (a GitHub secret); on the desk's cloud sessions the
 proxy supplies it, so the placeholder works there. Never printed.
 """
@@ -14,7 +14,9 @@ import argparse
 import json
 import os
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -36,9 +38,36 @@ PREMARKET_FROM = (8, 0)  # ET: the first sync of the day reads the premarket (08
 MAX_SPREAD_PCT = 2.0     # a premarket quote wider than this is not a reliable price
 
 
+# Speed (PM, 11 Dec: a check of ~280 names took ~7 minutes, longer than the 5-minute cycle). The plan has no batch quote, so the names are
+# fetched by WORKERS threads at once; one shared pacer keeps every call (retries included) at most RATE_PER_SEC a second, under the plan's limit.
+WORKERS = 8
+RATE_PER_SEC = 4.0
+_pace_lock = threading.Lock()
+_next_slot = [0.0]
+
+
+def _pace() -> None:
+    with _pace_lock:
+        now = time.monotonic()
+        slot = max(now, _next_slot[0])
+        _next_slot[0] = slot + 1.0 / RATE_PER_SEC
+    if slot > now:
+        time.sleep(slot - now)
+
+
+def _get_many(paths: dict) -> dict:
+    """{key: path} -> {key: answer}, fetched WORKERS at a time through _get (paced there). Same answers as one call after another."""
+    if not paths:
+        return {}
+    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        futs = {k: ex.submit(_get, p) for k, p in paths.items()}
+        return {k: f.result() for k, f in futs.items()}
+
+
 def _get(path: str, tries: int = 3):
     req = urllib.request.Request(f"{BASE}/{path}", headers={"apikey": os.environ.get("FMP_API_KEY") or "proxy-injected", "User-Agent": "aqev2-triggers/1.0"})
     for i in range(tries):
+        _pace()
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 return json.loads(r.read().decode())
@@ -196,10 +225,12 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     quotes, missing = {}, []
     day0 = (now.astimezone(NY) - timedelta(days=7)).date().isoformat()
     day1 = now.astimezone(NY).date().isoformat()
-    for s in sorted(set(syms) | set(ptk)):
+    allsyms = sorted(set(syms) | set(ptk))
+    got = _get_many({s: ("quote?symbol=" + urllib.parse.quote(s)) if live else
+                     f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={day0}&to={day1}" for s in allsyms})
+    for s in allsyms:
         if live:  # regular-hours quote
-            r = _get("quote?symbol=" + urllib.parse.quote(s))
-            time.sleep(0.25)
+            r = got[s]
             if not r:
                 missing.append(s)
                 continue
@@ -210,8 +241,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             if qdate and qdate != ph["session_date"]:
                 quotes[s]["stale"] = True
         else:  # after the close the official end-of-day bar settles every close-based level (a quote can carry after-hours prices)
-            r = _get(f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={day0}&to={day1}")
-            time.sleep(0.25)
+            r = got[s]
             if not r:
                 missing.append(s)
                 continue
@@ -223,15 +253,15 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     pm_q: dict = {}
     pm_trade: dict = {}
     if pre:  # premarket: FMP's aftermarket-quote has bid and ask; the last close above is what the gap is measured against
-        for s in syms:
-            if s.startswith("^"):
-                continue
-            r = _get("aftermarket-quote?symbol=" + urllib.parse.quote(s))
-            time.sleep(0.25)
+        pm_syms = [s for s in syms if not s.startswith("^")]
+        got = _get_many({s: "aftermarket-quote?symbol=" + urllib.parse.quote(s) for s in pm_syms})
+        gaps = {t["ticker"] for t in book["triggers"] if t["kind"] == "open_gap"}
+        for s in pm_syms:
+            r = got[s]
             pm_q[s] = r[0] if isinstance(r, list) and r else None
-            if not premarket_price(pm_q[s], now)["reliable"] and any(t["ticker"] == s and t["kind"] == "open_gap" for t in book["triggers"]):   # the open-rebounds lane: fall back to the last trade, for display only
-                pm_trade[s] = _get("aftermarket-trade?symbol=" + urllib.parse.quote(s))
-                time.sleep(0.25)
+        # the open-rebounds lane: fall back to the last trade, for display only
+        pm_trade.update(_get_many({s: "aftermarket-trade?symbol=" + urllib.parse.quote(s) for s in pm_syms
+                                   if s in gaps and not premarket_price(pm_q[s], now)["reliable"]}))
     pquotes = {s: (None if (quotes.get(s) or {}).get("stale") else quotes.get(s)) for s in ptk}
     for s in set(ptk) - set(syms):   # a paper-only name never counts in the trigger checks' price tally
         quotes.pop(s, None)
@@ -255,7 +285,6 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         rets = []
         for sym in t["symbols"]:
             h = _get(f"historical-price-eod/light?symbol={sym}&from={(now.astimezone(NY) - timedelta(days=60)).date().isoformat()}&to={day1}")
-            time.sleep(0.25)
             last = (quotes.get(sym) or {}).get("price") if live else None
             if not h or len(h) <= t["days"]:
                 rets = None
@@ -272,11 +301,9 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             sym = rec["symbols"][0]
             if sym not in hist_cache:
                 h = _get(f"historical-price-eod/light?symbol={urllib.parse.quote(sym)}&from={(now.astimezone(NY) - timedelta(days=130)).date().isoformat()}&to={day1}")
-                time.sleep(0.25)
                 px = None
                 if live:
                     r = _get("quote?symbol=" + urllib.parse.quote(sym))
-                    time.sleep(0.25)
                     px = r[0].get("price") if r else None
                 closes = [x["price"] for x in (h or [])]
                 hist_cache[sym] = ([px] + closes if (live and px is not None) else None if live else closes) if closes else None

@@ -102,8 +102,12 @@ the PM has added them, report each open trade in the notification and the pilot 
 - any trade at +1R or more at the close;
 - distance to the first overhead or target, and the days held.
 
-Stop moves are raise-only, and the PM decides them. Until the PM sets a trailing rule, the routine reports only the readings above.
-It never moves a stop in `paper.json`.
+Stop moves are raise-only, and the PM decides them. **The trail rule (PM, 11 Dec 2026: agreed):** once a trade CLOSES at +1R or better
+(R = the trade's own risk a share: entry minus its first stop), the stop goes to breakeven with the fees of both sides; from a close at +2R
+it trails under the 21-day average, acting on a close under it (never below breakeven). Each row and the summary line carry the rule's
+suggested stop ("Suggested stop X (now Y); your call"). The morning notification lists every suggestion. The routine never moves a stop
+in `paper.json`: when the PM accepts one, write the new `stop` (and its `stop_on`) and keep the first stop as `initial_stop`, so R stays the
+trade's own. Fees are an estimate (about 1.45 cents a share a side, $1.99 minimum, from Tiger's own BB fills on 9 Dec).
 
 ## 9. Final review (after the 23 Dec session)
 Read every `aqev2/pilot/log/*.json`, the AIC archives `aqev2/aic/archive/*.json` from 10 Dec, `aqev2/dist/track.json`,

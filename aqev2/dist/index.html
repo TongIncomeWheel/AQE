@@ -2736,6 +2736,25 @@ async function trRefreshNow(){if(TRBUSY)return;const B=TRG(),mcp=await trMcp();i
    GitHub connector (as ARM ALERTS writes armed.json). Marks, newest first: this page's own when you refresh prices, the 5-minute monitor's
    (status file `paper`), the book's on the last close. ppMark = paper.py mark_trade (tests/ui_paper.js + paper_gen.py check they agree). */
 const PP_FILE='paper.json',PP_URL='https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/paper.json',PP_CAP=8,PP_R1=620;
+/* the trail rule (PM, 11 Dec: agreed; paper.py trail): breakeven with fees after a close at +1R, under the 21-day average from a close at +2R; raise only, a suggestion */
+const PP_BE_R=1,PP_MA_R=2,PP_MA_DAYS=21,PP_FEE_SH=0.0145,PP_FEE_MIN=1.99;
+const ppCeil=x=>Math.ceil(x*100-1e-9)/100;
+function ppTrail(t,m,closes,ma21,priors){const sh=ppF(t.shares),en=ppF(t.entry),stop=ppF(t.stop),ist=ppF(t.initial_stop)||stop;
+  if(sh==null||en==null||ist==null||!sh||en<=ist)return{step:'none',suggest:null,text:null};
+  const rps=en-ist,fee=Math.max(PP_FEE_MIN,PP_FEE_SH*sh),be=ppCeil(en+2*fee/sh);
+  const p=ppPrior(priors,p=>(p.trail||{}).entry===en&&(p.trail||{}).risk_per_share===ppRnd(rps,4)),pt=(p||{}).trail||{};
+  const cs=closes.filter(c=>c!=null).concat(pt.best_close!=null?[pt.best_close]:[]),best=cs.length?Math.max(...cs):null;
+  if(ma21==null&&pt.ma21!=null)ma21=pt.ma21;
+  const o={entry:en,risk_per_share:ppRnd(rps,4),best_close:ppRnd(best),best_close_r:best!=null?ppRnd((best-en)/rps):null,breakeven:be,fees_est:ppRnd(2*fee),ma21:ppRnd(ma21),step:'none',suggest:null,acts_on:null,text:null};
+  if(best==null||(best-en)/rps<PP_BE_R)return o;
+  const r=(best-en)/rps;let lvl,on,why;
+  if(r>=PP_MA_R&&ma21!=null){const ma=ppRnd(ma21);[lvl,on]=ma>be?[ma,'close']:[be,'trade'];o.step='trail21';o.level=lvl;
+    why=`its best close ${best.toFixed(2)} is +${r.toFixed(1)}R on the trade's own risk (${rps.toFixed(2)} a share), so the rule trails the stop under the 21-day average (${ma.toFixed(2)})`+(on==='trade'?`, not below breakeven with fees (${be.toFixed(2)})`:', acting on a close under it')}
+  else{lvl=be;on='trade';o.step='breakeven';o.level=lvl;
+    why=`its best close ${best.toFixed(2)} is +${r.toFixed(1)}R on the trade's own risk (${rps.toFixed(2)} a share), so the rule raises the stop to breakeven with fees of both sides (${be.toFixed(2)}, fees about $${(2*fee).toFixed(0)})`+(r>=PP_MA_R?'; the 21-day average is not in hand for the +2R step':'')}
+  if(stop!=null&&lvl>stop+0.005)Object.assign(o,{suggest:lvl,acts_on:on,text:`Trail rule: ${why}. Suggested stop ${lvl.toFixed(2)} (now ${stop.toFixed(2)}); your call, nothing moves it`});
+  else o.text=`Trail rule: ${why}; the stop at ${stop.toFixed(2)} is already at or above it`;
+  return o}
 let PPDOC=null,PPREAD=null,PPQ={},PPMSG='',PPBUSY=false,PPFORM=false,PPCLOSE=null,PPRNOTE='';
 const ppRnd=(x,d=2)=>{if(x==null)return null;const m=10**d,s=x<0?-1:1;return s*Math.floor(Math.abs(x)*m+0.5+1e-9)/m+0};
 const ppF=x=>(x==null||x==='')?null:(isFinite(+x)?+x:null);
@@ -2784,6 +2803,9 @@ function ppMark(t,q,ctx,priors,r1){r1=+(r1||PP_R1);ctx=ctx||{};
     if(bh||(hi!=null&&hi>=tg)||px>=tg)m.target_hit={on:bh?bh.d:qd,price:ppRnd(bh?bh.h:Math.max(hi??px,px))};
     else{const p=ppPrior(priors,p=>p.target===tg&&p.target_hit);if(p)m.target_hit=p.target_hit}}
   if(fo!=null){m.first_overhead=fo;m.overhead_dist_pct=ppRnd((fo/px-1)*100,1)}
+  const closes=bars.map(b=>b.c);if((ctx.phase==='closed'||ctx.phase==='premarket')&&qd&&(!es||qd>=es)&&!bars.some(b=>b.d===qd))closes.push(px);
+  const ac=(q.bars||[]).map(b=>b.c).filter(c=>c!=null),ma21=ac.length>=PP_MA_DAYS?ac.slice(-PP_MA_DAYS).reduce((a,c)=>a+c,0)/PP_MA_DAYS:null;
+  m.trail=ppTrail(t,m,closes,ma21,priors);
   m.sentence=ppSentence(tk,m,stop,on,tg,fo);return m}
 function ppSentence(tk,m,stop,on,tg,fo){const pct=m.pnl_pct,isd=x=>!!x&&String(x).slice(0,2)==='20';
   let s=`${tk} is ${Math.abs(pct).toFixed(1)}% ${m.pnl_usd>=0?'above':'below'} entry, ${ppRw(m.pnl_r,m.pnl_usd)} (${ppUsd(m.pnl_usd)})`;const st=m.stop_state,d=m.stop_dist_pct;
@@ -2794,13 +2816,14 @@ function ppSentence(tk,m,stop,on,tg,fo){const pct=m.pnl_pct,isd=x=>!!x&&String(x
   if(m.over_cap)s+=` (the stop was ${m.stop_from_entry_pct.toFixed(1)}% under the entry, over the desk's ${m.cap_pct.toFixed(0)}% cap)`;
   if(tg!=null)s+=m.target_hit?`; the ${tg.toFixed(2)} target was reached (high ${m.target_hit.price.toFixed(2)})`:`; the ${tg.toFixed(2)} target is ${m.target_dist_pct.toFixed(1)}% above`;
   else if(fo!=null)s+=m.overhead_dist_pct>0?`; the first overhead at ${fo.toFixed(2)} is ${m.overhead_dist_pct.toFixed(1)}% above`:`; it is through the first overhead at ${fo.toFixed(2)}`;
-  return s+'.'}
+  const tr=(m.trail||{}).text;return s+'.'+(tr?` ${tr}.`:'')}
 /* the one-line answer (paper.py summarise) */
 function ppSummary(trades,marks){const op=trades.filter(t=>(t.status||'open')==='open'),cl=trades.filter(t=>t.status==='closed'),om=op.map(t=>marks[t.id]||{}),pr=om.filter(x=>x.state==='open');
   const ou=pr.reduce((a,x)=>a+x.pnl_usd,0),cu=cl.reduce((a,t)=>a+((marks[t.id]||{}).pnl_usd||0),0),r1=(om.find(x=>x.one_r)||{}).one_r||PP_R1;
   const o={open:op.length,closed:cl.length,marked:pr.length,open_pnl_usd:ppRnd(ou),open_pnl_r:ppRnd(ou/r1),closed_pnl_usd:ppRnd(cu),closed_pnl_r:ppRnd(cu/r1),
     stop_hit:om.filter(x=>x.stop_state==='HIT'||x.stop_state==='HIT_CLOSE').map(x=>x.ticker).sort(),under_stop:om.filter(x=>x.stop_state==='UNDER').map(x=>x.ticker).sort(),
-    target_hit:om.filter(x=>x.target_hit).map(x=>x.ticker).sort(),not_marked:om.filter(x=>x.state!=='open').map(x=>x.ticker||'').sort()};
+    target_hit:om.filter(x=>x.target_hit).map(x=>x.ticker).sort(),not_marked:om.filter(x=>x.state!=='open').map(x=>x.ticker||'').sort(),
+    trail:om.filter(x=>(x.trail||{}).suggest!=null).map(x=>`${x.ticker} to ${x.trail.suggest.toFixed(2)}`).sort()};
   const rk=om.reduce((a,x)=>a+(x.risk_usd||0),0);o.open_risk_usd=ppRnd(rk);o.open_risk_r=ppRnd(rk/r1);   /* open risk in R (PM, 9 Dec) */
   let h=`${op.length} paper trade${op.length===1?'':'s'} open`;
   if(pr.length)h+=`, together ${ppRw(ou/r1,ou)} (${ppUsd(ou)})`+(pr.length<op.length?` on the ${pr.length} marked`:'');
@@ -2809,6 +2832,7 @@ function ppSummary(trades,marks){const op=trades.filter(t=>(t.status||'open')===
   if(o.stop_hit.length)h+=`; STOP HIT: ${o.stop_hit.join(', ')}`;
   if(o.under_stop.length)h+=`; under the stop now (acts on the close): ${o.under_stop.join(', ')}`;
   if(o.target_hit.length)h+=`; target reached: ${o.target_hit.join(', ')}`;
+  if(o.trail.length)h+=`; the trail rule suggests raising the stop: ${o.trail.join(', ')}`;
   if(cl.length)h+=`. ${cl.length} closed, together ${ppRw(cu/r1,cu)} (${ppUsd(cu)})`;
   o.headline=h+'.';return o}
 /* which list of trades is newest: this page's own read or write, the monitor's last check, or the data refresh */
