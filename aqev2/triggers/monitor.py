@@ -29,6 +29,7 @@ import weather as W  # noqa: E402
 import flag as F  # noqa: E402
 import armed as AR  # noqa: E402
 import paper as P  # noqa: E402
+import review as RV  # noqa: E402
 from common import NY, SGT, sgt_stamp  # noqa: E402
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -228,6 +229,10 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     allsyms = sorted(set(syms) | set(ptk))
     got = _get_many({s: ("quote?symbol=" + urllib.parse.quote(s)) if live else
                      f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={day0}&to={day1}" for s in allsyms})
+    retry = [s for s in allsyms if not got.get(s)]   # a name with no answer gets one more try inside the run (PM, 12 Dec: no glitches)
+    if retry:
+        got.update({k: v for k, v in _get_many({s: ("quote?symbol=" + urllib.parse.quote(s)) if live else
+                                                f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={day0}&to={day1}" for s in retry}).items() if v})
     for s in allsyms:
         if live:  # regular-hours quote
             r = got[s]
@@ -367,7 +372,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         status["names"] = prev["names"]   # premarket is not a tier change: the history only records the open and the close
     else:
         status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED", vols=vols,
-                                         call=((mflag or {}).get("call") if (mflag or {}).get("status") == "OK" else (book.get("flag") or {}).get("call")))
+                                         call=((mflag or {}).get("call") if (mflag or {}).get("status") == "OK" else (book.get("flag") or {}).get("call")),
+                                         no_price=set(missing) | set(stale))
     status["vol"] = vols
     status["armed"] = {**armed_info, "set": aset}   # the set itself, so the page on any device shows and watches what the monitor watches
     # the headline leads with the same tiers the tiles show (a live cross or a reclaim is GO without a MET item)
@@ -389,6 +395,14 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     if wx:
         status["weather"] = {"met": sum(1 for v in wx_items.values() if v["state"] == "MET"), "of": len(wx_items),
                              "no_price": [k for k, v in wx_items.items() if v["state"] == "NO_QUOTE"]}
+    # the GO review (PM, 12 Dec: "Trigger is push to review for action"): every GO in the desk's context, graded ACTION-READY or REVIEW
+    try:
+        lpath = prev_path.parent / "aic_live.json"   # the live committee sittings on GOs (PM, 12 Dec), when one has been written
+        live = json.loads(lpath.read_text(encoding="utf-8")) if lpath.exists() else None
+        status["review"] = RV.block(book, status.get("names") or {}, vols, status.get("paper"), status.get("weather"), status.get("flag"), ph["session_date"],
+                                    live=live)
+    except Exception as exc:  # noqa: BLE001
+        status["review"] = {"status": "MISSING", "reason": f"The GO review could not be built at this check ({type(exc).__name__}: {exc}).", "names": {}}
     out_path.write_text(json.dumps(status, indent=1), encoding="utf-8")
     return status
 

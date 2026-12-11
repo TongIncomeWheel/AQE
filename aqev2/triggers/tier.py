@@ -329,8 +329,11 @@ def why_line(res: dict, tier: str) -> str:
     return res.get("reason") or ""
 
 
-def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_iso: str, session_date: str, live: bool = True, vols: dict | None = None, call: str | None = None) -> dict:
-    """names[ticker] = {tier, word, since, changes:[{from,to,at,at_iso,session_date,price,reason,checks}]}. History is carried across runs (newest last, 30 kept)."""
+def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_iso: str, session_date: str, live: bool = True, vols: dict | None = None, call: str | None = None,
+                  no_price: set | None = None) -> dict:
+    """names[ticker] = {tier, word, since, changes:[{from,to,at,at_iso,session_date,price,reason,checks}]}. History is carried across runs (newest last, 30 kept).
+    no_price = the tickers with no fresh quote at this check (missing or stale): a missing price never changes a tier (PM, 12 Dec: "data glitches
+    unacceptable"); the last tier is kept, flagged `stale` with the time of the last real read."""
     by: dict[str, list] = {}
     for t in book["triggers"]:
         if t["scope"] != "market":
@@ -342,8 +345,13 @@ def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_i
         res = stock_state(s, by.get(tk, []), items, mac, live, (vols or {}).get(tk), call=call)
         tier = tier_of(res) if res["cls"] != "off" else "off"
         prev = (prev_names or {}).get(tk) or {}
+        if tk in (no_price or ()) and prev.get("tier"):
+            last = prev.get("last_read") or prev.get("since")
+            out[tk] = {**prev, "stale": True, "last_read": last,
+                       "stale_note": f"no fresh price at this check ({checked}); the last tier is kept, not changed by a missing quote"}
+            continue
         changes = list(prev.get("changes") or [])
-        rec = {"tier": tier, "word": res["word"], "reason": res.get("reason"), "since": prev.get("since") or now_iso}
+        rec = {"tier": tier, "word": res["word"], "reason": res.get("reason"), "since": prev.get("since") or now_iso, "last_read": now_iso}
         if prev.get("tier") and prev["tier"] != tier and tier != "off" and prev["tier"] != "off":
             why = why_line(res, tier)
             if prev["tier"] == "go" and res.get("open_only"):   # a GO that only the open check made (before the fix of 4 Dec): say so
