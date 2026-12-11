@@ -65,3 +65,31 @@ def test_missing_quote_keeps_the_last_tier():
     assert out["MDLN"]["tier"] == "go" and out["MDLN"]["stale"] and out["MDLN"]["changes"] == []
     out2 = T.compute_names(book, {}, prev, "Sat 12 Dec 01:59 SGT", "2026-12-11T17:59:07+00:00", "2026-12-11")
     assert out2["MDLN"]["tier"] != "go"   # without the guard, no levels/price would have changed it
+
+
+def test_market_said_once_book_watch_and_price_note():
+    """Polish (12 Dec): the market is said once at the top, not in every line; held names near the stop or with a live PASS are flagged;
+    one stale price is one sentence in the header."""
+    names = {"HHH": {"tier": "go", "changes": []}, "BBB": {"tier": "go", "changes": []}}
+    bk = {"stocks": [{"ticker": "HHH", "sources": ["Daily Scan"]}, {"ticker": "BBB", "sources": ["AIC"]}], "holidays": []}
+    pap = {"trades": [{"id": "H1", "ticker": "HHH", "status": "open", "stop": 99.0}, {"id": "K1", "ticker": "KKK", "status": "open", "stop": 50.0}],
+           "marks": {"H1": {"risk_r": 0.5, "pnl_r": -0.4, "stop_dist_pct": 0.9, "stop_state": "OK"}, "K1": {"risk_r": 0.5, "stop_dist_pct": 6.0, "stop_state": "OK"}},
+           "summary": {"open_risk_r": 1.0}, "headline": "2 paper trades open."}
+    live = {"reads": {"KKK": {"verdict": "PASS", "counts": {"ADVANCE": 0, "HOLD": 1, "PASS": 6}, "voters": 7, "session_date": "2026-12-11"}}}
+    r = RV.block(bk, names, {"HHH": {"pace": 0.4}, "BBB": {"pace": 0.4}}, pap, {"met": 4, "of": 16}, {"call": "MILDLY BEARISH", "word": "Mildly bearish"},
+                 "2026-12-11", SECT, live, quotes={"ok": 330, "wanted": 331, "missing": [], "stale": ["OGN"]})
+    assert "the market check fails for all of them" in r["headline"] and r["market"]["check"]["fails_for"] == 2
+    assert all("market" in v["fails"] and "market is against" not in v["line"] for v in r["names"].values())
+    assert r["book"]["watch"]["flags"] == {"H1": ["it is 0.9% above its stop 99.0"], "K1": ["the live committee passes on it (6 of 7)"]}
+    assert "Held names to look at: HHH: it is 0.9% above its stop 99.0; KKK:" in r["book"]["line"]
+    assert r["quotes_note"].startswith("Prices: 330 of 331 live this check; OGN had only an earlier day's price")
+    assert RV.quotes_note(331, 331) == ""
+
+
+def test_sector_rank_carries_both_bases(tmp_path):
+    f = tmp_path / "sq.json"
+    f.write_text('{"sectors": [{"etf": "XLK", "name": "Technology", "fund": {"chg_1d": -1.0}, "members": [{"ticker": "BBB"}]},'
+                 ' {"etf": "XLV", "name": "Health Care", "fund": {"chg_1d": 0.5}, "members": [{"ticker": "AAA"}]}]}')
+    m = RV.sector_map(f)
+    assert m["AAA"]["sector"] == "Healthcare" and (m["AAA"]["rank"], m["AAA"]["move_rank"], m["AAA"]["chg_1d"]) == (2, 1, 0.5)
+    assert (m["BBB"]["rank"], m["BBB"]["move_rank"], m["BBB"]["move_of"]) == (1, 2, 2)

@@ -400,7 +400,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         lpath = prev_path.parent / "aic_live.json"   # the live committee sittings on GOs (PM, 12 Dec), when one has been written
         live = json.loads(lpath.read_text(encoding="utf-8")) if lpath.exists() else None
         status["review"] = RV.block(book, status.get("names") or {}, vols, status.get("paper"), status.get("weather"), status.get("flag"), ph["session_date"],
-                                    live=live)
+                                    live=live, quotes={"ok": status.get("quotes_ok"), "wanted": status.get("quotes_wanted"),
+                                                       "missing": status.get("quotes_missing"), "stale": status.get("quotes_stale")})
     except Exception as exc:  # noqa: BLE001
         status["review"] = {"status": "MISSING", "reason": f"The GO review could not be built at this check ({type(exc).__name__}: {exc}).", "names": {}}
     out_path.write_text(json.dumps(status, indent=1), encoding="utf-8")
