@@ -22,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 SECTOR_FILE = HERE.parents[0] / "dist" / "sector_query.json"
 
 STANDARD = "Desk standard levels"
-CONVICTION_ADVANCE = 3      # the committee: at least 3 of its 7 voices ADVANCE (or its verdict is ADVANCE)
+CONVICTION_ADVANCE = 3      # a LIVE committee sitting on the GO, today: at least 3 of its 7 voices ADVANCE (or its verdict is ADVANCE)
 WEATHER_SHARE = 0.5         # the market: at least half the weather signals good, or a desk call that is not bearish
 VOLUME_PACE = 1.0           # volume at or above its normal pace for the time of day (the close asks 1.5x on most breakouts)
 SECTOR_CAP_R = 2.0          # open paper risk in one sector after the entry (PM may change)
@@ -122,25 +122,32 @@ def market_block(weather: dict | None, flag: dict | None) -> dict:
     return out
 
 
-def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict, sec: dict | None, hist: dict) -> dict:
+def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict, sec: dict | None, hist: dict, live: dict | None = None,
+               session_date: str | None = None) -> dict:
     sources = list(s.get("sources") or [])
     standard_only = bool(sources) and all(x == STANDARD for x in sources)
-    aic = s.get("aic") or {}
+    morning = s.get("aic") or {}
+    lv = live if (live and live.get("verdict") and (not session_date or live.get("session_date") == session_date)) else None
+    aic = lv or morning
     cnt = aic.get("counts") or {}
     adv, voters = int(cnt.get("ADVANCE") or 0), int(aic.get("voters") or sum(int(v or 0) for v in cnt.values()) or 0)
     odds = (s.get("scan") or {}) if (s.get("scan") or {}).get("rise15") is not None else ((s.get("evidence") or {}).get("odds") or {})
     r15, d10 = odds.get("rise15"), odds.get("drop10")
     checks = {}
-    # conviction: the committee or the scan's own odds
-    conv_txt = []
-    if aic:
-        conv_txt.append(f"the committee {('advances it' if aic.get('verdict') == 'ADVANCE' else 'holds it' if aic.get('verdict') == 'HOLD' else 'passes on it')}"
-                        f" ({adv} of {voters} voices advance)")
+    # conviction (PM, 12 Dec 02:25: "The committee has to review as of newest market info, not just rely on old premarket reads"):
+    # only a LIVE committee sitting on this GO, today, can pass it; the morning read is shown, labelled stale
+    vword = lambda a: ("advances it" if a.get("verdict") == "ADVANCE" else "holds it" if a.get("verdict") == "HOLD" else "passes on it")  # noqa: E731
+    if lv:
+        conv_txt = [f"the live committee ({lv.get('at') or 'today'}) {vword(lv)} ({adv} of {voters} advance)"]
+    elif morning:
+        mc = morning.get("counts") or {}
+        conv_txt = [f"no live committee read yet; the morning read (last close, stale) {vword(morning)} ({int(mc.get('ADVANCE') or 0)} of "
+                    f"{int(morning.get('voters') or sum(int(v or 0) for v in mc.values()) or 0)} advance)"]
     else:
-        conv_txt.append("no committee review")
+        conv_txt = ["no committee has reviewed it, morning or live"]
     if r15 is not None and d10 is not None:
         conv_txt.append(f"the scan's odds are {r15}% for +15% against {d10}% for -10%")
-    conv_ok = (aic.get("verdict") == "ADVANCE" or adv >= CONVICTION_ADVANCE) or (r15 is not None and d10 is not None and r15 > d10)
+    conv_ok = bool(lv) and (lv.get("verdict") == "ADVANCE" or adv >= CONVICTION_ADVANCE)
     checks["conviction"] = {"ok": conv_ok, "text": "; ".join(conv_txt)}
     # market
     wm, wo, call = mk.get("weather_met"), mk.get("weather_of"), (mk.get("call") or "").upper()
@@ -166,8 +173,9 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
                                                           else "named by " + ", ".join(x for x in sources if x != STANDARD))}
     fails = [k for k, v in checks.items() if not v["ok"]]
     grade = "ACTION-READY" if not fails else "REVIEW"
-    short = {"conviction": (f"the committee {'holds' if aic.get('verdict') == 'HOLD' else 'passes on'} it ({adv} of {voters} advance)" if aic else "no committee has reviewed it")
-                           + (f" and the scan's odds lean down ({r15}% for +15% against {d10}% for -10%)" if r15 is not None and d10 is not None and r15 <= d10 else ""),
+    short = {"conviction": (f"the live committee {'holds' if aic.get('verdict') == 'HOLD' else 'passes on'} it ({adv} of {voters} advance)" if lv
+                            else checks["conviction"]["text"].split("; the scan")[0])
+                           + (f", and the scan's odds lean down ({r15}% for +15% against {d10}% for -10%)" if r15 is not None and d10 is not None and r15 <= d10 else ""),
              "market": "the market is against it (" + (f"{wm} of {wo} weather signals good" if wm is not None and wo else "weather not in hand")
                        + (f", called {mk.get('call_word', '').lower()}" if mk.get("call_word") else "") + ")",
              "volume": (f"volume is light ({pace:.1f}x normal for the time of day)" if pace is not None else "volume is not in hand"),
@@ -187,7 +195,8 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
     return {"ticker": tk, "grade": grade, "fails": fails, "checks": checks, "line": line,
             "sector": sname, "sector_etf": (sec or {}).get("etf"), "sector_rank": (sec or {}).get("rank"), "sector_of": (sec or {}).get("of"),
             "sector_assessment": (sec or {}).get("assessment"), "industry": (sec or {}).get("industry") or (s.get("gate") or {}).get("industry"),
-            "committee": {"verdict": aic.get("verdict"), "advance": adv, "voters": voters} if aic else None,
+            "committee": ({"verdict": aic.get("verdict"), "advance": adv, "voters": voters, "read": "live" if lv else "morning (stale)",
+                           "at": (lv or {}).get("at")} if aic else None),
             "odds": {"rise15": r15, "drop10": d10} if r15 is not None else None, "sources": sources, "standard_only": standard_only,
             "held": held or None, "sector_r": round(sec_now, 2), "sector_r_after": round(sec_now + ENTRY_R, 2),
             "book_r": bk["total"], "book_r_after": round(bk["total"] + ENTRY_R, 2), "history": hist,
@@ -195,7 +204,8 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
 
 
 def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict | None, flag: dict | None, session_date: str,
-          sectors: dict | None = None) -> dict:
+          sectors: dict | None = None, live: dict | None = None) -> dict:
+    """live = the live committee sittings on GOs (aic_live.json on triggers-data): {reads: {TK: {verdict, counts, voters, at, at_iso, session_date}}}."""
     """The status file's `review` block: one review per GO name, the market line, the book line, and the answer first."""
     sectors = sectors if sectors is not None else sector_map()
     st = {s["ticker"]: s for s in book.get("stocks", [])}
@@ -203,7 +213,8 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
     mk = market_block(weather, flag)
     bk = book_risk(paper, sectors)
     gos = sorted(tk for tk, v in (names or {}).items() if (v or {}).get("tier") == "go")
-    rev = {tk: review_one(tk, st.get(tk) or {}, names.get(tk) or {}, (vols or {}).get(tk), mk, bk, sectors.get(tk), history(names.get(tk), session_date, hol))
+    rev = {tk: review_one(tk, st.get(tk) or {}, names.get(tk) or {}, (vols or {}).get(tk), mk, bk, sectors.get(tk), history(names.get(tk), session_date, hol),
+                          ((live or {}).get("reads") or {}).get(tk), session_date)
            for tk in gos}
     ready = [t for t in gos if rev[t]["grade"] == "ACTION-READY"]
     by_sec: dict = {}
@@ -218,9 +229,12 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
     book_line = (paper or {}).get("headline") or "Paper book not in hand at this check."
     return {"headline": head + ".", "market": mk, "book": {**bk, "line": book_line, "trail": sug.get("trail") or []},
             "names": rev, "action_ready": ready, "by_sector": by_sec,
+            "live_committee": {"reads": sorted(t for t in gos if (rev[t].get("committee") or {}).get("read") == "live"),
+                               "missing": sorted(t for t in gos if (rev[t].get("committee") or {}).get("read") != "live"),
+                               "source": (live or {}).get("source") or "aic_live.json on triggers-data (absent: no live sitting yet)"},
             "rules": {"conviction_advance": CONVICTION_ADVANCE, "weather_share": WEATHER_SHARE, "volume_pace": VOLUME_PACE,
                       "sector_cap_r": SECTOR_CAP_R, "book_cap_r": BOOK_CAP_R, "entry_r": ENTRY_R,
-                      "text": ("ACTION-READY needs all five: the committee advances it (3 of 7 or more) or the scan's odds favour it; weather half good "
+                      "text": ("ACTION-READY needs all five: a LIVE committee sitting today advances it (3 of 7 or more; the morning read is shown but never enough); weather half good "
                                "or a desk call that is not bearish; volume at or above its normal pace for the time of day; not held already and the "
                                "sector and book stay inside their caps after a half-R entry; and more than desk standard levels behind it. "
                                "Anything else goes to review. Readings only: no decision, no size.")}}

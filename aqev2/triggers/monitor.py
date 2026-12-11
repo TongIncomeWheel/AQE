@@ -397,7 +397,10 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
                              "no_price": [k for k, v in wx_items.items() if v["state"] == "NO_QUOTE"]}
     # the GO review (PM, 12 Dec: "Trigger is push to review for action"): every GO in the desk's context, graded ACTION-READY or REVIEW
     try:
-        status["review"] = RV.block(book, status.get("names") or {}, vols, status.get("paper"), status.get("weather"), status.get("flag"), ph["session_date"])
+        lpath = prev_path.parent / "aic_live.json"   # the live committee sittings on GOs (PM, 12 Dec), when one has been written
+        live = json.loads(lpath.read_text(encoding="utf-8")) if lpath.exists() else None
+        status["review"] = RV.block(book, status.get("names") or {}, vols, status.get("paper"), status.get("weather"), status.get("flag"), ph["session_date"],
+                                    live=live)
     except Exception as exc:  # noqa: BLE001
         status["review"] = {"status": "MISSING", "reason": f"The GO review could not be built at this check ({type(exc).__name__}: {exc}).", "names": {}}
     out_path.write_text(json.dumps(status, indent=1), encoding="utf-8")

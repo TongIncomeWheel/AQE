@@ -22,9 +22,14 @@ def _book(**kw):
 
 def test_action_ready_needs_every_check():
     names = {"BBB": {"tier": "go", "changes": [{"to": "go", "from": "ready", "session_date": "2026-12-11"}]}}
-    r = RV.block(_book(), names, {"BBB": {"pace": 1.3}}, PAPER, *GOOD_MK, "2026-12-11", SECT)
-    assert r["names"]["BBB"]["grade"] == "ACTION-READY" and r["action_ready"] == ["BBB"]
-    r2 = RV.block(_book(), names, {"BBB": {"pace": 0.4}}, PAPER, *GOOD_MK, "2026-12-11", SECT)
+    live = {"reads": {"BBB": {"verdict": "ADVANCE", "counts": {"ADVANCE": 5, "HOLD": 2}, "voters": 7, "at": "Sat 12 Dec 02:40 SGT", "session_date": "2026-12-11"}}}
+    r0 = RV.block(_book(), names, {"BBB": {"pace": 1.3}}, PAPER, *GOOD_MK, "2026-12-11", SECT)
+    assert r0["names"]["BBB"]["fails"] == ["conviction"] and "morning read (last close, stale)" in r0["names"]["BBB"]["line"]   # the morning read is never enough
+    old = {"reads": {"BBB": {**live["reads"]["BBB"], "session_date": "2026-12-10"}}}
+    assert RV.block(_book(), names, {"BBB": {"pace": 1.3}}, PAPER, *GOOD_MK, "2026-12-11", SECT, old)["names"]["BBB"]["grade"] == "REVIEW"   # yesterday's sitting
+    r = RV.block(_book(), names, {"BBB": {"pace": 1.3}}, PAPER, *GOOD_MK, "2026-12-11", SECT, live)
+    assert r["names"]["BBB"]["grade"] == "ACTION-READY" and r["action_ready"] == ["BBB"] and r["names"]["BBB"]["committee"]["read"] == "live"
+    r2 = RV.block(_book(), names, {"BBB": {"pace": 0.4}}, PAPER, *GOOD_MK, "2026-12-11", SECT, live)
     assert r2["names"]["BBB"]["grade"] == "REVIEW" and r2["names"]["BBB"]["fails"] == ["volume"] and "volume is light" in r2["names"]["BBB"]["line"]
 
 
@@ -42,7 +47,7 @@ def test_bearish_market_and_held_names_go_to_review():
     bk = {"stocks": [{"ticker": "HHH", "sources": ["Daily Scan"], "scan": {"rise15": 50, "drop10": 30}}], "holidays": []}
     r = RV.block(bk, names, {"HHH": {"pace": 1.5}}, PAPER, {"met": 4, "of": 16}, {"call": "MILDLY BEARISH", "word": "Mildly bearish"}, "2026-12-11", SECT)
     v = r["names"]["HHH"]
-    assert set(v["fails"]) == {"market", "book"} and "already in the paper book" in v["line"] and v["checks"]["conviction"]["ok"]
+    assert set(v["fails"]) == {"conviction", "market", "book"} and "already in the paper book" in v["line"] and "no committee has reviewed it" in v["line"]
 
 
 def test_history_counts_go_days_and_repeat_flips():

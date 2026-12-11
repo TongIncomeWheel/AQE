@@ -187,7 +187,7 @@ PM on A, DIS, GLOB, MSI, RBLX and ZS (ticked, but no module drew a level): "This
 ## GO review (PM, 12 Dec 2026: "Trigger is push to review for action"; "data glitches unacceptable")
 A GO is a price trigger, never an entry. Every check, `review.py` grades each GO the monitor shows and writes `review` into `triggers_status.json`:
 - **Grade:** ACTION-READY only when all five checks pass, else REVIEW. Every threshold is a constant in `review.py` for the PM to change:
-  - **Conviction:** the committee advances it (3 of 7 or more, or its verdict is ADVANCE), or the scan's own odds favour it (rise15 over drop10).
+  - **Conviction (PM, 12 Dec 02:25: "The committee has to review as of newest market info, not just rely on old premarket reads"):** only a LIVE committee sitting on the GO, in today's session, can pass it: 3 of 7 advance or an ADVANCE verdict. The morning AIC read is shown, labelled "morning read (last close, stale)", and is never enough. Live sittings are read from `aic_live.json` on triggers-data: `{reads: {TICKER: {verdict, counts: {ADVANCE, HOLD, PASS}, voters, at (SGT words), at_iso, session_date}}, source}`. A sitting from an earlier session is ignored. `review.live_committee` lists the GOs that have a live read and those that are still missing one.
   - **Market:** at least half the weather signals are good, or the desk's call is not bearish.
   - **Volume:** at or above 1.0x its normal pace for the time of day.
   - **Book:** the name is not held already; after a half-R entry, its sector stays at or under 2R and the book at or under 6R of open paper risk.
