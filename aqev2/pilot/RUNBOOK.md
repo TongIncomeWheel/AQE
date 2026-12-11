@@ -78,6 +78,33 @@ Push notification to the PM, a few sentences, answer first: the market call; the
 advance names); how many names are armed and how many levels; what changed in the pilot list (added, dropped); anything
 that failed (LOUD).
 
+## 8b. The GO list, acting on it, the held book (PM, 11 Dec: "how we get the GO list, how we act on it, what we do about the held book and its stops")
+**How the GO list is made.** The monitor checks every armed level every 5 minutes. A name is **GO** only when all of these hold:
+- the price is through a buy level right now: a trade above a breakout level, a reclaim, or (pullback levels) a dip under the 21-day level and a
+  **bounce back above it**. Since 11 Dec, a pullback level is never GO on the touch itself. Under the level it reads Ready, "At pullback".
+- **a pullback buy is not GO while the Market read calls the market mildly bearish or bearish**. Breakouts and reclaims from a module still count;
+- the stop (the nearest wrong-if level under the price, module levels first) is within 8%;
+- the price is not more than 3% past the level (not extended);
+- the gate passes (strong group or leading theme, and RS 80+), unless the name is exempt;
+- a scanner or an advancing voice named the level, and nothing blocks it.
+
+The close confirms. A GO that loses its level by the close is logged ("Back under" or "Met, not clean"), and the pilot log counts how many GOs held.
+
+**Acting on it is the PM's.** AQE makes no decision and sets no size. The tile gives the level, the stop and the stop distance. The only size
+figure is arithmetic on 1R ($620), or on half of it where the PM's half-R rule applies (volume not confirmed). A paper trade goes in with
+"Add paper trade", which writes `paper.json`. The monitor marks it on every check and never closes it.
+
+**The held book, every morning (in the routine, readings only).** From the `paper` block of the latest `triggers_status.json`, plus real positions if
+the PM has added them, report each open trade in the notification and the pilot log:
+- the stop, how far it is, and P&L in R and dollars;
+- any trade within 2% of its stop (LOUD);
+- any wrong-if level from its own modules hit at the close;
+- any trade at +1R or more at the close;
+- distance to the first overhead or target, and the days held.
+
+Stop moves are raise-only, and the PM decides them. Until the PM sets a trailing rule, the routine reports only the readings above.
+It never moves a stop in `paper.json`.
+
 ## 9. Final review (after the 23 Dec session)
 Read every `aqev2/pilot/log/*.json`, the AIC archives `aqev2/aic/archive/*.json` from 10 Dec, `aqev2/dist/track.json`,
 and `paper.json` on `triggers-data`. Write `aqev2/pilot/REVIEW.md`, answer first:

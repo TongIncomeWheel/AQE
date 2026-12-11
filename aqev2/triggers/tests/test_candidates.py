@@ -10,6 +10,7 @@ sys.path.insert(0, str(HERE.parent))
 
 import armed as AR  # noqa: E402
 import candidates as CD  # noqa: E402
+import check  # noqa: E402
 import tier  # noqa: E402
 
 DIST = HERE.parents[1] / "dist"
@@ -168,22 +169,53 @@ def _std_rows():
             {"id": "w", "ticker": "X", "scope": "stock", "role": "wrong", "kind": "close_below", "level": 96.0, "sources": src, "valid_until": "2026-12-20", "cand": True}]
 
 
-def test_a_touch_of_the_pullback_level_is_go_on_a_ticked_name_that_passes_the_gate():
-    items = {"b": {"state": "NOT_YET", "price": 99.6, "dist_pct": 10.4}, "p": {"state": "MET", "price": 99.6, "dist_pct": -0.4}, "w": {"state": "NOT_YET", "price": 99.6, "dist_pct": 3.6}}
+def test_the_bounce_off_the_pullback_level_is_go_on_a_ticked_name_that_passes_the_gate():
+    # PM, 11 Dec ("clean up the stray GOs"): the bounce back above the 21-day level is the entry, not the touch
+    items = {"b": {"state": "NOT_YET", "price": 100.6, "dist_pct": 9.3}, "p": {"state": "AWAITING_CLOSE", "price": 100.6, "dist_pct": -0.6, "undercut": "today", "low": 99.7},
+             "w": {"state": "NOT_YET", "price": 100.6, "dist_pct": 4.6}}
     r = tier.stock_state(_stock(True), _std_rows(), items, False, True, None)
-    assert r["word"] == "ACT" and r["stop"] == 96.0 and r["ext"] is None
-    assert r["checks"]["level"]["text"] == "touched 100.00, the pullback level: now 99.60"
+    assert r["word"] == "ACT" and r["stop"] == 96.0 and round(r["ext"], 2) == 0.6
+    assert r["checks"]["level"]["text"].startswith("reclaimed 100.00 today: the low 99.70 was under it, now 100.60")
     r = tier.stock_state(_stock(False), _std_rows(), items, False, True, None)
     assert r["word"] == "Met, not clean" and r["reason"].startswith("the gate holds GO")
 
 
-def test_the_pullback_level_reads_in_words_when_near_or_bounced():
+def test_a_pullback_bounce_is_not_go_while_the_market_is_called_bearish():
+    items = {"b": {"state": "NOT_YET", "price": 100.6, "dist_pct": 9.3}, "p": {"state": "AWAITING_CLOSE", "price": 100.6, "dist_pct": -0.6, "undercut": "today", "low": 99.7},
+             "w": {"state": "NOT_YET", "price": 100.6, "dist_pct": 4.6}}
+    r = tier.stock_state(_stock(True), _std_rows(), items, False, True, None, call="MILDLY BEARISH")
+    assert r["word"] == "Met, not clean" and r["reason"] == "the market is called mildly bearish: a pullback buy is not GO until the call improves"
+    assert tier.stock_state(_stock(True), _std_rows(), items, False, True, None, call="NEUTRAL")["word"] == "ACT"
+    # a breakout is not held by the call
+    brk = {**items, "b": {"state": "AWAITING_CLOSE", "price": 110.5, "dist_pct": -0.45}, "p": {"state": "NOT_YET", "price": 110.5, "dist_pct": 9.5}}
+    r = tier.stock_state(_stock(True), _std_rows(), brk, False, True, None, call="BEARISH")
+    assert "market is called" not in r["reason"] and "pullback_market" not in r["checks"]   # (held only by the 8% stop cap in this made-up case)
+
+
+def test_under_the_pullback_level_is_ready_not_go():
+    items = {"b": {"state": "NOT_YET", "price": 99.4, "dist_pct": 10.7}, "p": {"state": "UNDERCUT", "price": 99.4, "dist_pct": -0.6, "low": 99.1},
+             "w": {"state": "NOT_YET", "price": 99.4, "dist_pct": 3.4}}
+    r = tier.stock_state(_stock(True), _std_rows(), items, False, True, None)
+    assert r["word"] == "At pullback" and tier.tier_of(r) == "ready"
+    assert r["reason"] == "at or under 100.00, the pullback level, now 99.40: GO on a bounce back above it"
+
+
+def test_the_checker_reads_the_pullback_level_as_a_bounce():
+    t = {"role": "acts", "kind": "price_below", "level": 100.0, "sources": [CD.STD_SOURCE], "valid_until": "2026-12-20"}
+    op = {"phase": "open", "session_date": "2026-12-11", "frac": 0.5, "checked_at": "x"}
+    q = lambda price, low, pc=101.0: {"price": price, "high": price, "low": low, "volume": 1, "date": "2026-12-11", "prev_close": pc}
+    assert check.evaluate(t, q(99.5, 99.2), op)["state"] == "UNDERCUT"                     # sliding through the level: not the entry
+    o = check.evaluate(t, q(100.4, 99.6), op)
+    assert o["state"] == "AWAITING_CLOSE" and o["undercut"] == "today"                     # dipped under and back above: the entry, the close confirms
+    assert check.evaluate(t, q(100.4, 99.6), {**op, "phase": "closed"})["state"] == "MET"  # held on the close
+    assert check.evaluate(t, q(100.5, 100.5, 99.0), op)["undercut"] == "prev_close"       # closed under it yesterday, back above today
+    assert check.evaluate(t, q(101.0, 100.6), op)["state"] == "NEAR"                       # not touched yet
+
+
+def test_the_pullback_level_reads_in_words_when_near():
     near = {"b": {"state": "NOT_YET", "price": 101.0, "dist_pct": 8.9}, "p": {"state": "NEAR", "price": 101.0, "dist_pct": 0.99}, "w": {"state": "NOT_YET", "price": 101.0, "dist_pct": 5.0}}
     r = tier.stock_state(_stock(True), _std_rows(), near, False, True, None)
     assert r["word"] == "Near" and r["reason"] == "1.0% above 100.00, the pullback level"
-    bounced = {**near, "p": {"state": "MET", "price": 101.0, "dist_pct": 0.99, "met_session": "2026-12-07", "now_through": False}}
-    r = tier.stock_state(_stock(True), _std_rows(), bounced, False, True, None)
-    assert r["word"] == "Touched" and r["reason"] == "touched 100.00 and back above it: now 101.00" and tier.tier_of(r) == "ready"
 
 
 def test_standard_levels_are_watched_by_default():

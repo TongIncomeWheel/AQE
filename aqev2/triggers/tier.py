@@ -14,6 +14,7 @@ import check
 
 GO_STOP_CAP = 8.0       # percent of the price the nearest stop may be below (PM, 4 Dec night)
 EXTENDED_PCT = 3.0      # percent past the buy level before a name counts as extended
+BEARISH_CALLS = ("MILDLY BEARISH", "BEARISH")   # a pullback buy is not GO while the Market read calls the market one of these (PM, 11 Dec)
 DEFAULT_ON = {"Daily Scan", "TrendScan", "Entry Scanner", "AIC", "Weather", "Market read", "Desk standard levels"}
 STD = "Desk standard levels"   # the desk's three levels on a ticked name no module gives a level (PM, 7 Dec); on whenever the stock modules are
 FIRM = ("Entry Scanner", "Daily Scan")
@@ -101,9 +102,10 @@ def gate_hold(s: dict) -> str | None:
     return "the gate holds GO: " + " and ".join(out) if out else None
 
 
-def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, vol: dict | None = None, lane_gate: bool = True) -> dict:
-    """-> {cls, rank, word, reason, lvl, kind, stop, px, d, until, checks, pace, gate_hold}. Mirrors trStock line by line."""
-    r = _stock_state(s, rows, items, mac, live, vol, lane_gate)
+def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, vol: dict | None = None, lane_gate: bool = True, call: str | None = None) -> dict:
+    """-> {cls, rank, word, reason, lvl, kind, stop, px, d, until, checks, pace, gate_hold}. Mirrors trStock line by line.
+    call = the Market read's current call (BEARISH ... BULLISH): a pullback buy is held while it is bearish (PM, 11 Dec)."""
+    r = _stock_state(s, rows, items, mac, live, vol, lane_gate, call)
     r["pace"] = check.pace_text(vol)
     r["gate_hold"] = gate_hold(s) if any(t.get("cand") and t["role"] == "acts" and watched(t, items.get(t["id"]) or {}) for t in rows) else None
     return r
@@ -119,10 +121,10 @@ def thru_now(t: dict, it: dict) -> bool:
     px, lv = it.get("price"), t.get("level")
     if px is None or lv is None:
         return it.get("state") == "MET"
-    return px > lv if t["kind"].endswith("above") else px < lv
+    return px > lv if (t["kind"].endswith("above") or it.get("undercut")) else px < lv   # a pullback level is through on the bounce back above it (PM, 11 Dec)
 
 
-def _stock_state(s, rows, items, mac, live, vol, lane_gate):
+def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None):
     W = [(t, items.get(t["id"]) or {"state": "NO_QUOTE", "label": "No price: not checked"}) for t in rows]
     on = [(t, it) for t, it in W if watched(t, it)]
     if not on:
@@ -156,7 +158,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
         px = metA[0][1].get("price") if metA[0][1].get("price") is not None else (s.get("ref") or {}).get("close")
         def ext_of(a):
             t = a[0]
-            return (px - t["level"]) / t["level"] * 100 if px and t.get("level") and not t["kind"].endswith("below") else None   # a pullback level has no extension
+            return (px - t["level"]) / t["level"] * 100 if px and t.get("level") and (not t["kind"].endswith("below") or a[1].get("undercut")) else None   # a pullback bounce is measured from the level
         best_t, best_it = min(metA, key=lambda a: (ext_of(a) if ext_of(a) is not None else 99))
         best_ext = ext_of((best_t, best_it))
         cands = [(t, it) for t, it in on if t["role"] == "wrong" and t.get("level") is not None and (px is None or t["level"] < px)]
@@ -245,6 +247,13 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
             why.append(gh)
             clean.append(gh)
         checks["gate"] = {"ok": not gh, "text": gh or "passes the gate, or the level is not only from your tick"}
+        if best_t["kind"] == "price_below" and call in BEARISH_CALLS:   # pullback buys wait for a better market (PM, 11 Dec); breakouts still count
+            mk = f"the market is called {call.lower()}: a pullback buy is not GO until the call improves"
+            why.append(mk)
+            clean.append(mk)
+            checks["pullback_market"] = {"ok": False, "text": mk}
+        elif best_t["kind"] == "price_below":
+            checks["pullback_market"] = {"ok": True, "text": "the market is not called bearish, so a pullback buy can be GO"}
         if mac:
             why.append("the macro backdrop contradicts the view")
         checks["market"] = {"ok": not mac, "text": "the macro backdrop contradicts the view" if mac else "the macro backdrop does not contradict the view"}
@@ -270,6 +279,9 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate):
                 "until": t.get("valid_until"), "open_only": open_only}
     if und:   # Undercut and rally: under the level now; a trade back above it is the reclaim
         t, it = und[0]
+        if t["kind"] == "price_below":   # the pullback level: at or under it now; the bounce back above it is the entry (PM, 11 Dec)
+            return {"cls": "near", "rank": 2, "word": "At pullback", "reason": f"at or under {num(t['level'])}, the pullback level, now {num(it.get('price'))}: GO on a bounce back above it",
+                    "d": it.get("dist_pct"), "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
         return {"cls": "near", "rank": 2, "word": "Undercut", "reason": f"undercut now, reclaim pending: {num(it.get('price'))} under {num(t['level'])}", "d": it.get("dist_pct"), "lvl": t["level"], "kind": t["kind"],
                 "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
     if near:
@@ -317,7 +329,7 @@ def why_line(res: dict, tier: str) -> str:
     return res.get("reason") or ""
 
 
-def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_iso: str, session_date: str, live: bool = True, vols: dict | None = None) -> dict:
+def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_iso: str, session_date: str, live: bool = True, vols: dict | None = None, call: str | None = None) -> dict:
     """names[ticker] = {tier, word, since, changes:[{from,to,at,at_iso,session_date,price,reason,checks}]}. History is carried across runs (newest last, 30 kept)."""
     by: dict[str, list] = {}
     for t in book["triggers"]:
@@ -327,7 +339,7 @@ def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_i
     out = {}
     for s in book["stocks"]:
         tk = s["ticker"]
-        res = stock_state(s, by.get(tk, []), items, mac, live, (vols or {}).get(tk))
+        res = stock_state(s, by.get(tk, []), items, mac, live, (vols or {}).get(tk), call=call)
         tier = tier_of(res) if res["cls"] != "off" else "off"
         prev = (prev_names or {}).get(tk) or {}
         changes = list(prev.get("changes") or [])

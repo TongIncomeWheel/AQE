@@ -43,9 +43,12 @@ def eval_cases() -> list:
         ("a stop set at the low is not broken", _t("price_below", role="wrong"), q(101.0, low=100.0), CTX_OPEN, None),
         ("a stop broken", _t("price_below", role="wrong"), q(99.0, low=98.0), CTX_OPEN, None),
         ("close below", _t("close_below", role="wrong"), q(99.0), CTX_CLOSED, None),
-        # the desk's standard pullback level (PM, 7 Dec): acts on a trade down to the 21-day average
+        # the desk's standard pullback level (PM, 7 Dec; 11 Dec: the bounce back above it is the entry, not the touch)
         ("a pullback level near", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(101.0), CTX_OPEN, None),
         ("a pullback level touched", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(100.4, low=99.8), CTX_OPEN, None),
+        ("a pullback level under now (waiting for the bounce)", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(99.5, low=99.2), CTX_OPEN, None),
+        ("a pullback level bounced back above after a close under it", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(100.6, low=100.2, prev_close=99.4), CTX_OPEN, None),
+        ("a pullback bounce settled at the close", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(100.8, low=99.7), CTX_CLOSED, None),
         ("a pullback level touched and bounced: held for its session", _t("price_below", sources=["Desk standard levels (no set-up on the chart)"]), q(101.2, low=101.0), CTX_OPEN,
          {"state": "MET", "met_session": "2026-12-04", "first_met_at": "Fri 04 Dec 22:40 SGT"}),
         ("the scanner's own entry test not met", _t("close_above", gate="its entry test"), q(101.0), CTX_CLOSED, None),
@@ -89,7 +92,13 @@ def eval_cases() -> list:
     return C
 
 
-def _stock_expect(book: dict, items: dict, vols: dict | None = None) -> dict:
+def _call(book: dict, status: dict):
+    """The Market read's call the page uses (trFlagData): the monitor's card when it is OK, else the book's."""
+    f = status.get("flag") or {}
+    return f.get("call") if f.get("status") == "OK" else (book.get("flag") or {}).get("call")
+
+
+def _stock_expect(book: dict, items: dict, vols: dict | None = None, call: str | None = None) -> dict:
     by: dict = {}
     for t in book["triggers"]:
         if t["scope"] != "market":
@@ -97,7 +106,7 @@ def _stock_expect(book: dict, items: dict, vols: dict | None = None) -> dict:
     mac = tier.macro_contradicts([t for t in book["triggers"] if t["scope"] == "market"], items)
     out = {}
     for s in book["stocks"]:
-        r = tier.stock_state(s, by.get(s["ticker"], []), items, mac, True, (vols or {}).get(s["ticker"]))
+        r = tier.stock_state(s, by.get(s["ticker"], []), items, mac, True, (vols or {}).get(s["ticker"]), call=call)
         out[s["ticker"]] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace", "vol_text", "vol_light", "gate_hold")}
     return out
 
@@ -146,10 +155,10 @@ def main(out_dir: str, status_path: str) -> None:
     status = {**status, "items": {**((book.get("at_build") or {}).get("items") or {}), **(status.get("items") or {})}}
     (out / "eval.json").write_text(json.dumps(eval_cases()), encoding="utf-8")
     (out / "status_real.json").write_text(json.dumps(status), encoding="utf-8")
-    (out / "expect_real.json").write_text(json.dumps(_stock_expect(book, status["items"], status.get("vol"))), encoding="utf-8")
+    (out / "expect_real.json").write_text(json.dumps(_stock_expect(book, status["items"], status.get("vol"), _call(book, status))), encoding="utf-8")
     cyc = _cycle(book, status)
     (out / "status_cycle.json").write_text(json.dumps(cyc), encoding="utf-8")
-    (out / "expect_cycle.json").write_text(json.dumps(_stock_expect(book, cyc["items"], cyc.get("vol"))), encoding="utf-8")
+    (out / "expect_cycle.json").write_text(json.dumps(_stock_expect(book, cyc["items"], cyc.get("vol"), _call(book, cyc))), encoding="utf-8")
 
 
 if __name__ == "__main__":
