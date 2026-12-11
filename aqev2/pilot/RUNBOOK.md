@@ -102,6 +102,10 @@ the PM has added them, report each open trade in the notification and the pilot 
 - any trade at +1R or more at the close;
 - distance to the first overhead or target, and the days held.
 
+Every GO the routine or an alert mentions carries the monitor's GO review (`triggers_status.json` -> `review`, README "GO review"):
+ACTION-READY or FOR REVIEW with the failing checks in words, the market line, the book line, and how often the name was GO in the
+last 3 sessions. A GO is a trigger for review, never an entry.
+
 Stop moves are raise-only, and the PM decides them. **The trail rule (PM, 11 Dec 2026: agreed):** once a trade CLOSES at +1R or better
 (R = the trade's own risk a share: entry minus its first stop), the stop goes to breakeven with the fees of both sides; from a close at +2R
 it trails under the 21-day average, acting on a close under it (never below breakeven). Each row and the summary line carry the rule's
