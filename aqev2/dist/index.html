@@ -2359,18 +2359,32 @@ function trVerdict(s,tier,main){const a=s.aic;if(!a||!trSrcOn('AIC')||a.verdict=
 function trTileMeta(s,tier,main){const tg=trTagsOn(s).map(k=>`<span class="tl-tag" title="${E(k)}">${TR_TAG[k]}</span>`).join(''),fl=trFlipText(s);
   return(tg?`<div class="tl-tags">${tg}</div>`:'')+trDots(s)+trVerdict(s,tier,main)+(fl?`<div><span class="tl-badge${fl.dn?' dn':''}">${E(fl.txt)}</span></div>`:'')}
 /* the GO review (PM, 12 Dec: "Trigger is push to review for action"): the monitor grades every GO ACTION-READY or REVIEW in the desk's context (review.py) */
-const TR_RV_WORD={conviction:'committee or odds',market:'market',volume:'volume',book:'book risk',source:'standard levels only'};
+const TR_RV_WORD={conviction:'live committee',market:'market',volume:'volume',book:'book risk',source:'standard levels only'};
 const trRv=()=>(TRS&&TRS.review&&TRS.review.names)?TRS.review:null;
 function trRvBadge(tk){const R=trRv(),v=R&&R.names[tk];if(!v)return'<div class="tl-n tl-warn">not reviewed at the last check: treat as review</div>';
   return v.grade==='ACTION-READY'?'<div class="tl-n" style="color:var(--green,#2e7d32)"><b>ACTION-READY</b> · every review check passes</div>':`<div class="tl-n tl-warn"><b>FOR REVIEW</b> · fails: ${v.fails.map(k=>E(TR_RV_WORD[k]||k)).join(', ')}</div>`}
 function trReviewHtml(){const R=trRv();if(!TRS)return'';
   if(!R)return TRS.review&&TRS.review.reason?`<div class="panel" style="border-left:3px solid var(--red)"><b>GO review missing.</b> ${E(TRS.review.reason)}</div>`:'';
-  const L=Object.values(R.names);
-  return`<details class="panel" id="trb-rv-d" open><summary><b>GO review</b> <span class="small mute">· a GO is a price trigger for review, not an entry</span></summary>
-  <p style="margin:6px 0"><b>${E(R.headline)}</b></p><p class="small" style="margin:4px 0"><b>Market:</b> ${E(R.market.line)}</p>
-  <p class="small" style="margin:4px 0"><b>Book:</b> ${E(R.book.line)}${R.book.trail&&R.book.trail.length?` Trail rule: raise ${E(R.book.trail.join(', '))}.`:''}</p>
-  ${L.length?`<ul class="small" style="margin:6px 0 4px 18px;padding:0">${L.map(v=>`<li style="margin:3px 0"><b>${E(v.ticker)}</b> <span class="mute">${E(v.sector)}${v.sector_rank?` (sector fund ${v.sector_rank} of ${v.sector_of})`:''}</span>: ${E(v.line.replace(/^\S+ /,''))}</li>`).join('')}</ul>`:''}
-  <p class="small mute" style="margin:4px 0 0">${E(R.rules.text)}</p></details>`}
+  const L=Object.values(R.names),P=TRS.paper||{},M=P.marks||{},S=P.summary||{},ok='var(--green,#2e7d32)',am='var(--o,#e08a00)';
+  const chip=v=>`<span style="display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;color:#fff;background:${v.grade==='ACTION-READY'?ok:am}">${v.grade==='ACTION-READY'?'ACTION-READY':'FOR REVIEW'}</span>`;
+  const com=v=>{const c=v.committee;if(!c)return'<span class="mute">no committee read</span>';return`${c.read==='live'?'<b>live</b>':'<span style="color:'+am+'">morning read, stale</span>'} · ${c.advance} of ${c.voters} advance · ${E(c.verdict||'')}${c.at?` · ${E(c.at)}`:''}`};
+  const hist=v=>{const h=v.history||{};return`GO on ${h.go_days_3s||0} of last 3 sessions${h.go_3s>h.go_days_3s?` (${h.go_3s} flips)`:''}${h.repeat_today?` · ${h.repeat_today+1} flips today = one signal`:''}`};
+  const chk=v=>Object.entries(v.checks||{}).map(([k,c])=>`<span title="${E(c.text)}" style="margin-right:8px;display:inline-block">${c.ok?'<b style="color:'+ok+'">✓</b>':'<b style="color:'+am+'">✗</b>'} ${E(TR_RV_WORD[k]||k)}</span>`).join('');
+  const rows=L.map(v=>`<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--border)"><div style="flex:0 0 92px"><b>${E(v.ticker)}</b><br>${chip(v)}</div><div style="flex:1 1 auto;min-width:0;overflow-wrap:anywhere">
+    <div>${E(v.line.replace(/^\S+ /,''))}</div><div class="small" style="margin-top:3px">${chk(v)}</div>
+    <div class="small mute" style="margin-top:2px">Committee: ${com(v)} · ${E(v.sector)}${v.sector_rank?` (fund ${v.sector_rank} of ${v.sector_of})`:''} · ${E(hist(v))} · sector risk ${v.sector_r.toFixed(2)}R → ${v.sector_r_after.toFixed(2)}R after ½R · book ${v.book_r.toFixed(2)}R → ${v.book_r_after.toFixed(2)}R</div></div></div>`).join('');
+  const op=(P.trades||[]).filter(t=>(t.status||'open')==='open'),
+    bk=op.map(t=>{const m=M[t.id]||{},tg=m.target!=null?`target ${trNum(m.target)} ${m.target_hit?'reached':m.target_dist_pct!=null?m.target_dist_pct.toFixed(1)+'% away':''}`:m.first_overhead!=null?`overhead ${trNum(m.first_overhead)} ${m.overhead_dist_pct!=null?m.overhead_dist_pct.toFixed(1)+'% away':''}`:'no target';
+      const tr=(m.trail||{}).suggest!=null?` · <b>trail: raise stop to ${trNum(m.trail.suggest)}</b>`:'';
+      return`<tr><td style="padding:2px 10px 2px 0"><b>${E(t.ticker)}</b></td><td style="padding:2px 10px 2px 0;color:${(m.pnl_r||0)>=0?ok:'var(--red)'}">${m.pnl_r!=null?(m.pnl_r>=0?'+':'')+m.pnl_r.toFixed(2)+'R':'–'}</td><td style="padding:2px 10px 2px 0">risk ${m.risk_r!=null?m.risk_r.toFixed(2)+'R':'–'}</td><td style="padding:2px 10px 2px 0">stop ${trNum(t.stop)} ${m.stop_dist_pct!=null?m.stop_dist_pct.toFixed(1)+'% away':''}${m.stop_state&&m.stop_state!=='OK'?' <b style="color:var(--red)">'+E(m.stop_state)+'</b>':''}</td><td style="padding:2px 0">${tg}${tr}</td></tr>`}).join('');
+  return`<details class="panel" id="trb-rv-d" open><summary><b>GO review</b> <span class="small mute">· a GO is a price trigger for review, never an entry · checked ${E(TRS.checked_at||'')}</span></summary>
+  <p style="margin:8px 0 4px;font-size:15px"><b>${E(R.headline)}</b></p>
+  <p class="small" style="margin:4px 0"><b>Market:</b> ${E(R.market.line)}</p>
+  ${L.length?`<div style="margin:6px 0">${rows}</div>`:''}
+  <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border)"><b>Book</b> <span class="small mute">· paper</span>
+  <div class="small" style="margin:3px 0">${op.length} open · P&amp;L ${S.open_pnl_r!=null?(S.open_pnl_r>=0?'+':'')+S.open_pnl_r.toFixed(2)+'R':'–'} (${S.open_pnl_usd!=null?(S.open_pnl_usd<0?'-':'+')+'$'+Math.abs(Math.round(S.open_pnl_usd)).toLocaleString('en-US'):'–'}) · open risk ${S.open_risk_r!=null?S.open_risk_r.toFixed(2)+'R':'–'}${Object.keys(R.book.by_sector||{}).length?' · by sector: '+Object.entries(R.book.by_sector).map(([k,v])=>`${E(k)} ${v.toFixed(2)}R`).join(', '):''}</div>
+  ${bk?`<div style="overflow-x:auto"><table class="small" style="border-collapse:collapse;white-space:nowrap">${bk}</table></div>`:''}</div>
+  <p class="small mute" style="margin:8px 0 0">${E(R.rules.text)}</p></details>`}
 function trTile(x,tier){const{s,rows,res}=x,tk=E(s.ticker),px=res.px!=null?res.px:(s.ref||{}).close,star=slHas(s.ticker)?'<span style="color:var(--gold)"> ★</span>':'';
   const H=main=>`<button type="button" class="tile t-${tier}" data-tk="${tk}" aria-label="${tk}: open its chart and levels"><div class="tl-t">${tk}${star}</div>${trTileMeta(s,tier,main)}`,
     U=(res.until?`<div class="tl-n tl-until">valid until ${E(trDay(res.until))}</div>`:'')+trFoot(s);
