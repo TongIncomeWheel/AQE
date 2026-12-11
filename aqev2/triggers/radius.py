@@ -127,7 +127,8 @@ def _open_trades(paper: dict | None) -> list:
         if not px or not t.get("shares"):
             continue
         out.append({"id": t.get("id"), "ticker": str(t.get("ticker", "")).upper(), "shares": float(t["shares"]), "price": float(px),
-                    "stop": t.get("stop"), "one_r": float(m.get("one_r") or 620.0), "pnl_r": m.get("pnl_r")})
+                    "stop": t.get("stop"), "one_r": float(m.get("one_r") or 620.0), "pnl_r": m.get("pnl_r"),
+                    "through": bool(t.get("stop")) and (m.get("stop_state") not in (None, "OK") or float(px) <= float(t["stop"]))})
     return out
 
 
@@ -168,7 +169,7 @@ def impact(paper: dict | None, flag: dict | None, weather: dict | None, betas: d
                 continue
             move = t["beta"] * pct
             dr += t["shares"] * t["price"] * move / t["one_r"]
-            if t["stop"] and pct < 0 and t["price"] * (1 + move) <= t["stop"]:
+            if t["stop"] and pct < 0 and not t["through"] and t["price"] * (1 + move) <= t["stop"]:   # a stop already hit is not the market's doing
                 hits.append(t["ticker"])
         return {"book_dr": round(dr, 2), "stops_hit": hits, "pct": round(pct * 100, 1)}
 
@@ -203,8 +204,11 @@ def impact(paper: dict | None, flag: dict | None, weather: dict | None, betas: d
     other = sorted([lv for lv in (f.get("levels") or []) if not str(lv.get("id", "")).startswith("sp") and lv.get("dist_pct") is not None and not lv.get("hit")],
                    key=lambda lv: lv["dist_pct"])[:3]
     head = []
+    thru = [t["ticker"] for t in rows if t["through"]]
+    if thru:
+        head.append(f"{', '.join(thru)} {'is' if len(thru) == 1 else 'are'} already at or through the stop (recorded closed only on the PM's word)")
     if dn:
-        head.append(f"S&P {sp:,.0f}: a fall to {dn['level']:,.0f} ({dn['dist_pct']:+.1f}%, {dn['means']}) costs the paper book about {abs(dn['book_dr']):.2f}R on beta"
+        head.append((f"S&P {sp:,.0f}: a fall to" if not thru else f"with the S&P at {sp:,.0f}, a fall to") + f" {dn['level']:,.0f} ({dn['dist_pct']:+.1f}%, {dn['means']}) costs the paper book about {abs(dn['book_dr']):.2f}R on beta"
                     + (f" and reaches the stop{'s' if len(dn['stops_hit']) > 1 else ''} of {', '.join(dn['stops_hit'])}" if dn["stops_hit"] else ", with no stop reached"))
     if up:
         head.append(f"a rise to {up['level']:,.0f} ({up['dist_pct']:+.1f}%) adds about {up['book_dr']:.2f}R")
@@ -218,7 +222,7 @@ def impact(paper: dict | None, flag: dict | None, weather: dict | None, betas: d
         sb, sc, etf = _sbeta(betas, tk)
         names[tk] = {"beta": b, "corr": c, "fund_beta": sb, "fund_corr": sc, "fund": etf}
     return {"status": "OK", "sp": sp, "headline": "; ".join(head) + ".", "ladder": ladder, "down": dn, "up": up, "per_1pct_r": round(per1, 2),
-            "sectors": funds_l, "book": rows, "no_beta": nob, "weather": {"met": w.get("met"), "of": w.get("of"), "need": need, "line": wline,
+            "sectors": funds_l, "book": rows, "through_stop": thru, "no_beta": nob, "weather": {"met": w.get("met"), "of": w.get("of"), "need": need, "line": wline,
                                                        "other_lines": [{"plain": lv.get("plain"), "means": lv.get("means"), "dist_pct": lv.get("dist_pct")} for lv in other]},
             "names": names, "betas_asof": betas.get("asof"), "window": betas.get("window"),
             "note": (f"On beta over the last {betas.get('window') or WINDOW} sessions: the past, not a forecast; a stock that follows the S&P loosely (low correlation) "

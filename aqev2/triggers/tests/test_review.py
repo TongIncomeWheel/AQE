@@ -125,3 +125,18 @@ def test_on_deck_pre_review():
     names = {"BBB": {"tier": "ready", "changes": []}}
     r = RV.block(_book(), names, {"BBB": {"pace": 0.5}}, PAPER, *GOOD_MK, "2026-12-11", SECT)
     assert r["names"] == {} and r["on_deck"]["BBB"]["would_be"] == "REVIEW" and set(r["on_deck"]["BBB"]["fails"]) == {"conviction", "volume"}
+
+
+def test_stop_already_hit_is_not_the_markets_doing():
+    """12 Dec 03:57: MORN traded through its stop; the radius must not say a fall to the S&P line 'reaches' it, and the book flags it."""
+    import radius as RD
+    betas = {"betas": {"MMM": [-0.03, -0.01, 120], "AAA": [1.0, 0.5, 120]}}
+    paper = {"trades": [{"id": "M1", "ticker": "MMM", "shares": 29, "entry": 242.19, "stop": 231.82, "status": "open"},
+                        {"id": "A1", "ticker": "AAA", "shares": 100, "entry": 100, "stop": 95.0, "status": "open"}],
+             "marks": {"M1": {"price": 230.84, "one_r": 620, "stop_state": "HIT", "stop_dist_pct": -0.4}, "A1": {"price": 100.0, "one_r": 620}}}
+    flag = {"sp_now": 7000, "levels": [{"id": "sp6650", "plain": "S&P 500 closes under 6,650", "means": "bearish", "thr": 6650}]}
+    r = RD.impact(paper, flag, {}, betas, [], {})
+    assert r["down"]["stops_hit"] == ["AAA"] and r["through_stop"] == ["MMM"]
+    assert r["headline"].startswith("MMM is already at or through the stop") and "S&P at 7,000, a fall to 6,650" in r["headline"]
+    w = RV.book_watch(paper, None, "2026-12-11")
+    assert w["flags"]["M1"][0].startswith("its stop 231.82 is hit at 230.84") and "A1" not in w["flags"]
