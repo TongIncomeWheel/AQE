@@ -71,12 +71,24 @@ def main(out_dir: str) -> None:
     add("a 1R trade", {**TR["MGNI"], "shares": 277}, q(31.0), OPEN)
     add("a 0.3R trade with no buy point", {**TR["MGNI"], "shares": 83, "buy_point": None}, q(31.0), OPEN)
     add("a half-cent price", TR["MGNI"], q(31.125, low=31.005), OPEN)
+    # the trail rule (PM, 11 Dec): MGNI entry 30.85, first stop 28.61 (2.24 a share): +1R = a close at 33.09, +2R = 35.33
+    hist = [{"d": f"2026-11-{d:02d}", "h": 30.5, "l": 29.5, "c": 30.0} for d in range(2, 28)]
+    be_bars = hist + [{"d": "2026-12-08", "h": 31.2, "l": 30.5, "c": 31.0}, {"d": "2026-12-09", "h": 33.5, "l": 31.0, "c": 33.2}]
+    b1 = add("MGNI trail: breakeven on a close at +1R", TR["MGNI"], q(33.2, low=31.0, high=33.5, date="2026-12-09", prev_close=31.0, bars=be_bars), CLOSED)
+    add("MGNI trail: carried at the open with no bars", TR["MGNI"], q(32.5, date="2026-12-10", prev_close=33.2), OPEN, [b1])
+    add("MGNI trail: the stop already at breakeven", {**TR["MGNI"], "stop": 30.90, "initial_stop": 28.61}, q(33.2, low=31.0, high=33.5, date="2026-12-09", prev_close=31.0, bars=be_bars), CLOSED)
+    ma_bars = [{"d": f"2026-11-{d:02d}", "h": 34, "l": 32, "c": 33.0 + d / 20} for d in range(2, 28)] + [{"d": "2026-12-08", "h": 34.5, "l": 33, "c": 34.0}, {"d": "2026-12-09", "h": 36.0, "l": 34, "c": 35.6}]
+    add("MGNI trail: under the 21-day average from +2R", TR["MGNI"], q(35.6, low=34, high=36, date="2026-12-09", prev_close=34.0, bars=ma_bars), CLOSED)
+    add("MGNI trail: +2R with the average under breakeven", TR["MGNI"], q(35.6, low=34, high=36, date="2026-12-09", prev_close=34.0, bars=hist + ma_bars[-2:]), CLOSED)
+    add("MGNI trail: a close at +1R today, no bars", TR["MGNI"], q(33.3, date="2026-12-09"), CLOSED)
+    add("MGNI trail: under +1R, nothing", TR["MGNI"], q(32.0, low=31.0, high=33.5, date="2026-12-09", prev_close=31.0, bars=be_bars[:-1] + [{"d": "2026-12-09", "h": 33.5, "l": 31, "c": 32.0}]), CLOSED)
     (out / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
     isos = ["2026-12-08T03:07:00+08:00", "2026-12-08T22:49:00+08:00", "2026-12-09T05:30:00+08:00", "2026-12-12T23:00:00+08:00", "2026-12-25T23:00:00+08:00",
             "2027-07-02T22:00:00+08:00", "2027-07-03T04:05:00+08:00", "2027-07-06T03:59:00+08:00", "2027-07-06T04:01:00+08:00", "2026-12-08T09:30:00Z"]
     (out / "sessions.json").write_text(json.dumps([[i, P.entry_session(i)] for i in isos]), encoding="utf-8")
     tr = json.loads(json.dumps(SEED["trades"])) + [{**TR["MGNI"], "id": "MGNI-closed", "status": "closed", "exit": 32.1}]
     marks = {t["id"]: P.mark_trade(t, q(round(t["entry"] * 1.01, 2), low=(28.0 if t["ticker"] == "MGNI" else None)), OPEN, [], 620.0) for t in tr}
+    marks[TR["MORN"]["id"]] = P.mark_trade(TR["MORN"], q(255.0, date="2026-12-09"), CLOSED, [], 620.0)   # a close past +1R: the trail line in the summary
     (out / "summary.json").write_text(json.dumps({"trades": tr, "marks": marks, "expect": P.summarise(tr, marks)}), encoding="utf-8")
 
 

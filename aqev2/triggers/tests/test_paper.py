@@ -222,3 +222,19 @@ def test_a_closed_trade_is_not_priced(tmp_path, monkeypatch):
     st, calls = _run(tmp_path, monkeypatch, doc)
     assert not any("MGNI" in c for c in calls) and st["paper"]["marks"][TR["MGNI"]["id"]]["state"] == "closed"
     assert "1 closed, together +0.26R (+$159)" in st["paper"]["headline"]
+
+
+def test_trail_rule_suggests_only_and_raises_only():
+    """The trail rule (PM, 11 Dec): breakeven with fees after a close at +1R, under the 21-day average from +2R; a suggestion, raise only."""
+    t = {"id": "X", "ticker": "X", "shares": 100, "entry": 50.0, "stop": 48.0, "stop_on": "trade", "buy_point": 49.9,
+         "entered_at_iso": "2026-12-08T22:49:00+08:00", "status": "open"}
+    hist = [{"d": f"2026-11-{d:02d}", "h": 50, "l": 49, "c": 49.5} for d in range(2, 28)]
+    bars = hist + [{"d": "2026-12-08", "h": 51, "l": 49.8, "c": 50.5}, {"d": "2026-12-09", "h": 52.3, "l": 50.4, "c": 52.1}]
+    ctx = {"phase": "closed", "at": "Wed 09 Dec 05:20 SGT", "at_iso": "2026-12-09T05:20:00+08:00"}
+    m = P.mark_trade(t, {"price": 52.1, "high": 52.3, "low": 50.4, "date": "2026-12-09", "prev_close": 50.5, "bars": bars}, ctx, [], 620.0)
+    tr = m["trail"]
+    assert tr["step"] == "breakeven" and tr["acts_on"] == "trade"
+    assert tr["suggest"] == 50.04   # 50 + 2 x $1.99 minimum fee / 100 shares, rounded up to the cent
+    assert t["stop"] == 48.0 and "your call, nothing moves it" in m["sentence"]
+    m2 = P.mark_trade({**t, "stop": 50.10, "initial_stop": 48.0}, {"price": 52.1, "high": 52.3, "low": 50.4, "date": "2026-12-09", "prev_close": 50.5, "bars": bars}, ctx, [], 620.0)
+    assert m2["trail"]["suggest"] is None and "already at or above" in m2["trail"]["text"]
