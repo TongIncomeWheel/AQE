@@ -373,6 +373,11 @@ def build(write: bool = True) -> dict:
     if write:
         (DIST / "triggers.json").write_text(json.dumps(book, indent=1, default=str), encoding="utf-8")
         (DIST / "triggers.js").write_text("window.AQE_TRIGGERS=" + json.dumps(book, default=str).replace("</", "<\\/") + ";\n", encoding="utf-8")
+        try:   # the betas behind the impact radius (PM, 12 Dec), refreshed with the book; the monitor reads them on every check
+            import radius as RD
+            RD.write_betas()
+        except Exception as exc:  # noqa: BLE001
+            print(f"betas not refreshed ({type(exc).__name__}: {exc}); the monitor keeps the last dist/betas.json")
     return book
 
 

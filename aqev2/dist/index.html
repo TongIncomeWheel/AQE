@@ -2363,31 +2363,91 @@ const TR_RV_WORD={conviction:'live committee',market:'market',volume:'volume',bo
 const trRv=()=>(TRS&&TRS.review&&TRS.review.names)?TRS.review:null;
 function trRvBadge(tk){const R=trRv(),v=R&&R.names[tk];if(!v)return'<div class="tl-n tl-warn">not reviewed at the last check: treat as review</div>';
   return v.grade==='ACTION-READY'?'<div class="tl-n" style="color:var(--green,#2e7d32)"><b>ACTION-READY</b> · every review check passes</div>':`<div class="tl-n tl-warn"><b>FOR REVIEW</b> · fails: ${v.fails.map(k=>E(TR_RV_WORD[k]||k)).join(', ')}</div>`}
-function trReviewHtml(){const R=trRv();if(!TRS)return'';
-  if(!R)return TRS.review&&TRS.review.reason?`<div class="panel" style="border-left:3px solid var(--red)"><b>GO review missing.</b> ${E(TRS.review.reason)}</div>`:'';
-  const L=Object.values(R.names),P=TRS.paper||{},M=P.marks||{},S=P.summary||{},ok='var(--green,#2e7d32)',am='var(--o,#e08a00)',W=(R.book.watch||{}).flags||{};
-  const chip=v=>`<span style="display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;color:#fff;background:${v.grade==='ACTION-READY'?ok:am}">${v.grade==='ACTION-READY'?'ACTION-READY':'FOR REVIEW'}</span>`;
-  const com=v=>{const c=v.committee;if(!c)return'no committee read';return`${c.read==='live'?'live committee':'<span style="color:'+am+'">morning read, stale</span>'} ${E(c.verdict||'')}, ${c.advance} of ${c.voters} advance${c.at?` (${E(c.at.replace(/^\w{3} \d+ \w{3} /,''))})`:''}`};
-  const rank=v=>v.sector_rank?`${E(v.sector)}: strength ${v.sector_rank} of ${v.sector_of}${v.sector_move_rank?`, today's move ${v.sector_move_rank} of ${v.sector_move_of} (${v.sector_chg_1d>=0?'+':''}${v.sector_chg_1d}%)`:''}`:E(v.sector);
-  const pass=v=>{const p=Object.entries(v.checks||{}).filter(([k,c])=>c.ok&&k!=='market').map(([k])=>E(TR_RV_WORD[k]||k));return p.length?`<span style="color:${ok}">Passes: ${p.join(', ')}</span>`:''};
-  const rows=L.map(v=>`<div style="padding:7px 0;border-top:1px solid var(--border);overflow-wrap:anywhere"><div><b>${E(v.ticker)}</b> ${chip(v)}${v.stale?' <span class="small" style="color:'+am+'">stale price</span>':''}</div>
-    <div style="margin-top:2px">${E((x=>x.charAt(0).toUpperCase()+x.slice(1))(v.line.replace(/^\S+ goes to review: /,'').replace(/^\S+ /,'')))}</div>
-    <div class="small mute" style="margin-top:2px">${[pass(v),com(v),rank(v)].filter(Boolean).join(' · ')}</div></div>`).join('');
-  const op=(P.trades||[]).filter(t=>(t.status||'open')==='open'),cell='display:inline-block;margin-right:12px;',
-    bk=op.map(t=>{const m=M[t.id]||{},w=W[t.id],tg=m.target!=null?`target ${trNum(m.target)} ${m.target_hit?'reached':m.target_dist_pct!=null?m.target_dist_pct.toFixed(1)+'% away':''}`:m.first_overhead!=null?`overhead ${trNum(m.first_overhead)} ${m.overhead_dist_pct!=null?m.overhead_dist_pct.toFixed(1)+'% away':''}`:'<span class="mute">no target set</span>';
-      const tr=(m.trail||{}).suggest!=null?`<span style="${cell}"><b>trail: raise stop to ${trNum(m.trail.suggest)}</b></span>`:'';
-      return`<div style="padding:4px 0 4px ${w?'8px':'0'};border-top:1px solid var(--border);${w?'border-left:3px solid '+am+';background:rgba(224,138,0,.07)':''}"><span style="${cell}min-width:52px"><b>${E(t.ticker)}</b></span><span style="${cell}color:${(m.pnl_r||0)>=0?ok:'var(--red)'}">${m.pnl_r!=null?(m.pnl_r>=0?'+':'')+m.pnl_r.toFixed(2)+'R':'–'}</span><span style="${cell}">risk ${m.risk_r!=null?m.risk_r.toFixed(2)+'R':'–'}</span><span style="${cell}">stop ${trNum(t.stop)} ${m.stop_dist_pct!=null?m.stop_dist_pct.toFixed(1)+'% away':''}${m.stop_state&&m.stop_state!=='OK'?' <b style="color:var(--red)">'+E(m.stop_state)+'</b>':''}</span><span style="${cell}">${tg}</span>${tr}${w?`<div style="color:${am};font-weight:600">Look: ${E(w.join('; '))}</div>`:''}</div>`}).join('');
-  const mc=R.market.check||{};
-  return`<details class="panel" id="trb-rv-d" open><summary style="flex-wrap:wrap;gap:2px 10px"><b>GO review</b><span class="small mute" style="font-weight:400">a GO is a price trigger for review, never an entry · checked ${E(TRS.checked_at||'')}</span></summary>
-  <p style="margin:8px 0 4px;font-size:15px"><b>${E(R.headline)}</b></p>
-  ${R.quotes_note?`<p class="small" style="margin:2px 0 4px;color:${am}">${E(R.quotes_note)}</p>`:''}
-  <p class="small" style="margin:4px 0"><b>Market</b>${L.length?(mc.ok?' <span style="color:'+ok+'">(passes)</span>':` <span style="color:${am}">(fails the check for ${mc.fails_for===L.length?(L.length>1?'every GO':'the GO'):mc.fails_for+' of '+L.length})</span>`):''}: ${E(R.market.line)}</p>
-  ${L.length?`<div style="margin:6px 0">${rows}</div>`:''}
-  <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border)"><b>Book</b> <span class="small mute">· paper</span>
-  <div class="small" style="margin:3px 0">${op.length} open · P&amp;L ${S.open_pnl_r!=null?(S.open_pnl_r>=0?'+':'')+S.open_pnl_r.toFixed(2)+'R':'–'} (${S.open_pnl_usd!=null?(S.open_pnl_usd<0?'-':'+')+'$'+Math.abs(Math.round(S.open_pnl_usd)).toLocaleString('en-US'):'–'}) · open risk ${S.open_risk_r!=null?S.open_risk_r.toFixed(2)+'R':'–'}${Object.keys(R.book.by_sector||{}).length?' · by sector: '+Object.entries(R.book.by_sector).map(([k,v])=>`${E(k)} ${v.toFixed(2)}R`).join(', '):''}</div>
-  ${(R.book.watch||{}).line?`<div class="small" style="margin:3px 0;color:${am};font-weight:600">${E(R.book.watch.line)}</div>`:''}
-  ${bk?`<div class="small">${bk}</div>`:''}</div>
-  <p class="small mute" style="margin:8px 0 0">${E(R.rules.text)}</p></details>`}
+/* the trigger terminal (PM, 12 Dec: "think of it like a trading terminal with triggers, impact radius on market and weather and execution reviews
+   and levels"): a market tape, the trigger blotter (GO, then READY on deck) with each name's levels, execution review and impact radius, the
+   impact ladder on the desk's S&P lines and sector funds, and the book. Readings and arithmetic on the PM's 1R only: no decision, no size. */
+const TT_CSS=`.tt{font-variant-numeric:tabular-nums}.tt .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.tt-tape{display:flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:6px;overflow:hidden;margin:8px 0}
+.tt-c{padding:5px 10px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:-1px;flex:1 1 auto;min-width:92px}.tt-c b{display:block;font-size:14px}
+.tt h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.tt-tbl{width:100%;border-collapse:collapse;font-size:12.5px}.tt-tbl th{text-align:left;font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute);padding:4px 8px 4px 0;border-bottom:1px solid var(--border);white-space:nowrap}
+.tt-tbl td{padding:5px 8px 5px 0;border-bottom:1px solid var(--border);vertical-align:top;white-space:nowrap}.tt-tbl td.w{white-space:normal;min-width:180px}
+.tt-tbl tr.tt-has td{border-bottom:0}.tt-tbl tr.tt-sub td{white-space:normal;color:var(--mute);font-size:12px;padding-top:0}
+.tt-tbl tr.tt-flag td:first-child{box-shadow:inset 3px 0 0 var(--o,#e08a00);padding-left:7px}.tt-tbl tr.tt-now td{font-weight:700;color:var(--ink)}
+.tt-chip{display:inline-block;padding:0 6px;border-radius:8px;font-size:10.5px;font-weight:700;color:#fff}
+@media(max-width:760px){.tt-tbl thead{display:none}.tt-tbl,.tt-tbl tbody,.tt-tbl tr{display:block}.tt-tbl tr{border-bottom:1px solid var(--border);padding:6px 0}.tt-tbl tr.tt-has{border-bottom:0;padding-bottom:0}
+.tt-tbl td{display:inline-block;border:0;padding:1px 12px 1px 0;white-space:normal}.tt-tbl td.w{display:block;min-width:0}.tt-tbl td[data-l]:before{content:attr(data-l)' ';color:var(--mute);font-size:11px}
+.tt-tbl tr.tt-flag{box-shadow:inset 3px 0 0 var(--o,#e08a00);padding-left:8px}.tt-tbl tr.tt-flag td:first-child{box-shadow:none;padding-left:0}}`;
+const ttPct=(v,d=1)=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+v.toFixed(d)+'%',ttR=(v,d=2)=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+v.toFixed(d)+'R',
+  ttCol=v=>v==null?'':v>=0?'color:var(--green,#2e7d32)':'color:var(--red)',ttSp=v=>v==null?'–':Math.round(v).toLocaleString('en-US');
+function ttStopSp(px,stop,b,sp){if(!(px&&stop&&b&&sp)||b<0.2||stop>=px)return null;const f=(stop/px-1)/b;return-f*100<=10?sp*(1+f):null}   /* mirrors radius.stop_in_sp */
+function trTerminalHtml(){if(!TRS)return'';
+  const R=trRv(),RD=TRS.radius&&TRS.radius.status==='OK'?TRS.radius:null,P=TRS.paper||{},M=P.marks||{},S=P.summary||{},F=(TRS.flag||{}),ok='var(--green,#2e7d32)',am='var(--o,#e08a00)';
+  const A=trAll(),T=trTiers(A),sp=RD?RD.sp:F.sp_now,dn=RD&&RD.down,up=RD&&RD.up,NB=(RD&&RD.names)||{},W=((R||{}).book||{}).watch||{},WF=W.flags||{};
+  const miss=[];if(!R)miss.push(TRS.review&&TRS.review.reason?'GO review: '+TRS.review.reason:'GO review not in this check');if(!RD)miss.push('Impact radius: '+((TRS.radius||{}).reason||'not in this check (the monitor adds it from its next run)'));
+  /* 1. the tape */
+  const w=TRS.weather||{},mk=(R||{}).market||{},need=w.of?Math.ceil(w.of/2):null;
+  const cell=(k,v,sub,st)=>`<div class="tt-c"><div class="k">${k}</div><b style="${st||''}">${v}</b>${sub?`<div class="small mute">${sub}</div>`:''}</div>`;
+  const tape=[cell('S&amp;P 500',ttSp(sp),F.asof?E(F.asof.replace(/^\w{3} \d+ \w{3} /,'')):''),
+    cell('vs 50-day',ttPct(mk.sp_vs_50d_pct),'',ttCol(mk.sp_vs_50d_pct)),cell('vs 200-day',ttPct(mk.sp_vs_200d_pct),'',ttCol(mk.sp_vs_200d_pct)),
+    cell('Weather',w.of?`${w.met} / ${w.of}`:'–',need!=null&&w.met<need?`${need-w.met} short of ${need}`:'half or more good',w.of&&w.met<need?'color:var(--red)':''),
+    cell('Desk call',E(F.word||'–'),F.flag?E(F.flag):'',['MILDLY BEARISH','BEARISH'].includes(F.call)?'color:var(--red)':''),
+    dn?cell('Line below',ttSp(dn.level),`${ttPct(dn.dist_pct)} · ${E(dn.means||'')}`):'',up?cell('Line above',ttSp(up.level),`${ttPct(up.dist_pct)} · ${E(up.means||'')}`):'',
+    cell('Paper book',`${(P.trades||[]).filter(t=>(t.status||'open')==='open').length} open`,`${ttR(S.open_pnl_r)} · risk ${S.open_risk_r!=null?S.open_risk_r.toFixed(2)+'R':'–'}`,ttCol(S.open_pnl_r)),
+    RD?cell('1% S&amp;P',`${RD.per_1pct_r.toFixed(2)}R`,'book on beta'):'',
+    cell('Prices',`${TRS.quotes_ok??'–'} / ${TRS.quotes_wanted??'–'}`,(TRS.quotes_stale||[]).length+(TRS.quotes_missing||[]).length?E([...(TRS.quotes_missing||[]),...(TRS.quotes_stale||[])].join(', '))+' not live':'all live',(TRS.quotes_stale||[]).length+(TRS.quotes_missing||[]).length?'color:'+am:'')].join('');
+  /* 2. the trigger blotter */
+  const chip=(t,c)=>`<span class="tt-chip" style="background:${c}">${t}</span>`;
+  const lv=x=>{const{s,rows,res}=x,px=res.px!=null?res.px:(s.ref||{}).close,stop=res.stop!=null?res.stop:trStops(s,rows,px),risk=stop!=null&&px?px-stop:null,
+      ch=rows.filter(t=>t.role==='block'&&t.level!=null&&trWatch(t).on&&(px==null||t.level>px)).map(t=>t.level).sort((a,b)=>a-b)[0],
+      tg=rows.filter(t=>t.role==='target'&&t.level!=null&&(px==null||t.level>px)).map(t=>t.level).sort((a,b)=>a-b)[0];
+    return{px,stop,risk,ch,tg,b:(NB[s.ticker]||{}).beta,c:(NB[s.ticker]||{}).corr}};
+  const row=(x,go)=>{const{s,res}=x,tk=s.ticker,L=lv(x),v=go&&R?R.names[tk]:null,pre=!go&&R?(R.on_deck||{})[tk]:null,pace=((TRS.vol||{})[tk]||{}).pace;
+    const st=go?chip('GO',ok):`<span class="small">${E(res.word||'READY')}</span>`,
+      trig=res.lvl!=null?`${trNum(res.lvl)} <span class="mute">${go?(L.px?ttPct((L.px-res.lvl)/res.lvl*100)+' past':''):(res.d!=null?res.d.toFixed(1)+'% to go':'')}</span>`:'–',
+      rv=go?(v?(v.grade==='ACTION-READY'?chip('ACTION-READY',ok):chip('REVIEW',am)+` <span class="small">${v.fails.map(k=>E(TR_RV_WORD[k]||k)).join(', ')}</span>`):'<span class="small" style="color:'+am+'">not reviewed</span>')
+        :(pre?(pre.would_be==='ACTION-READY'?'<span class="small" style="color:'+ok+'">clean if it triggers</span>':`<span class="small mute">if GO, held by: ${pre.fails.map(k=>E(TR_RV_WORD[k]||k)).join(', ')}</span>`):'<span class="small mute">–</span>'),
+      ssp=ttStopSp(L.px,L.stop,L.b,sp),dR=dn&&L.b!=null&&L.risk>0?L.px*L.b*(dn.level/sp-1)/L.risk:null;
+    const sub=go&&v?`<tr class="tt-sub"><td colspan="11">${E((t=>t.charAt(0).toUpperCase()+t.slice(1))(v.line.replace(/^\S+ goes to review: /,'').replace(/^\S+ /,'')))}</td></tr>`:'';
+    return`<tr class="${sub?'tt-has':''}"><td data-l=""><b>${E(tk)}</b> ${st}</td><td data-l="last">${trNum(L.px)}</td><td data-l="trigger">${trig}</td><td data-l="vol">${pace!=null?`<span style="${pace<1?'color:'+am:''}">${pace.toFixed(1)}x</span>`:'–'}</td>
+      <td data-l="stop">${L.stop!=null?trNum(L.stop)+` <span class="mute">${(L.risk/L.px*100).toFixed(1)}%</span>`:'–'}</td><td data-l="1R / ½R sh">${L.risk>0?(L.risk/L.px*100<1?`<span style="color:${am};font-weight:600">stop ${(L.risk/L.px*100).toFixed(1)}% away: too tight to size</span>`:`${Math.floor(TR_1R/L.risk)} / ${Math.floor(TR_1R/2/L.risk)}`):'–'}</td>
+      <td data-l="target">${L.tg!=null?trNum(L.tg)+(L.risk>0?` <span class="mute">${((L.tg-L.px)/L.risk).toFixed(1)}R</span>`:''):'<span class="mute">none</span>'}</td><td data-l="chase">${L.ch!=null?trNum(L.ch):'–'}</td>
+      <td data-l="β / ρ">${L.b!=null?`${L.b.toFixed(2)} <span class="mute">${L.c.toFixed(2)}</span>`:'–'}</td><td data-l="${dn?'at '+ttSp(dn.level):'at line'}">${dR!=null?`<span style="${ttCol(dR)}">${ttR(dR,1)}</span>`:'–'}${ssp!=null?` <span class="mute">stop ≈ ${ttSp(ssp)}</span>`:''}</td>
+      <td data-l="review" class="w">${rv}</td></tr>${sub}`};
+  const head=`<thead><tr><th>Symbol</th><th>Last</th><th>Trigger</th><th>Vol pace</th><th>Stop</th><th>1R / ½R sh</th><th>Target</th><th>Chase</th><th style="text-transform:none">β / ρ</th><th>${dn?'At S&amp;P '+ttSp(dn.level):'At line'}</th><th>Execution review</th></tr></thead>`;
+  const goRows=T.go.map(x=>row(x,true)).join(''),rdy=[...T.ready].sort((a,b)=>(a.res.d??99)-(b.res.d??99)),rdRows=rdy.map(x=>row(x,false)).join('');
+  /* 3. the impact ladder */
+  let lad='';if(RD){const L=[...RD.ladder];const i=L.findIndex(x=>x.level<sp);const now={now:true};if(i<0)L.push(now);else L.splice(i,0,now);
+    lad=L.map(x=>x.now?`<tr class="tt-now"><td data-l="">S&amp;P now</td><td data-l="">${ttSp(sp)}</td><td></td><td class="w" data-l="">${E(F.word||'')}${F.flag?' · '+E(F.flag):''}</td><td data-l="book">${ttR(S.open_pnl_r)}</td><td></td></tr>`
+      :`<tr><td data-l="">${x.side==='below'?'▼':'▲'} line</td><td data-l="">${ttSp(x.level)}</td><td data-l="">${ttPct(x.dist_pct)}</td><td class="w" data-l="">${E((x.plain||'').replace(/^S&P 500 /,''))}${x.hit?` <b>· in force now</b> <span class="mute">(back across it undoes "${E(x.means||'')}")</span>`:` <span class="mute">→ ${E(x.means||'')}</span>`}</td>
+        <td data-l="book" style="${ttCol(x.book_dr)}">${ttR(x.book_dr)}</td><td data-l="stops reached">${x.stops_hit.length?'<b style="color:var(--red)">'+E(x.stops_hit.join(', '))+'</b>':'<span class="mute">none</span>'}</td></tr>`).join('')}
+  const sec=RD?(RD.sectors||[]).map(g=>`<tr><td data-l=""><b>${E(g.sector)}</b> <span class="mute">${E(g.fund||'')}</span></td><td data-l="names">${E([...new Set(g.names)].join(', '))}</td><td data-l="1% in fund">${g.per_1pct_r.toFixed(2)}R</td><td data-l="risk to stops">${g.risk_now_r.toFixed(2)}R</td></tr>`).join(''):'';
+  /* 4. the book */
+  const RB={};((RD||{}).book||[]).forEach(t=>RB[t.id]=t);
+  const op=(P.trades||[]).filter(t=>(t.status||'open')==='open'),bk=op.map(t=>{const m=M[t.id]||{},r=RB[t.id]||{},f=WF[t.id],
+      tg=m.target!=null?`${trNum(m.target)} <span class="mute">${m.target_hit?'reached':m.target_dist_pct!=null?m.target_dist_pct.toFixed(1)+'%':''}</span>`:m.first_overhead!=null?`<span class="mute">overhead</span> ${trNum(m.first_overhead)} <span class="mute">${m.overhead_dist_pct!=null?m.overhead_dist_pct.toFixed(1)+'%':''}</span>`:'<span class="mute">none set</span>';
+    return`<tr class="${f?'tt-flag':''}${f||(m.trail||{}).suggest!=null?' tt-has':''}"><td data-l=""><b>${E(t.ticker)}</b></td><td data-l="sh">${t.shares}</td><td data-l="entry">${trNum(t.entry)}</td><td data-l="last">${trNum(m.price)}</td>
+      <td data-l="P&amp;L" style="${ttCol(m.pnl_r)}">${ttR(m.pnl_r)}</td><td data-l="stop">${trNum(t.stop)} <span style="${m.stop_dist_pct!=null&&m.stop_dist_pct<=1.5?'color:'+am+';font-weight:700':''}" class="${m.stop_dist_pct!=null&&m.stop_dist_pct<=1.5?'':'mute'}">${m.stop_dist_pct!=null?m.stop_dist_pct.toFixed(1)+'%':''}</span>${m.stop_state&&m.stop_state!=='OK'?' <b style="color:var(--red)">'+E(m.stop_state)+'</b>':''}</td>
+      <td data-l="target">${tg}</td><td data-l="β / ρ">${r.beta!=null?`${r.beta.toFixed(2)} <span class="mute">${r.corr.toFixed(2)}</span>`:'–'}</td><td data-l="${dn?'at '+ttSp(dn.level):'at line'}" style="${ttCol(r.at_down_r)}">${ttR(r.at_down_r)}</td><td data-l="stop ≈ S&amp;P">${r.stop_sp!=null?ttSp(r.stop_sp):'<span class="mute">beyond −10%</span>'}</td></tr>`
+      +(f||(m.trail||{}).suggest!=null?`<tr class="tt-sub${f?' tt-flag':''}"><td colspan="10">${f?`<b style="color:${am}">Look: ${E(f.join('; '))}</b>`:''}${(m.trail||{}).suggest!=null?`${f?' · ':''}<b>trail rule: raise the stop to ${trNum(m.trail.suggest)}</b>`:''}</td></tr>`:'')}).join('');
+  const hl=[R?R.headline:null,RD?RD.headline:null].filter(Boolean);
+  return`<style>${TT_CSS}</style><details class="panel tt" id="trb-rv-d" open><summary style="flex-wrap:wrap;gap:2px 10px"><b>Trigger terminal</b><span class="small mute" style="font-weight:400">triggers · execution review · levels · impact radius · checked ${E(TRS.checked_at||'')}</span></summary>
+  ${miss.length?`<p class="small" style="color:var(--red);margin:6px 0">${E(miss.join(' '))}</p>`:''}
+  ${hl.length?`<p style="margin:8px 0 2px;font-size:15px"><b>${E(hl[0])}</b></p>${hl[1]?`<p style="margin:2px 0">${E(hl[1])}</p>`:''}`:''}
+  ${R&&R.quotes_note?`<p class="small" style="margin:2px 0;color:${am}">${E(R.quotes_note)}</p>`:''}
+  <div class="tt-tape">${tape}</div>
+  <h4>Triggers · ${T.go.length} GO · ${rdy.length} READY</h4>
+  ${T.go.length?`<table class="tt-tbl">${head}<tbody>${goRows}</tbody></table>`:'<p class="small mute">No GO at this check.</p>'}
+  ${rdy.length?`<details style="margin-top:6px"><summary class="small" style="min-height:30px;display:block;padding:6px 0"><b>On deck: ${rdy.length} READY</b>, nearest to its trigger first, with what would hold each back if it triggered now</summary><table class="tt-tbl">${head}<tbody>${rdRows}</tbody></table></details>`:''}
+  <h4>Impact radius: market and weather</h4>
+  ${RD?`<table class="tt-tbl"><thead><tr><th>S&amp;P line</th><th>Level</th><th>From now</th><th>The desk's line</th><th>Paper book</th><th>Stops reached</th></tr></thead><tbody>${lad}</tbody></table>
+  <p class="small" style="margin:6px 0 2px">${E(RD.weather.line)}${(RD.weather.other_lines||[]).length?' Nearest other lines: '+RD.weather.other_lines.map(l=>`${E(l.plain)} (${l.dist_pct}% away: ${E(l.means||'')})`).join('; ')+'.':''}</p>
+  ${sec?`<table class="tt-tbl" style="margin-top:6px"><thead><tr><th>Sector radius</th><th>Names held</th><th>1% move in its fund</th><th>Risk to stops now</th></tr></thead><tbody>${sec}</tbody></table>`:''}
+  <p class="small mute" style="margin:4px 0 0">${E(RD.note)}</p>`:`<p class="small" style="color:var(--red)">${E((TRS.radius||{}).reason||'The impact radius is not in this check yet.')}</p>`}
+  <h4>Book · paper</h4>
+  ${W.line?`<p class="small" style="margin:2px 0 4px;color:${am};font-weight:600">${E(W.line)}</p>`:''}
+  ${bk?`<table class="tt-tbl"><thead><tr><th>Symbol</th><th>Sh</th><th>Entry</th><th>Last</th><th>P&amp;L</th><th>Stop</th><th>Target</th><th style="text-transform:none">β / ρ</th><th>${dn?'At S&amp;P '+ttSp(dn.level):'At line'}</th><th>Stop ≈ S&amp;P</th></tr></thead><tbody>${bk}</tbody></table>`:'<p class="small mute">No open paper trade.</p>'}
+  ${R?`<p class="small mute" style="margin:8px 0 0">${E(R.rules.text)} β = beta to the S&amp;P over 120 sessions, ρ = how closely it follows (0 to 1).</p>`:''}</details>`}
 function trTile(x,tier){const{s,rows,res}=x,tk=E(s.ticker),px=res.px!=null?res.px:(s.ref||{}).close,star=slHas(s.ticker)?'<span style="color:var(--gold)"> ★</span>':'';
   const H=main=>`<button type="button" class="tile t-${tier}" data-tk="${tk}" aria-label="${tk}: open its chart and levels"><div class="tl-t">${tk}${star}</div>${trTileMeta(s,tier,main)}`,
     U=(res.until?`<div class="tl-n tl-until">valid until ${E(trDay(res.until))}</div>`:'')+trFoot(s);
@@ -2426,7 +2486,7 @@ function trBoardHtml(A){const T=trTiers(A),chg=trChangedSet();['go','ready','bro
   return`<div class="tbd-head"><span class="tbd-sum">${show.map(k=>NM[k]+' '+n(k)).join(' · ')}</span>${trvActive()?'<span class="small mute">filtered: a view only, Control still decides what is watched</span>':''}</div>${show.map(k=>tier(k,NM[k])).join('')}`}
 function trWatchingMuted(A){const w=A.watched.filter(t=>t.scope!=='market'),names=new Set(w.map(t=>t.ticker)).size;return`Watching ${names} name${names===1?'':'s'} · ${w.length} level${w.length===1?'':'s'}`}
 /* redraw the strip and tiles in place (no page reload); a tile whose tier changed since the last draw flips */
-function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=document.getElementById('trb-board');if(!sEl||!bEl||!TRG())return;{const rv=document.getElementById('trb-review');if(rv){const o=document.getElementById('trb-rv-d'),op=o?o.open:true,h=trReviewHtml();if(rv.dataset.h!==h){rv.dataset.h=h;rv.innerHTML=h;const d=document.getElementById('trb-rv-d');if(d)d.open=op}}}{const as=document.getElementById('tr-arm-st');if(as)as.innerHTML=trArmState()}
+function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=document.getElementById('trb-board');if(!sEl||!bEl||!TRG())return;{const rv=document.getElementById('trb-review');if(rv){const o=document.getElementById('trb-rv-d'),op=o?o.open:true,h=trTerminalHtml();if(rv.dataset.h!==h){rv.dataset.h=h;rv.innerHTML=h;const d=document.getElementById('trb-rv-d');if(d)d.open=op}}}{const as=document.getElementById('tr-arm-st');if(as)as.innerHTML=trArmState()}
   const A=trAll(),prev=TR_TIER,now={};Object.values(A.st).forEach(x=>{const k=trTierOf(x);if(k)now[x.s.ticker]=k});
   sEl.innerHTML=trTopStrip(A);bEl.innerHTML=trBoardHtml(A);
   const hl=document.getElementById('trb-hl');if(hl)hl.innerHTML=trHighlights(A);const mn=document.getElementById('trb-money');if(mn)mn.innerHTML=trMoneyHtml();
@@ -3035,7 +3095,7 @@ window.AQE_PP={mark:ppMark,entrySes:ppEntrySes,summary:ppSummary,rows:ppRows,src
 function triggersTab(){const el=$('v-triggers'),B=TRG();
   if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>The watch list could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
   const A=trAll(),F=TRF();
-  el.innerHTML=`<h2>Monitor</h2><div id="trb-loud">${trLoud()}</div><div id="trb-hl"></div><div id="trb-strip"></div>${trArmCard()}${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-review"></div><div id="trb-money"></div><div id="trb-paper"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
+  el.innerHTML=`<h2>Monitor</h2><div id="trb-loud">${trLoud()}</div><div id="trb-review"></div><div id="trb-hl"></div><div id="trb-strip"></div>${trArmCard()}${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-money"></div><div id="trb-paper"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
   <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the price check, the log, and every stock. What is watched is on the Control page.</span></summary><div style="margin-top:10px">
    <div id="trb-src">${trSource()}</div><div id="trb-log" style="margin-top:16px">${trLogHtml()}</div>
    <h3 style="margin-top:16px">Every stock, with its chart and levels</h3>

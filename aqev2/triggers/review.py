@@ -255,6 +255,13 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
     rev = {tk: review_one(tk, st.get(tk) or {}, names.get(tk) or {}, (vols or {}).get(tk), mk, bk, sectors.get(tk), history(names.get(tk), session_date, hol),
                           ((live or {}).get("reads") or {}).get(tk), session_date)
            for tk in gos}
+    deck = sorted(tk for tk, v in (names or {}).items() if (v or {}).get("tier") == "ready")
+    pre = {}
+    for tk in deck:   # the same checks on the READY names, so the terminal shows what would hold each one back if it triggered now
+        v = review_one(tk, st.get(tk) or {}, names.get(tk) or {}, (vols or {}).get(tk), mk, bk, sectors.get(tk), history(names.get(tk), session_date, hol),
+                       ((live or {}).get("reads") or {}).get(tk), session_date)
+        pre[tk] = {"would_be": v["grade"], "fails": v["fails"], "committee": v["committee"], "sector": v["sector"], "held": bool(v["held"]),
+                   "sector_rank": v["sector_rank"], "sector_move_rank": v["sector_move_rank"]}
     ready = [t for t in gos if rev[t]["grade"] == "ACTION-READY"]
     by_sec: dict = {}
     for t in gos:
@@ -275,7 +282,7 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
     q = quotes or {}
     return {"headline": head + ".", "market": mk, "book": {**bk, "line": book_line, "trail": sug.get("trail") or [], "watch": bw},
             "quotes_note": quotes_note(q.get("ok"), q.get("wanted"), q.get("missing"), q.get("stale")),
-            "names": rev, "action_ready": ready, "by_sector": by_sec,
+            "names": rev, "action_ready": ready, "by_sector": by_sec, "on_deck": pre,
             "live_committee": {"reads": sorted(t for t in gos if (rev[t].get("committee") or {}).get("read") == "live"),
                                "missing": sorted(t for t in gos if (rev[t].get("committee") or {}).get("read") != "live"),
                                "source": (live or {}).get("source") or "aic_live.json on triggers-data (absent: no live sitting yet)"},
