@@ -143,7 +143,21 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
             if out.get("rearm_after") and ctx["session_date"] > out["rearm_after"]:
                 tb = None
         unr = role == "acts" and kind == "close_above" and t.get("setup_family") == "unr"
-        if unr and not pending:
+        pull = role == "acts" and kind == "price_below"
+        if pull and not pending:
+            # THE PULLBACK LEVEL (PM, 11 Dec: "clean up the stray GOs"): a trade under the level is not the entry; the BOUNCE is. Under it now = UNDERCUT
+            # (Ready: waiting for the bounce); traded under it today (or closed under it yesterday) and back above it now = the entry, read live, the close
+            # confirms. On 10 Dec the old rule (a touch is the entry) lit 22-30 GOs on a -2.9% day and none held at the close.
+            pc = q.get("prev_close")
+            out["low"], out["prev_close"] = round(lo, 2), (round(float(pc), 2) if pc is not None else None)
+            if price <= lvl:
+                out["state"] = "UNDERCUT"
+            elif lo < lvl or (pc is not None and float(pc) < lvl):
+                out["undercut"] = "today" if lo < lvl else "prev_close"
+                out["state"] = "AWAITING_CLOSE" if ctx["phase"] == "open" else "MET"
+            elif 0 < out["dist_pct"] <= NEAR_PCT:
+                out["state"] = "NEAR"
+        elif unr and not pending:
             # UNDERCUT AND RALLY (PM, 4 Dec): triggered by a RECLAIM, which can happen inside one session. Undercut = yesterday's close or today's low under the
             # level; reclaim = the price back above it. Read live on every check (never a snapshot of the last close); the close confirms, it is not a condition.
             pc = q.get("prev_close")
@@ -191,7 +205,7 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
                 out["first_met_at"] = (prev or {}).get("first_met_at") if (prev or {}).get("met_session") else when
                 out["met_session"] = (prev or {}).get("met_session") or ctx["session_date"]
         # a live trade through a close-based level is GO now (PM, 4 Dec); remember when it was first seen this session, so a fall back under reads "back under"
-        if out["state"] == "AWAITING_CLOSE" or (unr and out["state"] == "MET"):
+        if out["state"] == "AWAITING_CLOSE" or ((unr or pull) and out["state"] == "MET"):
             same = prev and prev.get("thru_session") == ctx["session_date"]
             out["thru_session"], out["first_thru_at"] = ctx["session_date"], prev["first_thru_at"] if same else ctx["checked_at"]
         elif prev and prev.get("thru_session") == ctx["session_date"] and out["state"] in ("NOT_YET", "NEAR"):

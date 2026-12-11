@@ -103,7 +103,7 @@ def standard_levels(tickers, session: str, panel_path=None) -> tuple[dict, dict,
             {**base, "role": "acts", "kind": "close_above", "level": hi20,
              "plain": f"Desk standard level (no set-up on the chart): a close above its 20-day high, {hi20:.2f}: the stock breaking out of its last month's range."},
             {**base, "role": "acts", "kind": "price_below", "level": ema21,
-             "plain": f"Desk standard level (no set-up on the chart): a pullback to its 21-day average, {ema21:.2f}: the moving-average pullback entry (a touch counts during the session)."},
+             "plain": f"Desk standard level (no set-up on the chart): a pullback to its 21-day average, {ema21:.2f}: the moving-average pullback entry: the bounce back above it after a dip under it (the close confirms); not GO while the market is called bearish."},
             {**base, "role": "wrong", "kind": "close_below", "level": sma50,
              "plain": f"Desk standard level (no set-up on the chart): wrong on a close below its 50-day average, {sma50:.2f}."}]
     return items, none, {"status": "OK", "reason": None, "session": session, "count": len(items)}

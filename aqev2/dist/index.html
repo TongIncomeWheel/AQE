@@ -2009,7 +2009,7 @@ function trOpenLine(t,it){const g=it.gap_pct;
   if(it.state==='SKIPPED')return`opened ${g!=null?trPct1(g):'too far'} over the prior close (2% or more): skipped for the day`;
   if(it.state==='OPEN_OK'){let l=g!=null?`opened ${trPct1(g)} (not skipped)`:'opened under the skip line (not skipped)';if(it.vs_open_pct!=null&&it.open)l+=`; now ${trPct1(it.vs_open_pct)} vs today's open ${trNum(it.open)}`;return l}
   return`skip if it opens over ${trNum(t.level)}`}
-function trThruNow(t,it){if(!(it.state==='PARTIAL'&&!it.gated)&&!['MET','AWAITING_CLOSE'].includes(it.state))return false;   /* a "volume short" reading from an older monitor: volume never holds a cross (PM, 4 Dec) */const px=it.price,lv=t.level;if(px==null||lv==null)return it.state==='MET';return t.kind.endsWith('above')?px>lv:px<lv}
+function trThruNow(t,it){if(!(it.state==='PARTIAL'&&!it.gated)&&!['MET','AWAITING_CLOSE'].includes(it.state))return false;   /* a "volume short" reading from an older monitor: volume never holds a cross (PM, 4 Dec) */const px=it.price,lv=t.level;if(px==null||lv==null)return it.state==='MET';return(t.kind.endsWith('above')||it.undercut)?px>lv:px<lv}   /* a pullback level is through on the bounce back above it (PM, 11 Dec) */
 /* volume against the 30-day average for this time of day: shown on every tile and drawer (information; a test only where the source set a multiple) */
 function trVolPace(v,a,f){if(v==null||!a||!f||a*f<=0)return null;return trR(v/(a*f),2)}
 function trVolOf(s){const x=trOver(s.ticker);if(x&&x.vol)return x.vol;return(TRS&&TRS.vol&&TRS.vol[s.ticker])||null}
@@ -2041,7 +2041,7 @@ function trStock0(s,W){const on=W.filter(x=>x.w.on);
   if(OG.length&&OG[0].it.state==='SKIPPED'){const o=OG[0];return{cls:'grey',rank:5,word:'Skipped',reason:trOpenLine(o.t,o.it),acts:[],lvl:o.t.level,kind:'open_gap',px:o.it.price,until:o.t.valid_until,open_only:openOnly}}
   if(OG.length&&!A.length){const o=OG[0];return{cls:'grey',rank:3,word:'No buy level',reason:'open rebound candidate: no buy level set; '+trOpenLine(o.t,o.it),acts:[],lvl:o.t.level,kind:'open_gap',px:o.it.price!=null?o.it.price:(s.ref||{}).close,until:o.t.valid_until,open_only:true,open:o.it.open,vs_open:o.it.vs_open_pct}}
   if(metA.length){const why=[],px=metA[0].it.price!=null?metA[0].it.price:(s.ref||{}).close,
-      best=metA.map(a=>({a,ext:px&&a.t.level&&!a.t.kind.endsWith('below')?(px-a.t.level)/a.t.level*100:null})).sort((p,q)=>(p.ext??99)-(q.ext??99))[0],
+      best=metA.map(a=>({a,ext:px&&a.t.level&&(!a.t.kind.endsWith('below')||a.it.undercut)?(px-a.t.level)/a.t.level*100:null})).sort((p,q)=>(p.ext??99)-(q.ext??99))[0],
       cands=on.filter(x=>x.t.role==='wrong'&&x.t.level!=null&&(px==null||x.t.level<px)),pref=cands.filter(x=>x.t.sources.some(z=>z.startsWith('Entry Scanner')||z.startsWith('Daily Scan'))),
       pool=pref.length?pref:cands,stop=pool.length?Math.max(...pool.map(x=>x.t.level)):null,risk=stop!=null&&px?(px-stop)/px*100:null,
       closing=best.a.t.kind.startsWith('close_'),liveThru=best.a.it.state==='AWAITING_CLOSE'||(trLive()&&!closing),bi=best.a.it,bl=best.a.t.level,
@@ -2061,6 +2061,7 @@ function trStock0(s,W){const on=W.filter(x=>x.w.on);
     if(stop==null)why.push('no stop level under the price');else if(risk>8)why.push(`stop ${trNum(stop)} now ${risk.toFixed(1)}% away, over the 8% cap`);
     const lb=trFilterOn('Daily Scan','lane_gate')?trLaneBlock(s):[];if(lb.length)why.push(lb.join('; '));
     if(metA.every(a=>a.t.cand)){const gh=trGateHold(s);if(gh)why.push(gh)}   /* the gate holds GO on a ticked name's own levels; it never hides the name (PM, 7 Dec) */
+    {const call=((trFlagData()||{}).f||{}).call;if(best.a.t.kind==='price_below'&&['MILDLY BEARISH','BEARISH'].includes(call))why.push(`the market is called ${call.toLowerCase()}: a pullback buy is not GO until the call improves`)}   /* pullback buys wait for a better market; breakouts still count (PM, 11 Dec). Mirrors tier.py */
     if(mac.length)why.push('the macro backdrop contradicts the view');
     const base={acts:metA,lvl:best.a.t.level,kind:best.a.t.kind,stop,px,until:best.a.t.valid_until,live_thru:liveThru,closing,vol_ratio:best.a.it.vol_ratio,vol_unknown:!!(best.a.t.vol_mult&&best.a.it.vol_unknown),vol_mult:best.a.t.vol_mult,vol_ref:best.a.t.vol_ref,vol_light:!!(best.a.t.vol_mult&&best.a.it.vol_ratio!=null&&best.a.it.vol_ratio<best.a.t.vol_mult),vol_text:trVolTest(best.a.t,best.a.it),risk,open_only:false,crossed_at:crossed,undercut:bi.undercut||null,gap_open:bi.gap_open||null,level_text:levelText};
     if(why.length)return Object.assign({cls:'amber',rank:1,word:'Met, not clean',reason:why[0],d:0},base);
@@ -2069,7 +2070,8 @@ function trStock0(s,W){const on=W.filter(x=>x.w.on);
     return{cls:'amber',rank:1,word:'Entry test not met',reason:`through ${trNum(t.level)} now, but ${it.gated}`,acts:[],d:0,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
   if(back.length){const t=back[0].t,it=back[0].it;if(t.kind==='price_below')return{cls:'near',rank:2,word:'Touched',reason:`touched ${trNum(t.level)} and back above it: now ${trNum(it.price)}`,acts:[],d:it.dist_pct,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly};
     return{cls:'near',rank:2,word:'Back under',reason:`back under ${trNum(t.level)}: now ${trNum(it.price)}`,acts:[],d:it.dist_pct,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
-  if(und.length){const t=und[0].t,it=und[0].it;return{cls:'near',rank:2,word:'Undercut',reason:`undercut now, reclaim pending: ${trNum(it.price)} under ${trNum(t.level)}`,acts:[],d:it.dist_pct,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
+  if(und.length){const t=und[0].t,it=und[0].it;if(t.kind==='price_below')return{cls:'near',rank:2,word:'At pullback',reason:`at or under ${trNum(t.level)}, the pullback level, now ${trNum(it.price)}: GO on a bounce back above it`,acts:[],d:it.dist_pct,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly};
+    return{cls:'near',rank:2,word:'Undercut',reason:`undercut now, reclaim pending: ${trNum(it.price)} under ${trNum(t.level)}`,acts:[],d:it.dist_pct,lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
   if(near.length)return{cls:'near',rank:2,word:'Near',reason:`${near[0].it.dist_pct.toFixed(1)}% `+(near[0].t.kind==='price_below'?`above ${trNum(near[0].t.level)}, the pullback level`:`under ${trNum(near[0].t.level)}`),acts:[],d:near[0].it.dist_pct,lvl:near[0].t.level,kind:near[0].t.kind,px:near[0].it.price,until:near[0].t.valid_until,open_only:openOnly};
   if(already.length){const t=already[0].t,it=already[0].it,tb=t.through_at_build||it.through_at_build||{};
     return{cls:'grey',rank:3,word:'Already through',reason:`already above its ${trNum(t.level)} buy point at the ${trDayS(tb.date)} close (${trNum(tb.close)}): not a fresh breakout`,acts:[],lvl:t.level,kind:t.kind,px:it.price,until:t.valid_until,open_only:openOnly}}
@@ -2370,8 +2372,8 @@ function trTile(x,tier){const{s,rows,res}=x,tk=E(s.ticker),px=res.px!=null?res.p
   const GH=res.gate_hold&&res.gate_hold!==res.reason?`<div class="tl-n tl-warn">${E(res.gate_hold)}</div>`:'';
   if(tier==='waiting')return H(res.word)+`<div class="tl-a">${E(res.reason)}</div>${GH}<div class="tl-r">price now <b>${trNum(px)}</b></div>${trPaceLine(res)}${U}</button>`;
   const stop=trStops(s,rows,px),w=res.word;
-  const line=w==='Near'?`${res.d.toFixed(1)}% to ${trNum(res.lvl)}`:w==='Back under'?`back under ${trNum(res.lvl)}`:w==='Touched'?`touched ${trNum(res.lvl)}`:w==='Undercut'?`undercut ${trNum(res.lvl)}`:`through ${trNum(res.lvl)}`;
-  const need=w==='Near'?(res.kind==='price_below'?'needs a trade down to it (the pullback to its 21-day average)':`needs ${trKindWord(res.kind)} above`):w==='Back under'?'GO again only back through the level':w==='Touched'?'touched the pullback level and bounced: GO again on a fresh touch':w==='Undercut'?'reclaim pending: GO when it trades back above':w==='Entry test not met'?"the Entry Scanner's own entry test is not met":E(res.reason.replace(/^through [^;]*; /,''));
+  const line=w==='Near'?`${res.d.toFixed(1)}% to ${trNum(res.lvl)}`:w==='Back under'?`back under ${trNum(res.lvl)}`:w==='Touched'?`touched ${trNum(res.lvl)}`:w==='Undercut'?`undercut ${trNum(res.lvl)}`:w==='At pullback'?`at ${trNum(res.lvl)}, the pullback level`:`through ${trNum(res.lvl)}`;
+  const need=w==='Near'?(res.kind==='price_below'?'needs a dip to it (its 21-day average) and a bounce back above it':`needs ${trKindWord(res.kind)} above`):w==='Back under'?'GO again only back through the level':w==='Touched'?'touched the pullback level and bounced: GO again on a fresh touch':w==='Undercut'?'reclaim pending: GO when it trades back above':w==='At pullback'?'GO on a bounce back above the level, not on the dip':w==='Entry test not met'?"the Entry Scanner's own entry test is not met":E(res.reason.replace(/^through [^;]*; /,''));
   return H(line)+`<div class="tl-a">${line}</div><div class="tl-r">${E(need)}</div>${GH}<div class="tl-r">price now <b>${trNum(px)}</b> · stop <b>${stop!=null?trNum(stop):'–'}</b></div>${trPaceLine(res)}${U}</button>`}
 const trPaceLine=res=>res&&res.pace?`<div class="tl-n tl-vol">${E(res.pace)}</div>`:'';
 function trTopStrip(A){const{f}=trFlagData(),B=TRG(),a=trAge(),ph=trPhaseNow(),fresh=!!TRS&&a!=null&&a<TR_FRESH_MIN,next=trNext();
@@ -2464,8 +2466,12 @@ function trEvaluate(t,q,ctx,prev){const out={state:'NOT_YET',last_checked:ctx.ch
     if(tb){if(prev&&prev.rearm_after)out.rearm_after=prev.rearm_after;
       if(ctx.phase==='closed'&&qd&&qd>tb.date&&price<lvl&&!out.rearm_after)out.rearm_after=qd;
       if(out.rearm_after&&ctx.session_date>out.rearm_after)tb=null}
-    const unr=role==='acts'&&kind==='close_above'&&t.setup_family==='unr';
-    if(unr&&!pending){const pc=q.prev_close;out.low=trR(lo,2);out.prev_close=pc!=null?trR(pc,2):null;   /* Undercut and rally: a live RECLAIM */
+    const unr=role==='acts'&&kind==='close_above'&&t.setup_family==='unr',pull=role==='acts'&&kind==='price_below';
+    if(pull&&!pending){const pc=q.prev_close;out.low=trR(lo,2);out.prev_close=pc!=null?trR(pc,2):null;   /* the pullback level (PM, 11 Dec): the BOUNCE back above it is the entry, not the touch. Mirrors check.evaluate */
+      if(price<=lvl)out.state='UNDERCUT';
+      else if(lo<lvl||(pc!=null&&+pc<lvl)){out.undercut=lo<lvl?'today':'prev_close';out.state=ctx.phase==='open'?'AWAITING_CLOSE':'MET'}
+      else if(out.dist_pct>0&&out.dist_pct<=((TRG()&&TRG().near_pct)||1.5))out.state='NEAR'}
+    else if(unr&&!pending){const pc=q.prev_close;out.low=trR(lo,2);out.prev_close=pc!=null?trR(pc,2):null;   /* Undercut and rally: a live RECLAIM */
       if(price<=lvl)out.state='UNDERCUT';
       else if(lo<lvl||(pc!=null&&+pc<lvl)){out.undercut=lo<lvl?'today':'prev_close';out.state=ctx.phase==='open'?'AWAITING_CLOSE':'MET'}
       else out.state='NEVER_UNDERCUT'}
@@ -2481,7 +2487,7 @@ function trEvaluate(t,q,ctx,prev){const out={state:'NOT_YET',last_checked:ctx.ch
       if(prev&&prev.met_session&&out.state!=='MET'&&!tb){if(closing||prev.met_session===ctx.session_date){out.state='MET';out.first_met_at=prev.first_met_at;out.met_session=prev.met_session;out.now_through=!!thru}}
       if(out.state==='MET'&&!('first_met_at' in out)){const when=(kind.startsWith('close_')&&ctx.phase==='closed')?`the close of ${q.date||ctx.session_date}`:ctx.checked_at;
         out.first_met_at=(prev&&prev.met_session)?(prev.first_met_at===undefined?null:prev.first_met_at):when;out.met_session=(prev&&prev.met_session)||ctx.session_date}}
-    if(out.state==='AWAITING_CLOSE'||(unr&&out.state==='MET')){const same=prev&&prev.thru_session===ctx.session_date;out.thru_session=ctx.session_date;out.first_thru_at=same?prev.first_thru_at:ctx.checked_at}
+    if(out.state==='AWAITING_CLOSE'||((unr||pull)&&out.state==='MET')){const same=prev&&prev.thru_session===ctx.session_date;out.thru_session=ctx.session_date;out.first_thru_at=same?prev.first_thru_at:ctx.checked_at}
     else if(prev&&prev.thru_session===ctx.session_date&&['NOT_YET','NEAR'].includes(out.state)){out.thru_session=prev.thru_session;out.first_thru_at=prev.first_thru_at===undefined?null:prev.first_thru_at;out.was_thru=true}}
   out.label=trLabel(role,out.state);
   if(t.cls==='macro'&&['MET','NOT_YET','NEAR','AWAITING_CLOSE','PARTIAL'].includes(out.state))out.label=out.state==='MET'?(t.dir==='confirms'?'Confirms the view':'Contradicts the view'):'Unchanged';
