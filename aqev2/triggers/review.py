@@ -223,7 +223,9 @@ def book_watch(paper: dict | None, live: dict | None, session_date: str) -> dict
             c = lr.get("counts") or {}
             fl.append(f"the live committee passes on it ({int(c.get('PASS') or 0)} of {int(lr.get('voters') or sum(int(v or 0) for v in c.values()))})")
         sd = m.get("stop_dist_pct")
-        if sd is not None and sd <= STOP_NEAR_PCT and m.get("stop_state") in (None, "OK"):
+        if m.get("stop_state") not in (None, "OK"):
+            fl.append(f"its stop {t.get('stop')} is {str(m.get('stop_state')).lower()} at {m.get('price')}: the close is recorded only on the PM's word")
+        elif sd is not None and sd <= STOP_NEAR_PCT:
             fl.append(f"it is {sd:.1f}% above its stop {t.get('stop')}")
         if fl:
             flags[t.get("id")] = fl
