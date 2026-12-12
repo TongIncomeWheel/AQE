@@ -7,9 +7,9 @@ contraction in volatility, bought as it breaks out on volume. Small losses, quic
 1. **Trend Template.** `trend.trend_template_checks_passed` out of 8 and `trend.trend_template_misses` (the plain-words list of what
    fails: price above the 150- and 200-day, the 200-day rising for a month, 50-day above 150- and 200-day, price
    above the 50-day, 30%+ above the 52-week low, within 25% of the 52-week high, 12-month strength in the top 30%). Fewer than
-   8 of 8 means not a Template stock: say exactly what it misses. Fewer than 6 = PASS.
+   8 of 8 means not a Template stock: say exactly what it misses. Fewer than 6 = SKIP.
 2. **Stage.** `stage.weekly_stage_now` must be Rising trend (Stage 2). Basing can be a HOLD (a potential Stage 2 start).
-   Topping or Falling trend = PASS.
+   Topping or Falling trend = SKIP.
 3. **Contraction and pivot.** `entry.setup` (VCP, high tight flag, undercut-and-rally, episodic pivot), `entry.set_up_why`,
    `readings.nr4` / `nr7` (a narrow day), `readings.range_today_x_atr`, `readings.atr_pct` (calm = tight), `entry.pivot`.
    The best setups have volume drying up in the base and a pivot close by.

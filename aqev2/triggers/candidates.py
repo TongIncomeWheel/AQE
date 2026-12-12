@@ -18,7 +18,7 @@ names, the open rebounds) keep their own behaviour in book.py; this module only 
   Entry Scanner  every set-up with a buy point and a stop (including the moving-average ones); a Catalyst-list or daily-routine
                  name with no set-up has no buy point, and the reason says so.
   AIC            each voice's own acts_when / wrong_if levels on ADVANCE and HOLD names (only phrasings the desk can read), from the
-                 voices that did NOT vote pass (PM, 7 Dec: a PASS voice's wrong-if must never mark a name broken).
+                 voices that did NOT vote skip (PM, 7 Dec: a SKIP voice's wrong-if must never mark a name broken; "skip" was "pass" before 12 Dec).
   Desk standard  a name a module lists but gives no level (PM, 7 Dec: "I picked them from our available scanners today") gets three
                  levels read from its own daily chart (aqev2/data/panel_daily.parquet) at the book's session:
                    breakout  acts on a close above its 20-day high (the highest high of the last 20 sessions)
@@ -249,7 +249,7 @@ def build(extra=(), panel_path=None) -> dict:
         for x in it:
             if x["kind"] == "manual":
                 continue
-            if x["source"].endswith("(pass)"):   # a voice that voted pass: its levels are never used (PM, 7 Dec)
+            if x["source"].endswith(("(skip)", "(pass)")):   # a voice that voted skip (pass before 12 Dec): its levels are never used (PM, 7 Dec)
                 pass_only.add(x["ticker"])
                 continue
             add(x["ticker"], [x])
@@ -259,9 +259,9 @@ def build(extra=(), panel_path=None) -> dict:
             if t in have:
                 continue
             n = (c.get("counts") or {}).get("ADVANCE")
-            none.setdefault(t, []).append(f"AIC: the committee passed ({n} of {c.get('voters') or 7} on advance), so its voices' levels are not used"
-                                          if c["verdict"] == "PASS" else
-                                          "AIC: only the voices that voted pass wrote a price level, and a pass vote's levels are not used" if t in pass_only
+            none.setdefault(t, []).append(f"AIC: the committee skipped it ({n} of {c.get('voters') or 7} on advance), so its voices' levels are not used"
+                                          if c["verdict"] in ("SKIP", "PASS") else
+                                          "AIC: only the voices that voted skip wrote a price level, and a skip vote's levels are not used" if t in pass_only
                                           else "AIC: none of its voices wrote a price level the desk can read")
     for t in items:
         none.pop(t, None)

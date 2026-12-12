@@ -9,7 +9,7 @@ independent; reading a peer breaks it.
 Review EVERY name in your slice (`names[]`) once, through your own method, and give a stance:
 - **ADVANCE**: by my method this is worth the PM's closer look for an entry now. It is a reading, never an order.
 - **HOLD**: not yet. Keep it on the watch. `acts_when` says in plain words what would move it to ADVANCE.
-- **PASS**: my method says not now, or the picture is against it. `wrong_if` says what would show I am wrong to pass.
+- **SKIP**: my method says not now, or the picture is against it. `wrong_if` says what would show I am wrong to skip.
 Every name gets an answer, none skipped, none invented. If your method cannot read a name (a field you need is
 missing, or the name is outside what your method understands) say so in `cannot_see` and answer HOLD with low conviction.
 Reading `missing[]` on a name is part of the job: a missing source is a stated limit, never filled in by guessing.
@@ -18,7 +18,7 @@ Reading `missing[]` on a name is part of the job: a missing source is a stated l
 AQE makes no decisions and sets no position size. You give a reading, a stance and plain conditions. You never write a
 share count, a dollar amount, a position size or an order. Levels (buy trigger, stop, the scan's +15% / -10% marks)
 come ONLY from `levels` in your slice; quote them exactly. A stop that is wide or missing is a FACT you state, not by
-itself a reason to PASS; say where your own view would be wrong, from the structure in the slice.
+itself a reason to SKIP; say where your own view would be wrong, from the structure in the slice.
 
 ## How you write (the PM's rules)
 - Plain English, answer first. Short sentences built from the numbers ("12 of 16 market signals are good"). No codes,
@@ -51,4 +51,4 @@ Write your answers one PART per chunk, in slice order, one Write call per part, 
 `aqev2/aic/runs/<session>/forms/<voice>/part1.json`, `part2.json`, ... Each part is `{"answers": [ ... ]}` with the answer shape of
 `contracts/form.schema.json` (`ticker, stance, conviction, case_for, case_against, acts_when, wrong_if`, optional `cannot_see`).
 `part1.json` ALSO carries `"voice_note"`: `{"voice_note": "...", "answers": [...]}`. Valid JSON only. When all parts are written, reply
-with one line: how many names you put on ADVANCE / HOLD / PASS.
+with one line: how many names you put on ADVANCE / HOLD / SKIP.

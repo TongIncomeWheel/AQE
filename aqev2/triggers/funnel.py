@@ -7,7 +7,7 @@
   LANE      "Open rebounds": Daily Scan set-ups that start with Flush or Retrace, checked once at the open, SKIP if the open is 2% or more
             above the prior close.
   EVIDENCE  ranks, never adds a name: Daily Scan odds leaning up (rise15 > drop10) + committee voices on ADVANCE or HOLD at conviction 4 or 5
-            (never a PASS vote) + a TrendScan hit (AVWAP test, weekly triangle, Stage 2 re-entry, broke up) in a leading theme. Dots on the tile.
+            (never a SKIP vote) + a TrendScan hit (AVWAP test, weekly triangle, Stage 2 re-entry, broke up) in a leading theme. Dots on the tile.
 
 Each reader returns data for the book (see book.py). A missing file says so (status + reason); nothing is guessed.
 """
@@ -99,7 +99,7 @@ def entry_scanner():
 # ------------------------------------------------------------------ buy levels: the committee's ADVANCE names
 def _flip(n):
     """What moves the verdict between ADVANCE and HOLD, from the voices' own words (no voice's words invented).
-    HOLD or PASS: the voices not on ADVANCE, each with the upward level in its own acts_when, nearest first; the verdict needs 3 on ADVANCE.
+    HOLD or SKIP: the voices not on ADVANCE, each with the upward level in its own acts_when, nearest first; the verdict needs 3 on ADVANCE.
     ADVANCE: the voices backing it, each with the downward level in its own wrong_if, nearest first; losing enough of them drops it to HOLD."""
     close, st = n.get("close"), n.get("stances") or {}
     adv = (n.get("counts") or {}).get("ADVANCE", 0)
@@ -130,7 +130,7 @@ def _flip(n):
 
 def aic():
     """-> (info, items, per). items = the ADVANCE names' levels, from the voices on ADVANCE only.
-    per[t] = verdict, flip, voices, the voices at conviction 4 or 5 (ADVANCE or HOLD stance, never PASS)."""
+    per[t] = verdict, flip, voices, the voices at conviction 4 or 5 (ADVANCE or HOLD stance, never SKIP)."""
     info, base = S.aic()
     if info.get("status") != "OK":
         return {"status": "MISSING", "reason": info.get("reason") or "AIC is not available"}, [], {}

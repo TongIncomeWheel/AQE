@@ -72,7 +72,7 @@ Update the section memory at the end of every piece of work.
 
 1. **v2 data feed**: done (30 Nov). Prices from FMP into `aqev2/data/panel_daily.parquet`; weather, breadth and
    stages computed from it (`aqev2/market_v2.py`). Still to add: options data for put/call walls, if wanted.
-2. **Committee verdicts** on the desk (ADVANCE / HOLD / PASS with conditions).
+2. **Committee verdicts** on the desk (ADVANCE / HOLD / SKIP with conditions; "skip" was "pass" before 12 Dec).
 3. **Held book** (positions, stop and distance, first target, stage, exit line) beside the **Journal**.
 4. **Playbook (six-gate funnel) and Entry Scanner on the AQEv2 scan** (PM, 1 Dec; built by the Daily Scan agent).
    The Entry Scanner shows which AQEv2 names are forming an entry pattern (tight coil, high tight flag, undercut-and-

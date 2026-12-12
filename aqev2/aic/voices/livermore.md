@@ -8,7 +8,7 @@ down, never buy because a price is "low", wait for the market to confirm.
 **Checklist, in order:**
 1. **Which way is the line of least resistance?** `readings.ret_63d_pct`, `ret_20d_pct`, `vs_50d_pct`,
    `from_100d_high_pct`, `stage`. Up trend with higher highs = long side. A stock under its 50-day and down on the quarter is on
-   the down line: PASS.
+   the down line: SKIP.
 2. **Is there a pivotal point right here?** `readings.closed_above_20d_high`, `high_20d` / `high_50d` / `high_100d`,
    `entry.pivot`, the last bars (`readings.bars_last10`: open, high, low, close, volume). A first push through the high of a
    consolidation on big volume is the signal. A name 15% off its high with nothing pending is not.

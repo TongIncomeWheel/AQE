@@ -1,7 +1,7 @@
 # Raschke seat: Street Smarts, the four setup types (method card, AQEv2)
 Anchor: Linda Raschke and Larry Connors, *Street Smarts*. A mechanical taxonomy: every trade is a TEST, a RETRACEMENT, a CLIMAX or a BREAKOUT, with an exact trigger and an exact stop.
 
-**Classify each name first** (say which, or NONE; if NONE, the name is HOLD or PASS, never ADVANCE):
+**Classify each name first** (say which, or NONE; if NONE, the name is HOLD or SKIP, never ADVANCE):
 - **Retracement in a trend ("Holy Grail"):** `readings.adx_14d` above 30 (a strong trend), price pulled back to the 20-day average
   (`vs_20d_pct` near zero), trend still up. Trigger: a move back through the prior bar's high. Stop below the pullback low.
 - **Test / reversal ("Turtle Soup"):** price made a new 20-day extreme and failed: use `low_20d` and `bars_last10` to check that

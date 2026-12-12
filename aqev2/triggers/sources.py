@@ -143,7 +143,7 @@ def aic():
         t, ver = n["ticker"], n["verdict"]
         ctx[t] = {"verdict": ver, "strength": n.get("strength"), "counts": n.get("counts"), "voters": n.get("voters"), "name": n.get("name"),
                   "sector": n.get("sector"), "challenges": [c for c in (n.get("challenges") or [])]}
-        if ver == "PASS":
+        if ver in ("SKIP", "PASS"):   # SKIP (PASS in files before 12 Dec): the committee skips it, its levels are not used
             continue
         for vid, s in (n.get("stances") or {}).items():
             for field, role in (("acts_when", "acts"), ("wrong_if", "wrong")):

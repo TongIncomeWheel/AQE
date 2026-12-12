@@ -197,7 +197,7 @@ def build(write: bool = True) -> dict:
             {"id": "rs", "label": "RS leader", "detail": "RS rank in the top 20% (the Entry Scanner's leader layer when there is no RS rank)", "default": True},
             {"id": "rebound", "label": "Open rebounds lane", "detail": "Flush or Retrace set-ups. The open check is a skip filter only, never a buy signal: if it opens 2% or more above the prior close it is skipped for the day. "
              "A rebound name is GO only when it has a real buy level (an Entry Scanner set-up or a voice on ADVANCE) that is met and clean. Skips the gate.", "default": True},
-            {"id": "lane_gate", "label": "Rebound names need the committee and the odds", "detail": "A rebound name is never GO while the committee is on HOLD or PASS, or while the scan's odds lean down "
+            {"id": "lane_gate", "label": "Rebound names need the committee and the odds", "detail": "A rebound name is never GO while the committee is on HOLD or SKIP, or while the scan's odds lean down "
              "(its chance of -10% is at least its chance of +15%). The tile says which.", "default": True},
             {"id": "odds", "label": "Evidence: odds leaning up", "detail": "the scan's chance of +15% beats its chance of -10%: one dot", "default": True}]
     ds_n = _names(lambda s: [x for x, ok in (("group", s["gate"]["group"]), ("theme", s["gate"]["theme"]), ("rs", s["gate"]["rs"]), ("rebound", s["exempt"]["rebound"]),
@@ -212,7 +212,7 @@ def build(write: bool = True) -> dict:
     es_n = _names(lambda s: ["setup"] if "Entry Scanner" in s.get("tags", {}) else [])
     ai_f = [{"id": "advance", "label": "ADVANCE names", "detail": "the voices on ADVANCE give the acts-when levels; always watched, no gate", "default": True},
             {"id": "flip", "label": "Verdict flip badge", "detail": "what would move a name between ADVANCE and HOLD (ADVANCE needs 3 of 7 voices); a HOLD one vote short shows it only if it passes the gate", "default": True},
-            {"id": "comm", "label": "Evidence: committee conviction", "detail": "voices on ADVANCE or HOLD at conviction 4 or 5: one dot each, up to 3 (a PASS vote never counts)", "default": True}]
+            {"id": "comm", "label": "Evidence: committee conviction", "detail": "voices on ADVANCE or HOLD at conviction 4 or 5: one dot each, up to 3 (a SKIP vote never counts)", "default": True}]
     ai_n = _names(lambda s: [x for x, ok in (("advance", s["exempt"]["advance"]), ("flip", "flip" in s.get("tags", {}).get("AIC", [])), ("comm", s["evidence"]["committee"] > 0)) if ok])
     # a ticked name is watched on its own module's levels (PM 7 Dec): each card lists the ticked names it gives levels to, with one switch
     cand_tags = {}

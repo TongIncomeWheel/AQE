@@ -1735,9 +1735,10 @@ function entryScannerTab(){const el=$('v-entry-scanner'),M=ESD();if(!M){el.inner
    Readings and conditions only: AQE makes no decision and sets no size. */
 const AICD=()=>window.AQE_AIC||null;
 const AIC_MISSING=`<h2>AIC</h2><div class="warn"><b>No committee run is on the desk yet (dist/aic.js did not load).</b> The AIC runs on demand: say "run the AIC" in chat. It reviews the Daily Scan Main and Watch names and the Entry Scanner's set-up names, then the file appears here.</div>`;
-const AVW={ADVANCE:["c-g","Advance"],HOLD:["c-y","Hold"],PASS:["c-r","Pass"]};
+const AVW={ADVANCE:["c-g","Advance"],HOLD:["c-y","Hold"],SKIP:["c-r","Skip"],PASS:["c-r","Skip"]};   /* PM, 12 Dec: "pass" is now "skip"; older files still say PASS */
+const avSkip=c=>(c&&(c.SKIP!=null?c.SKIP:c.PASS))||0;
 const avChip=(v,s)=>`<span class="chip ${AVW[v][0]}"${s?` style="${s}"`:""}>${AVW[v][1]}</span>`;
-const avCol={ADVANCE:"var(--gfg)",HOLD:"var(--y)",PASS:"var(--rfg)"};
+const avCol={ADVANCE:"var(--gfg)",HOLD:"var(--y)",SKIP:"var(--rfg)",PASS:"var(--rfg)"};
 const avStr=n=>n.verdict==="HOLD"&&n.note?"":`${n.strength}`;
 function aicChartOf(t){const A=AICD(),S=SCN(),M=window.AQE_ES;return((A&&A.charts)||{})[t]||((S&&S.charts)||{})[t]||((M&&M.charts)||{})[t]||null}
 function aicLevels(n){const lv=[],L=n.levels||{};
@@ -1768,8 +1769,8 @@ function aicHead(){const A=AICD();let h=`<h2>AIC: the AI Committee</h2>`;
   if(A.status!=="OK")h+=`<div class="warn"><b>This run is partial.</b> ${E(A.reason||"")}</div>`;
   return h}
 function aicTabs(cur){return`<div style="display:flex;gap:8px;margin:10px 0 14px;flex-wrap:wrap">${[["aic","CIO write-up"],["aic-verdicts","Verdicts"],["aic-voices","Voices"]].map(x=>`<a class="tbtn${x[0]===cur?" gold":""}" href="#${x[0]}" style="text-decoration:none">${x[1]}</a>`).join("")}</div>`}
-function aicBar(A){const c=A.counts,t=A.total||1;return`<div style="display:flex;height:16px;border-radius:5px;overflow:hidden;margin:8px 0 4px;background:var(--panel2)" role="img" aria-label="${E(A.counts_sentence)}">${["ADVANCE","HOLD","PASS"].map(k=>c[k]?`<div style="width:${(c[k]/t*100).toFixed(2)}%;background:${k==="HOLD"?"var(--y)":k==="ADVANCE"?"var(--g)":"var(--red)"}"></div>`:"").join("")}</div>
-  <div class="small"><span style="color:var(--gfg)">■</span> Advance ${c.ADVANCE} · <span style="color:var(--y)">■</span> Hold ${c.HOLD} · <span style="color:var(--rfg)">■</span> Pass ${c.PASS}</div>`}
+function aicBar(A){const c=A.counts,t=A.total||1;return`<div style="display:flex;height:16px;border-radius:5px;overflow:hidden;margin:8px 0 4px;background:var(--panel2)" role="img" aria-label="${E(A.counts_sentence)}">${["ADVANCE","HOLD",c.SKIP!=null?"SKIP":"PASS"].map(k=>c[k]?`<div style="width:${(c[k]/t*100).toFixed(2)}%;background:${k==="HOLD"?"var(--y)":k==="ADVANCE"?"var(--g)":"var(--red)"}"></div>`:"").join("")}</div>
+  <div class="small"><span style="color:var(--gfg)">■</span> Advance ${c.ADVANCE} · <span style="color:var(--y)">■</span> Hold ${c.HOLD} · <span style="color:var(--rfg)">■</span> Skip ${avSkip(c)}</div>`}
 function aicWrite(){const el=$("v-aic"),A=AICD();if(!A){el.innerHTML=AIC_MISSING;return}
   const C=A.chair||{};let h=aicHead()+aicTabs("aic");
   h+=`<div class="panel" style="border-left:3px solid var(--gold)"><p style="margin:0 0 6px;font-size:17px"><b>${E(C.verdict)}</b></p><p class="small" style="margin:0">${E(A.counts_sentence)}</p>${aicBar(A)}</div>`;
@@ -1790,7 +1791,7 @@ function aicWrite(){const el=$("v-aic"),A=AICD();if(!A){el.innerHTML=AIC_MISSING
   if(adv.length||near.length)h+=`<h3 style="margin:20px 0 6px">The holds, and the nearest misses</h3>`;
   h+=`<p class="small" style="margin:0 0 6px">${E(C.hold_note)}</p>`;
   if(near.length)h+=`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th>Name</th><th class="num">On advance</th><th>Why it fell short</th></tr></thead><tbody>${near.map(n=>`<tr><td><b>${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")}</span><div style="margin-top:4px">${slBox(n.ticker,n.name,`AIC near miss: ${n.counts.ADVANCE} of ${n.voters} on advance`,n.note||"")}</div></td><td class="num">${n.counts.ADVANCE} of ${n.voters}</td><td class="small">${E(n.note||`Fewer than ${A.rules.advance_need||3} voices on advance.`)}</td></tr>`).join("")}</tbody></table></div>`;
-  h+=`<h3 style="margin:20px 0 6px">The passes</h3><p class="small" style="margin:0">${E(C.pass_note)}</p>`;
+  h+=`<h3 style="margin:20px 0 6px">The skips</h3><p class="small" style="margin:0">${E(C.pass_note)}</p>`;
   if(C.qa_note)h+=`<h3 style="margin:20px 0 6px">What the QA seat found</h3><p class="small" style="margin:0">${E(C.qa_note)}</p>`;
   h+=`<h3 style="margin:20px 0 6px">What would change the call</h3><p class="small" style="margin:0">${E(C.what_changes_the_call)}</p>`;
   h+=`<p class="small" style="margin:16px 0 0"><a href="#aic-verdicts">Every name with a chart and each voice's stance →</a> · <a href="#aic-voices">Each voice's own shortlist →</a></p>`;
@@ -1810,7 +1811,7 @@ function aicOrigin(n){const r=((SCN()||{}).rows||[]).find(x=>x.ticker===n.ticker
   if(r)parts.push(`<b>Daily Scan</b> ${E(r.list)} #${r.rank} · ${E(r.setup)} · back-tested: <b>${r.rise15}%</b> chance of +15% against <b>${r.drop10}%</b> chance of −10% within 20 days`);
   if(n.in_entry_scanner||n.entry_setup){const f=(n.from||[]).find(x=>/Entry Scanner/.test(x));parts.push(`<b>Entry Scanner</b> ${E((f||('set-up: '+(n.entry_setup||''))).replace(/^Entry Scanner set-up: /,''))} · no odds of its own`)}
   return parts.length?`<div class="small" style="margin:6px 0 2px;padding:5px 8px;border-radius:6px;background:var(--panel2)">${parts.join('<br>')}</div>`:''}
-function aicCard(n){return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div>${avChip(n.verdict)} <b style="font-size:17px">${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")}</span> ${slBox(n.ticker,n.name,`AIC verdict: ${n.verdict} (${n.counts.ADVANCE} of ${n.voters} on advance)`,n.note||"")}</div><div class="small">${n.counts.ADVANCE} advance · ${n.counts.HOLD} hold · ${n.counts.PASS} pass</div></div>${aicOrigin(n)}
+function aicCard(n){return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div>${avChip(n.verdict)} <b style="font-size:17px">${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")}</span> ${slBox(n.ticker,n.name,`AIC verdict: ${n.verdict} (${n.counts.ADVANCE} of ${n.voters} on advance)`,n.note||"")}</div><div class="small">${n.counts.ADVANCE} advance · ${n.counts.HOLD} hold · ${avSkip(n.counts)} skip</div></div>${aicOrigin(n)}
   <div class="small mute" style="margin:2px 0 0">${E(n.from.join(" · "))}</div><div class="small mute">${E(n.sector||"")} · ${E(n.industry||"")}${(n.themes||[]).length?" · themes: "+E(n.themes.join(", ")):""}</div>
   ${n.note?`<div class="small" style="color:var(--o);margin-top:2px">${E(n.note)}</div>`:""}
   ${aicChart(n,false)}${aicStrip(n)}${aicLevelLine(n)}${n.missing&&n.missing.length?`<div class="small" style="color:var(--o);margin-top:4px">Missing for this name: ${E(n.missing.join("; "))}</div>`:""}${aicChallenges(n)}${aicVoiceLines(n)}</div>`}
@@ -1821,7 +1822,7 @@ function aicVerdicts(){const el=$("v-aic-verdicts"),A=AICD();if(!A){el.innerHTML
   const sel=(k,lab,opts)=>`<label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">${lab}</span><select data-af="${k}" style="min-height:34px;padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)">${opts.map(o=>`<option value="${E(o[0])}"${String(f[k])===String(o[0])?" selected":""}>${E(o[1])}</option>`).join("")}</select></label>`;
   let h=aicHead()+aicTabs("aic-verdicts")+`<p class="lede"><b>${E(A.counts_sentence)}</b> Every name gets a verdict. Each card shows the chart, where the name came from, and how each of the seven voices voted.</p>
   <div class="panel" style="padding:10px 14px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-  ${sel("v","Verdict",[["","All verdicts"],["ADVANCE","Advance"],["HOLD","Hold"],["PASS","Pass"]])}
+  ${sel("v","Verdict",[["","All verdicts"],["ADVANCE","Advance"],["HOLD","Hold"],["SKIP","Skip"]])}
   ${sel("src","Where it came from",[["","Any list"],["Main","Daily Scan Main"],["Watch","Daily Scan Watch"],["ES","Entry Scanner set-up"],["both","On both lists"]])}
   ${sel("sec","Sector",[["","All sectors"],...secs.map(s=>[s,s])])}
   ${sel("theme","Theme",[["","All themes"],...ths.map(s=>[s,s])])}
@@ -1836,7 +1837,7 @@ function aicVoicesTab(){const el=$("v-aic-voices"),A=AICD();if(!A){el.innerHTML=
   h+=A.voices.map(v=>{const rows=A.names.filter(n=>n.stances[v.id]);
     const sl=v.shortlist.map(t=>A.names.find(n=>n.ticker===t)).filter(Boolean);
     return`<div class="panel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h3 style="margin:0">${E(v.name)}</h3><span class="small mute">${E(v.lens)}</span></div>
-    <p class="small" style="margin:6px 0">${E(v.voice_note)}</p><p class="small" style="margin:0 0 6px"><b>${v.counts.ADVANCE}</b> advance · ${v.counts.HOLD} hold · ${v.counts.PASS} pass (first, blind vote).</p>
+    <p class="small" style="margin:6px 0">${E(v.voice_note)}</p><p class="small" style="margin:0 0 6px"><b>${v.counts.ADVANCE}</b> advance · ${v.counts.HOLD} hold · ${avSkip(v.counts)} skip (first, blind vote).</p>
     ${sl.length?`<div class="scroll"><table><thead><tr><th>Its shortlist</th><th class="num">Sure</th><th>Why, in its words</th><th>Committee verdict</th></tr></thead><tbody>${sl.map(n=>{const s=n.stances[v.id];return`<tr><td><b>${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")}</span></td><td class="num">${s.conviction}/5</td><td class="small">${E(s.case_for)}<div class="mute">Acts when: ${E(s.acts_when)}</div></td><td>${avChip(n.verdict)}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="small mute">This voice advanced nothing on the blind vote.</p>`}
     <details style="margin-top:8px"><summary class="small"><b>Every answer (${rows.length} names)</b></summary><div class="scroll"><table style="margin-top:6px"><thead><tr><th>Ticker</th><th>Stance</th><th class="num">Sure</th><th>For</th><th>Against</th></tr></thead><tbody>${rows.map(n=>{const s=n.stances[v.id];return`<tr><td><b>${E(n.ticker)}</b></td><td>${avChip(s.first_stance)}</td><td class="num">${s.conviction}/5</td><td class="small">${E(s.case_for)}</td><td class="small">${E(s.case_against)}</td></tr>`}).join("")}</tbody></table></div></details></div>`}).join("");
   const Q=A.qa;h+=`<div class="panel" style="margin-top:14px;border-left:3px solid var(--o)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h3 style="margin:0">${E(Q.name)}</h3><span class="small mute">Never votes. Challenges the room.</span></div><p class="small" style="margin:6px 0">${E(Q.note||"")}</p>
@@ -2003,7 +2004,7 @@ const trPill=(w)=>`<span class="trp trp-${w.cls}">${E(w.txt)}</span>`;
 const TR_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],trDayS=iso=>iso&&iso.length>=10?(+iso.slice(8,10))+' '+TR_MON[+iso.slice(5,7)-1]:(iso||'');
 const trPct1=v=>(v>0?'+':v<0?'−':'')+(Math.floor(Math.abs(v)*10+0.5)/10).toFixed(1)+'%';
 function trLaneBlock(s){if(!(s.exempt||{}).rebound)return[];const out=[],a=s.aic||{};
-  if(a.verdict==='HOLD'||a.verdict==='PASS'){const n=(a.counts||{}).ADVANCE;out.push(`committee ${a.verdict==='HOLD'?'on hold':'passed'}`+(n!=null?` (${n} of ${a.voters||7} advance)`:''))}
+  if(a.verdict==='HOLD'||a.verdict==='SKIP'||a.verdict==='PASS'){const n=(a.counts||{}).ADVANCE;out.push(`committee ${a.verdict==='HOLD'?'on hold':'skipped it'}`+(n!=null?` (${n} of ${a.voters||7} advance)`:''))}
   const o=(s.evidence||{}).odds||{};if(o.rise15!=null&&o.drop10!=null&&o.drop10>=o.rise15)out.push(`odds lean down (${o.rise15}% chance of +15% against ${o.drop10}% of -10%)`);return out}
 function trOpenLine(t,it){const g=it.gap_pct;
   if(it.state==='SKIPPED')return`opened ${g!=null?trPct1(g):'too far'} over the prior close (2% or more): skipped for the day`;
@@ -2354,7 +2355,7 @@ function trScore(s){const e=s.evidence||{},parts=[];let n=0;
 const trDots=s=>{const sc=trScore(s);return`<div class="tl-dots" title="${E(sc.parts.length?'Evidence: '+sc.parts.join('; '):'No evidence yet')}" aria-label="${sc.n} of 5 evidence dots">${'●'.repeat(sc.n)}<span class="o">${'●'.repeat(5-sc.n)}</span></div>`};
 const trDay=iso=>{try{return new Date(iso+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}catch(e){return iso||''}};
 const TR_TIERW={go:'GO',ready:'READY',broken:'BROKEN',waiting:'WAITING'};
-function trVerdict(s,tier,main){const a=s.aic;if(!a||!trSrcOn('AIC')||a.verdict==='PASS')return'';   /* the badge is for the committee's ADVANCE and HOLD names */const n=a.counts?a.counts.ADVANCE:null;
+function trVerdict(s,tier,main){const a=s.aic;if(!a||!trSrcOn('AIC')||a.verdict==='SKIP'||a.verdict==='PASS')return'';   /* the badge is for the committee's ADVANCE and HOLD names */const n=a.counts?a.counts.ADVANCE:null;
   return`<div><span class="tl-verd v-${E(String(a.verdict).toLowerCase())}">${E(a.verdict)}${n!=null?' '+n+'/'+(a.voters||7):''} · ${TR_TIERW[tier]} · ${E(main)}</span></div>`}
 function trTileMeta(s,tier,main){const tg=trTagsOn(s).map(k=>`<span class="tl-tag" title="${E(k)}">${TR_TAG[k]}</span>`).join(''),fl=trFlipText(s);
   return(tg?`<div class="tl-tags">${tg}</div>`:'')+trDots(s)+trVerdict(s,tier,main)+(fl?`<div><span class="tl-badge${fl.dn?' dn':''}">${E(fl.txt)}</span></div>`:'')}
@@ -2512,7 +2513,7 @@ function trWhyIn(s){const g=s.gate||{},ev=s.evidence||{},ex=s.exempt||{},P=trGat
   if(ex.advance)rows.push(L('Buy levels from the committee','the voices on ADVANCE give the acts-when levels'));
   const a=s.aic;let aicBlock='';
   if(a&&(a.voices||[]).length){const f=a.flip,fl=trFlipText(s);
-    aicBlock=`<div class="small" style="margin:6px 0 2px"><b>The voices</b>${a.counts?` <span class="mute">· ${a.counts.ADVANCE} advance, ${a.counts.HOLD} hold, ${a.counts.PASS} pass</span>`:''}</div>
+    aicBlock=`<div class="small" style="margin:6px 0 2px"><b>The voices</b>${a.counts?` <span class="mute">· ${a.counts.ADVANCE} advance, ${a.counts.HOLD} hold, ${avSkip(a.counts)} skip</span>`:''}</div>
       ${fl?`<div class="small" style="margin:0 0 4px"><span class="tl-badge${fl.dn?' dn':''}">${E(fl.txt)}</span> ${(f.voices||[]).map(v=>E(v.voice[0].toUpperCase()+v.voice.slice(1))+' at '+trNum(v.level)).join(' · ')}</div>`:''}
       <div class="scroll"><table><thead><tr><th>Voice</th><th>Stance</th><th class="num">Conviction</th><th>Acts when</th><th>Wrong if</th></tr></thead><tbody>${a.voices.map(v=>`<tr><td><b>${E(v.id[0].toUpperCase()+v.id.slice(1))}</b></td><td class="small">${E(v.stance)}</td><td class="num">${v.conviction??'–'}</td><td class="small">${E(v.acts_when||'')}</td><td class="small">${E(v.wrong_if||'')}</td></tr>`).join('')}</tbody></table></div>`}
   return`<div class="panel" style="padding:8px 12px;margin:0 0 8px"><div class="small" style="margin-bottom:2px"><b>Why it is on the board</b></div>${rows.join('')}${aicBlock}</div>`}
@@ -2663,7 +2664,7 @@ async function trvPull(){const db=await slDb();if(!db)return;try{const d=await d
 const TRV_STATUS=[['go','GO'],['ready','READY'],['broken','BROKEN'],['waiting','Waiting']],TRV_SRC=['Daily Scan','Entry Scanner','TrendScan','AIC','Shortlist'],TRV_VERD=['ADVANCE','HOLD'];
 function trStrongGroup(s){const sg=TRG().strong_group;return Array.isArray(sg)?sg.includes(s.ticker):!!(s.gate&&s.gate.group)}   /* the Entry Scanner's desk-wide list when it is published, else the gate's own flag */
 function trHasSource(s,k){if(k==='Shortlist')return slHas(s.ticker);if(k==='Daily Scan')return !!s.scan||!!(s.tags&&s.tags['Daily Scan']);if(k==='Entry Scanner')return !!s.entry||!!(s.tags&&s.tags['Entry Scanner']);
-  if(k==='TrendScan')return !!((s.evidence||{}).ts||[]).length;if(k==='AIC')return !!(s.aic&&s.aic.verdict!=='PASS');return false}
+  if(k==='TrendScan')return !!((s.evidence||{}).ts||[]).length;if(k==='AIC')return !!(s.aic&&s.aic.verdict!=='SKIP'&&s.aic.verdict!=='PASS');return false}
 const trCands=A=>Object.values(A.st).filter(x=>x.res.cls!=='off').map(x=>({x,s:x.s,tier:trTierOf(x)||'waiting'}));
 const trChangedSet=()=>new Set(trChangesToday().map(z=>z.tk));
 function trPassV(c,V,skip,chg){const s=c.s;

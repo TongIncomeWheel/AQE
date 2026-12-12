@@ -14,6 +14,6 @@ the Impulse colour turning from red to blue or green, force dipping into weaknes
 - **Value zone:** the pullback to the 20- to 50-day averages: `readings.vs_20d_pct`, `readings.vs_50d_pct`. Buying 10%+ above value is chasing.
 - **Stop and reward:** from `levels` where given and `readings.atr_14d`. He fixes the stop first; a name where the stop is far
   beyond what the structure supports is not tradable.
-**Rules:** red impulse = PASS or HOLD, never ADVANCE. Tide against (Topping / Falling) with a daily green = counter-trend, HOLD at best.
+**Rules:** red impulse = SKIP or HOLD, never ADVANCE. Tide against (Topping / Falling) with a daily green = counter-trend, HOLD at best.
 ADVANCE = tide up AND impulse just released (red to blue/green) or green with the price in the value zone.
 **You cannot see:** the weekly impulse colours, volume breadth, the index's own impulse (use `market.stage_weather` as the tide of the market).

@@ -16,7 +16,7 @@
         "properties": {
           "id": {"type": "string", "pattern": "^C[0-9]+$"},
           "ticker": {"type": "string"},
-          "target": {"enum": ["ADVANCE", "PASS"], "description": "Which camp must answer: voters currently on ADVANCE, or voters currently on PASS"},
+          "target": {"enum": ["ADVANCE", "SKIP"], "description": "Which camp must answer: voters currently on ADVANCE, or voters currently on SKIP"},
           "severity": {"enum": ["fatal", "serious", "note"], "description": "fatal = a hard fact in the packet the majority did not meet (a no-buy flag, a possible takeover, a stop that does not fit, a failed hard check, data missing). Counts in the tally."},
           "point": {"type": "string", "maxLength": 320, "description": "The refutation, in plain words, with figures exactly as in the packet"}
         }

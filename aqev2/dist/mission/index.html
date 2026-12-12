@@ -277,31 +277,32 @@ function enginesBelow(){const s=ST()||{},lv=D.engines.levels,log=(s.log||[]).sli
 
 /* ---------------- committee ---------------- */
 const CM=()=>D.committee;
-const SCOL={ADVANCE:C.up,HOLD:C.gold,PASS:C.dn};
+const SCOL={ADVANCE:C.up,HOLD:C.gold,SKIP:C.dn,PASS:C.dn};   /* PM, 12 Dec: "pass" is now "skip"; older files say PASS */
+const SKW=s=>s==="PASS"?"SKIP":s;const SKN=c=>(c&&(c.SKIP!=null?c.SKIP:c.PASS))||0;
 function cDefault(){const f=CM().full,ks=Object.keys(f);return ks.sort((a,b)=>{const na=CM().names.find(n=>n.t===a),nb=CM().names.find(n=>n.t===b);return(nb.c.ADVANCE||0)-(na.c.ADVANCE||0)||(f[b].conv||0)-(f[a].conv||0)})[0]}
 function committeeScene(){if(!SEL.committee||!CM().names.some(n=>n.t===SEL.committee))SEL.committee=cDefault();const t=SEL.committee,nm=CM().names.find(n=>n.t===t),fu=CM().full[t];
   const V=CM().voices;const nodes=V.map((v,i)=>{const s=fu&&fu.stances[v.id];const st=s?s.s:null,col=st?SCOL[st]:C.faint,cv=s?(s.c||1):0,w=Math.min(1,cv/5);
-    return{id:v.id,label:VNAME[v.id]||v.name,side:i<4?-1:1,size:w,w:st==='PASS'?.15:Math.max(.2,w),col,dash:s&&s.f&&s.f!==s.s,dim:!s,
-      chip:s?`${st.toLowerCase()}, conviction ${cv}${s.f&&s.f!==s.s?`, was ${s.f.toLowerCase()}`:''}`:'no case kept',chipS:s?`${st.toLowerCase()} ${cv}`:'–',chipCol:st?(st==='ADVANCE'?C.upfg:st==='PASS'?C.dnfg:C.gold):C.faint,
+    return{id:v.id,label:VNAME[v.id]||v.name,side:i<4?-1:1,size:w,w:SKW(st)==='SKIP'?.15:Math.max(.2,w),col,dash:s&&s.f&&s.f!==s.s,dim:!s,
+      chip:s?`${SKW(st).toLowerCase()}, conviction ${cv}${s.f&&s.f!==s.s?`, was ${SKW(s.f).toLowerCase()}`:''}`:'no case kept',chipS:s?`${SKW(st).toLowerCase()} ${cv}`:'–',chipCol:st?(st==='ADVANCE'?C.upfg:SKW(st)==='SKIP'?C.dnfg:C.gold):C.faint,
       streams:st==='ADVANCE'?[{k:2+cv,v:.2+.06*cv,dir:-1,col:C.up}]:st==='HOLD'?[{k:2,v:.07,dir:-1,col:C.gold}]:[]}});
   setScene(nodes,{a:t,b:nm.v.toLowerCase(),col:SCOL[nm.v]});const c=nm.c,need=CM().need||3;
-  $('vh').textContent=`${t}: ${nm.v.toLowerCase()}. ${c.ADVANCE||0} of 7 voices advance it (${need} needed), ${c.HOLD||0} hold, ${c.PASS||0} pass.`;
-  $('vp').textContent=`${esc(nm.name)}${nm.sector?', '+nm.sector:''}. Each line is one voice: green light flows in for an advance, gold for a hold, no light for a pass; a dashed line moved its stance when the QA seat challenged it. Session ${CM().session}.`;
-  $('vf').innerHTML=`<span><i style="background:${C.up}"></i>advance</span><span><i style="background:${C.gold}"></i>hold</span><span><i style="background:${C.dn}"></i>pass</span><span>size and light: conviction (1 to 5)</span>`}
+  $('vh').textContent=`${t}: ${SKW(nm.v).toLowerCase()}. ${c.ADVANCE||0} of 7 voices advance it (${need} needed), ${c.HOLD||0} hold, ${SKN(c)} skip.`;
+  $('vp').textContent=`${esc(nm.name)}${nm.sector?', '+nm.sector:''}. Each line is one voice: green light flows in for an advance, gold for a hold, no light for a skip; a dashed line moved its stance when the QA seat challenged it. Session ${CM().session}.`;
+  $('vf').innerHTML=`<span><i style="background:${C.up}"></i>advance</span><span><i style="background:${C.gold}"></i>hold</span><span><i style="background:${C.dn}"></i>skip</span><span>size and light: conviction (1 to 5)</span>`}
 function committeeSide(){const t=SEL.committee,nm=CM().names.find(n=>n.t===t),fu=CM().full[t];if(!nm){$('side').innerHTML='';return}
   let h=`<h2>${esc(t)}<small>${esc(nm.name)}</small></h2><p class="lede">${fu&&fu.setup?esc(fu.setup)+'. ':''}${fu&&fu.close?'Close '+esc(fu.close)+'. ':''}Verdict <b>${esc(nm.v.toLowerCase())}</b>.</p>
-   <div class="kv"><div><small>Advance</small><b class="up">${nm.c.ADVANCE||0}</b></div><div><small>Hold</small><b class="gd">${nm.c.HOLD||0}</b></div><div><small>Pass</small><b class="dn">${nm.c.PASS||0}</b></div></div>`;
-  if(!fu){$('side').innerHTML=h+`<p class="lede">No voice advanced it and the verdict is a pass, so the cases are kept in the AIC archive, not here.</p>`;return}
+   <div class="kv"><div><small>Advance</small><b class="up">${nm.c.ADVANCE||0}</b></div><div><small>Hold</small><b class="gd">${nm.c.HOLD||0}</b></div><div><small>Skip</small><b class="dn">${SKN(nm.c)}</b></div></div>`;
+  if(!fu){$('side').innerHTML=h+`<p class="lede">No voice advanced it and the verdict is skip, so the cases are kept in the AIC archive, not here.</p>`;return}
   if(fu.challenges.length)h+=`<h3>QA seat challenges</h3>${fu.challenges.map(c=>`<div class="voice"><p><span class="tag ${c.severity==='fatal'?'r':''}">${esc(c.severity||'')}</span> on the ${esc((c.target||'').toLowerCase())} camp: ${esc(c.point||'')}</p>${(c.replies||[]).map(r=>`<p><b>${esc(VNAME[r.v]||r.v)}</b> ${esc((r.r||'').toLowerCase())}${r.after?` (now ${esc(r.after.toLowerCase())})`:''}: ${esc(r.a||'')}</p>`).join('')}</div>`).join('')}`;
   h+=`<h3>The seven voices</h3>${CM().voices.map(v=>{const s=fu.stances[v.id];if(!s)return`<div class="voice"><b>${esc(VNAME[v.id]||v.name)}</b> <span class="mu">no answer kept</span></div>`;
-    return`<details class="voice"${s.s==='ADVANCE'?' open':''}><summary><b>${esc(VNAME[v.id]||v.name)}</b><span class="tag ${s.s==='ADVANCE'?'g':s.s==='PASS'?'r':''}">${esc(s.s.toLowerCase())} · ${s.c}</span>${s.f&&s.f!==s.s?`<span class="tag m">was ${esc(s.f.toLowerCase())}</span>`:''}<span class="mu" style="font-size:12px">${esc(v.lens||'')}</span></summary>
+    return`<details class="voice"${s.s==='ADVANCE'?' open':''}><summary><b>${esc(VNAME[v.id]||v.name)}</b><span class="tag ${s.s==='ADVANCE'?'g':SKW(s.s)==='SKIP'?'r':''}">${esc(SKW(s.s).toLowerCase())} · ${s.c}</span>${s.f&&s.f!==s.s?`<span class="tag m">was ${esc(s.f.toLowerCase())}</span>`:''}<span class="mu" style="font-size:12px">${esc(v.lens||'')}</span></summary>
       <p><b>For:</b> ${esc(s.for||'')}</p><p><b>Against:</b> ${esc(s.against||'')}</p>${s.acts?`<p><b>Acts when:</b> ${esc(s.acts)}</p>`:''}${s.wrong?`<p><b>Wrong if:</b> ${esc(s.wrong)}</p>`:''}</details>`}).join('')}`;
   $('side').innerHTML=h}
 function committeeBelow(){const all=CM().names,need=CM().need||3;
   const F2={near:n=>(n.c.ADVANCE||0)===need-1,hold:n=>n.v==='HOLD',adv:n=>n.v==='ADVANCE',all:()=>true};
   let L=all.filter(F2[CF]||F2.near);if(Q)L=all.filter(n=>(n.t+' '+n.name).toLowerCase().includes(Q.toLowerCase()));
-  L=L.slice().sort((a,b)=>(b.c.ADVANCE||0)-(a.c.ADVANCE||0)||(a.c.PASS||0)-(b.c.PASS||0)||a.t.localeCompare(b.t));
-  const dots=n=>{const a=[];['ADVANCE','HOLD','PASS'].forEach(k=>{for(let i=0;i<(n.c[k]||0);i++)a.push(SCOL[k])});return a.map(c=>`<i style="background:${c}"></i>`).join('')};
+  L=L.slice().sort((a,b)=>(b.c.ADVANCE||0)-(a.c.ADVANCE||0)||SKN(a.c)-SKN(b.c)||a.t.localeCompare(b.t));
+  const dots=n=>{const a=[];['ADVANCE','HOLD','SKIP'].forEach(k=>{for(let i=0;i<(k==='SKIP'?SKN(n.c):(n.c[k]||0));i++)a.push(SCOL[k])});return a.map(c=>`<i style="background:${c}"></i>`).join('')};
   const cnt=k=>all.filter(F2[k]).length;
   $('below').innerHTML=`<h2>The committee's ${all.length} names</h2><p>${esc(CM().sentence||'')} Pick a name to see its seven votes.</p>
    <div class="find"><input id="q" type="search" placeholder="Find a ticker or name" value="${esc(Q)}" aria-label="Find a ticker or name"><div class="seg" id="cf">${[['near',`One vote short (${cnt('near')})`],['adv',`Advance (${cnt('adv')})`],['hold',`Hold (${cnt('hold')})`],['all',`All (${all.length})`]].map(([k,l])=>`<button data-f="${k}" aria-pressed="${!Q&&CF===k}">${l}</button>`).join('')}</div></div>
@@ -318,7 +319,7 @@ function hud(){const h=D.hud,s=ST()||{},pp=(LIVE.status&&LIVE.status.paper&&LIVE
     cell('Fear and greed',`<span class="mono">${Math.round(h.fear_greed.score)}</span>`,`a week ago ${Math.round(h.fear_greed.week_ago)}`)+
     cell('Paper book',`<span class="mono">${f1(pp.open_pnl_r)}R</span>`,`${pp.open||0} open · risk ${(pp.open_risk_r??0).toFixed(2)}R`,(pp.open_pnl_r??0)>=0?'up':'dn')+
     cell('Armed alerts',`<span class="mono">${ar.names??'–'}</span>`,`names · ${ar.levels??'–'} levels`)+
-    cell('Committee',`<span class="mono">${a.ADVANCE||0}·${a.HOLD||0}·${a.PASS||0}</span>`,'advance · hold · pass');
+    cell('Committee',`<span class="mono">${a.ADVANCE||0}·${a.HOLD||0}·${SKN(a)}</span>`,'advance · hold · skip');
   $('ses').textContent='Data to '+new Date(D.session+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})+' close';
   const lv=$('live');lv.className='chip'+(LIVE.status||LIVE.money?' live':LIVE.err?' warn':'');
   lv.querySelector('span').textContent=LIVE.status||LIVE.money?`Live · monitor ${String((LIVE.status||LIVE.money).checked_at||'').replace(/^\w+ /,'')}`:LIVE.err?'Live files not readable':'Snapshot';
