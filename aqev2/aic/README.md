@@ -10,7 +10,7 @@ Readings and plain conditions only: AQE makes no decision and sets no size. Ever
 | Step | Who | What |
 |---|---|---|
 | 1 Packet | code (`packet.py`) | One data packet from v2 files only, plus one slice per voice with only the fields its method reads |
-| 2 Blind vote | 7 voices, each its OWN agent, in parallel | O'Neil, Minervini, Livermore, Elder, Seow, Raschke, Wyckoff. Each reads only its method card (`voices/<voice>.md`) + `voices/_common.md` + its own slice, and answers EVERY name: ADVANCE / HOLD / PASS, sureness 1-5, case for, case against, acts when, wrong if |
+| 2 Blind vote | 7 voices, each its OWN agent, in parallel | O'Neil, Minervini, Livermore, Elder, Seow, Raschke, Wyckoff. Each reads only its method card (`voices/<voice>.md`) + `voices/_common.md` + its own slice, and answers EVERY name: ADVANCE / HOLD / SKIP, sureness 1-5, case for, case against, acts when, wrong if |
 | 3 Check | code (`validate.py`) | Schema, every name answered once, no invented figure |
 | 4 Challenge | QA seat (Steenbarger), never votes | Reads the voices' answers on the contested names; writes challenges (fatal / serious / note) |
 | 5 Answers | only the voices whose camp was challenged | STANDS or CONCEDE, through their own method |
@@ -30,11 +30,11 @@ carries where it came from. Entry Scanner catalyst-only names (no set-up) are ou
 1. Seven deciding voices; the QA seat never votes.
 2. A voice's final stance is its stance after round 2 (stands or concedes).
 3. At least 5 of 7 voices must have answered a name, else HOLD.
-4. **ADVANCE** (PM, 2 Dec 2026: "3 out of seven") needs at least 3 of 7 on ADVANCE, more voices on ADVANCE than on PASS, and every FATAL QA challenge on the name answered (STANDS with a figure-checked reply) by a voice still on ADVANCE.
-5. **PASS** needs at least 4 of 7 on PASS. Everything else, ties included, is HOLD.
-6. Strength: an advance with 6 or 7 of 7 = Strong, 5 = Majority, 3 or 4 = Narrow; a hold or pass with 6 or 7 = Strong, 4 or 5 = Majority, fewer = Split.
-7. Contested (QA must look): 3 or more voices on ADVANCE, or 2+ on ADVANCE and 2+ on PASS.
-Bar set by the PM on 2 Dec 2026: ADVANCE 3 of 7 (first run used 4 of 7 and advanced nothing). PASS stays at 4 of 7 and quorum at 5 of 7. The "more on advance than on pass" clause stops a 3-advance, 4-pass name from advancing; it is ours, not the PM's, and open to his view.
+4. **ADVANCE** (PM, 2 Dec 2026: "3 out of seven") needs at least 3 of 7 on ADVANCE, more voices on ADVANCE than on SKIP, and every FATAL QA challenge on the name answered (STANDS with a figure-checked reply) by a voice still on ADVANCE.
+5. **SKIP** needs at least 4 of 7 on SKIP. Everything else, ties included, is HOLD.
+6. Strength: an advance with 6 or 7 of 7 = Strong, 5 = Majority, 3 or 4 = Narrow; a hold or skip with 6 or 7 = Strong, 4 or 5 = Majority, fewer = Split.
+7. Contested (QA must look): 3 or more voices on ADVANCE, or 2+ on ADVANCE and 2+ on SKIP.
+Bar set by the PM on 2 Dec 2026: ADVANCE 3 of 7 (first run used 4 of 7 and advanced nothing). SKIP stays at 4 of 7 and quorum at 5 of 7. The "more on advance than on skip" clause stops a 3-advance, 4-skip name from advancing; it is ours, not the PM's, and open to his view.
 
 ## Files
 | Path | What |
@@ -54,3 +54,5 @@ Bar set by the PM on 2 Dec 2026: ADVANCE 3 of 7 (first run used 4 of 7 and advan
 A missing input file makes the packet FAILED or PARTIAL (status + reason on the page). A name missing a source (weekly stage, sector row, bars) carries
 `missing[]`, shown on its card; voices answer HOLD with low sureness and say what they cannot see. A voice whose form fails validation twice is not counted
 and the page says so.
+
+**Words (PM, 12 Dec 2026): "pass" is now "skip".** "Pass" also meant passing a check or a gate, so the committee's no-vote is SKIP everywhere (forms, tally, verdicts, page, Mission control, trigger book). Files written before 12 Dec say PASS; the tally, the validator, the trigger book and both pages read PASS as SKIP, so old runs and old live sittings still count.

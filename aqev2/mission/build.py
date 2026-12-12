@@ -140,7 +140,7 @@ def main():
     names, full = [], {}
     for n in aic["names"]:
         names.append({"t": n["ticker"], "name": n["name"], "sector": n.get("sector"), "v": n["verdict"], "c": n["counts"], "from": n.get("from")})
-        if n["verdict"] != "PASS" or (n["counts"].get("ADVANCE") or 0) > 0:
+        if n["verdict"] not in ("SKIP", "PASS") or (n["counts"].get("ADVANCE") or 0) > 0:
             full[n["ticker"]] = {"setup": n.get("setup") or n.get("entry_setup"), "close": n.get("close"), "conv": n.get("avg_conviction"),
                                  "stances": {vid: {"s": s.get("stance"), "f": s.get("first_stance"), "c": s.get("conviction"), "for": s.get("case_for"),
                                                    "against": s.get("case_against"), "acts": s.get("acts_when"), "wrong": s.get("wrong_if")}

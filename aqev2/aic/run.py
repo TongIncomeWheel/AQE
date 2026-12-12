@@ -87,7 +87,7 @@ def cmd_check(ses):
     for v in PK.VOICES:
         if v in ok:
             c = {s: sum(1 for a in ok[v]["answers"] if a["stance"] == s) for s in TL.STANCES}
-            print(f"{v}: OK  ADVANCE {c['ADVANCE']} / HOLD {c['HOLD']} / PASS {c['PASS']}")
+            print(f"{v}: OK  ADVANCE {c['ADVANCE']} / HOLD {c['HOLD']} / SKIP {c['SKIP']}")
         else:
             print(f"{v}: {len(bad[v])} issue(s)")
             for i in bad[v][:25]:
@@ -102,7 +102,7 @@ def cmd_contest(ses):
     r1 = round1(ok)
     ct = TL.contested(r1)
     d = run_dir(ses)
-    jdump(d / "contested.json", {"session": ses, "rule": "3+ voices on ADVANCE, or 2+ on ADVANCE and 2+ on PASS", "tickers": ct,
+    jdump(d / "contested.json", {"session": ses, "rule": "3+ voices on ADVANCE, or 2+ on ADVANCE and 2+ on SKIP", "tickers": ct,
                                  "round1": {t: TL.counts(r1[t]) for t in ct}})
     print(f"{len(ct)} contested names -> contested.json: {', '.join(ct)}")
     # QA reads only these records (a big run's whole QA slice is too large to read): the contested names, in full.
@@ -148,6 +148,7 @@ def final_state(ses):
     r1 = round1(ok)
     final = {t: dict(v) for t, v in r1.items()}
     ch = jload(d / "challenges.json") if (d / "challenges.json").exists() else {"challenges": [], "qa_note": "", "session": ses}
+    V.upgrade(ch)
     asks = jload(d / "rebuttal_asks.json") if (d / "rebuttal_asks.json").exists() else {}
     reb, rbad = {}, {}
     for v, a in asks.items():
@@ -180,12 +181,12 @@ def cmd_digest(ses):
     tl = TL.tally(final, fat)
     names = {n["ticker"]: n for n in pk["names"]}
     cnt = {s: sum(1 for t in tl.values() if t["verdict"] == s) for s in TL.STANCES}
-    print(f"SESSION {ses}. {len(tl)} names: ADVANCE {cnt['ADVANCE']}, HOLD {cnt['HOLD']}, PASS {cnt['PASS']}. Voices counted: {len(ok)} of 7; not counted: {', '.join(bad) or 'none'}; rebuttal problems: {rbad or 'none'}")
+    print(f"SESSION {ses}. {len(tl)} names: ADVANCE {cnt['ADVANCE']}, HOLD {cnt['HOLD']}, SKIP {cnt['SKIP']}. Voices counted: {len(ok)} of 7; not counted: {', '.join(bad) or 'none'}; rebuttal problems: {rbad or 'none'}")
     print("MARKET:", json.dumps(pk["market"], ensure_ascii=False)[:1800])
     print("QA NOTE:", ch.get("qa_note"))
     for v, d in ok.items():
         print(f"VOICE NOTE {v}: {d['voice_note']}")
-    order = sorted(tl, key=lambda t: (-tl[t]["counts"]["ADVANCE"], tl[t]["counts"]["PASS"], t))
+    order = sorted(tl, key=lambda t: (-tl[t]["counts"]["ADVANCE"], tl[t]["counts"]["SKIP"], t))
     print("\nADVANCE NAMES AND NEAR-MISSES (verdict, counts, then each voice's own words)")
     for t in order:
         x = tl[t]
@@ -203,9 +204,9 @@ def cmd_digest(ses):
                 for (v, cid), r in reb.items():
                     if cid == c["id"]:
                         print(f"     reply {v} {r['reply']}->{r['stance_after']}: {r['answer']}")
-    print("\nNAMES THAT ARE NOT ADVANCE: HOLD/PASS counts are in the tally; the Chair writes hold_note and pass_note from the counts below")
+    print("\nNAMES THAT ARE NOT ADVANCE: HOLD/SKIP counts are in the tally; the Chair writes hold_note and pass_note from the counts below")
     print("HOLD:", ", ".join(t for t in tl if tl[t]["verdict"] == "HOLD"))
-    print("PASS:", ", ".join(t for t in tl if tl[t]["verdict"] == "PASS"))
+    print("SKIP:", ", ".join(t for t in tl if tl[t]["verdict"] == "SKIP"))
 
 
 def num_bag(obj):
@@ -295,8 +296,8 @@ def cmd_assemble(ses):
                           "verdict": x["verdict"], "strength": x["strength"], "counts": x["counts"], "voters": x["voters"], "note": x["note"],
                           "avg_conviction": round(sum(agree) / len(agree), 1) if agree else None,
                           "stances": stances, "challenges": chs})
-    order = {"ADVANCE": 0, "HOLD": 1, "PASS": 2}
-    names_out.sort(key=lambda n: (order[n["verdict"]], -n["counts"]["ADVANCE"], n["counts"]["PASS"], n["ticker"]))
+    order = {"ADVANCE": 0, "HOLD": 1, "SKIP": 2}
+    names_out.sort(key=lambda n: (order[n["verdict"]], -n["counts"]["ADVANCE"], n["counts"]["SKIP"], n["ticker"]))
     voices_out = []
     for v, d_ in ok.items():
         mine = [(a["conviction"], a["ticker"]) for a in d_["answers"] if next(n for n in names_out if n["ticker"] == a["ticker"])["stances"][v]["first_stance"] == "ADVANCE"]
@@ -305,7 +306,7 @@ def cmd_assemble(ses):
         voices_out.append({"id": v, "name": VOICE_NAMES[v], "lens": VOICE_LENS[v], "voice_note": d_["voice_note"], "counts": c, "shortlist": [t for _, t in mine]})
     sc = pk["scope"]
     counts_sentence = (f"{total} names reviewed ({sc['daily_scan']} from the Daily Scan, {sc['entry_scanner_setup']} from the Entry Scanner's set-up layer, {sc['both']} on both): "
-                       f"{cnt['ADVANCE']} advance, {cnt['HOLD']} hold, {cnt['PASS']} pass.")
+                       f"{cnt['ADVANCE']} advance, {cnt['HOLD']} hold, {cnt['SKIP']} skip.")
     out = {"status": "OK" if not bad and not rbad and pk["status"] == "OK" else "PARTIAL",
            "reason": "; ".join(x for x in [pk["reason"] if pk["status"] != "OK" else None,
                                            f"voices not counted: {', '.join(bad)}" if bad else None,
@@ -314,11 +315,11 @@ def cmd_assemble(ses):
            "rules": {"tally": [
                "Seven deciding voices answer every name blind. The QA seat never votes.",
                "A voice's final stance is its stance after round 2: it keeps it (stands) or moves it (concedes) when the QA seat challenges its camp.",
-               "ADVANCE needs at least 3 of 7 voices on ADVANCE (PM, 2 Dec), more of them on advance than on pass, and every fatal QA challenge on the name answered by a voice that still stands on ADVANCE.",
-               "PASS needs at least 4 of 7 on PASS. Everything else, ties included, is HOLD.",
+               "ADVANCE needs at least 3 of 7 voices on ADVANCE (PM, 2 Dec), more of them on advance than on skip, and every fatal QA challenge on the name answered by a voice that still stands on ADVANCE.",
+               "SKIP needs at least 4 of 7 on SKIP. Everything else, ties included, is HOLD.",
                "At least 5 of 7 voices must have answered a name, else it is HOLD.",
-               "Strength: for an advance, 6 or 7 of 7 is Strong, 5 is Majority and 3 or 4 is Narrow; for a hold or pass, 6 or 7 is Strong, 4 or 5 is Majority, fewer is Split."],
-               "advance_need": TL.NEED_ADVANCE, "pass_need": TL.NEED_PASS,
+               "Strength: for an advance, 6 or 7 of 7 is Strong, 5 is Majority and 3 or 4 is Narrow; for a hold or skip, 6 or 7 is Strong, 4 or 5 is Majority, fewer is Split."],
+               "advance_need": TL.NEED_ADVANCE, "skip_need": TL.NEED_SKIP,
                "scope": sc["rule"], "cadence": "On demand: runs only when the PM says run the AIC."},
            "market": pk["market"], "chair": chair, "voices": voices_out,
            "qa": {"id": "steenbarger", "name": VOICE_NAMES["steenbarger"], "note": ch.get("qa_note"), "challenges": ch["challenges"]},

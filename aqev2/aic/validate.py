@@ -88,6 +88,24 @@ def slice_numbers(session, voice):
     return allowed(bag)
 
 
+LEGACY = {"PASS": "SKIP"}   # PM, 12 Dec 2026: the stance "pass" is now "skip"; a form written the old way still counts
+
+
+def upgrade(doc):
+    """In place: an older PASS stance, verdict or QA target reads as SKIP."""
+    if isinstance(doc, dict):
+        for a in doc.get("answers") or []:
+            if isinstance(a, dict) and a.get("stance") in LEGACY:
+                a["stance"] = LEGACY[a["stance"]]
+        for r in doc.get("replies") or []:
+            if isinstance(r, dict) and r.get("stance_after") in LEGACY:
+                r["stance_after"] = LEGACY[r["stance_after"]]
+        for c in doc.get("challenges") or []:
+            if isinstance(c, dict) and c.get("target") in LEGACY:
+                c["target"] = LEGACY[c["target"]]
+    return doc
+
+
 def schema_issues(doc, name):
     if jsonschema is None:
         return ["jsonschema is not installed: forms cannot be checked (pip install jsonschema)"]
@@ -97,6 +115,7 @@ def schema_issues(doc, name):
 
 
 def check_form(session, voice, doc, scope):
+    upgrade(doc)
     iss = schema_issues(doc, "form.schema.json")
     if iss:
         return iss
@@ -125,6 +144,7 @@ def check_form(session, voice, doc, scope):
 
 
 def check_challenges(session, doc, contested):
+    upgrade(doc)
     iss = schema_issues(doc, "challenge.schema.json")
     if iss:
         return iss
@@ -144,6 +164,7 @@ def check_challenges(session, doc, contested):
 
 def check_rebuttal(session, voice, doc, expected):
     """expected: {challenge_id: {"ticker", "stance"}} addressed to this voice (its round-1 stance)."""
+    upgrade(doc)
     iss = schema_issues(doc, "rebuttal.schema.json")
     if iss:
         return iss
@@ -155,6 +176,7 @@ def check_rebuttal(session, voice, doc, expected):
             iss.append(f"{cid} ({t}): not answered")
             continue
         g = got[cid]
+        e = {**e, "stance": LEGACY.get(e["stance"], e["stance"])}
         if g["ticker"] != t:
             iss.append(f"{cid}: ticker should be {t}")
         if g["reply"] == "STANDS" and g["stance_after"] != e["stance"]:

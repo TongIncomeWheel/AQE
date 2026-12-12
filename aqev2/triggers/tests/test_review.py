@@ -68,7 +68,7 @@ def test_missing_quote_keeps_the_last_tier():
 
 
 def test_market_said_once_book_watch_and_price_note():
-    """Polish (12 Dec): the market is said once at the top, not in every line; held names near the stop or with a live PASS are flagged;
+    """Polish (12 Dec): the market is said once at the top, not in every line; held names near the stop or with a live SKIP (PASS in older files) are flagged;
     one stale price is one sentence in the header."""
     names = {"HHH": {"tier": "go", "changes": []}, "BBB": {"tier": "go", "changes": []}}
     bk = {"stocks": [{"ticker": "HHH", "sources": ["Daily Scan"]}, {"ticker": "BBB", "sources": ["AIC"]}], "holidays": []}
@@ -80,7 +80,7 @@ def test_market_said_once_book_watch_and_price_note():
                  "2026-12-11", SECT, live, quotes={"ok": 330, "wanted": 331, "missing": [], "stale": ["OGN"]})
     assert "the market check fails for all of them" in r["headline"] and r["market"]["check"]["fails_for"] == 2
     assert all("market" in v["fails"] and "market is against" not in v["line"] for v in r["names"].values())
-    assert r["book"]["watch"]["flags"] == {"H1": ["it is 0.9% above its stop 99.0"], "K1": ["the live committee passes on it (6 of 7)"]}
+    assert r["book"]["watch"]["flags"] == {"H1": ["it is 0.9% above its stop 99.0"], "K1": ["the live committee skips it (6 of 7)"]}
     assert "Held names to look at: HHH: it is 0.9% above its stop 99.0; KKK:" in r["book"]["line"]
     assert r["quotes_note"].startswith("Prices: 330 of 331 live this check; OGN had only an earlier day's price")
     assert RV.quotes_note(331, 331) == ""

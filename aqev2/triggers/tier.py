@@ -46,15 +46,15 @@ def macro_contradicts(book_triggers: list, items: dict) -> bool:
 
 
 def lane_block(s: dict) -> list:
-    """Why a name on the Open rebounds lane may not be GO (PM, 4 Dec): the committee is on HOLD or PASS, or the scan's odds lean down
+    """Why a name on the Open rebounds lane may not be GO (PM, 4 Dec): the committee is on HOLD or SKIP, or the scan's odds lean down
     (its chance of -10% is at least its chance of +15%). [] = nothing holds it back. The page's switch "Rebound names need the committee and the odds"."""
     if not (s.get("exempt") or {}).get("rebound"):
         return []
     out = []
     a = s.get("aic") or {}
-    if a.get("verdict") in ("HOLD", "PASS"):
+    if a.get("verdict") in ("HOLD", "SKIP", "PASS"):
         n = (a.get("counts") or {}).get("ADVANCE")
-        out.append(f"committee {'on hold' if a['verdict'] == 'HOLD' else 'passed'}" + (f" ({n} of {a.get('voters') or 7} advance)" if n is not None else ""))
+        out.append(f"committee {'on hold' if a['verdict'] == 'HOLD' else 'skipped it'}" + (f" ({n} of {a.get('voters') or 7} advance)" if n is not None else ""))
     o = (s.get("evidence") or {}).get("odds") or {}
     if o.get("rise15") is not None and o.get("drop10") is not None and o["drop10"] >= o["rise15"]:
         out.append(f"odds lean down ({o['rise15']}% chance of +15% against {o['drop10']}% of -10%)")

@@ -141,7 +141,7 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
     checks = {}
     # conviction (PM, 12 Dec 02:25: "The committee has to review as of newest market info, not just rely on old premarket reads"):
     # only a LIVE committee sitting on this GO, today, can pass it; the morning read is shown, labelled stale
-    vword = lambda a: ("advances it" if a.get("verdict") == "ADVANCE" else "holds it" if a.get("verdict") == "HOLD" else "passes on it")  # noqa: E731
+    vword = lambda a: ("advances it" if a.get("verdict") == "ADVANCE" else "holds it" if a.get("verdict") == "HOLD" else "skips it")  # noqa: E731
     if lv:
         conv_txt = [f"the live committee ({lv.get('at') or 'today'}) {vword(lv)} ({adv} of {voters} advance)"]
     elif morning:
@@ -211,7 +211,7 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
 
 
 def book_watch(paper: dict | None, live: dict | None, session_date: str) -> dict:
-    """Held names that need a look: a live committee PASS today, or a price within STOP_NEAR_PCT above the stop."""
+    """Held names that need a look: a live committee SKIP today, or a price within STOP_NEAR_PCT above the stop."""
     p, reads = paper or {}, (live or {}).get("reads") or {}
     marks, flags, watch = p.get("marks") or {}, {}, []
     for t in p.get("trades") or []:
@@ -219,9 +219,9 @@ def book_watch(paper: dict | None, live: dict | None, session_date: str) -> dict
             continue
         tk, m, fl = str(t.get("ticker", "")).upper(), marks.get(t.get("id")) or {}, []
         lr = reads.get(tk) or {}
-        if lr.get("verdict") == "PASS" and lr.get("session_date") in (None, session_date):
+        if lr.get("verdict") in ("SKIP", "PASS") and lr.get("session_date") in (None, session_date):
             c = lr.get("counts") or {}
-            fl.append(f"the live committee passes on it ({int(c.get('PASS') or 0)} of {int(lr.get('voters') or sum(int(v or 0) for v in c.values()))})")
+            fl.append(f"the live committee skips it ({int(c.get('SKIP', c.get('PASS')) or 0)} of {int(lr.get('voters') or sum(int(v or 0) for v in c.values()))})")
         sd = m.get("stop_dist_pct")
         if sd is not None and sd <= STOP_NEAR_PCT and m.get("stop_state") in (None, "OK"):
             fl.append(f"it is {sd:.1f}% above its stop {t.get('stop')}")

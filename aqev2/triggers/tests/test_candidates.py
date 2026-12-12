@@ -222,11 +222,11 @@ def test_standard_levels_are_watched_by_default():
     assert tier.tag(CD.STD_SOURCE) == "Desk standard levels" and tier.watched(_std_rows()[0], {})
 
 
-# ---------------------------------------------------------------- AIC: a PASS voice's levels are never used (PM, 7 Dec)
+# ---------------------------------------------------------------- AIC: a SKIP voice's levels are never used (PM, 7 Dec; "pass" before 12 Dec, still read)
 def test_a_hold_name_uses_only_the_levels_of_voices_that_did_not_vote_pass(tmp_path, monkeypatch):
     its = [{"ticker": "H", "role": "acts", "kind": "close_above", "level": 50.0, "source": "AIC oneil (hold)", "session": "2026-12-04", "plain": "x"},
            {"ticker": "H", "role": "wrong", "kind": "close_below", "level": 47.0, "source": "AIC weis (pass)", "session": "2026-12-04", "plain": "x"},
-           {"ticker": "P", "role": "wrong", "kind": "close_below", "level": 20.0, "source": "AIC weis (pass)", "session": "2026-12-04", "plain": "x"},
+           {"ticker": "P", "role": "wrong", "kind": "close_below", "level": 20.0, "source": "AIC weis (skip)", "session": "2026-12-04", "plain": "x"},
            {"_ctx": {"H": {"verdict": "HOLD", "name": "H"}, "P": {"verdict": "HOLD", "name": "P"}}}]
     monkeypatch.setattr(CD.S, "daily_scan", lambda: ({"status": "MISSING", "reason": "test"}, []))
     monkeypatch.setattr(CD.S, "entry_scanner", lambda *a, **k: ({"status": "MISSING", "reason": "test"}, []))
@@ -234,4 +234,4 @@ def test_a_hold_name_uses_only_the_levels_of_voices_that_did_not_vote_pass(tmp_p
     monkeypatch.setattr(CD.S, "_load", lambda name: (None, "test"))
     c = CD.build(panel_path=tmp_path / "missing.parquet")
     assert [i["source"] for i in c["items"]["H"]] == ["AIC oneil (hold)"]   # the pass voice's wrong-if is dropped: it can never mark H broken
-    assert "P" not in c["items"] and any("voted pass" in r for r in c["none"]["P"])
+    assert "P" not in c["items"] and any("voted skip" in r for r in c["none"]["P"])
