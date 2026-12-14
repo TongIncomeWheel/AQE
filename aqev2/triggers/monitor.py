@@ -36,6 +36,7 @@ from common import NY, SGT, sgt_stamp  # noqa: E402
 DIST = Path(__file__).resolve().parents[1] / "dist"
 BASE = "https://financialmodelingprep.com/stable"
 SETTLE_MIN = 45  # one settling run is allowed this long after the close
+CATCHUP_AFTER_MIN = 20  # a session no run settled is settled by any later run from this long after its close (PM, 14 Dec: 11 Dec was never settled)
 PREMARKET_FROM = (8, 0)  # ET: the first sync of the day reads the premarket (08:00 to 09:30)
 MAX_SPREAD_PCT = 2.0     # a premarket quote wider than this is not a reliable price
 
@@ -175,6 +176,31 @@ def premarket_block(book: dict, quotes: dict, pm_q: dict, now: datetime, pm_trad
     return {"names": names, "summary": summary}
 
 
+def last_session(now: datetime, holidays: dict) -> str | None:
+    """The newest US session (ET date) whose close was at least CATCHUP_AFTER_MIN ago."""
+    et = now.astimezone(NY)
+    for i in range(10):
+        day = et.date() - timedelta(days=i)
+        h = holidays.get(day.isoformat(), {})
+        if day.weekday() >= 5 or h.get("closed"):
+            continue
+        ch, cm = (int(x) for x in (h.get("close") or "16:00").split(":"))
+        if et >= datetime(day.year, day.month, day.day, ch, cm, tzinfo=NY) + timedelta(minutes=CATCHUP_AFTER_MIN):
+            return day.isoformat()
+    return None
+
+
+def catch_up(ph: dict, prev: dict, now: datetime, holidays: dict) -> dict:
+    """Outside the settling window (closed, or premarket), a session that no run settled is settled now (GitHub drops scheduled runs:
+    on 11 Dec the only run in the window came 45 seconds after the close, before the day's bar was published). Else ph unchanged."""
+    if ph["phase"] not in ("closed", "premarket"):
+        return ph
+    ls = last_session(now, holidays)
+    if ls and (prev.get("settled_session") or "") < ls:
+        return {"phase": "settle", "session_date": ls, "minutes": None, "catch_up": True}
+    return ph
+
+
 def load_holidays() -> dict:
     rows = _get("holidays-by-exchange?exchange=NASDAQ") or []
     return {r["date"]: {"closed": bool(r.get("isFullyClosed")), "close": r.get("adjCloseTime")} for r in rows if r.get("date")}
@@ -209,7 +235,12 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     armed_info = AR.apply(book, aset, awhy)
     book.pop("candidates", None)   # (every module's levels for every name: only the page needs them, to arm)
     prev = json.loads(prev_path.read_text(encoding="utf-8")) if prev_path.exists() else {}
-    ph = market_phase(now, load_holidays())
+    hols = load_holidays()
+    ph = market_phase(now, hols)
+    if not force:
+        ph = catch_up(ph, prev, now, hols)
+        if ph.get("catch_up"):
+            print(f"catch-up: settling the {ph['session_date']} session, which no run settled")
     if ph["phase"] == "closed" and not force:
         print(f"skip: {ph.get('why')}")
         return None

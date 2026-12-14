@@ -17,7 +17,7 @@
 name: Triggers monitor
 on:
   schedule:
-    - cron: '*/5 12-21 * * 1-5'   # from 12:00 UTC so the first sync of a summer day is the 08:00 ET premarket read (in winter 12:xx UTC is before 08:00 ET and monitor.py skips it)
+    - cron: '*/5 12-22 * * 1-5'   # to 22:55 UTC (14 Dec): the settle after a winter close (21:00 UTC) gets more than one chance, and any later run catches up a missed one; from 12:00 UTC so the first sync of a summer day is the 08:00 ET premarket read (in winter 12:xx UTC is before 08:00 ET and monitor.py skips it)
   workflow_dispatch:
     inputs:
       force:
