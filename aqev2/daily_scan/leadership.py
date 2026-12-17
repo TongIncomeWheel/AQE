@@ -191,11 +191,12 @@ def select(read: dict, members: dict, theme_members: dict, stock_ch: dict) -> di
     """The names. members: {ticker: Sector drill-down row + 'etf'}; theme_members: {theme: [tickers]}; stock_ch: {ticker: (1d, 3d, 5d)}.
     -> {rows (every pick, unsorted), funnel, near (one check short), not_read (in a leading group, no drill-down row)}."""
     lead_e = {s["etf"] for s in read["sectors"] if s.get("name") in read["leaders_short"]}
+    sec_name = {s["etf"]: s.get("name") for s in read["sectors"]}     # the read's own sector names (leadership.json may shorten them)
     spy3 = (read.get("spy") or {}).get("chg_3d")
     pool: dict[str, list] = {}
     for t, m in members.items():
         if m.get("etf") in lead_e:
-            pool.setdefault(t, []).append({"kind": "sector", "name": SECTORS.get(m["etf"], m.get("sector")), "etf": m["etf"]})
+            pool.setdefault(t, []).append({"kind": "sector", "name": sec_name.get(m["etf"]) or SECTORS.get(m["etf"], m.get("sector")), "etf": m["etf"]})
     for th in read["leading_themes"]:
         for t in theme_members.get(th) or []:
             pool.setdefault(t, []).append({"kind": "theme", "name": th})

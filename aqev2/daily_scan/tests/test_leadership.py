@@ -194,6 +194,9 @@ def test_build_uses_the_file_and_fails_loud_without_the_drill_down():
     lf = {"status": "OK", "as_of": SES, "sectors": [{"etf": "XLE", "name": "Energy"}], "themes": [], "leaders_short": ["Energy"]}
     doc = LP.build(p, DATES[-1], d, [], {}, lambda g: {}, sq, lf, None, write_archive=False)
     assert doc["status"] == "OK" and doc["source"]["used"] and [r["ticker"] for r in doc["rows"]] == ["CYB"]
+    lf2 = {**lf, "sectors": [{"etf": "XLE", "name": "Energy (short name)"}], "leaders_short": ["Energy (short name)"], "leaders_short_themes": []}
+    doc2 = LP.build(p, DATES[-1], d, [], {}, lambda g: {}, sq, lf2, None, write_archive=False)
+    assert doc2["rows"][0]["groups"] == [{"kind": "sector", "name": "Energy (short name)", "etf": "XLE"}]   # the file's own sector names
     bad = LP.build(p, DATES[-1], d, [], {}, lambda g: {}, None, lf, None, write_archive=False)
     assert bad["status"] == "FAILED" and "Sector drill-down" in bad["reason"]
     stale = LP.build(p, DATES[-1], d, [], {}, lambda g: {}, {**sq, "session": "2026-01-02"}, lf, None, write_archive=False)
