@@ -263,7 +263,12 @@ def pilot_dist(tmp, lp, std_meta=True):
     trg = {"session": SES, "candidates": {"session": SES, "names": {"NETX": {"stock": {"ticker": "NETX"}, "triggers": [
         {"session": SES, "valid_until": "2026-12-31", "role": "wrong", "kind": "close_below", "level": 97.0, "id": "aaaa", "sources": ["TrendScan: x"],
          "texts": ["t"], "active_from": "2026-12-17"}]}}, "none": {}, "none_reasons": [], "std_meta": meta if std_meta else None}}
-    for n, v in (("data.json", data), ("sector_query.json", sq), ("triggers.json", trg), ("shortlist.json", {"items": []}),
+    lead = {"status": "OK", "reason": None, "as_of": SES, "leaders_short": ["Technology"], "rotation": {"flag": True, "text": "x"},
+            "sectors": [{"etf": "XLK", "name": "Technology", "chg_1d": 1.0, "chg_3d": 6.2, "chg_5d": 4.0, "rank_1d": 1, "rank_3d": 1, "rank_5d": 1,
+                         "rank_long": 7, "rotation": "rising"},
+                        {"etf": "XLV", "name": "Health Care", "chg_1d": -1.0, "chg_3d": -0.7, "chg_5d": -4.1, "rank_1d": 10, "rank_3d": 9, "rank_5d": 7,
+                         "rank_long": 1, "rotation": "fading"}]}   # the funnel's money stage reads it (PR #227): without it the list is loud PARTIAL
+    for n, v in (("data.json", data), ("sector_query.json", sq), ("triggers.json", trg), ("shortlist.json", {"items": []}), ("leadership.json", lead),
                  ("entry_scanner.json", {"session": SES, **({"leadership_pass": lp} if lp is not None else {})})):
         (tmp / n).write_text(json.dumps(v))
 
@@ -276,7 +281,8 @@ def test_pilot_list_gets_its_own_leadership_group_and_skips_pinned_names(tmp_pat
     out = W.build_list()
     it = {i["t"]: i for i in out["items"]}
     assert "NETX" in it and "PINN" not in it
-    assert it["NETX"]["groups"] == ["Leadership pass: Technology, Cyber Security"] and it["NETX"]["src"].startswith("Pilot: Leadership pass")
+    # with the funnel's money read on (PR #227) NETX is also an RS leader in a leading sector: both groups, the pass among them
+    assert "Leadership pass: Technology, Cyber Security" in it["NETX"]["groups"] and "Leadership pass" in it["NETX"]["src"]
     assert out["counts"]["Leadership pass"] == 1 and out["leadership_pass"]["names"] == 1 and out["status"] == "OK"
     assert "Leadership pass" in out["rule"]
 

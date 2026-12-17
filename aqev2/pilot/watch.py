@@ -78,7 +78,8 @@ def build_list() -> dict:
     wx = fg.get("weather") or SG.weather_read(w.get("passed"), w.get("known"), w.get("word"))
     money = {e: SG.money_for(e, [], mt, wx["risk_off"]) for e in (mt.get("etfs") or {})}
     etfs = sorted(e for e, m in money.items() if m["ok"])                         # the sectors where the money is (the funnel's money stage)
-    held_back = {e: money[e]["line"] for e in (sec.get("strong_etfs") or []) if e not in etfs}   # strong on the slow test, held back by the money stage
+    held_back = {e: (money[e]["line"] if e in money else "Money: no short-term read for this sector, so it is held back (LOUD: the money read is missing)")
+                 for e in (sec.get("strong_etfs") or []) if e not in etfs}   # strong on the slow test, held back by the money stage
     f = CFG["rs_leader"]
     skip = {t: why for t, why in CFG["deal_pinned"].items()}
     by_t: dict[str, dict] = {}
