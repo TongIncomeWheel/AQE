@@ -17,7 +17,12 @@ The list (one rule, written out in `rule` on the file):
      50-day (not stretched), within 25% of its 52-week high (room, and near leadership).
   3. Special watch (PM, 10 Dec): every stock of the Gambling, Gambling Online, Advertising Technology and Cyber Security
      theme baskets, whatever their sector.
-  4. Names pinned by an agreed deal are left out (they cannot run); the list and reason are in config.json.
+  4. Leadership pass (PM, 17 Dec): every name of the day's Leadership pass (dist/entry_scanner.json leadership_pass,
+     daily_scan/leadership.py): the strong stocks (rising or basing stage, 12-month strength 80+, 6+ of 8 trend checks, ahead of
+     the S&P 500 over 3 sessions) of the sector funds and theme baskets leading over the last 3 and 5 sessions, whatever the slow
+     strong-sector test says. Their own group, so the trigger book gives them levels (an Entry Scanner set-up's, else the desk's
+     standard levels) and the arm watches them. A GO on them still passes the monitor's gate and the GO review (sector and book caps).
+  5. Names pinned by an agreed deal are left out (they cannot run); the list and reason are in config.json.
   The PM's own shortlist is always armed as well. AQE makes no decision and sets no size: these are levels to watch.
 """
 from __future__ import annotations
@@ -33,6 +38,7 @@ ROOT = HERE.parent.parent
 DIST = ROOT / "aqev2" / "dist"
 sys.path.insert(0, str(ROOT / "aqev2" / "triggers"))
 import armed as AR  # noqa: E402
+from check import trigger_id  # noqa: E402  (the book's own level id, so a topped-up level is the same level the book would write)
 
 SGT = ZoneInfo("Asia/Singapore")
 CFG = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
@@ -99,6 +105,20 @@ def build_list() -> dict:
         for b in names:
             for t in (baskets.get(b) or {}).get("constituents", []):
                 add(t, f"Special watch: {label}", f"{label} special watch ({b} basket)")
+    # 4. the Leadership pass (PM, 17 Dec): its own group; a missing, failed or stale pass is LOUD (status + reason), never silent
+    lp = (_load("entry_scanner.json") or {}).get("leadership_pass")
+    lp_note = None
+    if not lp:
+        lp_note = "the Leadership pass is not in dist/entry_scanner.json (run the build), so its group is empty today"
+    elif lp.get("status") == "FAILED":
+        lp_note = f"the Leadership pass failed, so its group is empty today: {lp.get('reason')}"
+    elif trg.get("session") and lp.get("session") != trg.get("session"):
+        lp_note = f"the Leadership pass is for {lp.get('session')}, not the {trg.get('session')} trigger book, so its group is empty today"
+    else:
+        for r in lp.get("rows") or []:
+            g = ", ".join(x["name"] for x in r.get("groups") or [])
+            add(r["ticker"], f"Leadership pass: {g}",
+                f"{g} lead{'s' if len(r.get('groups') or []) == 1 else ''} over the last 3 and 5 sessions; levels from {(r.get('levels') or {}).get('source') or 'the trigger book'}")
     items = []
     for t, e in sorted(by_t.items()):
         m = member.get(t) or {}
@@ -110,8 +130,13 @@ def build_list() -> dict:
         for g in it["groups"]:
             k = g.split(":")[0]
             counts[k] = counts.get(k, 0) + 1
-    out = {"status": "OK" if strong else "PARTIAL",
-           "reason": None if strong else "no sector passes the desk's strong-sector test today: only the special watch is armed",
+    why = [x for x in (None if strong else "no sector passes the desk's strong-sector test today: only the special watch and the Leadership pass are armed",
+                       lp_note) if x]
+    out = {"status": "OK" if not why else "PARTIAL", "reason": "; ".join(why) or None,
+           "leadership_pass": {"status": (lp or {}).get("status") or "MISSING", "reason": lp_note or (lp or {}).get("reason"),
+                               "session": (lp or {}).get("session"), "leading_sectors": (lp or {}).get("leading_sectors"),
+                               "leading_themes": (lp or {}).get("leading_themes"),
+                               "names": sum(1 for it in by_t.values() if any(g.startswith("Leadership pass") for g in it["groups"]))},
            "session": trg.get("session"), "built_at": now.strftime("%a %d %b %H:%M SGT"), "strong_sectors": strong, "strong_etfs": etfs,
            "rule": __doc__.split("The list (one rule, written out in `rule` on the file):")[1].strip(),
            "pilot": {k: CFG[k] for k in ("start", "end", "why")}, "excluded_deal_pinned": skip,
@@ -130,8 +155,12 @@ def arm(out_path: str) -> dict:
             seen.add(r["t"])
             L.append(r)
     names, none, by, lv = {}, {}, {}, 0
+    lp_rows = {r["ticker"]: r for r in ((_load("entry_scanner.json") or {}).get("leadership_pass") or {}).get("rows") or []}
+    topped = []
     for r in L:
         c = AR.cand_entry(C, r["t"])
+        if "Leadership pass" in (r.get("src") or "") and r["t"] in lp_rows:
+            c = _leadership_topup(C, r["t"], c, lp_rows[r["t"]], topped)
         if c and c.get("triggers"):
             names[r["t"]] = {"stock": c["stock"], "triggers": c["triggers"], "from": r.get("src") or ""}
             lv += len(c["triggers"])
@@ -145,10 +174,35 @@ def arm(out_path: str) -> dict:
     now = datetime.now(SGT)
     a = {"version": 1, "armed_at": now.strftime("%a %d %b %H:%M SGT"), "armed_at_iso": now.astimezone(ZoneInfo("UTC")).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
          "session": C.get("session") or trg.get("session"), "book_built_at": trg.get("built_at"), "tickers": [r["t"] for r in L], "names": names, "none": none,
-         "counts": {"names": len(names), "levels": lv, "by_module": by, "no_level": len(none)},
+         "counts": {"names": len(names), "levels": lv, "by_module": by, "no_level": len(none), "leadership_topped_up": topped},
          "armed_by": "Pilot routine (watch.py arm): the PM's shortlist plus the pilot list, PM 10 Dec"}
     Path(out_path).write_text(json.dumps(a), encoding="utf-8")
     return a
+
+
+def _leadership_topup(C: dict, tk: str, c: dict | None, row: dict, topped: list) -> dict | None:
+    """A Leadership pass name must be armed with a buy level (PM, 17 Dec). The book gives the desk's standard levels only to a name no module
+    gives a level, so a name whose only module level is a wrong-if line (a TrendScan line already broken through, say) would be armed with no
+    buy level. Then add the pass's own standard buy levels (the same numbers the book's standard_levels computes, in the book's own form and id)."""
+    lv = row.get("levels") or {}
+    m = C.get("std_meta")
+    if lv.get("source") != "Desk standard levels" or not m or (c and any(t.get("role") == "acts" for t in c.get("triggers") or [])):
+        return c
+    have = {t["id"] for t in (c or {}).get("triggers") or []}
+    add = []
+    for i, (role, kind) in enumerate(zip(m["roles"], m["kinds"])):
+        level = {"close_above": lv.get("breakout"), "price_below": lv.get("ma21"), "close_below": lv.get("stop")}.get(kind)
+        if level is None:
+            continue
+        tid = trigger_id({"ticker": tk, "role": role, "kind": kind, "level": level})
+        if tid not in have:
+            add.append({"session": m["session"], "valid_until": m["valid_until"], "role": role, "kind": kind, "level": level, "id": tid,
+                        "sources": [m["source"]], "texts": [m["texts"][i].replace("{x}", f"{level:.2f}")], "active_from": m["active_from"]})
+    if not add:
+        return c
+    topped.append(tk)
+    stock = (c or {}).get("stock") or {**json.loads(json.dumps(AR.STD_STOCK_DEFAULTS)), "ticker": tk, "name": row.get("name"), "sector": row.get("sector")}
+    return {"stock": stock, "triggers": ((c or {}).get("triggers") or []) + add}
 
 
 def log(status_path: str) -> dict:

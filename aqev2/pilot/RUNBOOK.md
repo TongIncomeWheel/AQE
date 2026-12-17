@@ -75,8 +75,9 @@ Commit the day's outputs (build outputs, house view, AIC run and archive, `aqev2
 and merge it (PM standing rule: daily data PRs merge without asking). Update `aqev2/agents/triggers/MEMORY.md` with one line.
 
 Push notification to the PM, a few sentences, answer first: the market call; the AIC count (advance / hold / pass and the
-advance names); how many names are armed and how many levels; what changed in the pilot list (added, dropped); anything
-that failed (LOUD).
+advance names); how many names are armed and how many levels; what changed in the pilot list (added, dropped); the Leadership
+pass (PM, 17 Dec: which sector funds and themes lead over 3 and 5 sessions, how many names, and the AIC verdicts on them;
+`pilot_watch.json` -> `leadership_pass`, Daily Scan -> Leadership pass tab); anything that failed (LOUD).
 
 ## 8b. The GO list, acting on it, the held book (PM, 11 Dec: "how we get the GO list, how we act on it, what we do about the held book and its stops")
 **How the GO list is made.** The monitor checks every armed level every 5 minutes. A name is **GO** only when all of these hold:

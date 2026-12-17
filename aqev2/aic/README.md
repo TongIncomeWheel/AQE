@@ -1,7 +1,7 @@
 # AIC: the AI Committee (AQEv2)
 
-Seven independent voices and one QA seat review every Daily Scan Main + Watch name and every Entry Scanner stock that clears the
-Set-up layer (about 97 names). Code tallies. The Chair (the orchestrator) writes the CIO write-up from the tally and the voices'
+Seven independent voices and one QA seat review every Daily Scan Main + Watch name, every Entry Scanner stock that clears the
+Set-up layer, and every Leadership pass name (PM 17 Dec; about 310 names on the 16 Dec close). Code tallies. The Chair (the orchestrator) writes the CIO write-up from the tally and the voices'
 own words. Shown on the desk under **AIC**: CIO write-up, Verdicts, Voices.
 **On demand only (PM 2 Dec 2026):** it runs when the PM says "run the AIC" in chat. Nothing is scheduled. Nothing runs on the PM's laptop.
 Readings and plain conditions only: AQE makes no decision and sets no size. Everything is v2: no `aegis/output`, no v1 file.
@@ -22,9 +22,13 @@ Agent count per run: 7 voices (+ up to 7 re-spawns for round 2) + 1 QA, in paral
 (a fresh context each, isolation by construction). Voices write their answers by hand in parts of about 25 names; a script or template that
 generates answers is rejected by the Chair (a first trial run found voices templating 97 answers in a minute; the protocol now forces parts).
 
-## Scope (PM 2 Dec)
-Daily Scan Main + Watch (`dist/scan.json` rows) UNION Entry Scanner rows with `layers.setup.ok` (`dist/entry_scanner.json`). De-duplicated; each name
-carries where it came from. Entry Scanner catalyst-only names (no set-up) are out of scope.
+## Scope (PM 2 Dec; third source PM 17 Dec)
+Daily Scan Main + Watch (`dist/scan.json` rows) UNION Entry Scanner rows with `layers.setup.ok` (`dist/entry_scanner.json`) UNION the
+**Leadership pass** (`dist/entry_scanner.json` → `leadership_pass.rows`, built by `daily_scan/leadership.py`: the strong stocks of the sector
+funds and theme baskets leading over the last 3 and 5 sessions, with fresh levels). De-duplicated; each name carries where it came from
+(`from`, `in_lists.leadership`, and a `leadership_pass` block every voice sees). A missing or failed pass makes the packet PARTIAL with the
+reason (LOUD), never FAILED. `scope.leadership_pass` counts its names, `scope.leadership_only` those on no other list.
+Entry Scanner catalyst-only names (no set-up) are out of scope.
 
 ## Tally rules (`tally.py`, in code, never by the Chair)
 1. Seven deciding voices; the QA seat never votes.
