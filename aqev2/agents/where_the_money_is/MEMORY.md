@@ -53,7 +53,7 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 - Page: Summary (rotation line under the lede; 11-sector table after the strong-test panel) and Sectors (rotation line
   under the title; section 3 sectors; section 4 themes: top 10 + details with all 96). Columns put 5-day rank,
   longer rank and Move first so the comparison fits a phone.
-- Tests: `aqev2/tests/test_leadership.py` (14).
+- Tests: `aqev2/tests/test_money_leadership.py` (14).
 
 ## PM decisions that bind this section
 - **Writing rule (PM 30 Nov, binding; full text `.claude/skills/market-brief/SKILL.md`)** for the Money Summary write-up (`house_view.json` `money[session]`), written after each daily note: bottom line first with the call in bold; plain headers; tables for comparisons; say what every number means; no trading shorthand (no fund ticker without its name); end with what would change the read.

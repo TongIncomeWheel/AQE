@@ -116,7 +116,7 @@ slow read) while money had moved into technology, chips and cyber security for t
   Other sections (Triggers, Dashboard) read these names. Readings only: no decision, no size.
 - **On the page:** Where the money is Summary (rotation line under the title, the 11-sector table after the strong
   tests) and Sectors (rotation line under the title; section 3 sectors, section 4 themes with the full list).
-- Tests: `python -m pytest aqev2/tests/test_leadership.py -q` (no network).
+- Tests: `python -m pytest aqev2/tests/test_money_leadership.py -q` (no network).
 
 ## Claude's house view
 
