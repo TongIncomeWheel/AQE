@@ -402,6 +402,7 @@ span.dsh-word.dsh-fgw-xf,span.dsh-word.dsh-fgw-f,span.dsh-word.dsh-fgw-n,span.ds
 <script src="triggers.js" onerror="this.remove()"></script>
 <script src="money_live_ref.js" onerror="this.remove()"></script>
 <script src="fear_greed.js" onerror="this.remove()"></script>
+<script src="leadership.js" onerror="this.remove()"></script>
 <script>
 {
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -742,10 +743,12 @@ function sectors(){
   const el=$('v-sectors'),B=D.brief;if(!B||B.status!=='OK'){el.innerHTML=unavail(B,'Sectors');return}
   const CS=window.AQE_CS&&window.AQE_CS.status==='OK'?window.AQE_CS:null;let html='';
   const rows=((B.sectors||{}).rows||[]),strong=rows.filter(r=>r.assessment==='STRONG').map(r=>r.name),weak=rows.filter(r=>r.assessment==='WEAK').map(r=>r.name);
-  html+=`<h2>Sectors: ${strong.length?'strong '+E(strong.join(', ')):'none strong'}${weak.length?'; weakest '+E(weak.join(', ')):''}</h2><p class="lede">${E(dShort(B.as_of))} close. Breadth is the share of each sector's members above their averages.</p><p style="margin:8px 0 0"><a href="#sector-q">See every stock inside a sector, what drives it and where the movers are: Sector drill-down →</a></p>`;
+  html+=`<h2>Sectors: ${strong.length?'strong '+E(strong.join(', ')):'none strong'}${weak.length?'; weakest '+E(weak.join(', ')):''}</h2>${leadLine()}<p class="lede">${E(dShort(B.as_of))} close. Breadth is the share of each sector's members above their averages.</p><p style="margin:8px 0 0"><a href="#sector-q">See every stock inside a sector, what drives it and where the movers are: Sector drill-down →</a></p>`;
   const csSec={};if(CS){const m={'Information Technology':'Technology','Consumer Discretionary':'Discretionary','Consumer Staples':'Staples','Communication Services':'Communication'};Object.entries(CS.sector_assessment||{}).forEach(([k,v])=>csSec[m[k]||k]=v)}
   html+=sec('1','Sector table','SPDR sector funds; breadth = share of each sector\'s members (AQE sector map) above their averages. CS = the CS Weekly\'s label for the same sector (orange where it differs from ours).',tbl(['Sector','1d','1w','1m','3m','YTD','% >5d','% >20d','% >50d','% >200d','Assessment','CS','Stage'],((B.sectors||{}).rows||[]).map(r=>{const b=r.breadth||{};return`<tr><td><b>${E(r.etf)}</b> ${E(r.name)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${pc(r.chg_1w)}</td><td class="num">${pc(r.chg_1m)}</td><td class="num">${pc(r.chg_3m)}</td><td class="num">${pc(r.ytd)}</td>${['above_5','above_20','above_50','above_200'].map(k=>`<td class="num" style="${gfill(b[k])}">${N(b[k],0)}</td>`).join('')}<td><span class="chip ${r.assessment==='STRONG'?'c-g':r.assessment==='WEAK'?'c-r':'c-y'}">${E(r.assessment)}</span></td><td class="small ${csSec[r.name]?(csSec[r.name]===r.assessment?'':'no'):'na'}">${E(csSec[r.name]?csSec[r.name].toLowerCase():'–')}</td><td class="small">${E(r.stage||'–')}</td></tr>`})));
   html+=sec('2','Strong sectors: the desk\'s one test','Every section that calls a sector strong (Where the money is, the Daily Scan, Top picks, the Entry Scanner, Triggers) reads this result. STRONG in the table above = passes this test; BROAD = half or more of its stocks above the 50-day but not strong.',strongTable(B));
+  html+=sec('3','Short-term leadership: the last 1, 3 and 5 sessions','A fast read beside the longer rank: it moves days before the strong-sector test does. '+leadSecNote(),leadSecTable());
+  html+=sec('4','Themes on the short read','Each theme is the Theme leaders tab\'s equal-weight basket, ranked by its gain over the last 5 sessions (1 = the biggest). Leading = the desk\'s strong-theme flag (trending up and in the top 20% on 1-month strength). Top 10 shown; open the full list below.',leadThemes());
 
   el.innerHTML=html}
 
@@ -825,6 +828,33 @@ themes=function(){_themes0();const T=D.themes;if(!T||T.status!=='OK')return;cons
     rankBars(`${w?'Worst':'Best'} 12 this week`,`Themes by weekly return, ${w?'worst':'best'} first.`,mv,{diverging:true,fmt:pct}),themes)};
 
 
+/* ---------------- Short-term leadership (aqev2/leadership.py -> window.AQE_LEAD; PM 17 Dec) ----------------
+   Sectors and themes over the last 1, 3 and 5 sessions beside the desk's longer sector rank, and the rotation line.
+   Shown on the Where the money is Summary and on Sectors. A missing file or a failed read is loud. */
+const LEAD=()=>window.AQE_LEAD||null;
+function leadMissing(){const L=LEAD();
+  if(!L)return`<div class="warn"><b>Short-term leadership is not in this build.</b> Press Build data &amp; refresh.</div>`;
+  if(L.status==='UNAVAILABLE')return`<div class="warn"><b>Short-term leadership not read this run.</b> ${E(L.reason||'source missing')}</div>`;
+  return''}
+function leadLine(){const miss=leadMissing();if(miss)return miss;const L=LEAD(),R=L.rotation||{},ses=(D.meta||{}).session;
+  const stale=ses&&L.as_of!==ses?`<div class="warn">The short-term read is from the ${E(dShort(L.as_of))} close; the rest of the page is from the ${E(dShort(ses))} close. Press Build data &amp; refresh.</div>`:'';
+  const part=L.status==='PARTIAL'?`<p class="small" style="margin:6px 0 0;color:var(--rfg)">Part of this read is missing: ${E(L.reason||'')}</p>`:'';
+  const th=L.leaders_short_themes||[];
+  return`<div class="panel" style="margin-top:16px;border-left:3px solid ${R.flag?'var(--o)':'var(--gold)'}"><div class="kick">Short-term leadership · ${E(dShort(L.as_of))} close</div><p style="margin:6px 0 0">${R.flag?`<b>${E(R.text)}</b>`:E(R.text||'')}</p><p class="small mute" style="margin:6px 0 0">Leading over the last 5 sessions: <b>${E((L.leaders_short||[]).join(', ')||'none read')}</b>${th.length?`. Themes: ${E(th.join(', '))}`:''}.</p>${part}${stale}</div>`}
+function leadTbl(head,rows){return`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr>${head.map((h,i)=>`<th class="${i&&h!=='Move'?'num':''}">${E(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
+const leadRk=v=>v==null?'<span class="na">–</span>':String(v);
+const leadMove=m=>m==='rising'?'<span class="chip c-g" style="font-size:11.5px;padding:1px 8px" title="In the top 3 over 5 sessions but outside the top 3 on the longer rank">Moving up</span>':m==='fading'?'<span class="chip c-o" style="font-size:11.5px;padding:1px 8px" title="In the top 3 on the longer rank but outside the top 5 over 5 sessions">Fading</span>':'<span class="mute">–</span>';
+function leadSecTable(){if(leadMissing())return'';const L=LEAD(),rows=L.sectors||[];
+  if(!rows.length)return`<div class="warn"><b>No sector was read.</b> ${E(L.reason||'')}</div>`;
+  return leadTbl(['Sector','5-day rank','Longer rank','Move','5 days','3 days','Last day','3-day rank'],rows.map(r=>`<tr><td>${E(r.name)}${r.strong?' <span title="passes the desk\'s strong-sector test" style="color:var(--goldb)">★</span>':''} <span class="mute small">${E(r.etf)}</span></td><td class="num"><b>${leadRk(r.rank_5d)}</b></td><td class="num">${leadRk(r.rank_long)}</td><td>${leadMove(r.rotation)}</td><td class="num">${pc(r.chg_5d)}</td><td class="num">${pc(r.chg_3d)}</td><td class="num">${pc(r.chg_1d)}</td><td class="num">${leadRk(r.rank_3d)}</td></tr>`))}
+function leadSecNote(){const L=LEAD(),s=((L&&L.sectors)||[])[0]||{},R=(L&&L.rotation)||{};
+  return`Ranks: 1 = the biggest gain among the 11 sector funds. Longer rank: ${E(s.rank_long_basis||'not read')} ★ = passes the strong-sector test. ${E(R.rule||'')}`}
+function leadThemeRows(a){return a.map(t=>`<tr><td>${E(t.name)}${t.leading?' <span class="chip c-g" style="font-size:11px;padding:1px 7px" title="the desk\'s strong-theme flag">leading</span>':''}</td><td class="num"><b>${leadRk(t.rank_5d)}</b></td><td class="num">${pc(t.chg_5d)}</td><td class="num">${pc(t.chg_3d)}</td><td class="num">${pc(t.chg_1d)}</td><td class="num">${leadRk(t.rank_3d)}</td></tr>`)}
+function leadThemes(){if(leadMissing())return'';const L=LEAD(),T=L.themes||[];
+  if(!T.length)return`<div class="warn"><b>Themes not read this run.</b> ${E(L.themes_reason||'no theme rows')}</div>`;
+  const H=['Theme','5-day rank','5 days','3 days','Last day','3-day rank'];
+  return`${L.themes_status!=='OK'?`<p class="small" style="margin:0 0 6px;color:var(--rfg)">${E(L.themes_reason||'')}</p>`:''}${leadTbl(H,leadThemeRows(T.slice(0,10)))}<details style="margin-top:8px"><summary>All ${T.length} themes on the short read</summary>${leadTbl(H,leadThemeRows(T))}</details>`}
+
 /* Where the money is: summary. Claude's write-up (house_view "money") over the strongest and weakest
    sectors (by share of stocks above the 50-day), industry groups and themes (by rank score). */
 function money(){
@@ -848,10 +878,12 @@ function money(){
       <div class="grid2" style="margin-top:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">${t(kind==='sec'?`${n} broadest participation`:`${n} strongest`,top,i=>i+1)}${t(kind==='sec'?`${n} narrowest participation`:`${n} weakest`,bot,i=>a.length-i)}</div></section>`};
   const v=note||stale;
   let html=`<h2>${E((v&&v.headline)||'Where the money is: strongest and weakest')}</h2><p class="lede">${E(dShort(sess))} close. Sectors, industry groups and themes in one place: who is strongest, who is weakest.</p>`;
+  html+=leadLine();
   html+=`<div class="panel" style="margin-top:16px"><h3>The write-up</h3>${stale?`<div class="warn">Written for the ${E(stale.for_session)} close; ask Claude to refresh it ("write the market brief").</div>`:''}
     ${v?`<ul style="margin:6px 0 0;padding-left:18px">${v.points.map(p=>`<li style="margin:6px 0">${p.b?`<b>${E(p.b)}</b> `:''}${E(p.t||'')}</li>`).join('')}</ul><p class="small mute" style="margin:8px 0 0">Claude's write-up · ${E(v.written_at||'')}</p>`
       :`<ul style="margin:6px 0 0;padding-left:18px">${auto.map(x=>`<li style="margin:6px 0">${x}</li>`).join('')}</ul><p class="small mute" style="margin:8px 0 0">Built from the lists below. Claude's write-up replaces it after "write the market brief".</p>`}</div>`;
   html+=`<div class="panel" style="margin-top:16px">${B&&B.status==='OK'?`<p style="margin:0">${strongLine(B)}</p><p class="small mute" style="margin:6px 0 0">${E(((B.sectors||{}).strong_rule)||'')} Every section downstream reads this one test. <a href="#sectors">The test, sector by sector →</a></p>`:''}<p style="margin:12px 0 0">${indStrongLine()}</p><p class="small mute" style="margin:6px 0 0">${E((D.stock_industries||{}).rule||'')} <a href="#industry">Every industry →</a></p></div>`;
+  html+=`<section class="rule" style="margin-top:26px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h3>Short-term leadership: the last 1, 3 and 5 sessions</h3><a class="small" href="#sectors">Themes on the short read →</a></div><p class="small mute" style="margin:2px 0 10px">A fast read beside the longer rank: it moves days before the strong-sector test does. ${leadSecNote()}</p>${leadSecTable()}</section>`;
   html+=pair('Sectors','#sectors',sec,5,'sec','Ranked by the share of each sector\'s stocks above their 50-day average (participation; strong is the test above).');
   html+=pair('Industry groups','#industry',ind,10,'ind','Ranked by score = 1-month strength + this week\'s thrust (each 0–100).');
   html+=pair('Themes','#themes',th,10,'th','Ranked by score = 1-month strength + this week\'s thrust (each 0–100).');

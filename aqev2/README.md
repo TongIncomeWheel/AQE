@@ -90,6 +90,34 @@ the last close and last week's close. `aqev2/money_live.py` does the data; the T
   `MISSING` with the reason, and each group says how many of its members were priced.
 - Tests: `python -m pytest aqev2/triggers/tests -q` (no network).
 
+## Short-term leadership and rotation (every build)
+
+PM, 17 Dec: the desk ranked Health Care first (the strong-sector test reads the 50-day and a 4-week strength line, a
+slow read) while money had moved into technology, chips and cyber security for three days. `aqev2/leadership.py`
+(run by `build.py` right after `data.json` is written; no network, about a second) is the fast read beside it.
+
+- **What it measures:** the 11 sector funds and the 96 theme baskets (the Theme leaders tab's own equal-weight index)
+  over the last 1, 3 and 5 sessions, close to close, at the last completed US close. `rank_3d` / `rank_5d`: 1 = the
+  biggest gain. `leaders_short` = the 3 sectors ranked top on 5 sessions.
+- **The longer rank** (`rank_long`, `rank_long_basis`): the desk's strong-sector test order from `data.json`
+  `brief.sectors` (the one definition): sectors that pass its first two steps come first, in the test's own order, the
+  rest follow by share of stocks above the 50-day. If `data.json` is missing or from another close, the longer rank is
+  not read and the file says so (status `PARTIAL`).
+- **The rotation rule** (kept simple on purpose):
+  - *Moving up* (`rotation: "rising"`) = in the top 3 over 5 sessions but outside the top 3 on the longer rank.
+  - *Fading* (`rotation: "fading"`) = in the top 3 on the longer rank but outside the top 5 over 5 sessions.
+  - The flag (`rotation.flag`) is on when the sector **first** on the longer rank is fading. A fading second or third is
+    named in the sentence but does not raise the flag: on a rough check over 120 sessions, "any of the top 3 fading"
+    was on 3 days in 4 and would be noise; "the first is fading" was on about 1 day in 4.
+  - `rotation.text` is the plain-English sentence the page shows, e.g. "Money is rotating: Technology leads the last 5
+    days (+6.2%), while Health Care, first on the longer rank, is 9th (-0.7%)."
+- **Output:** `dist/leadership.json` + `.js` (`window.AQE_LEAD`): `status` OK / PARTIAL / UNAVAILABLE + `reason`,
+  `as_of`, `built_at` (SGT), `sectors[]`, `themes[]` (full list), `leaders_short`, `leaders_short_themes`, `rotation`.
+  Other sections (Triggers, Dashboard) read these names. Readings only: no decision, no size.
+- **On the page:** Where the money is Summary (rotation line under the title, the 11-sector table after the strong
+  tests) and Sectors (rotation line under the title; section 3 sectors, section 4 themes with the full list).
+- Tests: `python -m pytest aqev2/tests/test_leadership.py -q` (no network).
+
 ## Claude's house view
 
 `dist/house_view.json` (`weeks[monday]`, `days[session]`, `money[session]`) is written by the

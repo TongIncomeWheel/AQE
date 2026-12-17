@@ -311,9 +311,15 @@ def main():
     print(f"  insights    {insights.build()['status']}")
     import ev_view  # aqev2/ev_view.py: EV Finder -> dist/ev_finder.js
     print('  ev_finder   ' + ' · '.join(f"{k} {v.get('status')}" for k, v in ev_view.build().items()))
+    import subprocess
+    # Short-term leadership (aqev2/leadership.py, Where the money is, PM 17 Dec): sectors and themes over 1, 3 and 5 sessions
+    # beside the longer sector rank (data.json, just written), and the rotation line. Early, so every later step can read
+    # dist/leadership.json. No network, about a second. LOUD on failure: the file then carries status + reason.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "leadership.py")], capture_output=True, text=True, timeout=5 * 60)
+    tail = (r.stdout.strip().splitlines() or r.stderr.strip().splitlines() or ["no output"])[-1]
+    print(f"  leadership  {'OK · ' if r.returncode == 0 else 'FAILED (the page says why): '}{tail[:300]}")
     # Daily Scan module (aqev2/daily_scan/): the scan + Top picks -> dist/scan.js. Runs after data.json and
     # ev_finder.js are written (Top picks read both). Own process; a failure is LOUD and keeps the last scan.
-    import subprocess
     r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "daily_scan", "scan.py")],
                        capture_output=True, text=True, timeout=15 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]

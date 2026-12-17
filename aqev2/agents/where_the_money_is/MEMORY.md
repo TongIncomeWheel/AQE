@@ -37,6 +37,24 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
   A group needs half its members priced, else no reading + note. `ref_stale` when the desk was not rebuilt since yesterday's close.
 - Tests: `aqev2/triggers/tests/test_money_live.py` (14).
 
+### Short-term leadership and rotation (built 17 Dec, PM request; draft PR, PM merges)
+- Module `aqev2/leadership.py` (section-owned) -> `dist/leadership.json` + `.js` (`window.AQE_LEAD`), COMMITTED. Run by
+  `build.py` as a subprocess right after data.json is written (before the Daily Scan, so every later step can read it);
+  `bundle.py` SCRIPTS carries `leadership.js`. No network, ~1 s.
+- CONTRACT (Triggers and Dashboard agents build against it; keep the names): status/reason/as_of/built_at; sectors[]
+  {etf,name,chg_1d,chg_3d,chg_5d,rank_3d,rank_5d,rank_long,rank_long_basis,rotation} (+ rank_1d, strong, above_50,
+  assessment); themes[] {name,chg_1d,chg_3d,chg_5d,rank_3d,rank_5d} (+ rank_1d, n_names, leading), full 96;
+  leaders_short (top 3 sectors on 5 sessions); leaders_short_themes (top 5); rotation {flag,text,rule,rising,fading}.
+- rank_long = the strong-sector test order from data.json brief.sectors: passers of steps 1+2 first (test order),
+  the rest by share above the 50-day. Refused (PARTIAL, loud) if data.json is from another close.
+- Rule: rising = 5-day top 3 and outside long top 3; fading = long top 3 and outside 5-day top 5; FLAG = the long #1 is
+  fading. "Any top-3 fading" fired ~94 of 120 sessions on a breadth-only rough check (noise); "#1 fading" ~33 of 120.
+- Themes use `engine.themes._index` (the Theme leaders tab's equal-weight basket), so chg_5d = the tab's 1w return.
+- Page: Summary (rotation line under the lede; 11-sector table after the strong-test panel) and Sectors (rotation line
+  under the title; section 3 sectors; section 4 themes: top 10 + details with all 96). Columns put 5-day rank,
+  longer rank and Move first so the comparison fits a phone.
+- Tests: `aqev2/tests/test_leadership.py` (14).
+
 ## PM decisions that bind this section
 - **Writing rule (PM 30 Nov, binding; full text `.claude/skills/market-brief/SKILL.md`)** for the Money Summary write-up (`house_view.json` `money[session]`), written after each daily note: bottom line first with the call in bold; plain headers; tables for comparisons; say what every number means; no trading shorthand (no fund ticker without its name); end with what would change the read.
 - Stages are an **overlay** here (PM 30 Nov): stage column per sector ETF and group ETF; per theme: basket stage + share of members in Stage 2 and Stage 4; per leader row: the stock's stage, weeks in stage, Trend Template pass. Not a separate tab.
@@ -49,6 +67,9 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 - Page: helper `stgCell()` + `STG_NOTE` (rising green, falling orange-red, topping amber, basing grey, `*` = this week reads differently). Columns: Industry rank "Stage"; Theme leaders "Stage", "% rising", "% falling"; leader rows "Stage", "Template" (x/8, hover lists the misses).
 
 ## Open items
+0. Short-term leadership (17 Dec): the read is close-to-close; it cannot see an intraday rotation until the build after
+   the close. If the PM wants it live, money_live.py could add a 3-day/5-day vs-live line (not built).
+   Watch whether the flag rule (long #1 fading) fires at the right times over the next weeks; tune with the PM only.
 1. Watch the first nightly build after merge (expect ~+7 s; see the 2 Dec log for the baseline counts).
 2. Money Summary write-up under the PM writing rule after each daily note (market-brief skill); stages can now feed it.
 3. Live money (4 Dec): first local market-hours runs OK; watch the first GitHub runs on `triggers-data` (money_status.json).
@@ -88,3 +109,11 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
 - Week convention: sector 1w is week-to-date, so SPY 1w uses the same sessions; theme baskets 1w = 5 sessions vs spy5.
 - Live: GitHub connector reads triggers-data every 5 minutes (declared capability get_file_contents only). Refreshed by the
   11:07 follow-up (RUNBOOK section 10).
+- 2026-12-17 — SHORT-TERM LEADERSHIP (PM 17 Dec 23:46 SGT, fix 1 of 3: the desk ranked Health Care #1 while money rotated
+  into tech, chips and cyber; every trigger GO that night was Health Care and most faded). Built `aqev2/leadership.py`,
+  build.py hook, bundle list, page (Summary + Sectors), README section, 14 tests. Branch `claude/money-short-term-leadership`,
+  draft PR (PM merges). 16 Dec close read: 5-day leaders Real Estate (-1.0%), Communication (-2.3%), Technology (-2.7%);
+  Health Care first on the longer rank but 7th on 5 days (-4.1%) -> rotation ON; every sector down over 5 days.
+  Technology was the best on the last day (+3.0%). Top themes on 5 days: Argentina, China EV, Data Storage, Optical
+  Network Infra, Semis AI. The PM's 3-day numbers (SMH +10.4%, XLK +6.2%) include 17 Dec's session, not in the panel yet.
+  Pre-existing failure on main, not ours: triggers test_book_buy_levels_come_from_two_places...
