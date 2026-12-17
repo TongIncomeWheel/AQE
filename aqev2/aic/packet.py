@@ -3,7 +3,9 @@
     python aqev2/aic/packet.py [YYYY-MM-DD]      (default: the session in dist/scan.json)
 
 In scope (PM 2 Dec 2026): every Daily Scan Main + Watch name, plus every Entry Scanner stock that clears the
-Set-up layer (layers.setup.ok). Union, de-duplicated, each name tagged with where it came from.
+Set-up layer (layers.setup.ok), plus (PM 17 Dec 2026) every name of the Leadership pass (entry_scanner.json `leadership_pass`:
+the strong stocks of the short-term leading sector funds and theme baskets, daily_scan/leadership.py). Union, de-duplicated,
+each name tagged with where it came from. A missing or failed Leadership pass makes the packet PARTIAL (LOUD), never FAILED.
 Writes aqev2/aic/runs/<session>/packet.json (everything) and slices/<voice>.json (only that voice's fields).
 Inputs (all v2): dist/scan.json, dist/entry_scanner.json, dist/sector_query.json, dist/stage_weather.json,
 dist/house_view.json, dist/data.json. No v1 file. A missing input is LOUD: status + reason, names flagged.
@@ -156,7 +158,7 @@ def indicators(c):
 
 
 # which fields each voice may read (its own lens). Common identity fields go to everyone.
-COMMON = ["ticker", "name", "sector", "industry", "close", "from", "scan", "levels", "missing"]
+COMMON = ["ticker", "name", "sector", "industry", "close", "from", "scan", "levels", "missing", "leadership_pass"]
 MENU = {
     "oneil": ["leadership", "trend", "stage", "themes", "chart_scans", "ind", "volume", "entry_checks_summary"],
     "minervini": ["trend", "stage", "leadership", "entry", "ind_minervini", "volume"],
@@ -208,6 +210,18 @@ def build(session=None):
     if errs and status == "OK":
         status, reason = "PARTIAL", "Some context is missing: " + "; ".join(errs.values()) + ". Voices are told which per-name fields are absent."
 
+    # the Leadership pass (PM 17 Dec): a third source of names, built inside the Entry Scanner run
+    lp = es.get("leadership_pass")
+    lp_rows = {}
+    if not lp:
+        errs["leadership_pass"] = "the Leadership pass is not in entry_scanner.json (built before the pass existed): its names are not in scope"
+    elif lp.get("status") == "FAILED":
+        errs["leadership_pass"] = f"the Leadership pass failed, so its names are not in scope: {lp.get('reason')}"
+    else:
+        lp_rows = {r["ticker"]: r for r in lp.get("rows") or []}
+    if "leadership_pass" in errs:
+        status, reason = "PARTIAL", "; ".join(x for x in (reason, errs["leadership_pass"]) if x)
+
     # context tables
     members = {}
     sec_info = {}
@@ -226,22 +240,31 @@ def build(session=None):
     for r in es["rows"]:
         if r["layers"]["setup"]["ok"]:
             names.setdefault(r["ticker"], {})["es_row"] = r
+    for t in lp_rows:
+        names.setdefault(t, {})["lp_row"] = lp_rows[t]
     for t in names:                                    # a scan name may also be an Entry Scanner row (any layer): show it
         if t in ES and "es_row" not in names[t]:
             names[t]["es_any"] = ES[t]
 
     out = []
     for t, x in names.items():
-        sr, er = x.get("scan_row"), x.get("es_row")
-        base = sr or er
+        sr, er, lr = x.get("scan_row"), x.get("es_row"), x.get("lp_row")
+        base = sr or er or lr
         miss = []
         frm = []
         if sr:
             frm.append(f"Daily Scan {sr['list']} list, rank {sr['rank']} ({sr['setup']})")
         if er:
             frm.append(f"Entry Scanner set-up: {er['setup']}, {er['setup_status'].lower() if er.get('setup_status') else 'status n/a'}; clears {er['cleared']} of 6 layers")
+        if lr:
+            frm.append("Leadership pass: in " + ", ".join(f"the {g['name']} {g['kind']}" for g in lr.get("groups") or [])
+                       + ", a short-term leading group")
         rec = {"ticker": t, "name": base.get("name"), "sector": base.get("sector"), "industry": base.get("industry"),
-               "close": base.get("close"), "from": frm, "in_lists": {"scan": bool(sr), "entry_scanner": bool(er)}}
+               "close": base.get("close"), "from": frm, "in_lists": {"scan": bool(sr), "entry_scanner": bool(er), "leadership": bool(lr)}}
+        if lr:
+            rec["leadership_pass"] = {"groups": [g["name"] for g in lr.get("groups") or []], "chg_3d_pct": lr.get("chg_3d"), "chg_5d_pct": lr.get("chg_5d"),
+                                      "sp500_chg_3d_pct": ((lp or {}).get("spy") or {}).get("chg_3d"), "levels_from": (lr.get("levels") or {}).get("source"),
+                                      "why": lr.get("why")}
         if sr:
             rec["scan"] = {k: sr.get(k) for k in ("list", "rank", "setup", "rise15", "drop10", "best", "worst", "atr_pct", "rsi", "gain_12m_pct",
                                                    "from_52wk_high_pct", "pullback_atr", "bull_div_count", "slope_30wk", "day_change_pct",
@@ -261,6 +284,12 @@ def build(session=None):
                       scan_check=p["check_by"])
         if sr and not t in plans:
             lv.update(scan_plus15_mark=round(sr["close"] * 1.15, 2), scan_minus10_mark=round(sr["close"] * 0.90, 2))
+        L = (lr or {}).get("levels") or {}
+        if L.get("source") == "Desk standard levels":     # the pass's own levels (an Entry Scanner set-up's are above already)
+            lv.update(leadership_breakout_close_above=L["breakout"], leadership_21d_average=L["ma21"], leadership_21d_role=L["ma21_role"],
+                      leadership_stop_close_below_50d=L["stop"], leadership_stop_pct=L.get("stop_pct"))
+        elif L.get("source") == "Entry Scanner set-up" and "buy_trigger" not in lv:
+            lv.update(buy_trigger=L["buy"], stop=L["stop"], risk_to_stop_pct=L.get("stop_pct"), source="Entry Scanner")
         rec["levels"] = lv
         # Entry Scanner readings
         if er:
@@ -324,12 +353,19 @@ def build(session=None):
         d = hv["days"][sorted(hv["days"])[-1]]
         mkt["house_view"] = {"for_session": d.get("for_session"), "outlook": d.get("outlook"), "headline": d.get("headline")}
     mkt["entry_scanner_headline"] = es.get("headline")
+    if lp and lp.get("status") != "FAILED":
+        mkt["leadership_pass"] = {"headline": lp.get("headline"), "leading_sectors": lp.get("leading_sectors"), "leading_themes": lp.get("leading_themes"),
+                                  "rotation": (lp.get("rotation") or {}).get("text"), "source_note": lp.get("reason")}
 
     return {"status": status, "reason": reason, "errors": errs, "session": ses, "built_at": datetime.now(ZoneInfo("Asia/Singapore")).strftime("%Y-%m-%d %H:%M SGT"),
             "scope": {"daily_scan": sum(1 for r in out if r["in_lists"]["scan"]),
                       "entry_scanner_setup": sum(1 for r in out if r["in_lists"]["entry_scanner"]),
-                      "both": sum(1 for r in out if r["in_lists"]["scan"] and r["in_lists"]["entry_scanner"]), "names": len(out),
-                      "rule": "Daily Scan Main + Watch, plus Entry Scanner stocks that clear the Set-up layer; union, de-duplicated"},
+                      "both": sum(1 for r in out if r["in_lists"]["scan"] and r["in_lists"]["entry_scanner"]),
+                      "leadership_pass": sum(1 for r in out if r["in_lists"]["leadership"]),
+                      "leadership_only": sum(1 for r in out if r["in_lists"]["leadership"] and not (r["in_lists"]["scan"] or r["in_lists"]["entry_scanner"])),
+                      "names": len(out),
+                      "rule": "Daily Scan Main + Watch, plus Entry Scanner stocks that clear the Set-up layer, plus the Leadership pass "
+                              "(the strong stocks of the short-term leading sector funds and theme baskets); union, de-duplicated"},
             "market": mkt, "names": out}
 
 
@@ -379,7 +415,7 @@ def main():
             part = sl["names"][i * CH:(i + 1) * CH]
             (dv / f"chunk{i + 1:02d}.json").write_text(json.dumps({"voice": v, "chunk": i + 1, "of": head["chunks"], "names": part}, ensure_ascii=False, separators=(",\n", ":")), encoding="utf-8")
     sz = {v: (d / "slices" / f"{v}.json").stat().st_size // 1024 for v in VOICES + [QA]}
-    print(f"packet {pk['session']} {pk['status']}: {pk['scope']['names']} names ({pk['scope']['daily_scan']} scan, {pk['scope']['entry_scanner_setup']} entry set-up, {pk['scope']['both']} both); slices KB {sz}")
+    print(f"packet {pk['session']} {pk['status']}: {pk['scope']['names']} names ({pk['scope']['daily_scan']} scan, {pk['scope']['entry_scanner_setup']} entry set-up, {pk['scope']['both']} both, {pk['scope']['leadership_pass']} leadership pass, {pk['scope']['leadership_only']} of them only there); slices KB {sz}")
     if pk["reason"]:
         print("NOTE:", pk["reason"])
 

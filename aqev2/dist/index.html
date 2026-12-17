@@ -336,6 +336,7 @@ span.dsh-word.dsh-fgw-xf,span.dsh-word.dsh-fgw-f,span.dsh-word.dsh-fgw-n,span.ds
     <div class="lab">Daily Scan (AQEv2)</div>
     <a href="#scan"><span class="ic">&#9678;</span>Daily Scan</a>
     <a href="#chart-scans"><span class="ic">&#9651;</span>TrendScan</a>
+    <a href="#leadership"><span class="ic">&#8599;</span>Leadership pass</a>
     <div class="lab">Entry Scanner</div>
     <a href="#entry-scanner"><span class="ic">&#9634;</span>Entry Scanner</a>
     <a href="#weekend-scan"><span class="ic">&#9776;</span>Valen scan</a>
@@ -372,6 +373,7 @@ span.dsh-word.dsh-fgw-xf,span.dsh-word.dsh-fgw-f,span.dsh-word.dsh-fgw-n,span.ds
 <section class="view" id="v-ev-finder"></section>
 <section class="view" id="v-scan"></section>
 <section class="view" id="v-chart-scans"></section>
+<section class="view" id="v-leadership"></section>
 <section class="view" id="v-shortlist"></section>
 <section class="view" id="v-sector-q"></section>
 <section class="view" id="v-stages"></section>
@@ -1282,6 +1284,7 @@ function dailyScan(){
   const c=S.counts||{},rem=Object.entries(S.removed||{});
   html+=`<p class="small mute" style="margin:8px 0 0">${E(dShort(S.session))} close · ${c.eligible} stocks eligible, ${c.movers} move enough (ATR at least 4% of price), <b>${c.on_scan} on the scan</b> (${c.main} Main, ${c.watch} Watch)${rem.length?`, ${c.removed} removed as weak (${rem.map(([k,v])=>`${E(k.toLowerCase())}: ${v}`).join('; ')})`:''}. Universe: ${E(S.universe||'')}.</p>`;
   if(S.status!=='OK')html+=`<div class="warn" style="margin-top:10px">${E(S.reason||'Scan partial')}</div>`;
+  html+=lpLine();
   const P=S.picks,pkN=((P&&P.picks)||[]).length;
   if(P&&P.status==='OK')html+=`<p style="margin:10px 0 0"><b>${E(P.summary)}</b> <a class="small" href="#scan-picks">Top picks ↓</a></p>`;
   html+=`<p class="small mute" style="margin:10px 0 0"><b>Ranks:</b> rank 1 is the strongest set-up on the ladder, 12 the weakest. A sold-off stock often moves between rank 2 and rank 6 from one day to the next: rank 2 needs a forceful 3% down day, so the grade switches with the day's move, not because the stock changed.</p>`;
@@ -1632,7 +1635,7 @@ function slToggle(x){const t=x.dataset.sl,L=slAll();
 document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('[data-sl]'))slToggle(x)});
 function shortlistTab(){const el=$('v-shortlist'),L=slAll(),ses=slSes();
   const M=window.AQE_ES||{},S=SCN()||{},A=AICD()||{},esR=t=>(M.rows||[]).find(r=>r.ticker===t),dsR=t=>(S.rows||[]).find(r=>r.ticker===t),ai=t=>(A.names||[]).find(n=>n.ticker===t);
-  let h=`<h2>Today's shortlist</h2><p class="lede">${L.length?`${L.length} stock${L.length===1?'':'s'} you sent here from the Entry Scanner, the Daily Scan, TrendScan or the AIC.`:'Nothing here yet.'} Tick <b>Send to today's shortlist</b> on any stock in those tabs and it lands on this page with its chart and the reason it was there. The list is saved so the Monitor can watch these stocks.</p><div id="sl-cloud" style="margin:0 0 10px"></div>`;slPull();
+  let h=`<h2>Today's shortlist</h2><p class="lede">${L.length?`${L.length} stock${L.length===1?'':'s'} you sent here from the Entry Scanner, the Daily Scan, TrendScan or the AIC.`:'Nothing here yet.'} Tick <b>Send to today's shortlist</b> on any stock in those tabs and it lands on this page with its chart and the reason it was there. The list is saved so the Monitor can watch these stocks.</p>${lpLine()}<div id="sl-cloud" style="margin:0 0 10px"></div>`;slPull();
   if(!L.length){el.innerHTML=h+`<div class="panel"><p class="small mute" style="margin:0">Go to the Entry Scanner, click a layer, and tick the box on any stock. Daily Scan and TrendScan stocks have the same box.</p></div>`;return}
   const old=L.filter(r=>r.ses&&r.ses!==ses).length;
   h+=`<div class="panel" style="padding:10px 14px;margin-bottom:12px"><div class="small"><b>Tickers:</b> <input readonly value="${E(L.map(r=>r.t).join(', '))}" onclick="this.select()" style="min-width:20em;width:60%;padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"> <span class="mute">click to select, then copy</span></div>
@@ -1641,7 +1644,7 @@ function shortlistTab(){const el=$('v-shortlist'),L=slAll(),ses=slSes();
   const card=r=>{const e=esR(r.t),d=dsR(r.t),a=ai(r.t),c=aicChartOf(r.t);let lv=[];
     if(e&&e.setup&&e.entry!=null)lv=[{t:'Buy',p:e.entry,col:'var(--gold)'},{t:'Stop',p:e.stop,col:'var(--red)'}];else if(d)lv=[{t:'+15%',p:d.close*1.15,col:'var(--g)'},{t:'−10%',p:d.close*0.90,col:'var(--red)'}];
     if(c)CATQ.push([c,lv]);
-    const bits=[e?`Entry Scanner: clears ${esGT(e)}${e.catalyst?' (with a catalyst)':''}${e.setup?`, set-up ${e.setup}`:''}${e.entry!=null?`, buy ${N(e.entry,2)}, stop ${N(e.stop,2)}`:''}`:'',d?`Daily Scan: rank ${d.rank} (${d.list}), chance of +15% ${d.rise15}%, of −10% ${d.drop10}%`:'',a?`AIC: ${a.verdict.toLowerCase()}, ${a.counts.ADVANCE} of ${a.voters} voices on advance`:''].filter(Boolean);
+    const bits=[e?`Entry Scanner: clears ${esGT(e)}${e.catalyst?' (with a catalyst)':''}${e.setup?`, set-up ${e.setup}`:''}${e.entry!=null?`, buy ${N(e.entry,2)}, stop ${N(e.stop,2)}`:''}`:'',d?`Daily Scan: rank ${d.rank} (${d.list}), chance of +15% ${d.rise15}%, of −10% ${d.drop10}%`:'',a?`AIC: ${a.verdict.toLowerCase()}, ${a.counts.ADVANCE} of ${a.voters} voices on advance`:'',lpRow(r.t)?`Leadership pass: ${lpRow(r.t).levels.text||''}`:''].filter(Boolean);
     return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(r.t)}</b> <span class="small mute">${E(r.name||'')}</span></div><button class="tbtn" data-sl-rm="${E(r.t)}">Remove</button></div>
       <p class="small" style="margin:4px 0"><b>Sent from:</b> ${E(r.src||'')}${r.ses&&r.ses!==ses?` <span style="color:var(--o)">(added in the ${E(r.ses)} session)</span>`:''}</p>
       ${r.why?`<p class="small" style="margin:0 0 4px">${E(r.why)}</p>`:''}
@@ -1834,7 +1837,7 @@ const aicVF=()=>{if(!AICV)AICV=Object.assign({v:"",src:"",sec:"",theme:"",voice:
 function aicFiltered(){const A=AICD(),f=aicVF(),q=f.q.trim().toLowerCase();
   return A.names.filter(n=>{if(f.v&&n.verdict!==f.v)return false;
     if(f.src==="Main"&&!(n.in_scan&&n.scan_list==="Main"))return false;if(f.src==="Watch"&&!(n.in_scan&&n.scan_list==="Watch"))return false;
-    if(f.src==="ES"&&!n.in_entry_scanner)return false;if(f.src==="both"&&!(n.in_scan&&n.in_entry_scanner))return false;
+    if(f.src==="ES"&&!n.in_entry_scanner)return false;if(f.src==="both"&&!(n.in_scan&&n.in_entry_scanner))return false;if(f.src==="LP"&&!n.in_leadership)return false;
     if(f.sec&&n.sector!==f.sec)return false;if(f.theme&&!(n.themes||[]).includes(f.theme))return false;
     if(f.voice&&!(n.stances[f.voice]&&n.stances[f.voice].stance==="ADVANCE"))return false;
     if(q&&!(`${n.ticker} ${n.name||""} ${n.industry||""} ${n.sector||""}`.toLowerCase().includes(q)))return false;return true})}
@@ -1842,6 +1845,7 @@ function aicFiltered(){const A=AICD(),f=aicVF(),q=f.q.trim().toLowerCase();
 function aicOrigin(n){const r=((SCN()||{}).rows||[]).find(x=>x.ticker===n.ticker);const parts=[];
   if(r)parts.push(`<b>Daily Scan</b> ${E(r.list)} #${r.rank} · ${E(r.setup)} · back-tested: <b>${r.rise15}%</b> chance of +15% against <b>${r.drop10}%</b> chance of −10% within 20 days`);
   if(n.in_entry_scanner||n.entry_setup){const f=(n.from||[]).find(x=>/Entry Scanner/.test(x));parts.push(`<b>Entry Scanner</b> ${E((f||('set-up: '+(n.entry_setup||''))).replace(/^Entry Scanner set-up: /,''))} · no odds of its own`)}
+  if(n.in_leadership){const f=(n.from||[]).find(x=>/^Leadership pass/.test(x));parts.push(`<b>Leadership pass</b> ${E((f||'').replace(/^Leadership pass: /,''))} · <a href="#leadership">its levels</a> · no odds of its own`)}
   return parts.length?`<div class="small" style="margin:6px 0 2px;padding:5px 8px;border-radius:6px;background:var(--panel2)">${parts.join('<br>')}</div>`:''}
 function aicCard(n){return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div>${avChip(n.verdict)} <b style="font-size:17px">${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")}</span> ${slBox(n.ticker,n.name,`AIC verdict: ${n.verdict} (${n.counts.ADVANCE} of ${n.voters} on advance)`,n.note||"")}</div><div class="small">${n.counts.ADVANCE} advance · ${n.counts.HOLD} hold · ${avSkip(n.counts)} skip</div></div>${aicOrigin(n)}
   <div class="small mute" style="margin:2px 0 0">${E(n.from.join(" · "))}</div><div class="small mute">${E(n.sector||"")} · ${E(n.industry||"")}${(n.themes||[]).length?" · themes: "+E(n.themes.join(", ")):""}</div>
@@ -1855,7 +1859,7 @@ function aicVerdicts(){const el=$("v-aic-verdicts"),A=AICD();if(!A){el.innerHTML
   let h=aicHead()+aicTabs("aic-verdicts")+`<p class="lede"><b>${E(A.counts_sentence)}</b> Every name gets a verdict. Each card shows the chart, where the name came from, and how each of the seven voices voted.</p>
   <div class="panel" style="padding:10px 14px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
   ${sel("v","Verdict",[["","All verdicts"],["ADVANCE","Advance"],["HOLD","Hold"],["SKIP","Skip"]])}
-  ${sel("src","Where it came from",[["","Any list"],["Main","Daily Scan Main"],["Watch","Daily Scan Watch"],["ES","Entry Scanner set-up"],["both","On both lists"]])}
+  ${sel("src","Where it came from",[["","Any list"],["Main","Daily Scan Main"],["Watch","Daily Scan Watch"],["ES","Entry Scanner set-up"],["LP","Leadership pass"],["both","On both lists"]])}
   ${sel("sec","Sector",[["","All sectors"],...secs.map(s=>[s,s])])}
   ${sel("theme","Theme",[["","All themes"],...ths.map(s=>[s,s])])}
   ${sel("voice","Backed by (on advance)",[["","Any voice"],...aicVoices().map(v=>[v.id,v.name])])}
@@ -3182,6 +3186,92 @@ async function slPull(){const db=await slDb();if(!db){SLSYNC='no database: this 
     for(const x of L)if(!remote.some(r=>r.t===x.t))await db.collection('shortlist').doc(slId(x.t)).set(x);
     if(ch){store.set(SLK,L);slCount();drawn.shortlist=0}SLSYNC='ok'}catch(e){SLSYNC='the database could not be read ('+(e.code||e.message)+'): this list is only in this browser'}slCloudNote()}
 function slCloudNote(){const n=document.getElementById('sl-cloud');if(n)n.innerHTML=SLSYNC==='ok'||SLSYNC==='checking'?'':'Your shortlist is saved on this device only.'}
+/* Leadership pass (PM, 17 Dec 2026; daily_scan/leadership.py, run inside entry_scanner.py -> window.AQE_ES.leadership_pass):
+   the stocks in the SHORT-TERM leading sector funds and theme baskets (3 and 5 sessions) that are strong on their own charts, each with
+   fresh levels (the Entry Scanner set-up's, else the desk's standard levels). They go to the AIC packet and the pilot watch list.
+   Never changes the Daily Scan. Store key 'lp-f'. Every stock has a chart with a legend and the shortlist tick. */
+const LPD=()=>{const M=ESD();return M&&M.leadership_pass||null};
+const lpRow=t=>{const L=LPD();return L&&L.status!=='FAILED'?(L.rows||[]).find(r=>r.ticker===t)||null:null};
+let LPF=null,LPQ=[],LPO=null;
+const lpF=()=>{if(!LPF)LPF=Object.assign({g:'',src:'',ok:false,q:'',view:'cards'},store.get('lp-f',{}));return LPF};
+const lpLv=r=>{const L=r.levels||{};if(L.source==='Entry Scanner set-up')return[{t:'Buy',p:L.buy,col:'var(--gold)'},{t:'Stop',p:L.stop,col:'var(--red)'}];
+  if(L.source==='Desk standard levels')return[{t:'Breakout',p:L.breakout,col:'var(--gold)'},{t:'21-day',p:L.ma21,col:'var(--g)',dash:'2 2'},{t:'Stop',p:L.stop,col:'var(--red)'}];return[]};
+const lpGroups=r=>(r.groups||[]).map(g=>`<span class="chip c-y" style="font-size:11px;padding:1px 7px;margin:1px 2px 1px 0">${g.kind==='sector'?'Sector':'Theme'}: ${E(g.name)}</span>`).join('');
+const lpGtxt=r=>(r.groups||[]).map(g=>g.name).join(', ');
+/* one line for the Daily Scan tab and Today's shortlist: what the pass found, LOUD when it is missing */
+function lpLine(){const M=ESD(),L=LPD(),box=t=>`<p class="small" style="margin:10px 0 0;padding:6px 10px;border-left:3px solid var(--gold);background:var(--goldd)">${t}</p>`;
+  if(!M)return box('<b>Leadership pass:</b> <span style="color:var(--o)">not shown: the Entry Scanner file did not load (dist/entry_scanner.js).</span>');
+  if(!L)return box('<b>Leadership pass:</b> <span style="color:var(--o)">not built: the Entry Scanner file was made before the pass existed. Press Build data &amp; refresh.</span>');
+  if(L.status==='FAILED')return box(`<b>Leadership pass:</b> <span style="color:var(--o)">not built this run. ${E(L.reason||'')}</span>`);
+  const g=[...(L.leading_sectors||[]),...(L.leading_themes||[])];
+  return box(`<b>Leadership pass:</b> ${(L.rows||[]).length} stock${(L.rows||[]).length===1?'':'s'} in the short-term leading groups${g.length?` (${E(g.slice(0,6).join(', '))}${g.length>6?' and '+(g.length-6)+' more':''})`:''} have fresh levels and go to the committee and the monitor. <a href="#leadership">See them →</a>${L.status!=='OK'?` <span style="color:var(--o)">${E(L.reason||'')}</span>`:''}`)}
+function lpFilt(L){const f=lpF();return(L.rows||[]).filter(r=>{if(f.g&&!(r.groups||[]).some(g=>g.name===f.g))return false;
+  if(f.src==='setup'&&(r.levels||{}).source!=='Entry Scanner set-up')return false;if(f.src==='std'&&(r.levels||{}).source!=='Desk standard levels')return false;
+  if(f.ok&&!(r.levels||{}).stop_ok)return false;
+  if(f.q){const q=f.q.toLowerCase();if(!((r.ticker+' '+(r.name||'')+' '+(r.industry||'')+' '+lpGtxt(r)).toLowerCase().includes(q)))return false}return true})}
+function lpCard(r){const M=ESD(),c=(M.charts||{})[r.ticker],lv=lpLv(r),A=AICD(),a=A&&(A.names||[]).find(n=>n.ticker===r.ticker),L=r.levels||{};
+  if(c)LPQ.push([c,lv]);
+  return`<div class="panel" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div><b style="font-size:17px">${E(r.ticker)}</b> <span class="small mute">${E(r.name||'')}</span></div>
+    <span>${r.on_scan?`<a href="#scan" class="chip c-y" style="text-decoration:none">Daily Scan ${E(r.on_scan)}</a> `:''}${L.source==='Entry Scanner set-up'?`<a href="#entry-scanner" class="chip c-g" style="text-decoration:none">Entry Scanner set-up</a>`:'<span class="chip c-n">Desk standard levels</span>'}</span></div>
+    <div style="margin:4px 0 2px">${lpGroups(r)}</div>
+    <p class="small" style="margin:4px 0 6px">${E(r.why)}</p>
+    ${c?`<div class="lp-lazy" data-li="${LPQ.length-1}" style="min-height:190px"></div>${candleLegend(lv)}${L.source==='Desk standard levels'?'<div class="small mute">Breakout = a close above the 20-day high; 21-day = the 21-day average (the pullback or reclaim level); Stop = the 50-day average.</div>':''}`:'<p class="small" style="color:var(--o)">No chart: this stock has no bars in the Entry Scanner file.</p>'}
+    <p class="small" style="margin:6px 0 0"><b>Levels.</b> ${E(L.text||'none')}</p>
+    ${L.stop_pct!=null?`<p class="small" style="margin:4px 0 0">Stop distance <b>${N(L.stop_pct,1)}%</b> ${L.stop_ok?`<span style="color:var(--gfg)">inside the monitor's ${N((LPD()||{}).go_stop_pct,0)}% limit for a GO</span>`:`<span style="color:var(--o)">outside the monitor's ${N((LPD()||{}).go_stop_pct,0)}% limit for a GO</span>`}</p>`:''}
+    <p class="small mute" style="margin:4px 0 0">${E(r.sector||'')} · ${E(r.industry||'')} · 3 sessions ${pc(r.chg_3d)} · 5 sessions ${pc(r.chg_5d)} · ${pc(r.vs_50d)} from the 50-day · ${pc(r.from_high)} from the 52-week high</p>
+    <p class="small" style="margin:4px 0 0">${a?`<a href="#aic-verdicts">AIC</a>: <b>${E(a.verdict.toLowerCase())}</b>, ${a.counts.ADVANCE} of ${a.voters} voices on advance`:'<span class="mute">AIC: not read by the committee yet (it reads the pass from the next sitting)</span>'}</p>
+    <div style="margin-top:6px">${slBox(r.ticker,r.name,'Leadership pass: '+lpGtxt(r),L.text||'')}</div></div>`}
+function lpDraw(root){if(LPO)LPO.disconnect();const go=el=>{const q=LPQ[+el.dataset.li];if(q){el.innerHTML=candleSVG(q[0],q[1],460,200);el.style.minHeight=''}el.classList.remove('lp-lazy')};
+  const els=root.querySelectorAll('.lp-lazy');if(!('IntersectionObserver' in window)){els.forEach(go);return}
+  LPO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){LPO.unobserve(e.target);go(e.target)}}),{rootMargin:'600px'});els.forEach(el=>LPO.observe(el))}
+const LPCOLS=[{k:'ticker',h:'Ticker',v:r=>r.ticker},{k:'grp',h:'Leading group',v:r=>lpGtxt(r)},{k:'c3',h:'3 sessions',v:r=>r.chg_3d,num:1},{k:'c5',h:'5 sessions',v:r=>r.chg_5d,num:1},
+  {k:'rs',h:'12-month strength',v:r=>r.rs,num:1},{k:'st',h:'Weekly stage',v:r=>r.stage},{k:'tt',h:'Trend checks (of 8)',v:r=>r.tt_checks,num:1},{k:'src',h:'Levels from',v:r=>(r.levels||{}).source},
+  {k:'buy',h:'Buy / breakout',v:r=>(r.levels||{}).buy??(r.levels||{}).breakout,num:1},{k:'ma',h:'21-day',v:r=>(r.levels||{}).ma21,num:1},{k:'stop',h:'Stop',v:r=>(r.levels||{}).stop,num:1},{k:'sp',h:'Stop distance',v:r=>(r.levels||{}).stop_pct,num:1}];
+function lpTable(rows){R.lp=lpBody;rows=sortable('lp',rows,LPCOLS);
+  return`<div class="panel scroll" style="padding:6px 10px"><table>${thead('lp',LPCOLS)}<tbody>${rows.map(r=>{const L=r.levels||{};return`<tr><td style="white-space:nowrap"><b>${E(r.ticker)}</b><div class="small mute" style="white-space:normal;min-width:9em">${E(r.name||'')}</div><div style="margin-top:3px">${slBox(r.ticker,r.name,'Leadership pass: '+lpGtxt(r),L.text||'')}</div></td>
+    <td class="small" style="min-width:10em">${E(lpGtxt(r))}</td><td class="num">${pc(r.chg_3d)}</td><td class="num">${pc(r.chg_5d)}</td><td class="num">${E(r.rs)}</td><td class="small">${E(r.stage||'')}</td><td class="num">${E(r.tt_checks)}</td>
+    <td class="small" style="min-width:14em">${E(L.source==='Entry Scanner set-up'?'Entry Scanner: '+L.setup:L.source||'none')}</td><td class="num">${N(L.buy??L.breakout,2)}</td><td class="num">${N(L.ma21,2)}</td><td class="num">${N(L.stop,2)}</td>
+    <td class="num">${L.stop_pct==null?'–':`<span style="color:${L.stop_ok?'var(--gfg)':'var(--o)'}">${N(L.stop_pct,1)}%</span>`}</td></tr>`}).join('')}</tbody></table></div>`}
+function lpBody(){const L=LPD(),box=$('lp-body');if(!L||!box)return;const f=lpF(),rows=lpFilt(L);LPQ=[];
+  let h=`<p class="small mute" style="margin:2px 0 8px">Showing ${rows.length} of ${(L.rows||[]).length} names. Entry Scanner set-ups first, then the biggest 3-session gain.</p>`;
+  h+=rows.length?(f.view==='table'?lpTable(rows):`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:12px">${rows.map(lpCard).join('')}</div>`):'<p class="small mute">No name matches these filters.</p>';
+  box.innerHTML=h;lpDraw(box)}
+function lpTab(){const el=$('v-leadership'),M=ESD(),L=LPD();let h=`<h2>Leadership pass</h2>`;
+  if(!M){el.innerHTML=h+`<div class="warn"><b>The Entry Scanner file did not load (dist/entry_scanner.js),</b> so the pass is not shown. The Build button makes it; double-click aqev2\\run_daily_scan.bat to make it now.</div>`;return}
+  if(!L){el.innerHTML=h+`<div class="warn"><b>Not built:</b> the Entry Scanner file on this page was made before the leadership pass existed. Press Build data &amp; refresh.</div>`;return}
+  if(L.status==='FAILED'){el.innerHTML=h+`<div class="warn"><b>The leadership pass was not built this run.</b> ${E(L.reason||'')}</div>`;return}
+  h+=`<p class="small" style="margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--gold);background:var(--goldd)"><b>Where these stocks come from:</b> ${E(L.source_note||'')}</p>`;
+  h+=`<p class="lede"><b>${E(L.headline||'')}</b></p>`;
+  if(L.status!=='OK')h+=`<div class="warn" style="margin-top:10px"><b>Source:</b> ${E(L.reason||'')}</div>`;
+  if((L.rotation||{}).text)h+=`<p style="margin:8px 0 0"><b>Rotation:</b> ${E(L.rotation.text)}</p>`;
+  const sp=L.spy||{};
+  h+=`<p class="small mute" style="margin:8px 0 0">${E(dShort(L.session))} close. The S&amp;P 500 (SPY) moved ${pc(sp.chg_3d)} over 3 sessions and ${pc(sp.chg_5d)} over 5. Every name here goes to the AI Committee as its own source (beside the Daily Scan and the Entry Scanner set-ups) and to the pilot watch list as its own group, so the monitor watches its levels. A GO on any of them still passes the monitor's own gate and review. AQEv2 makes no decision and sets no size.</p>`;
+  const lead=new Set(L.leading_sectors||[]),rot={rising:'money moving in',fading:'fading'};
+  h+=`<div class="panel" style="margin-top:12px;padding:10px 14px"><h3 style="margin:0 0 4px">The groups</h3><p class="small mute" style="margin:0 0 6px">The 11 sector funds over 1, 3 and 5 sessions, ranked (1 = the biggest gain); the month's rank is the longer read. Leading = ahead of the S&amp;P 500 over 3 and 5 sessions and top 3 on one of them.</p>
+    <div class="scroll"><table><thead><tr><th>Sector fund</th><th class="num">1 session</th><th class="num">3 sessions</th><th class="num">5 sessions</th><th class="num">Rank, 3 sessions</th><th class="num">Rank, 5 sessions</th><th class="num">Rank, month</th><th>Reading</th></tr></thead><tbody>${(L.sectors||[]).map(s=>`<tr><td><b>${E(s.name)}</b> <span class="mute small">${E(s.etf)}</span></td><td class="num">${pc(s.chg_1d)}</td><td class="num">${pc(s.chg_3d)}</td><td class="num">${pc(s.chg_5d)}</td><td class="num">${E(s.rank_3d??'–')}</td><td class="num">${E(s.rank_5d??'–')}</td><td class="num">${E(s.rank_long??'–')}</td><td class="small">${lead.has(s.name)?'<b style="color:var(--gfg)">Leads short-term</b>':'<span class="mute">not leading</span>'}${s.rotation?' · '+E(rot[s.rotation]||s.rotation):''}</td></tr>`).join('')}</tbody></table></div>`;
+  const lt=new Set(L.leading_themes||[]),thR=(L.themes||[]).filter(t=>lt.has(t.name)),thRow=t=>`<tr><td><b>${E(t.name)}</b></td><td class="num">${E(t.n??'–')}</td><td class="num">${pc(t.chg_1d)}</td><td class="num">${pc(t.chg_3d)}</td><td class="num">${pc(t.chg_5d)}</td><td class="num">${E(t.rank_3d??'–')}</td><td class="num">${E(t.rank_5d??'–')}</td></tr>`,thH='<thead><tr><th>Theme basket</th><th class="num">Stocks</th><th class="num">1 session</th><th class="num">3 sessions</th><th class="num">5 sessions</th><th class="num">Rank, 3 sessions</th><th class="num">Rank, 5 sessions</th></tr></thead>';
+  h+=`<h3 style="margin:14px 0 4px">Leading themes (${thR.length})</h3><p class="small mute" style="margin:0 0 6px">The average move of each basket's stocks. Leading = ahead of the S&amp;P 500 over 3 and 5 sessions and in the top 10 on one of them.</p>`+(thR.length?`<div class="scroll"><table>${thH}<tbody>${thR.map(thRow).join('')}</tbody></table></div>`:'<p class="small mute">No theme basket leads over 3 and 5 sessions.</p>')+
+    `<details style="margin-top:6px"><summary class="small">Every theme basket read (${(L.themes||[]).length})</summary><div class="scroll"><table>${thH}<tbody>${(L.themes||[]).map(thRow).join('')}</tbody></table></div></details></div>`;
+  const ch=L.changes||{};
+  h+=`<div class="panel" style="margin-top:12px;padding:10px 14px"><h3 style="margin:0 0 4px">How a stock makes the pass</h3><ul style="margin:4px 0 6px;padding-left:18px">${(L.rule||[]).map(x=>`<li class="small">${E(x)}</li>`).join('')}</ul>
+    <div class="small">${(L.funnel||[]).map(s=>`<div style="margin:2px 0">${E(s.label)}: <b>${s.count}</b></div>`).join('')}</div>
+    <p class="small" style="margin:8px 0 0">${ch.status==='OK'?`Against the ${E(dShort(ch.since))} pass: in (${ch.in.length}) ${ch.in.length?E(ch.in.join(', ')):'none'}; out (${ch.out.length}) ${ch.out.length?E(ch.out.join(', ')):'none'}.`:`<span class="mute">${E(ch.reason||'')}</span>`}</p></div>`;
+  const groups=[...new Set((L.rows||[]).flatMap(r=>(r.groups||[]).map(g=>g.name)))].sort(),f=lpF(),c=L.counts||{};
+  const chip=(k,lab)=>`<button class="tbtn${f[k]?' gold':''}" data-lpc="${k}" style="min-height:34px">${f[k]?'✓ ':''}${E(lab)}</button>`;
+  h+=`<div class="panel" style="margin-top:14px;padding:10px 14px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Leading group</span><select data-lpf="g" style="min-height:34px"><option value="">All</option>${groups.map(g=>`<option${f.g===g?' selected':''}>${E(g)}</option>`).join('')}</select></label>
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Levels from</span><select data-lpf="src" style="min-height:34px"><option value="">Any</option><option value="setup"${f.src==='setup'?' selected':''}>Entry Scanner set-up (${c.with_setup??0})</option><option value="std"${f.src==='std'?' selected':''}>Desk standard levels (${c.standard??0})</option></select></label>
+    ${chip('ok',`Stop inside ${N(L.go_stop_pct,0)}% (${c.stop_within_limit??0})`)}
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Ticker, name or industry</span><input data-lpf="q" value="${E(f.q)}" placeholder="Search" style="min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"></label>
+    <label class="small" style="display:flex;flex-direction:column;gap:2px"><span class="mute">Show</span><select data-lpf="view" style="min-height:34px"><option value="cards"${f.view!=='table'?' selected':''}>Charts</option><option value="table"${f.view==='table'?' selected':''}>Table</option></select></label>
+    <button class="tbtn" data-lp-reset style="min-height:34px">Clear filters</button></div></div><div id="lp-body" style="margin-top:12px"></div>`;
+  const nr=L.near||[];
+  h+=`<details style="margin-top:18px"><summary class="small"><b>One check short (${nr.length})</b> <span class="mute">: in a leading group and passing all but one of the four checks</span></summary>${nr.length?`<div class="panel scroll" style="padding:6px 10px"><table><thead><tr><th>Ticker</th><th>Leading group</th><th>The check it misses</th><th class="num">12-month strength</th><th>Weekly stage</th><th class="num">Trend checks</th><th class="num">3 sessions</th></tr></thead><tbody>${nr.map(r=>`<tr><td><b>${E(r.ticker)}</b></td><td class="small">${E(lpGtxt(r))}</td><td class="small">${E(r.misses)}</td><td class="num">${E(r.rs??'–')}</td><td class="small">${E(r.stage||'–')}</td><td class="num">${E(r.tt_checks??'–')}</td><td class="num">${pc(r.chg_3d)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small mute">None.</p>'}</details>`;
+  if((L.not_read||[]).length)h+=`<details style="margin-top:8px"><summary class="small"><b>In a leading theme but not read (${L.not_read.length})</b> <span class="mute">: not on the AQEv2 stock list's sector drill-down (under $2B or outside the 11 sector funds), so no stage, strength or trend checks</span></summary><p class="small">${E(L.not_read.join(', '))}</p></details>`;
+  el.innerHTML=h;lpBody();
+  el.querySelectorAll('[data-lpf]').forEach(x=>x.addEventListener(x.tagName==='INPUT'?'input':'change',()=>{lpF()[x.dataset.lpf]=x.value;store.set('lp-f',LPF);lpBody()}));
+  el.querySelectorAll('[data-lpc]').forEach(b=>b.onclick=()=>{const k=b.dataset.lpc;lpF()[k]=!lpF()[k];store.set('lp-f',LPF);drawn.leadership=0;lpTab()});
+  const rs=el.querySelector('[data-lp-reset]');if(rs)rs.onclick=()=>{LPF=null;store.set('lp-f',{});lpTab()}}
 /* The daily routine tab (PM 7 Dec 2026; the rail label and the heading are the PM's own name for the tab, used there and in
    its source note only). Reads window.AQE_ES.weekend_scan (daily_scan/weekend_scan.py, run inside entry_scanner.py): the Entry
    Scanner's own list -> two gates -> three buckets -> each name's Entry Scanner set-up (read, not recomputed). Store key 'ws-f'. */
@@ -3560,7 +3650,7 @@ function dshFGCard(){const F=window.AQE_FG;
 let DSHFIRST=true,DSHCOMFY=!!store.get('dsh-comfy',false);
 function dashTab(){dshDraw();if(DSHFIRST){DSHFIRST=false;dshRefresh(true)}}
 
-const VIEWS={dashboard:dashTab,'trig-control':trControl,triggers:triggersTab,aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,'entry-scanner':entryScannerTab,'weekend-scan':wsTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
+const VIEWS={dashboard:dashTab,'trig-control':trControl,triggers:triggersTab,aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,leadership:lpTab,'entry-scanner':entryScannerTab,'weekend-scan':wsTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#dashboard').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'dashboard';
   document.body.classList.toggle('dsh-on',v==='dashboard');if(v==='dashboard')drawn[v]=0;
