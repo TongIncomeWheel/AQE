@@ -290,7 +290,8 @@ def cmd_assemble(ses):
         agree = [s["conviction"] for s in stances.values() if s["stance"] == x["verdict"]]
         sc = p.get("scan") or {}
         names_out.append({"ticker": t, "name": p["name"], "sector": p["sector"], "industry": p["industry"], "close": p["close"], "from": p["from"],
-                          "in_scan": p["in_lists"]["scan"], "in_entry_scanner": p["in_lists"]["entry_scanner"], "scan_list": sc.get("list"), "scan_rank": sc.get("rank"),
+                          "in_scan": p["in_lists"]["scan"], "in_entry_scanner": p["in_lists"]["entry_scanner"],
+                          "in_leadership": bool(p["in_lists"].get("leadership")), "scan_list": sc.get("list"), "scan_rank": sc.get("rank"),
                           "setup": sc.get("setup") or (p.get("entry") or {}).get("setup"), "entry_setup": (p.get("entry") or {}).get("setup") if p["in_lists"]["entry_scanner"] else None,
                           "themes": (p.get("themes") or {}).get("names") or [], "levels": p["levels"], "missing": p["missing"],
                           "verdict": x["verdict"], "strength": x["strength"], "counts": x["counts"], "voters": x["voters"], "note": x["note"],
@@ -305,7 +306,9 @@ def cmd_assemble(ses):
         c = {s: sum(1 for a in d_["answers"] if a["stance"] == s) for s in TL.STANCES}
         voices_out.append({"id": v, "name": VOICE_NAMES[v], "lens": VOICE_LENS[v], "voice_note": d_["voice_note"], "counts": c, "shortlist": [t for _, t in mine]})
     sc = pk["scope"]
-    counts_sentence = (f"{total} names reviewed ({sc['daily_scan']} from the Daily Scan, {sc['entry_scanner_setup']} from the Entry Scanner's set-up layer, {sc['both']} on both): "
+    lp_n = (f", {sc['leadership_pass']} from the Leadership pass ({sc.get('leadership_only', 0)} of them on no other list)"
+            if sc.get("leadership_pass") else "")   # packets before 17 Dec have no Leadership pass
+    counts_sentence = (f"{total} names reviewed ({sc['daily_scan']} from the Daily Scan, {sc['entry_scanner_setup']} from the Entry Scanner's set-up layer, {sc['both']} on both{lp_n}): "
                        f"{cnt['ADVANCE']} advance, {cnt['HOLD']} hold, {cnt['SKIP']} skip.")
     out = {"status": "OK" if not bad and not rbad and pk["status"] == "OK" else "PARTIAL",
            "reason": "; ".join(x for x in [pk["reason"] if pk["status"] != "OK" else None,

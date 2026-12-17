@@ -39,6 +39,12 @@ itself a reason to SKIP; say where your own view would be wrong, from the struct
 `market` (the Weather word, stage weather, distribution days, strong and weak sectors and themes, today's Top picks) is
 the same for everyone. It is the backdrop, never a vote on a name. The Daily Scan odds (`scan.rise15`, `scan.drop10`)
 are a frozen backtest ladder for the scan's set-up family: you may quote them; they are not your method.
+Names from the **Leadership pass** (PM, 17 Dec) carry `leadership_pass`: the short-term leading sector fund or theme it sits in
+(the last 3 and 5 sessions), its own 3- and 5-session move, and where its levels come from. Their `levels` are either an Entry
+Scanner set-up's (buy trigger, stop) or the desk's standard levels (`leadership_breakout_close_above` = the 20-day high,
+`leadership_21d_average` = the pullback level when the stock is above it or the reclaim level when below (`leadership_21d_role`),
+`leadership_stop_close_below_50d` = the 50-day average, `leadership_stop_pct` its distance under the close; negative = the close is
+already under it). Being in a leading group is the reason it is in front of you, not a vote: judge it on its own chart like every name.
 
 ## How to work (no shortcuts)
 Your slice is a FOLDER, `slices/<voice>/`: `market.json` (the backdrop, the same for everyone, and the field notes) and `chunk01.json`, `chunk02.json`, ... of 25 names each (one name per line group). Read `market.json` once. Then for each chunk NN: read `chunkNN.json`, and write `forms/<voice>/partNN.json` for exactly those names before you read the next chunk. Never try to read the whole-run `slices/<voice>.json` (it is too big and is for the validator). Write every answer YOURSELF, name by name,

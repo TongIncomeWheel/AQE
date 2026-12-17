@@ -63,6 +63,7 @@ import weekly_ma as WM  # noqa: E402
 import tags as TG  # noqa: E402  (industry ranking, shared with the Daily Scan's chips)
 import leader_ticks as LT  # noqa: E402  (the four yes/no readings, one definition with the Daily Scan, PM 7 Dec)
 import weekend_scan as WS  # noqa: E402  (the daily routine's gates and buckets on this list, PM 7 Dec)
+import leadership as LP  # noqa: E402  (the leadership pass: short-term leading groups, PM 17 Dec)
 
 PANEL = AQ / "data" / "panel_daily.parquet"
 UNIVERSE = AQ / "data" / "universe.json"
@@ -515,6 +516,12 @@ def run(day: str | None = None) -> dict:
     except Exception as e:  # LOUD, never silent
         doc["weekend_scan"] = {"status": "FAILED", "session": str(D.date()),
                                "reason": f"The daily routine tab could not be built: {type(e).__name__}: {e}"}
+    try:  # the leadership pass (PM 17 Dec): the short-term leading groups -> their strong names -> fresh levels (leadership.py)
+        doc["leadership_pass"] = LP.build(p, D, d, rows, charts, _chart, LP._load(AQ / "dist" / "sector_query.json"), LP.lead_file(),
+                                          LP._load(AQ / "dist" / "scan.json"))
+    except Exception as e:  # LOUD, never silent
+        doc["leadership_pass"] = {"status": "FAILED", "session": str(D.date()),
+                                  "reason": f"The leadership pass could not be built: {type(e).__name__}: {e}"}
     doc["seconds"] = round(time.time() - t0, 1)
     OUT.write_text(json.dumps(doc, separators=(",", ":"), default=str), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"), default=str)
@@ -523,7 +530,7 @@ def run(day: str | None = None) -> dict:
     (AQ / "dist" / "entry_scanner_ma.js").write_text("window.AQE_ESMA=" + json.dumps({"session": doc["session"], "charts": ma_charts},
                                                      separators=(",", ":")).replace("</", "<\\/") + ";\n", encoding="utf-8")
     ARCH.mkdir(parents=True, exist_ok=True)
-    rec = {k: v for k, v in doc.items() if k not in ("charts", "strong_group", "strong_sector", "weekend_scan")}  # own archive
+    rec = {k: v for k, v in doc.items() if k not in ("charts", "strong_group", "strong_sector", "weekend_scan", "leadership_pass")}  # own archives
     rec["rows"] = [{k: r[k] for k in ("ticker", "cleared", "gates_cleared", "catalyst", "failed", "setup", "setup_status", "side",
                                       "setups_all", "strong_any", "badges")} for r in rows]
     (ARCH / f"{doc['session']}.json").write_text(json.dumps(rec, separators=(",", ":"), default=str), encoding="utf-8")
