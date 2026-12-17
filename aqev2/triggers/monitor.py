@@ -5,7 +5,8 @@ dist/triggers_status.json. Python only: no AI is involved, so it can run on a pl
     python aqev2/triggers/monitor.py --force    # check now whatever the clock says (dry run; labelled as last close)
 
 Prices: FMP /stable/quote while the market is open, the official end-of-day bar after it (one call per symbol: the batch quote is not on the plan). one call per name, 8 at a time, paced at 4 a second in all (~280 names: about 75 seconds)
-inside the shared 300-a-minute limit. Key: FMP_API_KEY from the environment (a GitHub secret); on the desk's cloud sessions the
+inside the shared 300-a-minute limit. Live weather (PM, 17 Dec): 17 more calls a check while open (one stock-screener call for breadth, 16 fund quotes:
+live_market.py). Key: FMP_API_KEY from the environment (a GitHub secret); on the desk's cloud sessions the
 proxy supplies it, so the placeholder works there. Never printed.
 """
 from __future__ import annotations
@@ -31,6 +32,7 @@ import armed as AR  # noqa: E402
 import paper as P  # noqa: E402
 import review as RV  # noqa: E402
 import radius as RD  # noqa: E402
+import live_market as LM  # noqa: E402
 from common import NY, SGT, sgt_stamp  # noqa: E402
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -209,7 +211,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     armed_info = AR.apply(book, aset, awhy)
     book.pop("candidates", None)   # (every module's levels for every name: only the page needs them, to arm)
     prev = json.loads(prev_path.read_text(encoding="utf-8")) if prev_path.exists() else {}
-    ph = market_phase(now, load_holidays())
+    hols = load_holidays()
+    ph = market_phase(now, hols)
     if ph["phase"] == "closed" and not force:
         print(f"skip: {ph.get('why')}")
         return None
@@ -283,7 +286,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         if not q and not a:
             continue
         vols[st["ticker"]] = {"phase": ph["phase"] if ph["phase"] in ("open", "premarket") else "closed", "volume": q.get("volume"), "avg30": a,
-                              "frac": round(frac, 4), "pace": None if pre else check.vol_pace(q.get("volume"), a, frac), "price": q.get("price"), "open": q.get("open")}
+                              "frac": round(frac, 4), "pace": None if pre else check.vol_pace(q.get("volume"), a, frac), "price": q.get("price"), "open": q.get("open"),
+                              "prev_close": q.get("prev_close")}
     rel = {}
     for t in book["triggers"]:
         if t["kind"] != "relative_return":
@@ -299,10 +303,33 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             rets.append((last if last is not None else h[0]["price"]) / base_px - 1)
         rel[t["id"]] = None if not rets else (rets[0] - rets[1]) * 100
     checked = sgt_stamp(now)
+    # LIVE WEATHER (PM, 17 Dec: 13 of 16 weather signals were frozen at the last close while SPY was +2.3% and SMH +5.9%): breadth, equal weight
+    # against the index, 52-week highs and lows and the 11 sector funds read again on every check (live_market.py; 17 FMP calls). Open and the
+    # settling run only; a catch-up settle of an older session is not read live (today's prices would be the wrong day).
+    lm_phase = "open" if live else "settle" if (ph["phase"] == "settle" and not ph.get("catch_up")) else None
+    if lm_phase:
+        try:
+            scr = _get(LM.SCREENER)
+            fq = _get_many({f: "quote?symbol=" + urllib.parse.quote(f) for f in LM.FUNDS})
+            fq = {k: (v[0] if isinstance(v, list) and v else None) for k, v in fq.items()}
+            fq = {k: v for k, v in fq.items() if v and (not v.get("timestamp") or datetime.fromtimestamp(v["timestamp"], NY).date().isoformat() == ph["session_date"])}
+            lmb = LM.evaluate(book.get("live_ref"), scr if isinstance(scr, list) else None, fq, checked, now.isoformat(timespec="seconds"), ph["session_date"], hols,
+                              phase=lm_phase, at_of=lambda q: sgt_stamp(datetime.fromtimestamp(q["timestamp"], timezone.utc)) if q.get("timestamp") else None)
+        except Exception as exc:  # noqa: BLE001
+            lmb = {"status": "MISSING", "reason": f"the live market read failed at this check ({type(exc).__name__}: {exc})", "phase": lm_phase, "at": checked}
+    else:
+        why = ("premarket: the live market read starts with the first check after the open" if pre else
+               "the market is closed: the readings are the last close's, from the last data refresh")
+        lmb = {"status": "NOT_OPEN", "reason": why, "phase": ph["phase"], "at": checked}
     wx_items = {}
     wx = book.get("weather") or {}
     hist_cache = {}
     for rec in wx.get("checks", []):
+        if rec["cadence"] != "live" and rec["key"] in LM.INTRADAY and lmb.get("status") in ("OK", "PARTIAL"):
+            got = LM.weather_item(rec["key"], lmb, checked)
+            if got:
+                wx_items[rec["id"]] = got
+                continue
         if rec["cadence"] == "live":
             sym = rec["symbols"][0]
             if sym not in hist_cache:
@@ -313,10 +340,24 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
                     px = r[0].get("price") if r else None
                 closes = [x["price"] for x in (h or [])]
                 hist_cache[sym] = ([px] + closes if (live and px is not None) else None if live else closes) if closes else None
-            wx_items[rec["id"]] = W.evaluate_live(rec, hist_cache[sym], live, checked)
-        else:  # a once-a-day number: carried from the build, said so
+            fresh_ = bool(lm_phase and hist_cache[sym])   # read at this check: a live price while open, the day's closes at the settling run
+            wx_items[rec["id"]] = {**W.evaluate_live(rec, hist_cache[sym], live, checked), "live": fresh_, "read_at": checked if fresh_ else None}
+            if fresh_:
+                wx_items[rec["id"]]["note"] = f"live: read at {checked}" if live else f"read after the close at {checked}"
+            elif hist_cache[sym]:
+                wx_items[rec["id"]]["not_refreshed"] = lmb.get("reason") or "the market is not open"
+                wx_items[rec["id"]]["note"] = f"not refreshed at this check: {wx_items[rec['id']]['not_refreshed']}"
+        else:  # a once-a-day number: carried from the build, and said so with the reason it is not refreshed (LOUD, never silently stale)
             base = ((book.get("at_build") or {}).get("items") or {}).get(rec["id"]) or {"state": "MANUAL", "label": "Manual check"}
-            wx_items[rec["id"]] = {**base, "last_checked": checked, "note": f"once a day: from the last data refresh ({rec.get('as_of')})"}
+            if rec["key"] in LM.NOT_LIVE:
+                why = LM.NOT_LIVE[rec["key"]]
+            elif lmb.get("status") == "NOT_OPEN":
+                why = lmb["reason"]
+            else:
+                why = "the live read failed at this check: " + (((lmb.get("breadth") or {}).get("reason") if rec["key"] not in ("rsp", "smh", "hyg") else None)
+                                                               or lmb.get("reason") or "no live number")
+            wx_items[rec["id"]] = {**base, "last_checked": checked, "live": False, "not_refreshed": why,
+                                   "note": f"not refreshed at this check: {why} (as of {rec.get('as_of')})"}
     ctx = {"phase": "open" if live else "closed", "session_date": ph["session_date"], "frac": frac, "checked_at": checked}
     pitems = prev.get("items", {})
     items = {}
@@ -374,7 +415,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     else:
         status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED", vols=vols,
                                          call=((mflag or {}).get("call") if (mflag or {}).get("status") == "OK" else (book.get("flag") or {}).get("call")),
-                                         no_price=set(missing) | set(stale))
+                                         no_price=set(missing) | set(stale), phase=ph["phase"])
     status["vol"] = vols
     status["armed"] = {**armed_info, "set": aset}   # the set itself, so the page on any device shows and watches what the monitor watches
     # the headline leads with the same tiers the tiles show (a live cross or a reclaim is GO without a MET item)
@@ -393,16 +434,24 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     if wx and any(v["state"] == "NO_QUOTE" for v in wx_items.values()):
         status["status"] = "PARTIAL" if status["status"] == "OK" else status["status"]
         status["reason"] = ((status["reason"] + " ") if status.get("reason") else "") + "Some live Weather checks had no price history and read 'No price'."
+    status["live_market"] = lmb
     if wx:
-        status["weather"] = {"met": sum(1 for v in wx_items.values() if v["state"] == "MET"), "of": len(wx_items),
-                             "no_price": [k for k, v in wx_items.items() if v["state"] == "NO_QUOTE"]}
+        lab = {r["id"]: r["label"] for r in wx.get("checks", [])}
+        fresh = [k for k, v in wx_items.items() if v.get("live")]
+        stale_wx = [{"id": k, "label": lab.get(k), "why": v.get("not_refreshed") or v.get("note")} for k, v in wx_items.items() if not v.get("live")]
+        met = sum(1 for v in wx_items.values() if v["state"] == "MET")
+        status["weather"] = {"met": met, "of": len(wx_items), "no_price": [k for k, v in wx_items.items() if v["state"] == "NO_QUOTE"],
+                             "live": len(fresh), "not_refreshed": stale_wx,
+                             "line": (f"Weather {met} of {len(wx_items)} signals good: {len(fresh)} read live at {checked}"
+                                      + (f"; {len(stale_wx)} not refreshed at this check (" + "; ".join(f"{x['label']}: {x['why']}" for x in stale_wx) + ")" if stale_wx else "") + ".")}
     # the GO review (PM, 12 Dec: "Trigger is push to review for action"): every GO in the desk's context, graded ACTION-READY or REVIEW
     try:
         lpath = prev_path.parent / "aic_live.json"   # the live committee sittings on GOs (PM, 12 Dec), when one has been written
         live = json.loads(lpath.read_text(encoding="utf-8")) if lpath.exists() else None
         status["review"] = RV.block(book, status.get("names") or {}, vols, status.get("paper"), status.get("weather"), status.get("flag"), ph["session_date"],
                                     live=live, quotes={"ok": status.get("quotes_ok"), "wanted": status.get("quotes_wanted"),
-                                                       "missing": status.get("quotes_missing"), "stale": status.get("quotes_stale")})
+                                                       "missing": status.get("quotes_missing"), "stale": status.get("quotes_stale")},
+                                    live_market=lmb, leadership=RV.load_leadership())
     except Exception as exc:  # noqa: BLE001
         status["review"] = {"status": "MISSING", "reason": f"The GO review could not be built at this check ({type(exc).__name__}: {exc}).", "names": {}}
     # the impact radius (PM, 12 Dec: "a trading terminal with triggers, impact radius on market and weather ..."): the desk's S&P lines against

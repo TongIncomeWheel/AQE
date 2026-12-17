@@ -18,6 +18,8 @@ BEARISH_CALLS = ("MILDLY BEARISH", "BEARISH")   # a pullback buy is not GO while
 DEFAULT_ON = {"Daily Scan", "TrendScan", "Entry Scanner", "AIC", "Weather", "Market read", "Desk standard levels"}
 STD = "Desk standard levels"   # the desk's three levels on a ticked name no module gives a level (PM, 7 Dec); on whenever the stock modules are
 FIRM = ("Entry Scanner", "Daily Scan")
+RECLAIM_PACE = 1.0      # re-arm on reclaim (PM, 17 Dec): volume at or above its normal pace for the time of day
+RECLAIM_DAYS = 14       # a break is remembered this many calendar days (about 10 sessions); after that the name's own new levels decide
 
 
 def tag(src: str) -> str:
@@ -102,13 +104,82 @@ def gate_hold(s: dict) -> str | None:
     return "the gate holds GO: " + " and ".join(out) if out else None
 
 
-def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, vol: dict | None = None, lane_gate: bool = True, call: str | None = None) -> dict:
+def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, vol: dict | None = None, lane_gate: bool = True, call: str | None = None,
+                reclaim: dict | None = None) -> dict:
     """-> {cls, rank, word, reason, lvl, kind, stop, px, d, until, checks, pace, gate_hold}. Mirrors trStock line by line.
-    call = the Market read's current call (BEARISH ... BULLISH): a pullback buy is held while it is bearish (PM, 11 Dec)."""
-    r = _stock_state(s, rows, items, mac, live, vol, lane_gate, call)
+    call = the Market read's current call (BEARISH ... BULLISH): a pullback buy is held while it is bearish (PM, 11 Dec).
+    reclaim = the monitor's active reclaim for this name (names[tk].reclaim, today's session): a wrong-if level at or under the reclaimed level no
+    longer marks the name broken, and a name with nothing else to show is READY "Reclaimed" with the reason (PM, 17 Dec)."""
+    rc = reclaim if (reclaim or {}).get("active") else None
+    r = _stock_state(s, rows, items, mac, live, vol, lane_gate, call, rc)
+    if rc:
+        if (r["cls"] in ("grey", "off", "amber") and r["word"] not in ("Skipped", "Entry test not met")):   # (it would sit in "waiting", off the board)
+            r = {"cls": "near", "rank": 2, "word": "Reclaimed", "reason": rc["text"] + (f"; also {r['reason']}" if r["cls"] == "amber" else ""), "d": None, "lvl": rc["level"],
+                 "kind": rc.get("kind"), "px": rc.get("price"), "until": None, "open_only": r.get("open_only", False)}
+        else:
+            r["reclaimed"] = rc["text"]
+            if r.get("checks") is not None:
+                r["checks"]["reclaimed"] = {"ok": True, "text": rc["text"]}
     r["pace"] = check.pace_text(vol)
     r["gate_hold"] = gate_hold(s) if any(t.get("cand") and t["role"] == "acts" and watched(t, items.get(t["id"]) or {}) for t in rows) else None
     return r
+
+
+def active_reclaim(rec: dict | None, session_date: str | None) -> dict | None:
+    """The name's reclaim if it is active in this session (the page's trReclaimOf)."""
+    rc = (rec or {}).get("reclaim") or {}
+    return rc if rc.get("active") and rc.get("session_date") == session_date else None
+
+
+def _day_word(iso: str | None) -> str:
+    return day_short(iso) if iso else "an earlier session"
+
+
+def reclaim_read(broke: dict | None, prev_rc: dict | None, vol: dict | None, phase: str, session_date: str, checked: str, no_price: bool = False) -> dict | None:
+    """RE-ARM ON RECLAIM (PM, 17 Dec: CRWD, DDOG and RBRK were marked broken at the 16 Dec close and then ran; a broken name was never watched again).
+    A name broken on an EARLIER session goes back on watch, as "Reclaimed", when
+      - during the session: the price is back above the level it broke, the stock is up on the day (above yesterday's close), and its volume is at or
+        above its normal pace for the time of day (RECLAIM_PACE x the 30-day average, prorated); once reclaimed it stays reclaimed for the session while
+        the price stays above the level (a fall back under it is broken again, said in words); or
+      - a later session closes back above the level (no volume test): the break is cleared for good (`clear`), the level is live again.
+    broke = names[tk].broke {level, kind, session_date, at}; prev_rc = the reclaim from the last check; vol = the monitor's {price, prev_close, pace, phase}.
+    -> {active, how, level, kind, session_date, broke_on, price, text, since, clear} or None (nothing to read)."""
+    if not broke or not broke.get("session_date") or broke["session_date"] >= session_date or no_price:
+        return None
+    v = vol or {}
+    px, pc, pace = v.get("price"), v.get("prev_close"), v.get("pace")
+    if px is None:
+        return None
+    lvl = float(broke["level"])
+    what = "the stop it traded under" if broke.get("kind") == "price_below" else "the wrong-if level it closed under"
+    base = {"level": lvl, "kind": broke.get("kind"), "session_date": session_date, "broke_on": broke["session_date"], "price": px}
+    held = prev_rc if (prev_rc or {}).get("active") and prev_rc.get("session_date") == session_date else None
+    if phase != "open":   # the session's close decides, no volume test
+        if px > lvl:
+            return {**base, "active": True, "how": "close", "clear": True, "since": checked,
+                    "text": f"closed back above {num(lvl)} ({num(px)}), {what} on {_day_word(broke['session_date'])}: back on watch"}
+        return {**base, "active": False, "how": None, "text": f"closed under {num(lvl)} again ({num(px)}): still broken since {_day_word(broke['session_date'])}"}
+    chg = (px / pc - 1) * 100 if pc else None
+    if px <= lvl:
+        lost = f"lost the reclaim: back under {num(lvl)} at {checked}, now {num(px)}" if held else f"still under {num(lvl)}, {what} on {_day_word(broke['session_date'])}: now {num(px)}"
+        return {**base, "active": False, "how": None, "text": lost}
+    if held:
+        return {**held, "price": px}
+    miss = []
+    if chg is None:
+        miss.append("yesterday's close is not in the quote")
+    elif chg <= 0:
+        miss.append(f"it is down on the day ({_pct1(chg)})")
+    if pace is None:
+        miss.append("volume not readable yet")
+    elif pace < RECLAIM_PACE:
+        miss.append(f"volume {pace:.2f}× its normal pace (it needs {check.x1(RECLAIM_PACE)}×)")
+    if miss:
+        return {**base, "active": False, "how": None,
+                "text": f"back above {num(lvl)} ({num(px)}) but not with strength yet: " + " and ".join(miss) + "; a close above it re-arms it"}
+    return {**base, "active": True, "how": "live", "since": checked,
+            "text": f"reclaimed {num(lvl)}, {what} on {_day_word(broke['session_date'])}: now {num(px)}, {_pct1(chg)} on the day, volume {check.x1(pace)}× its normal pace "
+                    f"for this time of day (first seen {checked})"}
 
 
 def thru_now(t: dict, it: dict) -> bool:
@@ -124,14 +195,19 @@ def thru_now(t: dict, it: dict) -> bool:
     return px > lv if (t["kind"].endswith("above") or it.get("undercut")) else px < lv   # a pullback level is through on the bounce back above it (PM, 11 Dec)
 
 
-def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None):
+def _reclaimed(t: dict, rc: dict | None) -> bool:
+    """A wrong-if level at or under the reclaimed level no longer marks the name broken (PM, 17 Dec)."""
+    return bool(rc) and t.get("level") is not None and float(t["level"]) <= float(rc["level"]) + 0.005
+
+
+def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None):
     W = [(t, items.get(t["id"]) or {"state": "NO_QUOTE", "label": "No price: not checked"}) for t in rows]
     on = [(t, it) for t, it in W if watched(t, it)]
     if not on:
         return {"cls": "off", "rank": 5, "word": "Not watched", "reason": (rows[0].get("unwatched") if rows else None) or "no level in any source", "acts": 0}
     OG = [(t, it) for t, it in on if t["kind"] == "open_gap"]          # the open check: a skip filter, never a buy level
     A = [(t, it) for t, it in on if t["role"] == "acts" and t["kind"] != "open_gap"]
-    inv = [(t, it) for t, it in on if t["role"] == "wrong" and it["state"] == "MET"]
+    inv = [(t, it) for t, it in on if t["role"] == "wrong" and it["state"] == "MET" and not _reclaimed(t, rc)]
     metA = [(t, it) for t, it in A if thru_now(t, it)]
     back = [(t, it) for t, it in A if (it["state"] in ("MET", "AWAITING_CLOSE") and not thru_now(t, it)) or it.get("was_thru")]
     chase = [(t, it) for t, it in on if t["role"] == "block" and it["state"] == "MET"]
@@ -330,10 +406,12 @@ def why_line(res: dict, tier: str) -> str:
 
 
 def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_iso: str, session_date: str, live: bool = True, vols: dict | None = None, call: str | None = None,
-                  no_price: set | None = None) -> dict:
-    """names[ticker] = {tier, word, since, changes:[{from,to,at,at_iso,session_date,price,reason,checks}]}. History is carried across runs (newest last, 30 kept).
+                  no_price: set | None = None, phase: str = "open") -> dict:
+    """names[ticker] = {tier, word, since, changes:[{from,to,at,at_iso,session_date,price,reason,checks}], broke, reclaim}. History is carried across runs (newest last, 30 kept).
     no_price = the tickers with no fresh quote at this check (missing or stale): a missing price never changes a tier (PM, 12 Dec: "data glitches
-    unacceptable"); the last tier is kept, flagged `stale` with the time of the last real read."""
+    unacceptable"); the last tier is kept, flagged `stale` with the time of the last real read.
+    broke = the highest wrong-if level the name broke and the session it broke in, kept across checks and books (RECLAIM_DAYS); reclaim = today's
+    reclaim read of that level (reclaim_read). phase = open | settle | closed (the monitor's)."""
     by: dict[str, list] = {}
     for t in book["triggers"]:
         if t["scope"] != "market":
@@ -342,23 +420,51 @@ def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_i
     out = {}
     for s in book["stocks"]:
         tk = s["ticker"]
-        res = stock_state(s, by.get(tk, []), items, mac, live, (vols or {}).get(tk), call=call)
-        tier = tier_of(res) if res["cls"] != "off" else "off"
         prev = (prev_names or {}).get(tk) or {}
+        broke = prev.get("broke")
+        if broke and broke.get("session_date") and (_days_between(broke["session_date"], session_date) > RECLAIM_DAYS):
+            broke = None
+        rc = reclaim_read(broke, prev.get("reclaim"), (vols or {}).get(tk), phase, session_date, checked, no_price=tk in (no_price or ()))
+        res = stock_state(s, by.get(tk, []), items, mac, live, (vols or {}).get(tk), call=call, reclaim=rc)
+        tier = tier_of(res) if res["cls"] != "off" else "off"
         if tk in (no_price or ()) and prev.get("tier"):
             last = prev.get("last_read") or prev.get("since")
             out[tk] = {**prev, "stale": True, "last_read": last,
                        "stale_note": f"no fresh price at this check ({checked}); the last tier is kept, not changed by a missing quote"}
             continue
+        if rc and rc.get("clear"):
+            broke = None   # a close back above the level: the break is over (the level itself is live again)
+        if tier == "broken":   # remember the highest wrong-if level hit; a sticky break keeps its first session, so tomorrow it can be reclaimed
+            hit = [t for t in by.get(tk, []) if t["role"] == "wrong" and t.get("level") is not None and (items.get(t["id"]) or {}).get("state") == "MET"
+                   and watched(t, items.get(t["id"]) or {}) and not _reclaimed(t, rc if (rc or {}).get("active") else None)]
+            if hit:
+                top = max(hit, key=lambda t: t["level"])
+                if not broke or abs(float(broke["level"]) - float(top["level"])) > 0.005:
+                    ms = (items.get(top["id"]) or {}).get("met_session") or session_date
+                    broke = {"level": top["level"], "kind": top["kind"], "session_date": min(ms, session_date), "at": checked, "id": top["id"]}
         changes = list(prev.get("changes") or [])
         rec = {"tier": tier, "word": res["word"], "reason": res.get("reason"), "since": prev.get("since") or now_iso, "last_read": now_iso}
         if prev.get("tier") and prev["tier"] != tier and tier != "off" and prev["tier"] != "off":
             why = why_line(res, tier)
             if prev["tier"] == "go" and res.get("open_only"):   # a GO that only the open check made (before the fix of 4 Dec): say so
                 why = "the open check is not a buy signal; " + why
+            if res.get("reclaimed") and res["word"] != "Reclaimed":
+                why += f"; {res['reclaimed']}"
             changes.append({"from": prev["tier"], "to": tier, "at": checked, "at_iso": now_iso, "session_date": session_date, "price": res.get("px"),
                             "level": res.get("lvl"), "reason": why, "word": res["word"], "checks": res.get("checks") or {}})
             rec["since"] = now_iso
         rec["changes"] = changes[-30:]
+        if broke:
+            rec["broke"] = broke
+        if rc:
+            rec["reclaim"] = {k: v for k, v in rc.items() if k != "clear"}
         out[tk] = rec
     return out
+
+
+def _days_between(a: str, b: str) -> int:
+    from datetime import date
+    try:
+        return (date.fromisoformat(b) - date.fromisoformat(a)).days
+    except ValueError:
+        return 0
