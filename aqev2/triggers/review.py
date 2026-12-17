@@ -307,7 +307,9 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
             "odds": {"rise15": r15, "drop10": d10} if r15 is not None else None, "sources": sources, "standard_only": standard_only,
             "held": held or None, "sector_r": round(sec_now, 2), "sector_r_after": round(sec_now + ENTRY_R, 2),
             "book_r": bk["total"], "book_r_after": round(bk["total"] + ENTRY_R, 2), "history": hist,
-            "stale": bool((rec or {}).get("stale"))}
+            "stale": bool((rec or {}).get("stale")),
+            # THE FUNNEL (PM, 18 Dec): one plain line per stage on every alert (weather, money, set-up, committee, trigger; volume reported, never a gate)
+            "funnel": (rec or {}).get("funnel"), "funnel_line": " · ".join((rec or {}).get("funnel") or []) or None, "setup": (rec or {}).get("setup")}
 
 
 def book_watch(paper: dict | None, live: dict | None, session_date: str) -> dict:
@@ -365,7 +367,9 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
         v = review_one(tk, st.get(tk) or {}, names.get(tk) or {}, (vols or {}).get(tk), mk, bk, sectors.get(tk), history(names.get(tk), session_date, hol),
                        ((live or {}).get("reads") or {}).get(tk), session_date, sr)
         pre[tk] = {"would_be": v["grade"], "fails": v["fails"], "committee": v["committee"], "sector": v["sector"], "held": bool(v["held"]),
-                   "sector_rank": v["sector_rank"], "sector_move_rank": v["sector_move_rank"]}
+                   "sector_rank": v["sector_rank"], "sector_move_rank": v["sector_move_rank"],
+                   "word": (names.get(tk) or {}).get("word"), "held_by_funnel": (names.get(tk) or {}).get("reason") if (names.get(tk) or {}).get("word") in ("Testing", "Watch") else None,
+                   "funnel_line": v["funnel_line"]}
     ready = [t for t in gos if rev[t]["grade"] == "ACTION-READY"]
     by_sec: dict = {}
     for t in gos:

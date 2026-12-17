@@ -344,8 +344,10 @@ def test_book_buy_levels_come_from_two_places_and_every_stock_carries_its_gate_a
         if t.get("cand"):     # a ticked name's own module level (PM, 7 Dec): only on a shortlisted stock
             assert stocks[t["ticker"]]["shortlisted"], t["ticker"]
             continue
-        for src in t["sources"]:      # a buy level is an Entry Scanner set-up, a voice on ADVANCE, or the open check: nothing else
-            assert src.startswith("Entry Scanner") or (src.startswith("AIC") and "(advance)" in src) or src.startswith("Daily Scan open rebound"), src
+        # a buy level is an Entry Scanner set-up, a voice on ADVANCE, or the open check: nothing else. A merged level lists every source that wrote it,
+        # so a holding voice may sit beside the set-up that brought the level in (the test read every source before 18 Dec and failed on such merges)
+        assert any(src.startswith("Entry Scanner") or (src.startswith("AIC") and "(advance)" in src) or src.startswith("Daily Scan open rebound")
+                   for src in t["sources"]), t["sources"]
     for tk, s in stocks.items():
         assert {"group", "theme", "rs"} <= set(s["gate"]) and {"odds", "committee", "ts"} <= set(s["evidence"]) and {"advance", "rebound"} <= set(s["exempt"]), tk
     for tk, s in stocks.items():

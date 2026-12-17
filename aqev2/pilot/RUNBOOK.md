@@ -75,21 +75,29 @@ Commit the day's outputs (build outputs, house view, AIC run and archive, `aqev2
 and merge it (PM standing rule: daily data PRs merge without asking). Update `aqev2/agents/triggers/MEMORY.md` with one line.
 
 Push notification to the PM, a few sentences, answer first: the market call; the AIC count (advance / hold / pass and the
-advance names); how many names are armed and how many levels; what changed in the pilot list (added, dropped); the Leadership
+advance names); how many names are armed and how many levels, and of those how many can GO (pass the funnel: `watch.py arm` prints
+"ARMED (able to GO)", "watch only" with the stage each failed, and STALE names with their date; LOUD if any are stale); what changed in the pilot list (added, dropped); the Leadership
 pass (PM, 17 Dec: which sector funds and themes lead over 3 and 5 sessions, how many names, and the AIC verdicts on them;
 `pilot_watch.json` -> `leadership_pass`, Daily Scan -> Leadership pass tab); anything that failed (LOUD).
 
 ## 8b. The GO list, acting on it, the held book (PM, 11 Dec: "how we get the GO list, how we act on it, what we do about the held book and its stops")
-**How the GO list is made.** The monitor checks every armed level every 5 minutes. A name is **GO** only when all of these hold:
-- the price is through a buy level right now: a trade above a breakout level, a reclaim, or (pullback levels) a dip under the 21-day level and a
-  **bounce back above it**. Since 11 Dec, a pullback level is never GO on the touch itself. Under the level it reads Ready, "At pullback".
-- **a pullback buy is not GO while the Market read calls the market mildly bearish or bearish**. Breakouts and reclaims from a module still count;
-- the stop (the nearest wrong-if level under the price, module levels first) is within 8%;
-- the price is not more than 3% past the level (not extended);
-- the gate passes (strong group or leading theme, and RS 80+), unless the name is exempt;
-- a scanner or an advancing voice named the level, and nothing blocks it.
+**How the GO list is made (PM, 18 Dec 2026: "No setup, no funnel process from weather to money to triggers, stale data. All wtf. Fix it!").**
+Every name passes ONE funnel, in order (`aqev2/triggers/stages.py`, README "The funnel"):
+1. **Weather** (live while the market is open): in a risk-off market (fewer than half the signals good) only a group leading on the short-term
+   read gets through the money stage.
+2. **Money**: the name's sector or theme leads on the short-term read (`dist/leadership.json`), or passes the long strong-sector test while not
+   fading in a rotation. Live: bottom 3 of 11 today and 1 point behind the S&P fails; top 3 today and ahead of the S&P counts. (On 17 Dec Health
+   Care was 10th of 11 and fading: it fails.)
+3. **Set-up**: a named set-up with its own stop: Daily Scan Main, Daily Scan Watch only with odds that do not lean down, an Entry Scanner set-up,
+   or a TrendScan triangle or wedge. The desk's standard levels and a committee voice's level alone are context only, never GO.
+4. **Committee**: no AIC skip majority (ADVANCE / HOLD said plainly).
+5. **Trigger** (intraday, as it happens; PM, 18 Dec: no close confirmation): the set-up's own buy point crossed, not past its do-not-chase line,
+   its own stop within 8%. Volume is reported on every GO, never a gate (PM: "Just report the volume").
+- A name whose last close on file is older than the book's session is STALE: never armed, listed with its date.
 
-The close confirms. A GO that loses its level by the close is logged ("Back under" or "Met, not clean"), and the pilot log counts how many GOs held.
+A cross that fails a stage is **WATCH** (no set-up, committee skip, stale) or **TESTING** (a named set-up held by the live money read or a live
+check), with the failed stage in words. Neither is GO or pushed. Pullback buys still wait while the Market read calls the market bearish, and the
+earlier holds (extended more than 3% past the level, RS gate, a blocking level) still apply; they read TESTING.
 
 **Acting on it is the PM's.** AQE makes no decision and sets no size. The tile gives the level, the stop and the stop distance. The only size
 figure is arithmetic on 1R ($620), or on half of it where the PM's half-R rule applies (volume not confirmed). A paper trade goes in with
