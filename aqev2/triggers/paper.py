@@ -47,6 +47,34 @@ STOP_CAP_PCT = T.GO_STOP_CAP   # the desk's 8% cap on the stop's distance (tier.
 # Raise only. A SUGGESTION on the row: the PM decides, nothing here or in the routine moves a stop.
 TRAIL_BE_R, TRAIL_MA_R, TRAIL_MA_DAYS = 1.0, 2.0, 21
 FEE_PER_SHARE, FEE_MIN = 0.0145, 1.99   # an estimate a side from Tiger's own BB fills (9 Dec: ~$10 a side on 700 shares), with Tiger's minimum
+# The stop ladder (PM, 14 Dec 2026: "improve our SL triggers and notifications", no hard caps). Every open trade says how far its stop is
+# (NEAR within 1.5%, CLOSE within 0.5%, HIT through it), how many R are left to the stop, and once HIT and still open, for how many
+# sessions and how many R it has given up beyond the plan's exit. Readings only: the monitor never closes a paper trade.
+STOP_NEAR_PCT, STOP_CLOSE_PCT = 1.5, 0.5
+
+
+def _sgt_words_session(at: str | None, ref_iso: str | None) -> str | None:
+    """'Sat 12 Dec 03:49 SGT' (a check's time) -> the US session it fell in or after (2026-12-11). None when unreadable."""
+    try:
+        y = int((ref_iso or "")[:4])
+        t = datetime.strptime(f"{y} {at.replace(' SGT', '')}", "%Y %a %d %b %H:%M").replace(tzinfo=SGT).astimezone(NY)
+    except Exception:  # noqa: BLE001
+        return None
+    d = t.date()
+    while not is_session(d):
+        d -= timedelta(days=1)
+    return d.isoformat()
+
+
+def sessions_through(first: str | None, last: str | None) -> int | None:
+    """Trading sessions from first to last, both counted (11 Dec Fri to 14 Dec Mon = 2)."""
+    if not first or not last or first[:2] != "20" or last[:2] != "20" or last < first:
+        return None
+    n, d = 0, date.fromisoformat(first)
+    while d.isoformat() <= last:
+        n += is_session(d)
+        d += timedelta(days=1)
+    return n
 
 
 def one_r() -> float:
@@ -261,11 +289,30 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
     if hit:
         p = _prior(priors, lambda p: same_stop(p) and p.get("stop_state") == hit["state"] and p.get("stop_hit"))
         m["stop_state"] = hit["state"]
-        m["stop_hit"] = {"on": hit.get("on"), "price": rnd(_f(hit.get("price"))), "at": (p["stop_hit"].get("at") if p else None) or ctx.get("at")}
+        ph_ = (p or {}).get("stop_hit") or {}
+        at = ph_.get("at") or ctx.get("at")
+        # the FIRST breach is kept (its session, price and time); the low since then is carried beside it
+        ons = [x for x in (ph_.get("on"), hit.get("on"), _sgt_words_session(ph_.get("at"), ctx.get("at_iso"))) if x and str(x)[:2] == "20"]
+        first_on = min(ons) if ons else (ph_.get("on") or hit.get("on"))
+        keep = ph_.get("price") is not None and ph_.get("on") and (not hit.get("on") or str(ph_["on"]) <= str(hit["on"]))
+        first_px = _f(ph_.get("price")) if keep else _f(hit.get("price"))
+        lows = [x for x in (_f(ph_.get("low_since")), _f(ph_.get("price")), _f(hit.get("price")), lo if on == "trade" else None, px) if x is not None]
+        m["stop_hit"] = {"on": first_on, "price": rnd(first_px), "at": at, "low_since": rnd(min(lows)) if lows else None}
     elif on == "close" and ctx.get("phase") == "open" and px < stop:
         m["stop_state"] = "UNDER"
     else:
         m["stop_state"] = "OK"
+    # the stop ladder: R at the stop (the plan's exit), R left to it from here, the zone, and the cost of a hit stop still open
+    m["r_at_stop"] = rnd((stop - en) * sh / r1)
+    m["r_to_stop"] = rnd((px - stop) * sh / r1)
+    d_ = m["stop_dist_pct"]
+    if m["stop_state"] in ("HIT", "HIT_CLOSE"):
+        m["stop_zone"] = "HIT"
+        m["hit_sessions"] = sessions_through(m["stop_hit"].get("on"), qd)
+        m["beyond_plan_r"] = rnd(min(0.0, (px - stop) * sh / r1))
+        m["beyond_plan_usd"] = rnd(min(0.0, (px - stop) * sh))
+    else:
+        m["stop_zone"] = "UNDER" if m["stop_state"] == "UNDER" else "CLOSE" if d_ <= STOP_CLOSE_PCT else "NEAR" if d_ <= STOP_NEAR_PCT else "OK"
     # confirmed on the close: the entry session's close at or above the buy point, once that session has closed
     conf = {"state": "none"} if bp is None else {"state": "unknown", "session": es}
     if bp is not None and es:
@@ -359,14 +406,18 @@ def sentence(tk: str, m: dict, stop, on, tg, fo) -> str:
     st, d = m["stop_state"], m["stop_dist_pct"]
     if st == "HIT":
         h = m["stop_hit"]
-        s += f"; STOP HIT: it traded under the {stop:.2f} stop (low {h['price']:.2f}" + (f" on {day_words(h['on'])}" if h.get("on") and h["on"][:2] == "20" else "") + "). The monitor flags it and never closes a paper trade"
+        low = h.get("low_since") if h.get("low_since") is not None else h["price"]
+        s += f"; STOP HIT: it traded under the {stop:.2f} stop" + (f" on {day_words(h['on'])}" if h.get("on") and h["on"][:2] == "20" else "") + f" (lowest since {low:.2f})"
+        s += _hit_cost(m) + ". The monitor flags it and never closes a paper trade"
     elif st == "HIT_CLOSE":
         h = m["stop_hit"]
-        s += f"; STOP HIT ON THE CLOSE: it closed at {h['price']:.2f}" + (f" on {day_words(h['on'])}" if h.get("on") and h["on"][:2] == "20" else f" in {h.get('on')}" if h.get("on") else "") + f", under the {stop:.2f} stop. The monitor flags it and never closes a paper trade"
+        s += f"; STOP HIT ON THE CLOSE: it closed at {h['price']:.2f}" + (f" on {day_words(h['on'])}" if h.get("on") and h["on"][:2] == "20" else f" in {h.get('on')}" if h.get("on") else "") + f", under the {stop:.2f} stop" + _hit_cost(m) + ". The monitor flags it and never closes a paper trade"
     elif st == "UNDER":
         s += f"; it is under the {stop:.2f} stop now ({abs(d):.1f}% under), which acts only on the close"
     else:
-        s += f"; the stop at {stop:.2f} is {d:.1f}% below" + (", and acts only on a close under it" if on == "close" else "")
+        z = {"CLOSE": "VERY CLOSE TO THE STOP: ", "NEAR": "NEAR THE STOP: "}.get(m.get("stop_zone"), "")
+        s += f"; {z}the stop at {stop:.2f} is {d:.1f}% below ({abs(m['r_to_stop']):.2f}R left before the plan's exit at {m['r_at_stop']:+.2f}R)" + (
+            ", and acts only on a close under it" if on == "close" else "")
     if m.get("over_cap"):
         s += f" (the stop was {m['stop_from_entry_pct']:.1f}% under the entry, over the desk's {m['cap_pct']:.0f}% cap)"
     if tg is not None:
@@ -379,6 +430,15 @@ def sentence(tk: str, m: dict, stop, on, tg, fo) -> str:
         s += f"; the first overhead at {fo:.2f} is {od:.1f}% above" if od > 0 else f"; it is through the first overhead at {fo:.2f}"
     tr = (m.get("trail") or {}).get("text")
     return s + "." + (f" {tr}." if tr else "")
+
+
+def _hit_cost(m: dict) -> str:
+    """', through it for 2 sessions; the plan's exit was -0.49R, now -0.76R: 0.27R given up beyond the plan'"""
+    n, bp, ras = m.get("hit_sessions"), m.get("beyond_plan_r"), m.get("r_at_stop")
+    out = f", through it for {n} session{'' if n == 1 else 's'}" if n else ""
+    if bp is not None and ras is not None:
+        out += f"; the plan's exit was {ras:+.2f}R, it is {m['pnl_r']:+.2f}R now" + (f": {abs(bp):.2f}R given up beyond the plan" if bp < 0 else "")
+    return out
 
 
 # ---------------------------------------------------------------- the whole book
@@ -397,6 +457,15 @@ def summarise(trades: list, marks: dict) -> dict:
            "target_hit": sorted(x["ticker"] for x in om if x.get("target_hit")),
            "not_marked": sorted(x.get("ticker") or "" for x in om if x.get("state") != "open"),
            "trail": sorted(f"{x['ticker']} to {x['trail']['suggest']:.2f}" for x in om if (x.get("trail") or {}).get("suggest") is not None)}
+    hits = [x for x in om if x.get("stop_zone") == "HIT"]
+    out["hit_open"] = [{"id": x.get("id"), "ticker": x.get("ticker"), "sessions": x.get("hit_sessions"), "pnl_r": x.get("pnl_r"),
+                        "r_at_stop": x.get("r_at_stop"), "beyond_plan_r": x.get("beyond_plan_r")} for x in hits]
+    out["beyond_plan_r"] = rnd(sum(x.get("beyond_plan_r") or 0 for x in hits))
+    out["beyond_plan_usd"] = rnd(sum(x.get("beyond_plan_usd") or 0 for x in hits))
+    out["near_stop"] = [{"id": x.get("id"), "ticker": x.get("ticker"), "zone": x["stop_zone"], "dist_pct": x.get("stop_dist_pct"),
+                         "r_to_stop": x.get("r_to_stop")} for x in priced if x.get("stop_zone") in ("NEAR", "CLOSE", "UNDER")]
+    left = [x for x in priced if x.get("stop_zone") != "HIT" and x.get("r_to_stop") is not None]
+    out["r_left_to_stops"] = rnd(sum(x["r_to_stop"] for x in left))   # if every stop not yet hit is hit from here, the book loses this much more
     risk = sum(x.get("risk_usd") or 0 for x in om)   # open risk: every open trade's shares times entry minus stop (PM, 9 Dec: "the total open risk in R")
     out["open_risk_usd"], out["open_risk_r"] = rnd(risk), rnd(risk / r1)
     h = f"{len(op)} paper trade{'' if len(op) == 1 else 's'} open"
@@ -406,8 +475,19 @@ def summarise(trades: list, marks: dict) -> dict:
         h += f"; open risk {abs(rnd(risk / r1, 2)):.2f}R (${abs(rnd(risk, 0)):,.0f}) from the entries to the stops"
     if out["not_marked"]:
         h += f"; not marked yet: {', '.join(out['not_marked'])}"
-    if out["stop_hit"]:
-        h += f"; STOP HIT: {', '.join(out['stop_hit'])}"
+    if hits:
+        def _w(x):
+            bits = [f"{x['sessions']} session{'' if x['sessions'] == 1 else 's'}"] if x.get("sessions") else []
+            if (x.get("beyond_plan_r") or 0) < 0:
+                bits.append(f"{abs(x['beyond_plan_r']):.2f}R beyond its plan")
+            return x["ticker"] + (f" ({', '.join(bits)})" if bits else "")
+        h += f"; STOP HIT and still open: {', '.join(_w(x) for x in out['hit_open'])}"
+        if out["beyond_plan_r"] < 0:
+            h += f": {abs(out['beyond_plan_r']):.2f}R (${abs(out['beyond_plan_usd']):,.0f}) given up beyond the plan's exits so far, and closing is your call"
+    if out["near_stop"]:
+        h += "; near the stop: " + ", ".join(f"{x['ticker']} {x['dist_pct']:.1f}% away ({abs(x['r_to_stop']):.2f}R left)" for x in out["near_stop"])
+    if left:
+        h += f"; if every stop not yet hit is hit from here, the book gives up another {abs(out['r_left_to_stops']):.2f}R"
     if out["under_stop"]:
         h += f"; under the stop now (acts on the close): {', '.join(out['under_stop'])}"
     if out["target_hit"]:

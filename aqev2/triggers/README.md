@@ -213,6 +213,20 @@ PAPER trades, never orders: nothing here places, sizes or suggests an order. The
 - **Page** (Triggers -> Monitor, above the board, `#trb-paper`): "Paper book · PAPER · no orders"; the summary; one row per open trade (shares, entry and when, stop and how it acts, buy point, target or first overhead, price with its time, P&L $ and R, risk at entry with ½R / 1R, distance to the stop, confirmed on the close) and a words line (the sentence, the size note, where the levels come from, a Close button); closed trades in a collapsed list with $ and R. Marks, newest first: the page's own (Refresh now, Refresh ticked, or **Refresh paper prices**, through the FMP `quote` tool) > the monitor's > the book's. **Add paper trade** (ticker, shares, entry, stop, stop acts on trade / close, buy point, target and first overhead optional, entered time in SGT, note) shows the risk in $ and R and the 8% cap as he types; **Close** (exit price, why, note) shows the result. Both read `paper.json` first (to keep a change made elsewhere), then write it with `create_or_update_file` (sha when it exists) through the GitHub connector, exactly as ARM ALERTS writes `armed.json`. No connector or a refused write = red "Not saved: the paper book on GitHub is unchanged", with the reason; the form keeps what was typed. A missing or unreadable paper book is a red band on the card.
 - Tests: `tests/test_paper.py` (seed, risk, P&L and R, trade vs close stop, carry, confirmed on the close, entry session, before the entry, target, bars, closed result, summary with open risk, file created once, missing / unreadable LOUD, the monitor marks every check and keeps its own tally); `tests/ui_paper.js` + `tests/paper_gen.py` (44 marking cases, 10 entry sessions and the summary agree with Python; the panel; Add / Close call shapes and sha; refusal and no connector LOUD; the form survives the 30-second refresh). `tests/ui_board.js` counts the paper names Refresh now prices.
 
+### Stop ladder and the settle catch-up (PM, 14 Dec 2026: "I don't agree to hard caps. I think we should improve our SL triggers and notifications.")
+Every open paper trade's mark carries a stop ladder: `r_at_stop` (the plan's exit in R), `r_to_stop` (R left from here to the stop),
+`stop_zone` (OK, NEAR within 1.5%, CLOSE within 0.5%, UNDER for a close stop, HIT through it). A HIT trade still open also carries
+`hit_sessions` (sessions through it, the first breach counted) and `beyond_plan_r` / `beyond_plan_usd` (what it has given up beyond the
+plan's exit). `stop_hit` keeps the FIRST breach (`on`, `price`, `at`) and `low_since`; before 14 Dec its day moved to the latest day, and
+the first check's time repairs it. The book summary adds `hit_open`, `beyond_plan_r`, `near_stop` and `r_left_to_stops` (what the book
+gives up if every stop not yet hit is hit from here), all in the headline. Readings only: the monitor never closes a paper trade.
+
+The settle (the close-of-day check that confirms closes and feeds the pilot log) had one 45-minute window after the close; on 11 Dec the
+only run inside it came 45 seconds after the close, before the day's bar was out, and GitHub dropped the rest, so 11 Dec was never settled.
+Now any later run outside market hours (closed or premarket) settles a session no run settled (`monitor.catch_up`), from 20 minutes after
+its close, and the schedule runs to 22:55 UTC. The fast stop watch (1-minute quotes on held names, NEAR / CLOSE / HIT / TRAIL pushes)
+runs in the alerts session, not on GitHub.
+
 ## Trigger terminal and impact radius (PM, 12 Dec 2026: "think of it like a trading terminal with triggers, impact radius on market and weather and execution reviews and levels")
 
 The Monitor opens on one panel, the **Trigger terminal** (`trTerminalHtml` in the page; it replaces the GO review card and sits at the top of the Monitor):
