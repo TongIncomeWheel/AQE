@@ -5,8 +5,15 @@ from pathlib import Path
 
 import pandas as pd
 
+import importlib.util
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import leadership as L  # noqa: E402
+# Loaded by file path under its own name: daily_scan/leadership.py (the Leadership pass) is also a module called "leadership",
+# and in one pytest run whichever is imported first would win.
+_spec = importlib.util.spec_from_file_location("money_leadership", Path(__file__).resolve().parents[1] / "leadership.py")
+L = importlib.util.module_from_spec(_spec)
+sys.modules["money_leadership"] = L
+_spec.loader.exec_module(L)
 
 
 def _sec(name, r5, rl, chg5=0.0):
