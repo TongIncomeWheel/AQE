@@ -490,7 +490,7 @@ def patch_book(book_path: Path | None = None) -> dict:
     now = datetime.now(SGT)
     book["paper"] = book_block(charts, stocks, sgt_stamp(now), now.isoformat(timespec="seconds"))
     bp.write_text(json.dumps(book, indent=1, default=str), encoding="utf-8")
-    bp.with_suffix(".js").write_text("window.AQE_TRIGGERS=" + json.dumps(book, default=str).replace("</", "<\\/") + ";\n", encoding="utf-8")
+    bp.with_suffix(".js").write_text("window.AQE_TRIGGERS=" + json.dumps({k: v for k, v in book.items() if k != "live_ref"}, default=str).replace("</", "<\\/") + ";\n", encoding="utf-8")
     return book["paper"]
 
 

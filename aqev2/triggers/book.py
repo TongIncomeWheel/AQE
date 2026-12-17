@@ -370,9 +370,17 @@ def build(write: bool = True) -> dict:
                         + (f" {len(old_ref)} stocks only have a chart from an earlier session in the desk's files ({', '.join(old_ref[:8])}{'...' if len(old_ref) > 8 else ''}); they are read against that earlier close until the monitor runs." if old_ref else ""),
                         "stale_ref": old_ref,
                         "summary": check.summarise(book, status), "items": items_at_build}
+    # live weather (PM, 17 Dec): the reference closes the monitor compares live prices with (breadth, 52-week highs and lows, 3-month gaps).
+    # In triggers.json only: the monitor reads it there; the page does not need it, so triggers.js stays the same size.
+    try:
+        import live_market as LM
+        book["live_ref"] = LM.build_ref(session=book["session"])
+    except Exception as exc:  # noqa: BLE001
+        book["live_ref"] = {"status": "MISSING", "reason": f"the live reference could not be built ({type(exc).__name__}: {exc}); the monitor reads no live breadth"}
     if write:
         (DIST / "triggers.json").write_text(json.dumps(book, indent=1, default=str), encoding="utf-8")
-        (DIST / "triggers.js").write_text("window.AQE_TRIGGERS=" + json.dumps(book, default=str).replace("</", "<\\/") + ";\n", encoding="utf-8")
+        page = {k: v for k, v in book.items() if k != "live_ref"}
+        (DIST / "triggers.js").write_text("window.AQE_TRIGGERS=" + json.dumps(page, default=str).replace("</", "<\\/") + ";\n", encoding="utf-8")
         try:   # the betas behind the impact radius (PM, 12 Dec), refreshed with the book; the monitor reads them on every check
             import radius as RD
             RD.write_betas()

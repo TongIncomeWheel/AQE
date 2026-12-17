@@ -197,7 +197,11 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
                 out["state"] = "NEAR"
             # a level met earlier stays met: a close above is a fact once made; an intraday touch holds for that session
             if prev and prev.get("met_session") and out["state"] != "MET" and not tb:
-                if closing or prev["met_session"] == ctx["session_date"]:
+                if role == "wrong" and closing and not above and ctx["phase"] == "closed" and qd and qd > prev["met_session"] and price > lvl:
+                    # RE-ARM ON RECLAIM (PM, 17 Dec): a wrong-if level broken on an earlier close is cleared by a LATER session's close back above it.
+                    # The level is live again (a new close under it breaks it again); the name goes back on watch, said in words.
+                    out["reclaimed_close"], out["broke_session"] = qd, prev["met_session"]
+                elif closing or prev["met_session"] == ctx["session_date"]:
                     out["state"], out["first_met_at"], out["met_session"] = "MET", prev.get("first_met_at"), prev["met_session"]
                     out["now_through"] = bool(thru)
             if out["state"] == "MET" and "first_met_at" not in out:

@@ -2059,7 +2059,13 @@ const trX1=v=>(Math.floor(v*10+0.5)/10).toFixed(1);   /* a multiple to one decim
 /* the volume line of a level whose source set a multiple: a warning when light, a tick when met, never a hold (PM, 4 Dec). Mirrors tier.py checks["volume"]. */
 function trVolTest(t,it){if(!t.vol_mult)return null;if(it.vol_unknown)return`volume not readable (the source asks ${t.vol_mult}×): it neither passes nor blocks`;if(it.vol_ratio==null)return null;
   return it.vol_ratio<t.vol_mult?`volume light: ${it.vol_ratio}× its 30-day pace for this time of day (the source asked ${t.vol_mult}×)`:`volume ${it.vol_ratio}× its 30-day pace (the source asked ${t.vol_mult}×) ✓`}
-function trStock(s,rows){const W=rows.map(t=>({t,it:trItem(t),w:trWatch(t)})),r=trStock0(s,W);r.pace=trPaceText(trVolOf(s));
+/* RE-ARM ON RECLAIM (PM, 17 Dec): the monitor decides, on every check, whether a name broken on an earlier session has reclaimed the level it broke
+   (back above it, up on the day, volume at or above its normal pace; or a later close above it) and writes names[tk].reclaim. The page reads it:
+   a wrong-if level at or under the reclaimed level no longer marks the name broken, and a name with nothing else to show is READY "Reclaimed". Mirrors tier.stock_state. */
+function trReclaimOf(tk){const n=(TRS&&TRS.names||{})[tk],rc=n&&n.reclaim;return rc&&rc.active&&rc.session_date===(TRS&&TRS.session_date)?rc:null}
+function trStock(s,rows){const W=rows.map(t=>({t,it:trItem(t),w:trWatch(t)})),rc=trReclaimOf(s.ticker);let r=trStock0(s,W,rc);
+  if(rc){if(['grey','off','amber'].includes(r.cls)&&r.word!=='Skipped'&&r.word!=='Entry test not met')r={cls:'near',rank:2,word:'Reclaimed',reason:rc.text+(r.cls==='amber'?'; also '+r.reason:''),acts:[],d:null,lvl:rc.level,kind:rc.kind||null,px:rc.price,until:null,open_only:!!r.open_only};else r.reclaimed=rc.text}
+  r.pace=trPaceText(trVolOf(s));
   r.gate_hold=W.some(x=>x.t.cand&&x.t.role==='acts'&&x.w.on)?trGateHold(s):null;return r}
 /* The gate on a ticked or armed name (PM, 7 Dec: "I respect the relative strength a lot"): the name is watched on its own module's levels, but GO is held
    while it does not pass the gate, and the tile says so in words. Mirrors tier.gate_hold. */
@@ -2067,9 +2073,9 @@ function trGateHold(s){if(trExempt(s))return null;const p=trGateParts(s),g=s.gat
   if((p.grp||p.th)&&!((p.grp&&g.group)||(p.th&&g.theme)))out.push('not in a strong group or a leading theme');
   if(p.rs&&!g.rs)out.push('not an RS leader'+(g.rs_rank!=null?` (RS ${Math.round(g.rs_rank*100)} of 100; the gate needs 80)`:''));
   return out.length?'the gate holds GO: '+out.join(' and '):null}
-function trStock0(s,W){const on=W.filter(x=>x.w.on);
+function trStock0(s,W,rc){const on=W.filter(x=>x.w.on);
   if(!on.length)return{cls:'off',rank:5,word:'Not watched',reason:W.length&&W[0].t.unwatched?W[0].t.unwatched:W.length&&W.every(x=>!x.w.on)?(W[0].w.why):'no level in any source',acts:[]};
-  const OG=on.filter(x=>x.t.kind==='open_gap'),A=on.filter(x=>x.t.role==='acts'&&x.t.kind!=='open_gap'),inv=on.filter(x=>x.t.role==='wrong'&&x.it.state==='MET'),metA=A.filter(x=>trThruNow(x.t,x.it)),
+  const OG=on.filter(x=>x.t.kind==='open_gap'),A=on.filter(x=>x.t.role==='acts'&&x.t.kind!=='open_gap'),inv=on.filter(x=>x.t.role==='wrong'&&x.it.state==='MET'&&!(rc&&x.t.level!=null&&+x.t.level<=+rc.level+0.005)),metA=A.filter(x=>trThruNow(x.t,x.it)),
     back=A.filter(x=>(['MET','AWAITING_CLOSE'].includes(x.it.state)&&!trThruNow(x.t,x.it))||x.it.was_thru),
     chase=on.filter(x=>x.t.role==='block'&&x.it.state==='MET'),B=TRG(),mac=B.triggers.filter(t=>t.cls==='macro'&&t.dir==='contradicts'&&trItem(t).state==='MET'&&trWatch(t).on);
   const near=A.filter(x=>x.it.state==='NEAR'),pa=A.filter(x=>x.it.state==='PARTIAL'&&x.it.gated),und=A.filter(x=>x.it.state==='UNDERCUT'),already=A.filter(x=>x.it.state==='ALREADY_THROUGH'),never=A.filter(x=>x.it.state==='NEVER_UNDERCUT');
@@ -2396,7 +2402,7 @@ function trVerdict(s,tier,main){const a=s.aic;if(!a||!trSrcOn('AIC')||a.verdict=
 function trTileMeta(s,tier,main){const tg=trTagsOn(s).map(k=>`<span class="tl-tag" title="${E(k)}">${TR_TAG[k]}</span>`).join(''),fl=trFlipText(s);
   return(tg?`<div class="tl-tags">${tg}</div>`:'')+trDots(s)+trVerdict(s,tier,main)+(fl?`<div><span class="tl-badge${fl.dn?' dn':''}">${E(fl.txt)}</span></div>`:'')}
 /* the GO review (PM, 12 Dec: "Trigger is push to review for action"): the monitor grades every GO ACTION-READY or REVIEW in the desk's context (review.py) */
-const TR_RV_WORD={conviction:'live committee',market:'market',volume:'volume',book:'book risk',source:'more than standard levels'};
+const TR_RV_WORD={conviction:'live committee',market:'market',volume:'volume',book:'book risk',source:'more than standard levels',sector:'sector behind today\'s money'};
 const trRv=()=>(TRS&&TRS.review&&TRS.review.names)?TRS.review:null;
 function trRvBadge(tk){const R=trRv(),v=R&&R.names[tk];if(!v)return'<div class="tl-n tl-warn">not reviewed at the last check: treat as review</div>';
   return v.grade==='ACTION-READY'?'<div class="tl-n" style="color:var(--green,#2e7d32)"><b>ACTION-READY</b> · every review check passes</div>':`<div class="tl-n tl-warn"><b>FOR REVIEW</b> · fails: ${v.fails.map(k=>E(TR_RV_WORD[k]||k)).join(', ')}</div>`}
@@ -2417,6 +2423,29 @@ const TT_CSS=`.tt{font-variant-numeric:tabular-nums}.tt .k{font-size:10.5px;text
 .tt-tbl tr.tt-flag{box-shadow:inset 3px 0 0 var(--o,#e08a00);padding-left:8px}.tt-tbl tr.tt-flag td:first-child{box-shadow:none;padding-left:0}}`;
 const ttPct=(v,d=1)=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+v.toFixed(d)+'%',ttR=(v,d=2)=>v==null||!isFinite(v)?'–':(v>=0?'+':'')+v.toFixed(d)+'R',
   ttCol=v=>v==null?'':v>=0?'color:var(--green,#2e7d32)':'color:var(--red)',ttSp=v=>v==null?'–':Math.round(v).toLocaleString('en-US');
+/* MARKET TODAY (PM, 17 Dec: 13 of 16 weather signals were frozen at the last close while SPY was +2.3% and SMH +5.9%): the monitor reads breadth,
+   equal weight against the index, 52-week highs and lows and the 11 sector funds again on every check (live_market.py). Answer first, then the numbers;
+   anything not refreshed says why; a missing read is red. */
+function ttLiveHtml(R){const L=TRS.live_market,w=TRS.weather||{},am='var(--o,#e08a00)';
+  if(!L)return`<p class="small" style="color:var(--red);margin:6px 0">Market today: no live market read in this check (the monitor adds it from its next run), so the weather below is the last close's.</p>`;
+  const B=L.breadth||{},P=L.pairs||{},S=L.sectors||{},rs=(P.rsp_spy_today||{}),notOpen=L.status==='NOT_OPEN',bad=!notOpen&&L.status!=='OK';
+  const cell=(k,v,sub,st)=>`<div class="tt-c"><div class="k">${k}</div><b style="${st||''}">${v}</b>${sub?`<div class="small mute">${sub}</div>`:''}</div>`;
+  const cells=B.up4!=null?[cell('Up 4% / down 4%',`${B.up4.toLocaleString('en-US')} / ${B.dn4.toLocaleString('en-US')}`,`of ${B.read.toLocaleString('en-US')} stocks read`,B.up4>B.dn4?ttCol(1):ttCol(-1)),
+      cell('Up / down',`${B.up.toLocaleString('en-US')} / ${B.down.toLocaleString('en-US')}`,'any move today'),
+      cell('52-week highs / lows',`${B.highs} / ${B.lows}`,'on the price now (a proxy)',B.highs>B.lows?ttCol(1):ttCol(-1)),
+      B.a50!=null?cell('Above 50-day',`${B.a50.toFixed(0)}%`,'price now vs each 50-day',B.a50>=50?ttCol(1):ttCol(-1)):'',
+      B.ratio5!=null?cell('5-day 4% ratio',B.ratio5.toFixed(2),'4 sessions + today',B.ratio5>=1?ttCol(1):ttCol(-1)):'']:[];
+  if(rs.gap!=null)cells.push(cell('Equal weight vs SPY',`${rs.gap>=0?'+':''}${rs.gap.toFixed(2)} pts`,`RSP ${ttPct(rs.rsp,2)} · SPY ${ttPct(rs.spy,2)}`,ttCol(rs.gap)));
+  const rows=(S.rows||[]).map(r=>`<tr><td data-l="rank">${r.rank}</td><td data-l=""><b>${E(r.name)}</b> <span class="mute">${E(r.etf)}</span></td><td data-l="today" style="${ttCol(r.chg_pct)}">${ttPct(r.chg_pct,2)}</td><td data-l="vs S&amp;P" style="${ttCol(r.vs_spy_pts)}">${r.vs_spy_pts!=null?(r.vs_spy_pts>=0?'+':'')+r.vs_spy_pts.toFixed(2)+' pts':'–'}</td><td data-l="quote">${E((r.at||'').replace(/^\w{3} /,''))}</td></tr>`).join('');
+  const sr=(R||{}).sector_read,srBad=sr&&(sr.short_status!=='OK'||sr.live_status!=='OK');
+  return`<h4>Market today · ${notOpen?'not live':L.phase==='open'?'live':'after the close'} · ${E(L.at||'')}</h4>
+  ${L.line&&!notOpen?`<p style="margin:4px 0"><b>${E(L.line)}</b></p>`:''}
+  ${L.reason?`<p class="small" style="margin:2px 0;color:${notOpen?'var(--mute)':bad?'var(--red)':am}">${E(L.reason)}</p>`:''}
+  ${w.line?`<p class="small" style="margin:2px 0">${E(w.line)}</p>`:''}
+  ${cells.length?`<div class="tt-tape">${cells.join('')}</div>`:''}
+  ${rows?`<table class="tt-tbl" style="margin-top:6px"><thead><tr><th>Rank today</th><th>Sector fund</th><th>Today</th><th>Against the S&amp;P</th><th>Quote time</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="small mute" style="margin:2px 0">${E(S.line||'')} Green = up on the day or ahead of the S&amp;P; red = down or behind.</p>`:(S.reason&&!notOpen?`<p class="small" style="color:var(--red)">${E(S.reason)}</p>`:'')}
+  ${sr?`<p class="small" style="margin:4px 0;${srBad?'color:'+(sr.live_status!=='OK'?'var(--red)':am)+';font-weight:600':''}">${E(sr.line)}</p>`:''}`}
 function ttStopSp(px,stop,b,sp){if(!(px&&stop&&b&&sp)||b<0.2||stop>=px)return null;const f=(stop/px-1)/b;return-f*100<=10?sp*(1+f):null}   /* mirrors radius.stop_in_sp */
 function trTerminalHtml(){if(!TRS)return'';
   const R=trRv(),RD=TRS.radius&&TRS.radius.status==='OK'?TRS.radius:null,P=TRS.paper||{},M=P.marks||{},S=P.summary||{},F=(TRS.flag||{}),ok='var(--green,#2e7d32)',am='var(--o,#e08a00)';
@@ -2473,6 +2502,7 @@ function trTerminalHtml(){if(!TRS)return'';
   ${hl.length?`<p style="margin:8px 0 2px;font-size:15px"><b>${E(hl[0])}</b></p>${hl[1]?`<p style="margin:2px 0">${E(hl[1])}</p>`:''}`:''}
   ${R&&R.quotes_note?`<p class="small" style="margin:2px 0;color:${am}">${E(R.quotes_note)}</p>`:''}
   <div class="tt-tape">${tape}</div>
+  ${ttLiveHtml(R)}
   <h4>Triggers · ${T.go.length} GO · ${rdy.length} READY</h4>
   ${T.go.length?`<table class="tt-tbl">${head}<tbody>${goRows}</tbody></table>`:'<p class="small mute">No GO at this check.</p>'}
   ${rdy.length?`<details style="margin-top:6px"><summary class="small" style="min-height:30px;display:block;padding:6px 0"><b>On deck: ${rdy.length} READY</b>, nearest to its trigger first, with what would hold each back if it triggered now</summary><table class="tt-tbl">${head}<tbody>${rdRows}</tbody></table></details>`:''}
@@ -2492,15 +2522,15 @@ function trTile(x,tier){const{s,rows,res}=x,tk=E(s.ticker),px=res.px!=null?res.p
       ch=rows.filter(t=>t.role==='block'&&t.level!=null&&trWatch(t).on&&(px==null||t.level>px)).map(t=>t.level).sort((a,b)=>a-b)[0];
     const at=trOver(s.ticker)?trOver(s.ticker).iso:(TRS&&TRS.checked_at_iso),gm=res.undercut||res.gap_open||res.kind==='price_below'?res.level_text.replace(/; the close confirms$/,''):res.live_thru?`THROUGH ${trNum(res.lvl)} now: ${trNum(px)}${at?' at '+trSgtHM(at)+' SGT':''}`:`closed above ${trNum(res.lvl)} ✓`;
     const vt=res.vol_text?`<div class="tl-n${res.vol_light?' tl-warn':''}">${E(res.vol_text)}</div>`:'';   /* light volume is an amber warning on a GO tile, never a hold */
-    return H(gm)+`<div class="tl-a">${E(gm)}</div>${trRvBadge(s.ticker)}${res.crossed_at&&res.live_thru&&!res.gap_open?`<div class="tl-n">first seen ${E(res.crossed_at)}</div>`:''}${res.live_thru&&res.closing?'<div class="tl-n">the close confirms (information, not a condition)</div>':''}<div class="tl-r">price now <b>${trNum(px)}</b></div>${vt||trPaceLine(res)}<div class="tl-r">stop <b>${stop!=null?trNum(stop):'–'}</b>${risk>0?` · risk <b>${trNum(risk)}</b> a share`:''}</div>${sh!=null?`<div class="tl-r"><b>${sh}</b> shares <span class="tl-n">for 1R $${TR_1R}</span></div>`:''}${ch!=null?`<div class="tl-c">don't chase above ${trNum(ch)}</div>`:''}${U}</button>`}
+    return H(gm)+`<div class="tl-a">${E(gm)}</div>${trRvBadge(s.ticker)}${res.crossed_at&&res.live_thru&&!res.gap_open?`<div class="tl-n">first seen ${E(res.crossed_at)}</div>`:''}${res.live_thru&&res.closing?'<div class="tl-n">the close confirms (information, not a condition)</div>':''}<div class="tl-r">price now <b>${trNum(px)}</b></div>${vt||trPaceLine(res)}${res.reclaimed?`<div class="tl-n">${E(res.reclaimed)}</div>`:""}<div class="tl-r">stop <b>${stop!=null?trNum(stop):'–'}</b>${risk>0?` · risk <b>${trNum(risk)}</b> a share`:''}</div>${sh!=null?`<div class="tl-r"><b>${sh}</b> shares <span class="tl-n">for 1R $${TR_1R}</span></div>`:''}${ch!=null?`<div class="tl-c">don't chase above ${trNum(ch)}</div>`:''}${U}</button>`}
   if(tier==='broken'){const stop=trStops(s,rows,px);
     const bm=`${res.kind==='price_below'?'traded under':'closed under'} ${trNum(res.lvl)}`;
     return H(bm)+`<div class="tl-a">${bm}</div><div class="tl-r">price now <b>${trNum(px)}</b></div>${trPaceLine(res)}${U}</button>`}
-  const GH=res.gate_hold&&res.gate_hold!==res.reason?`<div class="tl-n tl-warn">${E(res.gate_hold)}</div>`:'';
+  const GH=(res.gate_hold&&res.gate_hold!==res.reason?`<div class="tl-n tl-warn">${E(res.gate_hold)}</div>`:'')+(res.reclaimed?`<div class="tl-n">${E(res.reclaimed)}</div>`:'');
   if(tier==='waiting')return H(res.word)+`<div class="tl-a">${E(res.reason)}</div>${GH}<div class="tl-r">price now <b>${trNum(px)}</b></div>${trPaceLine(res)}${U}</button>`;
   const stop=trStops(s,rows,px),w=res.word;
-  const line=w==='Near'?`${res.d.toFixed(1)}% to ${trNum(res.lvl)}`:w==='Back under'?`back under ${trNum(res.lvl)}`:w==='Touched'?`touched ${trNum(res.lvl)}`:w==='Undercut'?`undercut ${trNum(res.lvl)}`:w==='At pullback'?`at ${trNum(res.lvl)}, the pullback level`:`through ${trNum(res.lvl)}`;
-  const need=w==='Near'?(res.kind==='price_below'?'needs a dip to it (its 21-day average) and a bounce back above it':`needs ${trKindWord(res.kind)} above`):w==='Back under'?'GO again only back through the level':w==='Touched'?'touched the pullback level and bounced: GO again on a fresh touch':w==='Undercut'?'reclaim pending: GO when it trades back above':w==='At pullback'?'GO on a bounce back above the level, not on the dip':w==='Entry test not met'?"the Entry Scanner's own entry test is not met":E(res.reason.replace(/^through [^;]*; /,''));
+  const line=w==='Near'?`${res.d.toFixed(1)}% to ${trNum(res.lvl)}`:w==='Back under'?`back under ${trNum(res.lvl)}`:w==='Touched'?`touched ${trNum(res.lvl)}`:w==='Undercut'?`undercut ${trNum(res.lvl)}`:w==='At pullback'?`at ${trNum(res.lvl)}, the pullback level`:w==='Reclaimed'?`reclaimed ${trNum(res.lvl)}, back on watch`:`through ${trNum(res.lvl)}`;
+  const need=w==='Near'?(res.kind==='price_below'?'needs a dip to it (its 21-day average) and a bounce back above it':`needs ${trKindWord(res.kind)} above`):w==='Back under'?'GO again only back through the level':w==='Touched'?'touched the pullback level and bounced: GO again on a fresh touch':w==='Undercut'?'reclaim pending: GO when it trades back above':w==='At pullback'?'GO on a bounce back above the level, not on the dip':w==='Entry test not met'?"the Entry Scanner's own entry test is not met":w==='Reclaimed'?res.reason:E(res.reason.replace(/^through [^;]*; /,''));
   return H(line)+`<div class="tl-a">${line}</div><div class="tl-r">${E(need)}</div>${GH}<div class="tl-r">price now <b>${trNum(px)}</b> · stop <b>${stop!=null?trNum(stop):'–'}</b></div>${trPaceLine(res)}${U}</button>`}
 const trPaceLine=res=>res&&res.pace?`<div class="tl-n tl-vol">${E(res.pace)}</div>`:'';
 function trTopStrip(A){const{f}=trFlagData(),B=TRG(),a=trAge(),ph=trPhaseNow(),fresh=!!TRS&&a!=null&&a<TR_FRESH_MIN,next=trNext();
@@ -2611,7 +2641,8 @@ function trEvaluate(t,q,ctx,prev){const out={state:'NOT_YET',last_checked:ctx.ch
       if(thru&&t.gate){out.state='PARTIAL';out.gated=t.gate}
       else if(thru)out.state=(closing&&ctx.phase==='open')?'AWAITING_CLOSE':'MET';
       else if(out.dist_pct>0&&out.dist_pct<=((TRG()&&TRG().near_pct)||1.5))out.state='NEAR';
-      if(prev&&prev.met_session&&out.state!=='MET'&&!tb){if(closing||prev.met_session===ctx.session_date){out.state='MET';out.first_met_at=prev.first_met_at;out.met_session=prev.met_session;out.now_through=!!thru}}
+      if(prev&&prev.met_session&&out.state!=='MET'&&!tb){if(role==='wrong'&&closing&&!above&&ctx.phase==='closed'&&qd&&qd>prev.met_session&&price>lvl){out.reclaimed_close=qd;out.broke_session=prev.met_session}   /* re-arm on reclaim: a later close back above a broken wrong-if level clears it (PM, 17 Dec; check.py) */
+        else if(closing||prev.met_session===ctx.session_date){out.state='MET';out.first_met_at=prev.first_met_at;out.met_session=prev.met_session;out.now_through=!!thru}}
       if(out.state==='MET'&&!('first_met_at' in out)){const when=(kind.startsWith('close_')&&ctx.phase==='closed')?`the close of ${q.date||ctx.session_date}`:ctx.checked_at;
         out.first_met_at=(prev&&prev.met_session)?(prev.first_met_at===undefined?null:prev.first_met_at):when;out.met_session=(prev&&prev.met_session)||ctx.session_date}}
     if(out.state==='AWAITING_CLOSE'||((unr||pull)&&out.state==='MET')){const same=prev&&prev.thru_session===ctx.session_date;out.thru_session=ctx.session_date;out.first_thru_at=same?prev.first_thru_at:ctx.checked_at}

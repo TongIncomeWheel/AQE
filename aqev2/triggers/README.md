@@ -7,7 +7,7 @@ Readings and levels only: AQE makes no decision and sets no size. The PM execute
 | Step | File | What |
 |---|---|---|
 | 1 Book (daily, inside the desk build) | `book.py` (+ `sources.py`, `common.py`) | Reads the six sources, writes `dist/triggers.json` + `triggers.js` (`window.AQE_TRIGGERS`) and checks every trigger once against each stock's last close ("at build"). |
-| 2 Monitor (every 5 min) | `monitor.py` (+ `check.py`) | Fetches prices, marks every trigger, writes `triggers_status.json`. Plain Python, no AI. Run by `.github/workflows/triggers-monitor.yml`, which writes only to the branch `triggers-data`, never main. |
+| 2 Monitor (every 5 min) | `monitor.py` (+ `check.py`, `live_market.py`) | Fetches prices, marks every trigger, reads the market live (breadth, sectors: see "Live weather" below), writes `triggers_status.json`. Plain Python, no AI. Run by `.github/workflows/triggers-monitor.yml`, which writes only to the branch `triggers-data`, never main. |
 | 3 Desk | `aqev2/dist/index.html`, rail section **Triggers** | Trigger book (a card with chart + legend per stock), Market triggers, Log. Reads the status file live and says so when it cannot. |
 
 ## The six sources
@@ -224,3 +224,61 @@ The Monitor opens on one panel, the **Trigger terminal** (`trTerminalHtml` in th
 
 `radius.py` builds the numbers. `dist/betas.json` (beta and correlation of daily returns against SPY over 120 sessions, and against the stock's own SPDR fund) is rebuilt with the trigger book (`book.build`), and the monitor adds `radius` to the status file on every check (`RD.impact`). A stop that needs more than a 10% S&P fall on beta, or a stock with beta under 0.2, gets no S&P level. Missing betas or no S&P price is LOUD (`radius.status = MISSING`, red line on the panel). Beta is the past, not a forecast; low-correlation names move on their own news.
 
+
+## Live weather, re-arm on reclaim, and the sector check (PM, 17 Dec 2026)
+On 17 Dec the monitor's weather was 13 of 16 signals frozen at the last close (only QQQ daily, QQQ 5-day and the VIX were live) while SPY was +2.3%,
+QQQ +3.1%, SMH +5.9% and XLV +0.5%; every GO that night was Health Care and most fell back under their level within 30-40 minutes; CRWD, DDOG and
+RBRK were marked broken at the 16 Dec close and then ran, and a broken name was never watched again. Three changes:
+
+**(a) Live weather** (`live_market.py`, status block `live_market`). On every check while the market is open (and at the settling run, labelled
+"after the close"), the monitor reads the market again:
+- breadth across the desk's stock list: stocks up 4% or more against down 4% or more today, up against down, the 5-day 4% ratio (the last 4 sessions
+  plus today), new 52-week highs and lows, net new highs (8-day against 20-day average, today included), the share above the 40-day and the 50-day
+  average (today's price inside the average);
+- equal weight against the index today (RSP less SPY, in points) and the three 3-month gaps of the weather (RSP-SPY, SMH-SPY, HYG-LQD) with today's prices;
+- the 11 SPDR sector funds ranked by today's move (1 = up the most), each against the S&P, with each quote's time.
+Same rules as the close-of-day readings (`market_v2.breadth`, `brief._breadth`, `brief._pairs`); on the 16 Dec close the reference reproduces the build's
+205 up / 38 down, ratio 0.40, 27.0% above the 40-day, 22 highs / 95 lows and the 3-month gaps (+6.67, -14.18, -1.92) exactly. **Proxies, said in words:**
+a 52-week high or low is read from the price now (the screener has no day high or low); the 50-day share counts the desk's whole list (the build's
+counts the sector map, so it can differ by a point).
+- **Reference:** `book.py` writes `live_ref` into `triggers.json` (not `triggers.js`): per stock the last close, the sums of the last 39 and 49 closes,
+  the 251-session highest and lowest close and highest high and lowest low; the last 19 sessions' counts; each fund's last close and its close 63
+  sessions back. About 120 KB. A reference from an older session than the last one is **STALE** (the trigger book was not rebuilt): no breadth reading,
+  said in red; the sector rank still works from the quotes.
+- **FMP calls: 17 a check** (the plan has no batch quote, 402): ONE call to the stock screener (`company-screener`, every NYSE/Nasdaq stock over $1B with
+  its live price; the desk's list is picked out of it) and 16 quotes (11 sector funds, SPY, RSP, SMH, HYG, LQD). Open and settling runs only; premarket and
+  a catch-up settle of an older session do not read it.
+- **Weather:** 12 of the 16 checks are now read live (the 3 before plus up4, ratio5, net new highs, 40-day, 50-day, highs against lows, RSP, SMH, HYG),
+  each labelled "Met now (the close decides)" / "Not met now" with "live: read at <time>". The other 4 say why they are not refreshed: QQQ's weekly
+  trend (a weekly reading), the junk spread and the 2-year yield (the tables publish a day late), the last 5 trades (the journal). A failed live read says
+  so on each check it hits ("the live read failed at this check: ..."), never silently stale. `status.weather` adds `live`, `not_refreshed` and `line`
+  ("Weather 6 of 16 signals good: 12 read live at ...; 4 not refreshed ..."). The GO review's market check reads these live numbers.
+- **Page:** a "Market today" block in the Trigger terminal under the tape: the answer line, the weather line, the breadth cells, the 11 funds ranked today
+  with each against the S&P (green ahead / red behind), and the sector-check line. A missing read is red; premarket and closed say "not live".
+
+**(b) Re-arm on reclaim** (`tier.reclaim_read`, `names[tk].broke` / `names[tk].reclaim`; the page's `trReclaimOf`). The monitor remembers the
+highest wrong-if level a name broke and the session it broke in (`broke`, kept 14 calendar days, across books). The rule, in plain words:
+- **During a later session:** the price is back above the level it broke, the stock is up on the day (above yesterday's close), and its volume is at or
+  above its normal pace for the time of day (1.0x the 30-day average, prorated). Then the name goes back on watch: READY **"Reclaimed"** with the reason
+  ("reclaimed 240.95, the wrong-if level it closed under on 16 Dec: now 241.31, +2.6% on the day, volume 1.3x its normal pace for this time of day
+  (first seen ...)"). Once reclaimed it stays reclaimed for that session while the price stays above the level, even if the pace fades; a fall back
+  under it is broken again ("lost the reclaim: back under 240.95 at ..."), and it can reclaim again the same day.
+- **Or a later session closes back above the level** (no volume test): "closed back above 115.02 (116.20), the wrong-if level it closed under on 16 Dec:
+  back on watch", and the break is cleared for good. `check.evaluate` (and `trEvaluate`) clear a broken close-based wrong-if level the same way: a
+  later session's close above it is no longer MET (`reclaimed_close`), so the level is live again and a new close under it breaks it again.
+- Above the level but not strong yet says why ("back above 115.02 but not with strength yet: volume 0.70x its normal pace (it needs 1.0x); a close above
+  it re-arms it"); still under says "still under 213.54 ...". A break today is never reclaimed the same day. A reclaim is a watch, never an entry: the
+  name's own buy levels and the GO rule decide GO. When a reclaimed name has a GO or READY of its own, the reclaim is a note on the tile and in its history.
+  When it would otherwise sit off the board ("Not yet", "Met, not clean"), it is READY "Reclaimed" (with the other reason kept: "; also already 5.6% above
+  110.17: extended"). Tests: `tests/test_live_weather.py` (CRWD-, DDOG- and RBRK-like cases, the sticky break, same-day, the checker), parity cases.
+
+**(c) The sector check in the GO review** (`review.sector_check`, sixth check `sector`). It reads today's live sector rank from (a) and the Where the
+money is short-term read `aqev2/dist/leadership.json` (`{status, reason, as_of, sectors: [{etf, name, chg_1d, chg_3d, chg_5d, rank_3d, rank_5d, rank_long,
+rotation: rising | fading | null}], leaders_short, rotation: {flag, text}}`). A GO **fails** it when its sector fund is in the bottom 3 of the 11 today
+and 1 point or more behind the S&P ("Healthcare is 10th of 11 sector funds today, 1.8 points behind the S&P; the money today is in Technology,
+Communication Services and Consumer Discretionary"), or, while the short-term read flags a rotation, when the sector is fading or ranks 8th of 11 or
+lower over 3 days. With neither read in hand it fails "no sector read at this check". Constants `SECTOR_LIVE_LOW`, `SECTOR_LAG_PTS`, `SECTOR_SHORT_LOW`.
+If `leadership.json` is missing (until the Where the money is PR merges) the review says so (`review.sector_read`, red on the page: "the short-term
+leadership read is unavailable (...), so the check uses today's live rank only"). The review's "today's move order" is now the live one. A failing sector
+check makes the GO "FOR REVIEW" (fails: "sector behind today's money") and the headline says how many GOs fail it.
+Not built (the PM has not ruled): a GO that needs a close to confirm.

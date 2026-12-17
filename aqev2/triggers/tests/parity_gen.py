@@ -87,6 +87,13 @@ def eval_cases() -> list:
          {**CTX_OPEN, "session_date": "2026-12-07"}, {"state": "NEAR", "rearm_after": "2026-12-04"}),
         ("a gap open above a breakout level", _t("close_above"), q(101.5, open=101.0, prev_close=99.0), CTX_OPEN, None),
         ("through now, remembered when it falls back", _t("close_above"), q(99.6), CTX_OPEN, {"state": "AWAITING_CLOSE", "thru_session": "2026-12-04", "first_thru_at": "Fri 04 Dec 22:50 SGT"}),
+        # re-arm on reclaim (PM, 17 Dec): a wrong-if level broken on an earlier close is cleared by a later close back above it; live it stays met
+        ("a broken wrong-if level cleared by a later close above it", _t("close_below", role="wrong"), q(101.0), CTX_CLOSED,
+         {"state": "MET", "met_session": "2026-12-03", "first_met_at": "the close of 2026-12-03"}),
+        ("a broken wrong-if level stays met while open, even above it", _t("close_below", role="wrong"), q(101.0), CTX_OPEN,
+         {"state": "MET", "met_session": "2026-12-03", "first_met_at": "the close of 2026-12-03"}),
+        ("a broken wrong-if level stays met on the same session's close", _t("close_below", role="wrong"), q(101.0, date="2026-12-03"), CTX_CLOSED,
+         {"state": "MET", "met_session": "2026-12-03", "first_met_at": "the close of 2026-12-03"}),
     ]:
         C.append({"name": name, "t": t, "q": qq, "ctx": ctx, "prev": prev, "expected": check.evaluate(t, qq, ctx, prev)})
     return C
@@ -98,7 +105,7 @@ def _call(book: dict, status: dict):
     return f.get("call") if f.get("status") == "OK" else (book.get("flag") or {}).get("call")
 
 
-def _stock_expect(book: dict, items: dict, vols: dict | None = None, call: str | None = None) -> dict:
+def _stock_expect(book: dict, items: dict, vols: dict | None = None, call: str | None = None, names: dict | None = None, session: str | None = None) -> dict:
     by: dict = {}
     for t in book["triggers"]:
         if t["scope"] != "market":
@@ -106,7 +113,8 @@ def _stock_expect(book: dict, items: dict, vols: dict | None = None, call: str |
     mac = tier.macro_contradicts([t for t in book["triggers"] if t["scope"] == "market"], items)
     out = {}
     for s in book["stocks"]:
-        r = tier.stock_state(s, by.get(s["ticker"], []), items, mac, True, (vols or {}).get(s["ticker"]), call=call)
+        r = tier.stock_state(s, by.get(s["ticker"], []), items, mac, True, (vols or {}).get(s["ticker"]), call=call,
+                             reclaim=tier.active_reclaim((names or {}).get(s["ticker"]), session))
         out[s["ticker"]] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace", "vol_text", "vol_light", "gate_hold")}
     return out
 
@@ -143,7 +151,20 @@ def _cycle(book: dict, status: dict) -> dict:
     vols = {}
     for k, s_ in enumerate(book["stocks"]):   # the volume line, in every phase
         vols[s_["ticker"]] = {"phase": ["open", "premarket", "closed"][k % 3], "avg30": [1_348_761.1, 845_000.0, None][k % 4 % 3], "pace": [1.83, None, 0.4][k % 3], "volume": 1}
-    return {**status, "items": items, "vol": vols}
+    # re-arm on reclaim (PM, 17 Dec): every 5th stock with a wrong-if level carries an active reclaim at that level (some broken, some not)
+    names, ses = {}, status.get("session_date") or "2026-12-04"
+    k = 0
+    for s_ in book["stocks"]:
+        w = [t for t in book["triggers"] if t["ticker"] == s_["ticker"] and t["role"] == "wrong" and t.get("level") is not None]
+        if not w:
+            continue
+        k += 1
+        if k % 5:
+            continue
+        lv = max(t["level"] for t in w)
+        names[s_["ticker"]] = {"tier": "ready", "reclaim": {"active": True, "how": "live", "level": lv, "kind": w[0]["kind"], "session_date": ses, "broke_on": "2026-12-03",
+                                                           "price": round(lv * 1.01, 2), "text": f"reclaimed {lv:.2f}, the wrong-if level it closed under on 3 Dec: now {lv * 1.01:.2f}"}}
+    return {**status, "items": items, "vol": vols, "names": names, "session_date": ses}
 
 
 def main(out_dir: str, status_path: str) -> None:
@@ -155,10 +176,10 @@ def main(out_dir: str, status_path: str) -> None:
     status = {**status, "items": {**((book.get("at_build") or {}).get("items") or {}), **(status.get("items") or {})}}
     (out / "eval.json").write_text(json.dumps(eval_cases()), encoding="utf-8")
     (out / "status_real.json").write_text(json.dumps(status), encoding="utf-8")
-    (out / "expect_real.json").write_text(json.dumps(_stock_expect(book, status["items"], status.get("vol"), _call(book, status))), encoding="utf-8")
+    (out / "expect_real.json").write_text(json.dumps(_stock_expect(book, status["items"], status.get("vol"), _call(book, status), status.get("names"), status.get("session_date"))), encoding="utf-8")
     cyc = _cycle(book, status)
     (out / "status_cycle.json").write_text(json.dumps(cyc), encoding="utf-8")
-    (out / "expect_cycle.json").write_text(json.dumps(_stock_expect(book, cyc["items"], cyc.get("vol"), _call(book, cyc))), encoding="utf-8")
+    (out / "expect_cycle.json").write_text(json.dumps(_stock_expect(book, cyc["items"], cyc.get("vol"), _call(book, cyc), cyc.get("names"), cyc.get("session_date"))), encoding="utf-8")
 
 
 if __name__ == "__main__":
