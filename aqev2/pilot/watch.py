@@ -10,8 +10,11 @@ areas, where the trend is in different stages and legs to run"; "special watch d
     python3 aqev2/pilot/watch.py log STATUS    the day's pilot record -> aqev2/pilot/log/<session>.json (STATUS = triggers_status.json)
 
 The list (one rule, written out in `rule` on the file):
-  1. Strong sectors: the desk's ONE strong-sector test (market_v2.sector_funnel, the Where the money is lens), read from
-     dist/data.json brief.sectors.strong_etfs. Nothing is re-decided here.
+  1. Sectors where the money is (PM, 18 Dec: the funnel's money stage, aqev2/triggers/stages.py, nothing re-decided here): a sector
+     fund that is one of the 3 leading over the last 5 sessions on the short-term read (dist/leadership.json), or that passes the
+     desk's ONE strong-sector test (dist/data.json brief.sectors.strong_etfs) while it is not fading as the money rotates and the
+     close's weather is not risk-off. (17 Dec: Health Care passed the slow test while 10th of 11 on the day and fading over 5 days;
+     every GO that day was Health Care.) A missing short-term read is LOUD and no sector passes on it.
   2. In those sectors: every name a desk module gives a level (Daily Scan, Entry Scanner, TrendScan, AIC), and every RS leader:
      strength rank 80 or better, trend Rising or Basing (a trend with legs, or a base building), no more than 20% above its
      50-day (not stretched), within 25% of its 52-week high (room, and near leadership).
@@ -21,9 +24,12 @@ The list (one rule, written out in `rule` on the file):
      daily_scan/leadership.py): the strong stocks (rising or basing stage, 12-month strength 80+, 6+ of 8 trend checks, ahead of
      the S&P 500 over 3 sessions) of the sector funds and theme baskets leading over the last 3 and 5 sessions, whatever the slow
      strong-sector test says. Their own group, so the trigger book gives them levels (an Entry Scanner set-up's, else the desk's
-     standard levels) and the arm watches them. A GO on them still passes the monitor's gate and the GO review (sector and book caps).
+     standard levels) and the arm watches them. A GO on them needs an Entry Scanner set-up: standard levels are context only.
   5. Names pinned by an agreed deal are left out (they cannot run); the list and reason are in config.json.
   The PM's own shortlist is always armed as well. AQE makes no decision and sets no size: these are levels to watch.
+  ARMED = able to GO (PM, 18 Dec): a watched name is armed only when it passes the funnel at the close (money, a named set-up with its own
+  stop, no committee skip majority, a last close from the book's session). The rest are watched as context and read WATCH on a cross,
+  with the stage they failed; a stale name is listed with its date. The arm report gives both counts and every name.
 """
 from __future__ import annotations
 
@@ -38,6 +44,7 @@ ROOT = HERE.parent.parent
 DIST = ROOT / "aqev2" / "dist"
 sys.path.insert(0, str(ROOT / "aqev2" / "triggers"))
 import armed as AR  # noqa: E402
+import stages as SG  # noqa: E402
 from check import trigger_id  # noqa: E402  (the book's own level id, so a topped-up level is the same level the book would write)
 
 SGT = ZoneInfo("Asia/Singapore")
@@ -64,7 +71,14 @@ def build_list() -> dict:
         (DIST / "pilot_watch.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
         return out
     sec = (data.get("brief") or {}).get("sectors") or {}
-    strong, etfs = sec.get("strong") or [], sec.get("strong_etfs") or []
+    strong = sec.get("strong") or []
+    fg = trg.get("funnel_gate") or {}
+    mt = fg.get("money") or SG.context(DIST)["money"]
+    w = trg.get("weather") or {}
+    wx = fg.get("weather") or SG.weather_read(w.get("passed"), w.get("known"), w.get("word"))
+    money = {e: SG.money_for(e, [], mt, wx["risk_off"]) for e in (mt.get("etfs") or {})}
+    etfs = sorted(e for e, m in money.items() if m["ok"])                         # the sectors where the money is (the funnel's money stage)
+    held_back = {e: money[e]["line"] for e in (sec.get("strong_etfs") or []) if e not in etfs}   # strong on the slow test, held back by the money stage
     f = CFG["rs_leader"]
     skip = {t: why for t, why in CFG["deal_pinned"].items()}
     by_t: dict[str, dict] = {}
@@ -88,8 +102,8 @@ def build_list() -> dict:
         if ((m.get("rs") or 0) >= f["rs_min"] and m.get("stage") in f["stages"]
                 and m.get("vs_50d") is not None and m["vs_50d"] <= f["max_above_50d"]
                 and m.get("from_high") is not None and m["from_high"] >= -f["max_below_high"]):
-            add(t, f"Strong sector RS leader: {m['sector']}",
-                f"{m['sector']} is a strong sector; RS {m['rs']}, trend {m['stage']}, {m['vs_50d']:+.1f}% from its 50-day, {m['from_high']:.1f}% from its high")
+            add(t, f"Leading sector RS leader: {m['sector']}",
+                f"{money[m['etf']]['line']}; RS {m['rs']}, trend {m['stage']}, {m['vs_50d']:+.1f}% from its 50-day, {m['from_high']:.1f}% from its high")
     # 2b. names a desk module gives a level, in a strong sector
     cands = (trg.get("candidates") or {}).get("names") or {}
     for t, v in cands.items():
@@ -98,7 +112,7 @@ def build_list() -> dict:
             continue
         tags = sorted({_tag(z) for tr in v.get("triggers") or [] for z in tr.get("sources", [])} & set(MODULE_TAGS))
         if tags:
-            add(t, f"Strong sector, desk module: {m['sector']}", f"{m['sector']} is a strong sector; levels from {', '.join(tags)}")
+            add(t, f"Leading sector, desk module: {m['sector']}", f"{money[m['etf']]['line']}; levels from {', '.join(tags)}")
     # 3. the PM's special watch
     baskets = json.loads((ROOT / "aqev2" / "data" / "theme_baskets.json").read_text(encoding="utf-8"))["baskets"]
     for label, names in CFG["special_watch"].items():
@@ -130,14 +144,17 @@ def build_list() -> dict:
         for g in it["groups"]:
             k = g.split(":")[0]
             counts[k] = counts.get(k, 0) + 1
-    why = [x for x in (None if strong else "no sector passes the desk's strong-sector test today: only the special watch and the Leadership pass are armed",
+    why = [x for x in (None if etfs else ("the short-term read is missing, so no sector can pass the money stage: " + str(mt.get("reason"))
+                                          if mt.get("status") != "OK" else "no sector passes the money stage today: only the special watch and the Leadership pass are listed"),
                        lp_note) if x]
     out = {"status": "OK" if not why else "PARTIAL", "reason": "; ".join(why) or None,
            "leadership_pass": {"status": (lp or {}).get("status") or "MISSING", "reason": lp_note or (lp or {}).get("reason"),
                                "session": (lp or {}).get("session"), "leading_sectors": (lp or {}).get("leading_sectors"),
                                "leading_themes": (lp or {}).get("leading_themes"),
                                "names": sum(1 for it in by_t.values() if any(g.startswith("Leadership pass") for g in it["groups"]))},
-           "session": trg.get("session"), "built_at": now.strftime("%a %d %b %H:%M SGT"), "strong_sectors": strong, "strong_etfs": etfs,
+           "session": trg.get("session"), "built_at": now.strftime("%a %d %b %H:%M SGT"), "strong_sectors": strong, "strong_etfs": sec.get("strong_etfs") or [],
+           "money_etfs": etfs, "money_sectors": {e: money[e]["line"] for e in etfs}, "held_back": held_back, "weather": wx["line"],
+           "money_status": mt.get("status"), "money_reason": mt.get("reason"),
            "rule": __doc__.split("The list (one rule, written out in `rule` on the file):")[1].strip(),
            "pilot": {k: CFG[k] for k in ("start", "end", "why")}, "excluded_deal_pinned": skip,
            "counts": {"names": len(items), **counts}, "items": items}
@@ -155,6 +172,7 @@ def arm(out_path: str) -> dict:
             seen.add(r["t"])
             L.append(r)
     names, none, by, lv = {}, {}, {}, 0
+    able, watch, stale, lv_able = [], {}, {}, 0
     lp_rows = {r["ticker"]: r for r in ((_load("entry_scanner.json") or {}).get("leadership_pass") or {}).get("rows") or []}
     topped = []
     for r in L:
@@ -164,6 +182,14 @@ def arm(out_path: str) -> dict:
         if c and c.get("triggers"):
             names[r["t"]] = {"stock": c["stock"], "triggers": c["triggers"], "from": r.get("src") or ""}
             lv += len(c["triggers"])
+            f = c["stock"].get("funnel") or {}
+            if f.get("armed"):
+                able.append(r["t"])
+                lv_able += len(c["triggers"])
+            else:
+                watch[r["t"]] = SG.why_of(f) or "the funnel was not read for this name"
+                if f.get("failed") == "data":
+                    stale[r["t"]] = (c["stock"].get("ref") or {}).get("close_date")
             for t in c["triggers"]:
                 for k in {_tag(z) for z in t["sources"]}:
                     k = "Desk standard levels" if k.startswith("Desk standard levels") else k
@@ -174,7 +200,11 @@ def arm(out_path: str) -> dict:
     now = datetime.now(SGT)
     a = {"version": 1, "armed_at": now.strftime("%a %d %b %H:%M SGT"), "armed_at_iso": now.astimezone(ZoneInfo("UTC")).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
          "session": C.get("session") or trg.get("session"), "book_built_at": trg.get("built_at"), "tickers": [r["t"] for r in L], "names": names, "none": none,
-         "counts": {"names": len(names), "levels": lv, "by_module": by, "no_level": len(none), "leadership_topped_up": topped},
+         "counts": {"names": len(names), "levels": lv, "by_module": by, "no_level": len(none), "leadership_topped_up": topped,
+                    "able_to_go": len(able), "levels_able_to_go": lv_able, "watch_only": len(watch), "stale": len(stale)},
+         "funnel": {"rule": "Armed = able to GO: passes the funnel at the close (money, a named set-up with its own stop, no committee skip majority, "
+                            "a last close from the book's session). The rest are watched as context: a cross reads WATCH with the stage it failed.",
+                    "able_to_go": sorted(able), "watch_only": dict(sorted(watch.items())), "stale": dict(sorted(stale.items()))},
          "armed_by": "Pilot routine (watch.py arm): the PM's shortlist plus the pilot list, PM 10 Dec"}
     Path(out_path).write_text(json.dumps(a), encoding="utf-8")
     return a
@@ -202,6 +232,8 @@ def _leadership_topup(C: dict, tk: str, c: dict | None, row: dict, topped: list)
         return c
     topped.append(tk)
     stock = (c or {}).get("stock") or {**json.loads(json.dumps(AR.STD_STOCK_DEFAULTS)), "ticker": tk, "name": row.get("name"), "sector": row.get("sector")}
+    if not (c or {}).get("stock"):
+        stock["funnel"] = SG.std_funnel(stock, m["session"])   # standard levels only: never past the set-up stage
     return {"stock": stock, "triggers": ((c or {}).get("triggers") or []) + add}
 
 
@@ -240,7 +272,10 @@ if __name__ == "__main__":
         sys.exit(0 if o["status"] != "FAILED" else 1)
     if cmd == "arm":
         a = arm(sys.argv[2])
-        print(f"armed {a['counts']['names']} names, {a['counts']['levels']} levels {a['counts']['by_module']}; no level: {len(a['none'])} {sorted(a['none'])}")
+        c_ = a["counts"]
+        print(f"watched {c_['names']} names, {c_['levels']} levels {c_['by_module']}; no level: {len(a['none'])} {sorted(a['none'])}")
+        print(f"ARMED (able to GO): {c_['able_to_go']} names, {c_['levels_able_to_go']} levels: {', '.join(a['funnel']['able_to_go']) or 'none'}")
+        print(f"watch only: {c_['watch_only']} names; STALE (not armed): {c_['stale']}" + (" " + ", ".join(f"{k} ({v})" for k, v in a["funnel"]["stale"].items()) if a["funnel"]["stale"] else ""))
     elif cmd == "log":
         r = log(sys.argv[2])
         print(f"pilot log {r['session']}: {r['level_changes']['total']} level changes {r['level_changes']['by_state']}")

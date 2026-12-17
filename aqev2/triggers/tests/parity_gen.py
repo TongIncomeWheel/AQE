@@ -105,7 +105,16 @@ def _call(book: dict, status: dict):
     return f.get("call") if f.get("status") == "OK" else (book.get("flag") or {}).get("call")
 
 
-def _stock_expect(book: dict, items: dict, vols: dict | None = None, call: str | None = None, names: dict | None = None, session: str | None = None) -> dict:
+KEYS = ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace", "vol_text", "vol_light", "gate_hold", "funnel", "funnel_note", "setup")
+
+
+def _gate(book: dict, status: dict):
+    """The funnel's live read the page uses (trGateCtx): the monitor's `gate` block, else the book's close read."""
+    return status.get("gate") or book.get("gate_close")
+
+
+def _stock_expect(book: dict, items: dict, vols: dict | None = None, call: str | None = None, names: dict | None = None, session: str | None = None,
+                  gate: dict | None = None) -> dict:
     by: dict = {}
     for t in book["triggers"]:
         if t["scope"] != "market":
@@ -114,8 +123,8 @@ def _stock_expect(book: dict, items: dict, vols: dict | None = None, call: str |
     out = {}
     for s in book["stocks"]:
         r = tier.stock_state(s, by.get(s["ticker"], []), items, mac, True, (vols or {}).get(s["ticker"]), call=call,
-                             reclaim=tier.active_reclaim((names or {}).get(s["ticker"]), session))
-        out[s["ticker"]] = {k: r.get(k) for k in ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace", "vol_text", "vol_light", "gate_hold")}
+                             reclaim=tier.active_reclaim((names or {}).get(s["ticker"]), session), gate=gate)
+        out[s["ticker"]] = {k: r.get(k) for k in KEYS}
     return out
 
 
@@ -164,7 +173,14 @@ def _cycle(book: dict, status: dict) -> dict:
         lv = max(t["level"] for t in w)
         names[s_["ticker"]] = {"tier": "ready", "reclaim": {"active": True, "how": "live", "level": lv, "kind": w[0]["kind"], "session_date": ses, "broke_on": "2026-12-03",
                                                            "price": round(lv * 1.01, 2), "text": f"reclaimed {lv:.2f}, the wrong-if level it closed under on 3 Dec: now {lv * 1.01:.2f}"}}
-    return {**status, "items": items, "vol": vols, "names": names, "session_date": ses}
+    # the funnel's live read (PM, 18 Dec): every sector fund the book names, in turn leading today, lagging today, or neither; risk-off weather
+    etfs = sorted({(s_.get("funnel") or {}).get("etf") for s_ in book["stocks"]} - {None})
+    secs = {e: ({"rank": 1, "of": 11, "text": "1st of 11 sector funds today (+1.2%)", "leading_now": True, "lagging": False} if k % 3 == 0 else
+                {"rank": 11, "of": 11, "text": "11th of 11 sector funds today (-1.9%)", "leading_now": False, "lagging": True, "fail": "it is 11th of 11 sector funds today, 2.1 points behind the S&P"} if k % 3 == 1 else
+                {"rank": 6, "of": 11, "text": "6th of 11 sector funds today (+0.1%)", "leading_now": False, "lagging": False}) for k, e in enumerate(etfs)}
+    gate = {"status": "OK", "live": True, "at": "Fri 04 Dec 23:26 SGT", "money_status": "OK", "money_reason": None, "sectors": secs,
+            "weather": {"met": 6, "of": 16, "risk_off": True, "ok": True, "line": "Weather: risk-off, 6 of 16 signals good (live, Fri 04 Dec 23:26 SGT)"}}
+    return {**status, "items": items, "vol": vols, "names": names, "session_date": ses, "gate": gate}
 
 
 def main(out_dir: str, status_path: str) -> None:
@@ -176,10 +192,12 @@ def main(out_dir: str, status_path: str) -> None:
     status = {**status, "items": {**((book.get("at_build") or {}).get("items") or {}), **(status.get("items") or {})}}
     (out / "eval.json").write_text(json.dumps(eval_cases()), encoding="utf-8")
     (out / "status_real.json").write_text(json.dumps(status), encoding="utf-8")
-    (out / "expect_real.json").write_text(json.dumps(_stock_expect(book, status["items"], status.get("vol"), _call(book, status), status.get("names"), status.get("session_date"))), encoding="utf-8")
+    (out / "expect_real.json").write_text(json.dumps(_stock_expect(book, status["items"], status.get("vol"), _call(book, status), status.get("names"), status.get("session_date"),
+                                                                  _gate(book, status))), encoding="utf-8")
     cyc = _cycle(book, status)
     (out / "status_cycle.json").write_text(json.dumps(cyc), encoding="utf-8")
-    (out / "expect_cycle.json").write_text(json.dumps(_stock_expect(book, cyc["items"], cyc.get("vol"), _call(book, cyc), cyc.get("names"), cyc.get("session_date"))), encoding="utf-8")
+    (out / "expect_cycle.json").write_text(json.dumps(_stock_expect(book, cyc["items"], cyc.get("vol"), _call(book, cyc), cyc.get("names"), cyc.get("session_date"),
+                                                                   _gate(book, cyc))), encoding="utf-8")
 
 
 if __name__ == "__main__":

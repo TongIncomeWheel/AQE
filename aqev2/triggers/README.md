@@ -281,4 +281,42 @@ lower over 3 days. With neither read in hand it fails "no sector read at this ch
 If `leadership.json` is missing (until the Where the money is PR merges) the review says so (`review.sector_read`, red on the page: "the short-term
 leadership read is unavailable (...), so the check uses today's live rank only"). The review's "today's move order" is now the live one. A failing sector
 check makes the GO "FOR REVIEW" (fails: "sector behind today's money") and the headline says how many GOs fail it.
-Not built (the PM has not ruled): a GO that needs a close to confirm.
+The PM ruled on 18 Dec (00:18 SGT): no close confirmation. GO stays intraday (see the funnel below).
+
+## The funnel: no set-up, no GO (PM, 18 Dec 2026: "No setup, no funnel process from weather to money to triggers, stale data. All wtf. Fix it!")
+On 17 Dec seven or more names went GO, all Health Care (10th of 11 sector funds that day, fading over 5 days), none with a committee ADVANCE;
+RVTY, MOH, MRVI and HAE had no set-up at all, only the desk's standard levels. Every name now passes ONE funnel, in order (`stages.py`; the page
+mirrors it in `trFunnelHold`, `tests/ui_parity.js` keeps the two in step):
+
+1. **Weather** (live at every check while the market is open; the close in the book). It narrows the funnel: in a risk-off market (fewer than half
+   the signals good, or the word RISK OFF) only a group leading on the short-term read passes the money stage. A missing weather read counts as risk-off.
+2. **Money** (Where the money is). The sector or one of its theme baskets leads on the short-term read (`dist/leadership.json`: one of the 3 leading
+   sectors over 5 sessions, or a leading theme), OR the sector passes the desk's long strong-sector test and is not fading while the money rotates
+   (and the weather is not risk-off). Live: a sector in the bottom 3 today and 1 point or more behind the S&P fails (the GO review's sector check,
+   same words); a sector in the top 3 today and ahead of the S&P counts as leading now. A missing short-term read fails the stage, LOUD.
+3. **Set-up**: a NAMED set-up with its own stop. Daily Scan Main (check line, the scan's stop); Daily Scan Watch only when its measured odds do not
+   lean down (chance of +15% beats chance of -10%); an Entry Scanner set-up (buy point, stop); a TrendScan triangle or wedge forming (close above
+   the upper line, stop at the lower line). A stop at or above the buy point is not a set-up. The desk's standard levels (20-day high, 21-day and
+   50-day average) and a committee voice's level alone are context only: never GO. A Leadership pass name counts only through its Entry Scanner set-up.
+4. **Committee** (AIC): no SKIP majority. ADVANCE, HOLD or "not reviewed" is said plainly with the counts ("Committee: HOLD (hold 4, skip 3)").
+5. **Trigger** (live, at the cross, `tier.py`): the set-up's own buy point crossed as it happens (intraday GO kept: PM, 18 Dec 00:18 SGT, "intra day
+   triggers occur for a reason. We take the momentum and swing setup as it happens"), not past its do-not-chase line, its own stop within 8%.
+   **Volume is reported on every GO, never a gate** (PM, 18 Dec 00:19 SGT: "Just report the volume").
+- **Data**: a name whose last close on file is not the book's session is STALE: never armed, listed with its date on the board and in the arm report.
+  Cause fixed: `book.refresh_charts` takes each name's chart from `aqev2/data/panel_daily.parquet` at the session close when the module's chart is
+  older (on 17 Dec, 23 names carried TrendScan charts dated 11 Dec).
+
+**What a cross reads.** A name that passes 1-4 and its data is ARMED (able to GO). A GO tile names the set-up and its own stop; the drawer and the
+terminal show one plain line per stage ("Weather: risk-off, 6 of 16 good · Money: Technology 1st on the day, 1st over 5 days · Set-up: Entry Scanner
+tight coil, buy 115.02, stop 108.40 · Committee: HOLD (hold 4, advance 3) · Trigger: ..., volume 1.3x its normal pace; stop 108.40, 5.8% away").
+A cross that fails reads **WATCH** (no set-up, standard levels only, a committee skip majority, stale data) or **TESTING** (a named set-up crossing
+held by the live money read or by a live check: past do-not-chase, stop over 8%, the existing extension, RS and blocking holds) with the failed stage
+in words, in funnel order (data, money, set-up, committee). Both sit in READY; neither is pushed. The Monitor opens with an answer-first banner
+("59 of 287 watched names can GO ...; 24 crosses are held as TESTING or WATCH ...").
+
+**Files.** `triggers.json` -> `stocks[tk].funnel` ({armed, failed, stages [{stage, ok, line}], setups, etf, sector, short_lead, long_ok}),
+`funnel_gate` ({status, reason, money, weather, rule, armed_names, by_stage, stale}) and `gate_close` (the close-of-day gate). The monitor writes
+`status.gate` (live weather, live sector reads, money) before the tier rule and adds "Held by the funnel: TESTING n, WATCH n" to the headline;
+`names[tk].funnel`/`setup` and the GO review's `funnel_line` carry the lines. A book older than the funnel (no `funnel_gate`) holds every cross as
+WATCH and says so. The pilot list's strong-sector group is now the money stage (`watch.py`: "Leading sector RS leader" / "Leading sector, desk
+module"); `watch.py arm` reports able to GO / watch only (with the stage) / stale. Tests: `tests/test_funnel.py`.

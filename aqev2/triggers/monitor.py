@@ -33,6 +33,7 @@ import paper as P  # noqa: E402
 import review as RV  # noqa: E402
 import radius as RD  # noqa: E402
 import live_market as LM  # noqa: E402
+import stages as SG  # noqa: E402
 from common import NY, SGT, sgt_stamp  # noqa: E402
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -175,6 +176,26 @@ def premarket_block(book: dict, quotes: dict, pm_q: dict, now: datetime, pm_trad
                "over_skip": sorted(k for k, v in good.items() if any(l["kind"] == "open_gap" and l.get("would_skip") for l in v["levels"])),
                "above_buy": sorted(k for k, v in good.items() if any(l["kind"] != "open_gap" and l.get("above") and not l.get("already_through") for l in v["levels"]))}
     return {"names": names, "summary": summary}
+
+
+def gate_block(book: dict, wx_items: dict, lmb: dict | None, checked: str, live: bool) -> dict:
+    """The funnel's live read for this check (stages.gate_ctx). An old book with no funnel is LOUD: every cross is held as WATCH until a rebuild."""
+    if not book.get("funnel_gate"):
+        return {"status": "MISSING", "reason": "the trigger book was built before the funnel rule (PM, 18 Dec): no GO until the next build",
+                "live": live, "at": checked, "weather": SG.weather_read(None, None), "sectors": {}, "money_status": "MISSING",
+                "money_reason": "no funnel in the book"}
+    try:
+        if wx_items:
+            met = sum(1 for v in wx_items.values() if v.get("state") == "MET")
+            nread = sum(1 for v in wx_items.values() if v.get("state") != "NO_QUOTE")
+            wr = SG.weather_read(met, len(wx_items) if nread else None, None, live=live and any(v.get("live") for v in wx_items.values()), at=checked)
+        else:
+            w = book.get("weather") or {}
+            wr = SG.weather_read(w.get("passed"), w.get("known"), w.get("word"))
+        sr = RV.sector_read(lmb, RV.load_leadership())
+        return SG.gate_ctx(wr, SG.live_sectors(sr), checked, live, (book.get("funnel_gate") or {}).get("money"))
+    except Exception as exc:  # noqa: BLE001
+        return {**SG.close_ctx(book), "status": "PARTIAL", "reason": f"the live funnel read failed at this check ({type(exc).__name__}: {exc}); the close's read is used"}
 
 
 def load_holidays() -> dict:
@@ -409,20 +430,28 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     if len(missing) + len(stale) > 0.5 * max(1, len(syms)):
         status["status"] = "FAILED"
     status["summary"] = check.summarise(book, status)
+    # THE FUNNEL (PM, 18 Dec): the live part (weather now, each sector fund today against the short-term read), said once per check; every cross
+    # is judged on it (tier.stock_state -> stages.hold). The page reads the same block (`gate`), so both judge a cross on the same numbers.
+    status["gate"] = gate_block(book, wx_items, lmb, checked, live)
     # when and why each name changed tier (the monitor is the only one that sees every check): carried from the previous status file
     if pre and prev.get("names"):
         status["names"] = prev["names"]   # premarket is not a tier change: the history only records the open and the close
     else:
         status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED", vols=vols,
                                          call=((mflag or {}).get("call") if (mflag or {}).get("status") == "OK" else (book.get("flag") or {}).get("call")),
-                                         no_price=set(missing) | set(stale), phase=ph["phase"])
+                                         no_price=set(missing) | set(stale), phase=ph["phase"], gate=status["gate"])
     status["vol"] = vols
     status["armed"] = {**armed_info, "set": aset}   # the set itself, so the page on any device shows and watches what the monitor watches
     # the headline leads with the same tiers the tiles show (a live cross or a reclaim is GO without a MET item)
     by = {k: sorted(n for n, v in (status.get("names") or {}).items() if (v or {}).get("tier") == k) for k in ("go", "ready", "broken")}
     lead = (f"GO {len(by['go'])}" + (f" ({', '.join(by['go'])})" if by["go"] else "") + f", READY {len(by['ready'])}, BROKEN {len(by['broken'])}"
             + (f" ({', '.join(by['broken'])})" if by["broken"] else "") + ". ")
+    held = {w: sorted(n for n, v in (status.get("names") or {}).items() if (v or {}).get("word") == w) for w in ("Testing", "Watch")}
+    if held["Testing"] or held["Watch"]:   # crosses the funnel holds (PM, 18 Dec): on the board, never pushed as a GO
+        lead += (f"Held by the funnel: TESTING {len(held['Testing'])}" + (f" ({', '.join(held['Testing'])})" if held["Testing"] else "")
+                 + f", WATCH {len(held['Watch'])}" + (f" ({', '.join(held['Watch'])})" if held["Watch"] else "") + ". ")
     status["summary"]["headline"] = lead + status["summary"]["headline"]
+    status["summary"]["held"] = held
     status["summary"]["tiers"] = {k: v for k, v in by.items()}
     if pre:
         status["premarket"] = premarket_block(book, quotes, pm_q, now, pm_trade)

@@ -25,6 +25,7 @@ import tier as T  # noqa: E402
 import candidates as CD  # noqa: E402
 import armed as AR  # noqa: E402
 import paper as P  # noqa: E402
+import stages as SG  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
 DIST = S.DIST
@@ -136,9 +137,12 @@ def build(write: bool = True) -> dict:
 
     scan_ctx = S.scan_context()
     charts = _ref_charts()
-    # a name no module charts gets its daily chart from the AQEv2 price file (PM 7 Dec: every stock on the Monitor has a chart and a last close)
-    pc = CD.panel_charts([tk for tk in set(cand["items"]) | set(sl_set) if tk not in charts], cand["session"])
-    charts.update(pc)
+    # a name no module charts gets its daily chart from the AQEv2 price file (PM 7 Dec: every stock on the Monitor has a chart and a last close).
+    # STALE DATA (PM, 18 Dec): a module's chart that ends before the session (TrendScan's weekly chart file, an AIC run a session older) is replaced by
+    # the price file's chart at the session close, so every name's reference (last close, 30-day volume) is the session's own. A name the price file
+    # cannot bring to the session keeps its older chart and is NOT armed (stages.funnel_for: the data check), listed by name with its date.
+    every = set(cand["items"]) | set(sl_set) | {it["ticker"] for it in items if it.get("ticker") and it.get("scope", "stock") != "market"}
+    pc = refresh_charts(charts, every, cand["session"])
     stocks: dict[str, dict] = {}
     blocked: dict[str, list] = {}
     for it in items:
@@ -186,6 +190,20 @@ def build(write: bool = True) -> dict:
         return s
     for tk, s in stocks.items():
         _fill(tk, s)
+    # THE FUNNEL (PM, 18 Dec): weather -> money -> set-up -> committee, and fresh data, read once per name at the close (stages.py)
+    ses_now = max([v.get("session") or "" for v in info.values()] or [""]) or None
+    fctx = SG.context(DIST)
+    _w = wx or {}
+    wx_close = SG.weather_read(_w.get("passed"), _w.get("known"), _w.get("word"))
+    def _funnel(tk, s, trs):
+        s["funnel"] = SG.funnel_for(s, trs, ses_now, wx_close, fctx["money"], fctx["sector_of"], fctx["themes_of"])
+        return s
+    by_tk: dict[str, list] = {}
+    for t in trig:
+        if t["scope"] != "market":
+            by_tk.setdefault(t["ticker"], []).append(t)
+    for tk, s in stocks.items():
+        _funnel(tk, s, by_tk.get(tk, []))
     # the four cards on Control: what each section contributes, its switches, and the names on the board it touches
     def _names(pred):
         return [{"t": tk, "name": s["name"], "via": pred(s)} for tk, s in sorted(stocks.items()) if pred(s)]
@@ -279,6 +297,7 @@ def build(write: bool = True) -> dict:
             stocks[tk] = _fill(tk, {"ticker": tk, "name": e.get("name"), "sector": None, "sources": [], "ref": _chart_ref(charts.get(tk))})
             stocks[tk]["name"] = stocks[tk]["name"] or e.get("name") or cand["names"].get(tk)
             stocks[tk]["no_levels"] = no_level_text(tk, e, cand)
+            _funnel(tk, stocks[tk], [])
 
     # a scanner/book disagreement is said out loud
     for t in trig:
@@ -317,6 +336,10 @@ def build(write: bool = True) -> dict:
             s_["gate"] = {k: v for k, v in s_["gate"].items() if k in ("group", "theme", "rs", "rs_rank", "themes")}
         for k in ("no_levels", "fatal_challenges", "shortlist_why", "shortlisted", "has_chart", "chart_date"):
             s_.pop(k, None)
+        if all(t["sources"] == [CD.STD_SOURCE] for t in trs):
+            s_.pop("funnel", None)   # rebuilt from the stock when armed (armed.cand_entry / the page's trCandEntry): it never passes the set-up stage
+        else:
+            _funnel(tk, s_, trs)
         return s_
     book["candidates"] = candidates_block(cand, stock_of, charts, book["built_at"])
     book["charts"] = {tk: pc[tk] for tk in sorted(stocks) if tk in pc}   # the page's chart for a name on the board that no module charts
@@ -365,9 +388,22 @@ def build(write: bool = True) -> dict:
     except Exception as exc:  # noqa: BLE001
         book["paper"] = {"status": "MISSING", "reason": f"The paper book could not be marked at the data refresh ({type(exc).__name__}: {exc}).", "trades": None, "marks": {}}
     status = {"items": items_at_build}
-    old_ref =sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
+    # the funnel's book-level read (PM, 18 Dec): the money table at the close, the close's weather, the rule in words, and who passes it
+    cs = [v["stock"] for v in book["candidates"]["names"].values() if "std" not in v]
+    allf = {s_["ticker"]: s_.get("funnel") or {} for s_ in list(stocks.values()) + cs}
+    stale_c = sorted({tk for tk, v in book["candidates"]["names"].items()
+                      if ((v["stock"].get("ref") or {}).get("close_date") or "") < (book["session"] or "")})
+    book["funnel_gate"] = {"status": "OK" if fctx["money"]["status"] == "OK" else "PARTIAL",
+                           "reason": None if fctx["money"]["status"] == "OK" else f"Money stage: {fctx['money']['reason']}; no group can pass it, so nothing can be GO",
+                           "money": fctx["money"], "weather": wx_close, "rule": SG.__doc__.split("\n\n", 1)[1].strip(),
+                           "armed_names": sorted(tk for tk, f in allf.items() if f.get("armed")),
+                           "by_stage": {k: sorted(tk for tk, f in allf.items() if f.get("failed") == k) for k in ("data", "money", "setup", "committee")},
+                           "stale": {tk: (book["candidates"]["names"][tk]["stock"].get("ref") or {}).get("close_date") for tk in stale_c}}
+    book["gate_close"] = SG.close_ctx(book)
+    old_ref = sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
     book["at_build"] = {"note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here."
-                        + (f" {len(old_ref)} stocks only have a chart from an earlier session in the desk's files ({', '.join(old_ref[:8])}{'...' if len(old_ref) > 8 else ''}); they are read against that earlier close until the monitor runs." if old_ref else ""),
+                        + (f" STALE DATA: {len(old_ref)} stock{'s' if len(old_ref) != 1 else ''} have no {book['session']} close in the price file or the desk's files "
+                           f"({', '.join(old_ref)}); they are not armed (the funnel's data check) until a build brings them to the session." if old_ref else ""),
                         "stale_ref": old_ref,
                         "summary": check.summarise(book, status), "items": items_at_build}
     # live weather (PM, 17 Dec): the reference closes the monitor compares live prices with (breadth, 52-week highs and lows, 3-month gaps).
@@ -387,6 +423,18 @@ def build(write: bool = True) -> dict:
         except Exception as exc:  # noqa: BLE001
             print(f"betas not refreshed ({type(exc).__name__}: {exc}); the monitor keeps the last dist/betas.json")
     return book
+
+
+def refresh_charts(charts: dict, tickers, session: str | None, panel_path=None) -> dict:
+    """STALE DATA (PM, 18 Dec): every name's reference comes from the session's own close. A name no module charts, or whose module chart ends
+    before `session` (TrendScan's weekly chart file, an older AIC run), gets the AQEv2 price file's chart up to and including the session.
+    Updates `charts` in place; -> the price-file charts it used. A name the price file cannot bring to the session keeps what it had (and the
+    funnel's data check then keeps it from being armed)."""
+    need = [tk for tk in set(tickers) if tk and (tk not in charts or (session and ((charts[tk].get("d") or [""])[-1] or "") < session))]
+    pc = CD.panel_charts(need, session, panel_path)
+    pc = {tk: ch for tk, ch in pc.items() if tk not in charts or (ch.get("d") or [""])[-1] > ((charts[tk].get("d") or [""])[-1] or "")}
+    charts.update(pc)
+    return pc
 
 
 def _chart_ref(ch):

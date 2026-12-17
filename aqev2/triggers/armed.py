@@ -15,6 +15,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import stages as SG
+
 
 # a standard-level candidate (the desk's three levels on a name no module gives a level, PM 7 Dec) is stored as three numbers; these stock fields
 # are left out when they hold their empty value, and restored here and in the page's trCandEntry
@@ -33,6 +35,7 @@ def cand_entry(C: dict, tk: str) -> dict | None:
         return {"stock": v["stock"], "triggers": v.get("triggers") or []}
     m = C["std_meta"]
     stock = {**json.loads(json.dumps(STD_STOCK_DEFAULTS)), **v["stock"]}
+    stock["funnel"] = SG.std_funnel(stock, m["session"])   # only standard levels: never past the set-up stage (PM, 18 Dec)
     trs = [{"session": m["session"], "valid_until": m["valid_until"], "role": m["roles"][i], "kind": m["kinds"][i], "level": lv, "id": tid,
             "sources": [m["source"]], "texts": [m["texts"][i].replace("{x}", f"{lv:.2f}")], "active_from": m["active_from"]} for i, (tid, lv) in enumerate(v["std"])]
     return {"stock": stock, "triggers": trs}
@@ -71,6 +74,8 @@ def apply(book: dict, armed: dict | None, why: str | None = None) -> dict:
             stocks[tk] = s
         s.pop("no_levels", None)
         s["armed"] = True
+        if (v.get("stock") or {}).get("funnel"):   # the armed copy's funnel (read on every module level of the name) wins over the book's own (PM, 18 Dec)
+            s["funnel"] = v["stock"]["funnel"]
         for c in v.get("triggers") or []:
             t = expand(tk, c, s)
             if t["id"] in ids:

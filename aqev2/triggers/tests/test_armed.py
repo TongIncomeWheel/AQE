@@ -23,12 +23,18 @@ def _armed(session="2026-12-04"):
     st = {"ticker": "TRI", "name": "Triangle Co", "ref": {"close": 59.0, "close_date": "2026-12-04", "avg30_vol": 1_000_000, "volume": 900_000},
           "gate": {"group": True, "theme": False, "rs": True}, "exempt": {"advance": False, "rebound": False}, "blocked_by": [], "sources": ["TrendScan"]}
     trs = [_cand("TRI", "acts", "close_above", 60.0, "TrendScan: Triangle or wedge (weekly chart)"), _cand("TRI", "wrong", "close_below", 57.0, "TrendScan: Triangle or wedge (weekly chart)")]
+    # the funnel at the close (PM, 18 Dec): a triangle forming is a named set-up with its own stop; Technology leads the short-term read
+    st["funnel"] = {"armed": True, "failed": None, "etf": "XLK", "sector": "Technology", "short_lead": True, "long_ok": False,
+                    "setups": {trs[0]["id"]: {"name": "TrendScan triangle or wedge forming (weekly chart)", "level": 60.0, "stop": 57.0}},
+                    "stages": [{"stage": "money", "ok": True, "line": "Money: Technology: one of the 3 sectors leading over the last 5 days"},
+                               {"stage": "setup", "ok": True, "line": "Set-up: TrendScan triangle or wedge forming (weekly chart), buy 60.00, stop 57.00"},
+                               {"stage": "committee", "ok": True, "line": "Committee: not reviewed by the AIC (no skip majority)"}]}
     return {"version": 1, "armed_at": "Mon 07 Dec 14:05 SGT", "armed_at_iso": "2026-12-07T06:05:00Z", "session": session, "tickers": ["TRI", "NOPE"],
             "names": {"TRI": {"stock": st, "triggers": trs}}, "none": {"NOPE": "TrendScan: its trend template list draws no line"},
             "counts": {"names": 1, "levels": 2}}
 
 
-BOOK = {"built_at": "t", "session": "2026-12-04", "candidates": {"session": "2026-12-04"},
+BOOK = {"built_at": "t", "session": "2026-12-04", "candidates": {"session": "2026-12-04"}, "funnel_gate": {"status": "OK", "money": {"status": "OK"}},
         "stocks": [{"ticker": "AAA", "name": "Aaa", "ref": {"close": 98.0}, "blocked_by": []}],
         "triggers": [{"id": "a1", "ticker": "AAA", "scope": "stock", "role": "acts", "kind": "close_above", "level": 100.0, "valid_until": "2026-12-10", "plain": "p",
                       "sources": ["Entry Scanner"], "texts": ["p"]}]}
@@ -62,6 +68,15 @@ def test_the_monitor_watches_exactly_the_armed_names_on_their_own_levels(tmp_pat
     assert st["armed"]["status"] == "OK" and st["armed"]["names"] == 1 and st["armed"]["levels"] == 2 and st["armed"]["no_level"] == ["NOPE"]
     assert st["armed"]["set"]["armed_at_iso"] == a["armed_at_iso"]
     assert st["quotes_wanted"] == 2   # one quote for AAA, one for the armed name
+
+
+def test_a_book_older_than_the_funnel_holds_every_cross_as_watch(tmp_path, monkeypatch):
+    # PM, 18 Dec: no GO without the funnel. A book built before the rule has no funnel: LOUD, and the cross reads WATCH, never GO
+    book = {k: v for k, v in BOOK.items() if k != "funnel_gate"}
+    st = _run(tmp_path, monkeypatch, _armed(), book)
+    assert st["gate"]["status"] == "MISSING" and "before the funnel rule" in st["gate"]["reason"]
+    assert st["names"]["TRI"]["tier"] == "ready" and st["names"]["TRI"]["word"] == "Watch"
+    assert "WATCH 1 (TRI)" in st["summary"]["headline"]
 
 
 def test_missing_armed_set_is_loud_and_changes_nothing(tmp_path, monkeypatch):
