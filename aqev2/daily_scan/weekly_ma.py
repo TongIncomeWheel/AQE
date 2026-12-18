@@ -82,11 +82,11 @@ ENTRY_RULES = {
                       "stop": "the bottom of the bunched lines"},
     "Crossing soon": {"trigger": "a close above the 21- or 30-week line the 10-week is about to cross",
                       "volume": f"volume at least {BUNCH_VOL:g} times its 50-day average on the trigger day", "stop": "the lowest low of the last two weekly bars"},
-    "UnR on a weekly line": {"trigger": "the undercut-and-rally's own reclaim", "volume": "volume drying up on the way down into the undercut",
+    "UnR on a weekly line": {"trigger": "the undercut-and-rally's own reclaim", "volume": "volume above the day before on the reclaim day (his volume expansion)",
                              "stop": "the weekly line the undercut sat on"},
 }
-VOL_RULE = {"Lines bunched": "Volume on the break", "Crossing soon": "Volume on the break", "UnR on a weekly line": "Volume drying up on the way down"}
-STOP_LIMITS = {"Lines bunched": None, "Crossing soon": None, "UnR on a weekly line": 1.0}
+VOL_RULE = {"Lines bunched": "Volume on the break", "Crossing soon": "Volume on the break", "UnR on a weekly line": "Volume expansion on the reclaim day"}
+STOP_LIMITS = {"Lines bunched": 1.0, "Crossing soon": 1.0, "UnR on a weekly line": 1.0}   # no-buy: stop more than one daily range away (PB 985)
 PATTERNS = {
     "Lines bunched": f"Lines bunched: the 10, 21 and 30-week lines (or the 10, 20 and 50-day lines) within {BUNCH_PCT:g}% of each other, "
                      "a coil in the trend. Buy point: a close above the top line; stop: the bottom line.",
