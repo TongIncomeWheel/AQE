@@ -1,7 +1,7 @@
 # Pilot routine: one US session, end to end (PM, 10 Dec 2026)
 
 The PM travels 10-23 Dec. Each weekday morning (SGT), after the US close, a fresh cloud session runs this file from top to
-bottom: the daily update, the AIC, the pilot watch list, the trigger arm, the publish, the merge, the pilot log.
+bottom: the daily update, the AIC, the pilot watch list, tonight's Execution List, the publish, the merge, the pilot log.
 The PM watches the desk and the Monitor and trades (paper or real) on their own. **AQE makes no decision, sets no size,
 and places no order. Never touch Tiger or IBKR in this routine.**
 
@@ -56,14 +56,13 @@ Checks before publishing: `node --check` on every inline `<script>` of `aqev2/di
 Dashboard and the AIC view render. Then `list_files` and `publish_files` to the desk artifact (retry once if refused).
 No artifact tools in this session: skip the publish and say so; the follow-up task (section 10) publishes from main.
 
-## 7. Arm the triggers
+## 7. Build the list (aqev2/PROCESS.md, PM 19 Dec: one list, one check, one push)
+The build (section 6) writes tonight's Execution List: `aqev2/dist/execution_list.json` (the Triggers step, `triggers/book.py`). Check it:
 ```bash
-python3 aqev2/pilot/watch.py arm <scratch>/armed.json
+python3 aqev2/pilot/watch.py arm      # retired: arms nothing; prints tonight's list, exits 1 when the list was not built
 ```
-Push it to branch `triggers-data` as `armed.json`: fetch `triggers-data`, `git worktree add --detach <scratch>/td FETCH_HEAD`,
-copy, commit (author Claude <noreply@anthropic.com>), `git push origin HEAD:triggers-data` with a fetch-rebase-retry loop
-(the monitor writes that branch every 5 minutes), remove the worktree. The page's own ARM ALERTS writes the same file;
-the pilot arm is the PM's shortlist plus the pilot list.
+There is no arm step any more and nothing to push to `triggers-data`: the monitor watches the list names on its own. A list that was not built
+is LOUD: say it in the notification with its `reason`; the monitor also pushes an alarm at its first check.
 
 ## 8. Pilot log, commit, merge, notify
 ```bash
@@ -75,45 +74,55 @@ Commit the day's outputs (build outputs, house view, AIC run and archive, `aqev2
 and merge it (PM standing rule: daily data PRs merge without asking). Update `aqev2/agents/triggers/MEMORY.md` with one line.
 
 Push notification to the PM, a few sentences, answer first: the market call; the AIC count (advance / hold / pass and the
-advance names); how many names are armed and how many levels, and of those how many can GO (pass the funnel: `watch.py arm` prints
-"ARMED (able to GO)", "watch only" with the stage each failed, and STALE names with their date; LOUD if any are stale); what changed in the pilot list (added, dropped); the Leadership
+advance names); tonight's Execution List (`execution_list.json` -> `headline`: how many by his rules, with the names, and how many added by
+you; LOUD if it was not built); what changed in the pilot list (added, dropped); the Leadership
 pass (PM, 17 Dec: which sector funds and themes lead over 3 and 5 sessions, how many names, and the AIC verdicts on them;
-`pilot_watch.json` -> `leadership_pass`, Daily Scan -> Leadership pass tab); anything that failed (LOUD).
+`pilot_watch.json` -> `leadership_pass`, Daily Scan -> Leadership pass tab); **the held book** (PM, 18 Dec: below); anything that failed (LOUD).
+
+**The held book in the notification (PM, 18 Dec 2026).** After the build, `python3 aqev2/triggers/held.py` prints the read on the close `D`; after the
+step above, `python3 aqev2/triggers/held.py --status <scratch>/status.json` prints the monitor's latest. Put in the notification, in this order:
+1. the held book's headline (how many held, and each state: stop hit, failing, near the stop, losing its trend, stalled, softening, working);
+2. one sentence per held name, copied from `held_book.names[].sentence` (never rewritten, never a GO or READY word for a held name);
+3. every alert in `held_book.alerts` (giveback, ma21) with its text, LOUD;
+4. every stop the existing trail rule proposes (`trail.suggest`), as "your call";
+5. that tonight's premarket confirm cards come with the monitor's first check after 08:00 New York (21:00 SGT in winter, 20:00 SGT in summer).
+If `held_book` is MISSING or PARTIAL, say so with its `reason` (LOUD). A held name on the list is managed, never entered again (the check skips it).
 
 ## 8b. The GO list, acting on it, the held book (PM, 11 Dec: "how we get the GO list, how we act on it, what we do about the held book and its stops")
-**How the GO list is made (PM, 18 Dec 2026: "No setup, no funnel process from weather to money to triggers, stale data. All wtf. Fix it!").**
-Every name passes ONE funnel, in order (`aqev2/triggers/stages.py`, README "The funnel"):
-1. **Weather** (live while the market is open): in a risk-off market (fewer than half the signals good) only a group leading on the short-term
-   read gets through the money stage.
-2. **Money**: the name's sector or theme leads on the short-term read (`dist/leadership.json`), or passes the long strong-sector test while not
-   fading in a rotation. Live: bottom 3 of 11 today and 1 point behind the S&P fails; top 3 today and ahead of the S&P counts. (On 17 Dec Health
-   Care was 10th of 11 and fading: it fails.)
-3. **Set-up**: a named set-up with its own stop: Daily Scan Main, Daily Scan Watch only with odds that do not lean down, an Entry Scanner set-up,
-   or a TrendScan triangle or wedge. The desk's standard levels and a committee voice's level alone are context only, never GO.
-4. **Committee**: no AIC skip majority (ADVANCE / HOLD said plainly).
-5. **Trigger** (intraday, as it happens; PM, 18 Dec: no close confirmation): the set-up's own buy point crossed, not past its do-not-chase line,
-   its own stop within 8%. Volume is reported on every GO, never a gate (PM: "Just report the volume").
-- A name whose last close on file is older than the book's session is STALE: never armed, listed with its date.
-
-A cross that fails a stage is **WATCH** (no set-up, committee skip, stale) or **TESTING** (a named set-up held by the live money read or a live
-check), with the failed stage in words. Neither is GO or pushed. Pullback buys still wait while the Market read calls the market bearish, and the
-earlier holds (extended more than 3% past the level, RS gate, a blocking level) still apply; they read TESTING.
+**How a GO is made (aqev2/PROCESS.md, PM 19 Dec: "Why are you creating so many layers for a relatively simple and straightforward
+funnel process").** One list, one check, one push:
+1. **The list** (at the close): money (a leading group and a leader), one of his set-ups complete and waiting (or triggered and still within 5%
+   of the buy point) or his Undercut and rally waiting for the undercut (a support of his marked under the close, PB 583), nothing on his
+   no-buy list but the Weather (never) and the stretch / chase (checked at the entry). The PM's shortlist is a read, not a source. The Weather, the committee, the Daily Scan, TrendScan, volume and liquidity are reads beside each name, never gates.
+2. **The check** (every 5 minutes, list names only): a 5-minute candle closes above a break level, or takes back a support (closes above it and
+   above VWAP after undercutting it).
+3. **The three tests at the level**: the stop (the day's low) within one daily range; under 4 daily ranges above the 50-day; no more than 5%
+   past the buy point. All pass: GO, pushed at once (one level, one push; a level gives one GO a session, later re-crosses are on the
+   desk, not pushed). Any fails: held with its one reason, not pushed.
+The status file's ONE push feed is `pushes.items[]` (GO, held-book alerts, the premarket push, alarms); quote each `text` as is.
 
 **Acting on it is the PM's.** AQE makes no decision and sets no size. The tile gives the level, the stop and the stop distance. The only size
 figure is arithmetic on 1R ($620), or on half of it where the PM's half-R rule applies (volume not confirmed). A paper trade goes in with
 "Add paper trade", which writes `paper.json`. The monitor marks it on every check and never closes it.
 
-**The held book, every morning (in the routine, readings only).** From the `paper` block of the latest `triggers_status.json`, plus real positions if
-the PM has added them, report each open trade in the notification and the pilot log:
+**The held book, every morning (in the routine, readings only).** From the `held_book` block (section 8; README "The held book") and the `paper`
+block of the latest `triggers_status.json`, plus the journal's real positions, report each open trade in the notification and the pilot log:
 - the stop, how far it is, and P&L in R and dollars;
 - any trade within 2% of its stop (LOUD);
 - any wrong-if level from its own modules hit at the close;
 - any trade at +1R or more at the close;
-- distance to the first overhead or target, and the days held.
+- distance to the first overhead or target, and the days held;
+- the held-book sentence and flags: giveback (a trade that reached +0.5R on its own risk is back at its entry), a close under the 21-day average,
+  a stalled breakout (5 sessions, best close never +0.5R on its own risk: that +0.5R is a desk default, no PM ruling), the stop within 1.5%.
 
-Every GO the routine or an alert mentions carries the monitor's GO review (`triggers_status.json` -> `review`, README "GO review"):
-ACTION-READY or FOR REVIEW with the failing checks in words, the market line, the book line, and how often the name was GO in the
-last 3 sessions. A GO is a trigger for review, never an entry.
+**Premarket confirm (PM, 18 Dec 22:41 SGT).** Each trading day the monitor's checks between 08:00 and 09:30 New York write `premarket_confirm` into
+`triggers_status.json`: one card per open trade (last close, stop, the stop the existing trail rule proposes and why, the flags, "Confirm stop X
+for TICKER?"), `push_id` = `premarket-<session>` for one push. The alerts session sends it; nothing changes until the PM answers. On his confirm,
+the conductor or the alerts session checks his words against the card `id` and writes the stop to `paper.json` (stop, `initial_stop` kept,
+`stop_set_at_iso`). The routine and the monitor never write a stop.
+
+Every GO is scored after the close and at 5, 10 and 20 sessions (`triggers_status.json` -> `go_record.line`): put that line in the notification.
+A GO is a level his rules would act on, never an entry: the PM chooses the entry.
 
 Stop moves are raise-only, and the PM decides them. **The trail rule (PM, 11 Dec 2026: agreed):** once a trade CLOSES at +1R or better
 (R = the trade's own risk a share: entry minus its first stop), the stop goes to breakeven with the fees of both sides; from a close at +2R
@@ -135,8 +144,8 @@ Commit, PR, merge, notify the PM with the headline. Then disable this scheduled 
 ## 10. Follow-up in the conductor's session (11:07 SGT, scheduled task "AQEv2 pilot publish and shortlist re-arm")
 Runs where the artifact tools are. `git fetch origin main` and work on a clean checkout of it. If the pilot log for the newest
 closed session `D` is not on main yet, the routine is still running or failed: say which, and check once more an hour later.
-Otherwise: shortlist sync (section 2), `python3 aqev2/pilot/watch.py arm`, push `armed.json` (section 7) only if the
-set changed, `python3 aqev2/bundle.py`, the checks of section 6, and publish to the desk artifact. Push one line to the PM.
+Otherwise: shortlist sync (section 2; the shortlist is a desk read and does not change tonight's Execution List); `python3 aqev2/pilot/watch.py arm` (prints the
+list), `python3 aqev2/bundle.py`, the checks of section 6, and publish to the desk artifact. Push one line to the PM.
 Then refresh Mission control (separate artifact, slug `d183b804-e29d-4ba6-aed3-01170188fe99`): `python3 aqev2/mission/build.py`,
 `node --check` its script, and `publish_files` (`index.html` and `data.json` from `aqev2/dist/mission/`) onto that slug.
 Its live view reads `triggers_status.json` and `money_status.json` from branch `triggers-data` by itself; the rebuild carries

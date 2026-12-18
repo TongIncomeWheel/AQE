@@ -78,9 +78,11 @@ def test_the_gate_holds_go_on_a_ticked_name_and_the_tile_says_so():
     assert "not an RS leader (RS 69 of 100; the gate needs 80)" in r["reason"] and r["gate_hold"] == r["reason"]
 
 
-def test_without_the_tick_a_trendscan_line_is_not_a_firm_buy_level():
+def test_the_firm_source_check_is_gone_and_the_funnel_set_up_stage_covers_it():
+    """FUNNEL.md row 21 is removed (row 6 covers it): with no funnel, a TrendScan line is no longer held by a "firm source" check;
+    with the funnel on, a level that is not a named set-up stops at the Set-up stage."""
     r = tier.stock_state(_stock(True), _rows(cand=False), ITEMS, False, True, None)
-    assert r["word"] == "Met, not clean" and "holding" in r["reason"]
+    assert "holding" not in (r["reason"] or "") and "no scanner or advancing voice" not in str(r.get("checks"))
 
 
 def test_every_shortlisted_name_has_levels_or_says_why_not():
@@ -180,11 +182,12 @@ def test_the_bounce_off_the_pullback_level_is_go_on_a_ticked_name_that_passes_th
     assert r["word"] == "Met, not clean" and r["reason"].startswith("the gate holds GO")
 
 
-def test_a_pullback_bounce_is_not_go_while_the_market_is_called_bearish():
+def test_a_pullback_bounce_is_not_held_by_a_bearish_call_it_is_said_as_context():
     items = {"b": {"state": "NOT_YET", "price": 100.6, "dist_pct": 9.3}, "p": {"state": "AWAITING_CLOSE", "price": 100.6, "dist_pct": -0.6, "undercut": "today", "low": 99.7},
              "w": {"state": "NOT_YET", "price": 100.6, "dist_pct": 4.6}}
     r = tier.stock_state(_stock(True), _std_rows(), items, False, True, None, call="MILDLY BEARISH")
-    assert r["word"] == "Met, not clean" and r["reason"] == "the market is called mildly bearish: a pullback buy is not GO until the call improves"
+    # PM ruled 19 Dec ("Drop weather as block"): the call is said on the check, never a hold (FUNNEL.md row 20)
+    assert r["word"] == "ACT" and r["checks"]["pullback_market"]["ok"] and "context only" in r["checks"]["pullback_market"]["text"]
     assert tier.stock_state(_stock(True), _std_rows(), items, False, True, None, call="NEUTRAL")["word"] == "ACT"
     # a breakout is not held by the call
     brk = {**items, "b": {"state": "AWAITING_CLOSE", "price": 110.5, "dist_pct": -0.45}, "p": {"state": "NOT_YET", "price": 110.5, "dist_pct": 9.5}}
@@ -206,7 +209,7 @@ def test_the_checker_reads_the_pullback_level_as_a_bounce():
     q = lambda price, low, pc=101.0: {"price": price, "high": price, "low": low, "volume": 1, "date": "2026-12-11", "prev_close": pc}
     assert check.evaluate(t, q(99.5, 99.2), op)["state"] == "UNDERCUT"                     # sliding through the level: not the entry
     o = check.evaluate(t, q(100.4, 99.6), op)
-    assert o["state"] == "AWAITING_CLOSE" and o["undercut"] == "today"                     # dipped under and back above: the entry, the close confirms
+    assert o["state"] == "AWAITING_CLOSE" and o["undercut"] == "today"                     # dipped under and back above: the entry, read intraday (row 14)
     assert check.evaluate(t, q(100.4, 99.6), {**op, "phase": "closed"})["state"] == "MET"  # held on the close
     assert check.evaluate(t, q(100.5, 100.5, 99.0), op)["undercut"] == "prev_close"       # closed under it yesterday, back above today
     assert check.evaluate(t, q(101.0, 100.6), op)["state"] == "NEAR"                       # not touched yet

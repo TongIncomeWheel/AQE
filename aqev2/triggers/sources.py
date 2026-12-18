@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 from common import add_sessions, read_levels
+from stages import WEATHER_HOLD_RE
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 AIC_ARCHIVE = Path(__file__).resolve().parents[1] / "aic" / "archive"
@@ -66,6 +67,12 @@ def entry_scanner(allowed: set | None = None, everything: bool = False):
         # gate), so the monitor's one-quote-per-stock budget is not swamped. The archived set-ups are taken as before.
         if not everything and r.get("ma") and not all((r.get("layers", {}).get(k) or {}).get("ok") for k in ("groups", "leader")):
             continue
+        # A Momentum Breakout still FORMING (WATCH) follows the same budget rule as the moving-average set-ups (19 Dec, MB_IN_BEST): on 17 Dec
+        # 769 names had an MB WATCH as their best set-up, which would put 854 names (one quote each, every 5 minutes) on the monitor against the
+        # shared 300-calls-a-minute limit. READY (his night-before list) always enters; a ticked or armed name gets its WATCH level as a candidate.
+        if not everything and r["setup"].startswith("Momentum breakout") and r.get("setup_status") == "WATCH" \
+                and not all((r.get("layers", {}).get(k) or {}).get("ok") for k in ("groups", "leader")):
+            continue
         # "Crossing soon" (a cross still to come) enters the book only once price has closed above the slower line (triggered);
         # it stays a set-up on the Entry Scanner either way (conductor, 4 Dec: "go 91").
         if not everything and (r.get("ma") or {}).get("kind") == "cross" and r.get("setup_status") != "TRIGGERED":
@@ -80,16 +87,20 @@ def entry_scanner(allowed: set | None = None, everything: bool = False):
                       "plain": f"{r['setup']}: a close above the buy point {r['pivot']:.2f}" + (f" ({rule.get('trigger')})" if rule.get("trigger") else "")
                       + (f"; {rule.get('volume') if str(rule.get('volume')).startswith('volume') else 'volume ' + str(rule.get('volume'))}" if rule.get("volume") else "") + ".",
                       # the set-up type travels with the level (PM, 4 Dec): an Undercut and rally level is triggered by a live RECLAIM, a breakout by a live cross
-                      "setup": r["setup"], "setup_family": "unr" if r["setup"].startswith("Undercut and rally") else ("breakout" if fam in VOL_BY_SETUP else "other"),
+                      "setup": r["setup"], "setup_family": "unr" if r["setup"].startswith("Undercut and rally") else "mb" if r["setup"].startswith("Momentum breakout")
+                      else ("breakout" if fam in VOL_BY_SETUP else "other"),
                       # the scanner's "triggered" flag is a snapshot of the last close: it only means something when that close was already above the buy point
                       # (a fresh cross today is judged live). Undercut and rally levels ignore it: their reclaim is read live.
                       "scanner_triggered": bool(r.get("triggered")),
-                      "gate": None if (r.get("triggered") or r["setup"].startswith("Undercut and rally") or (r.get("close") is not None and r["close"] <= r["pivot"]))
+                      # (a Momentum Breakout line is a falling trendline drawn for the NEXT session: a close above it is not a trigger, so it carries no gate)
+                      "gate": None if (r.get("triggered") or r["setup"].startswith(("Undercut and rally", "Momentum breakout")) or (r.get("close") is not None and r["close"] <= r["pivot"]))
                       else "the Entry Scanner's own entry test (" + (rule.get("trigger") or "its set-up rule") + ") is not met", "scanner_status": r.get("setup_status"),
                       "stop_atr": r.get("stop_atr"), "stop_limit": r.get("stop_limit")})
         items.append({**base, "role": "wrong", "kind": "price_below", "level": r["stop"],
                       "plain": f"Wrong if it trades under the stop {r['stop']:.2f} ({r.get('risk_pct')}% under the buy point)."})
         for b in (r.get("no_buy") or []) + (r.get("warnings") or []):
+            if WEATHER_HOLD_RE.search(str(b)):   # PM ruled 19 Dec: the Weather never blocks (stages.is_weather_hold); it stays on the page as context
+                continue
             items.append({**base, "role": "block_text", "kind": "static", "level": None, "plain": f"Entry Scanner: {b}."})
     n = len({i["ticker"] for i in items})
     return {"status": "OK", "reason": None, "session": ses, "count": n}, items
@@ -197,11 +208,41 @@ def trendscan(focus: set[str], near_pct: float = 12.0):
 
 
 # ---------------------------------------------------------------- Market read
+BEAR_WORDS = ("bearish", "worse", "fail", "stress", "take over", "takes over", "cap")
+BULL_WORDS = ("bullish", "eases", "repair", "improve")
+
+
+def tone(effect: str, call: str) -> str:
+    """Which way the market moves when this house-view line is met: "bearish" (worse for longs), "bullish" (better) or "neutral".
+    A "back to neutral" line is better when the call is bearish and worse when it is bullish (19 Dec fix: it was read as a contradiction
+    either way, so the S&P closing ABOVE the 7,183 "back to neutral" line on 17 Dec held every long cross)."""
+    e, c = effect.lower(), (call or "").lower()
+    if any(w in e for w in BEAR_WORDS):
+        return "bearish"
+    if any(w in e for w in BULL_WORDS):
+        return "bullish"
+    if "neutral" in e:
+        return "bullish" if "bearish" in c else "bearish" if "bullish" in c else "neutral"
+    return "neutral"
+
+
 def _dir(effect: str, call: str) -> str:
-    """Does meeting this line confirm the desk's current call or contradict it?"""
-    e = effect.lower()
-    same = ("bullish" in e and "bullish" in call) or ("bearish" in e and "bearish" in call) or ("neutral" in e and "neutral" in call)
+    """Does meeting this line confirm the desk's current call or contradict it? (by the way the market moves, not by the word alone:
+    "Gets worse fast" under a bearish call confirms it)"""
+    t, c = tone(effect, call), (call or "").lower()
+    same = (t == "bearish" and "bearish" in c) or (t == "bullish" and "bullish" in c) or (t == "neutral" and "neutral" in c)
     return "confirms" if same else "contradicts"
+
+
+def against_longs(effect: str, call: str, plain: str, kind: str, level) -> str | None:
+    """FUNNEL.md row 23 (desk default, no PM ruling: the hold is kept as it stands; 19 Dec: the direction is fixed). A long entry is contradicted
+    only when the met line moves the house view's macro read bearish. -> the hold's words, or None (the line does not hold a long)."""
+    if tone(effect, call) != "bearish":
+        return None
+    side = {"close_below": "closed under", "price_below": "traded under", "close_above": "closed above", "price_above": "traded above"}.get(kind, "met")
+    what = f"the S&P 500 {side} {level:,.0f}" if isinstance(level, (int, float)) else "its condition is met"
+    return (f"the house view's \"{effect}\" line is met ({what}): a bearish macro read contradicts a long entry "
+            "(desk default, no PM ruling)")
 
 
 BOLD = re.compile(r"^\*\*([^*]+?):?\*\*:?\s*(.*)$")
@@ -236,7 +277,8 @@ def market_read():
                 continue
             seen.add(key)
             items.append({"ticker": "^GSPC", "scope": "market", "role": "market", "cls": "macro", "effect": effect, "kind": lv["kind"], "level": lv["level"],
-                          "dir": _dir(effect, call), "call": call, "who": f"the desk's own call, {stamp}",
+                          "dir": _dir(effect, call), "tone": tone(effect, call), "against_longs": against_longs(effect, call, plain, lv["kind"], lv["level"]),
+                          "call": call, "who": f"the desk's own call, {stamp}",
                           "source": f"Market read ({stamp})", "session": dk, "valid_until": add_sessions(dk, 5), "plain": plain})
         for rx, what in ((r"spread[^.;]{0,30}?(\d{3})\s*bp", "The junk-bond credit spread"), (r"(\d+)\s*bp[^.;]{0,30}?(?:2-year|two-year)|2-year[^.;]{0,50}?(\d+)\s*bp", "The 2-year yield"),
                          (r"fewer than (\d+)% of stocks", "Share of stocks above their 50-day average")):

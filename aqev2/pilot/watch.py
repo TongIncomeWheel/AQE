@@ -6,14 +6,14 @@ trigger modules"; "strong sectors = where the money is flowing, same logic and l
 areas, where the trend is in different stages and legs to run"; "special watch daily in Gaming and Ad Tech and Cyber".
 
     python3 aqev2/pilot/watch.py list          after build.py: writes aqev2/dist/pilot_watch.json (the day's pilot watch list)
-    python3 aqev2/pilot/watch.py arm OUT       after the final build: the armed set (shortlist + pilot list) -> OUT (armed.json shape)
+    python3 aqev2/pilot/watch.py arm           RETIRED 19 Dec (aqev2/PROCESS.md): says tonight's Execution List; arms nothing
     python3 aqev2/pilot/watch.py log STATUS    the day's pilot record -> aqev2/pilot/log/<session>.json (STATUS = triggers_status.json)
 
 The list (one rule, written out in `rule` on the file):
   1. Sectors where the money is (PM, 18 Dec: the funnel's money stage, aqev2/triggers/stages.py, nothing re-decided here): a sector
      fund that is one of the 3 leading over the last 5 sessions on the short-term read (dist/leadership.json), or that passes the
-     desk's ONE strong-sector test (dist/data.json brief.sectors.strong_etfs) while it is not fading as the money rotates and the
-     close's weather is not risk-off. (17 Dec: Health Care passed the slow test while 10th of 11 on the day and fading over 5 days;
+     desk's ONE strong-sector test (dist/data.json brief.sectors.strong_etfs) while it is not fading as the money rotates (the weather
+     is context only and narrows nothing: PM ruled 19 Dec, "Drop weather as block"). (17 Dec: Health Care passed the slow test while 10th of 11 on the day and fading over 5 days;
      every GO that day was Health Care.) A missing short-term read is LOUD and no sector passes on it.
   2. In those sectors: every name a desk module gives a level (Daily Scan, Entry Scanner, TrendScan, AIC), and every RS leader:
      strength rank 80 or better, trend Rising or Basing (a trend with legs, or a base building), no more than 20% above its
@@ -100,7 +100,7 @@ def build_list() -> dict:
     for t, m in member.items():
         if m["etf"] not in etfs:
             continue
-        if ((m.get("rs") or 0) >= f["rs_min"] and m.get("stage") in f["stages"]
+        if ((m.get("rs") or 0) >= f["rs_min"] and m.get("stage") in f["stages"]   # rs_min 80: FUNNEL.md row 5; 20% above the 50-day: row 34; 25% under the high: row 35 (all desk defaults, no PM ruling)
                 and m.get("vs_50d") is not None and m["vs_50d"] <= f["max_above_50d"]
                 and m.get("from_high") is not None and m["from_high"] >= -f["max_below_high"]):
             add(t, f"Leading sector RS leader: {m['sector']}",
@@ -173,9 +173,12 @@ def arm(out_path: str) -> dict:
             seen.add(r["t"])
             L.append(r)
     names, none, by, lv = {}, {}, {}, 0
-    able, watch, stale, lv_able = [], {}, {}, 0
+    able, watch, stale, lv_able, stage_of = [], {}, {}, 0, {}
     lp_rows = {r["ticker"]: r for r in ((_load("entry_scanner.json") or {}).get("leadership_pass") or {}).get("rows") or []}
     topped = []
+    # THE HELD BOOK (PM, 18 Dec): a held name is never read as an entry, so it is never counted as able to GO (its levels are still armed as context)
+    hb = trg.get("held_book") or {}
+    held = set(hb.get("tickers") or []) | {str(t.get("ticker", "")).upper() for t in ((trg.get("paper") or {}).get("trades") or []) if t.get("status", "open") == "open"}
     for r in L:
         c = AR.cand_entry(C, r["t"])
         if "Leadership pass" in (r.get("src") or "") and r["t"] in lp_rows:
@@ -184,12 +187,16 @@ def arm(out_path: str) -> dict:
             names[r["t"]] = {"stock": c["stock"], "triggers": c["triggers"], "from": r.get("src") or ""}
             lv += len(c["triggers"])
             f = c["stock"].get("funnel") or {}
-            if f.get("armed"):
+            if r["t"] in held:
+                watch[r["t"]] = "held: managed in the held book, never read as an entry"
+            elif f.get("can_go", f.get("armed")):   # THE close read (tier.close_read): a cross of its set-up would be GO, every gate at the cross included
                 able.append(r["t"])
                 lv_able += len(c["triggers"])
             else:
+                k = SG.stopped_at(f)   # the ONE stopping stage (the book and the monitor name the same)
+                stage_of[r["t"]] = k
                 watch[r["t"]] = SG.why_of(f) or "the funnel was not read for this name"
-                if f.get("failed") == "data":
+                if k == "data":
                     stale[r["t"]] = (c["stock"].get("ref") or {}).get("close_date")
             for t in c["triggers"]:
                 for k in {_tag(z) for z in t["sources"]}:
@@ -203,9 +210,13 @@ def arm(out_path: str) -> dict:
          "session": C.get("session") or trg.get("session"), "book_built_at": trg.get("built_at"), "tickers": [r["t"] for r in L], "names": names, "none": none,
          "counts": {"names": len(names), "levels": lv, "by_module": by, "no_level": len(none), "leadership_topped_up": topped,
                     "able_to_go": len(able), "levels_able_to_go": lv_able, "watch_only": len(watch), "stale": len(stale)},
-         "funnel": {"rule": "Armed = able to GO: passes the funnel at the close (money, a named set-up with its own stop, no committee skip majority, "
-                            "a last close from the book's session). The rest are watched as context: a cross reads WATCH with the stage it failed.",
-                    "able_to_go": sorted(able), "watch_only": dict(sorted(watch.items())), "stale": dict(sorted(stale.items()))},
+         "funnel": {"rule": "Armed = able to GO: a cross of its set-up's buy point would be GO. It passes the funnel at the close (money, a named set-up "
+                            "with its own stop, no committee skip majority, a last close from the book's session) AND no hold a cross would meet at the "
+                            "close (the RS gate, the scanner's block, the stop-range limit, the rebound lane, a pullback while bearish: tier.static_holds). "
+                            "The rest are watched as context: a cross reads WATCH or TESTING with the stage that stopped it (stages.stopped_at).",
+                    "able_to_go": sorted(able), "watch_only": dict(sorted(watch.items())), "stale": dict(sorted(stale.items())),
+                    "by_stage": {k: sorted(t for t, v in stage_of.items() if v == k) for k in SG.STAGE_ORDER if any(v == k for v in stage_of.values())},
+                    "held": sorted(t for t in held if t in names)},
          "armed_by": "Pilot routine (watch.py arm): the PM's shortlist plus the pilot list, PM 10 Dec"}
     Path(out_path).write_text(json.dumps(a), encoding="utf-8")
     return a
@@ -234,7 +245,7 @@ def _leadership_topup(C: dict, tk: str, c: dict | None, row: dict, topped: list)
     topped.append(tk)
     stock = (c or {}).get("stock") or {**json.loads(json.dumps(AR.STD_STOCK_DEFAULTS)), "ticker": tk, "name": row.get("name"), "sector": row.get("sector")}
     if not (c or {}).get("stock"):
-        stock["funnel"] = SG.std_funnel(stock, m["session"])   # standard levels only: never past the set-up stage
+        stock["funnel"] = SG.std_funnel(stock, m["session"])   # standard levels only: never past the set-up stage (no module read: no money stage)
     return {"stock": stock, "triggers": ((c or {}).get("triggers") or []) + add}
 
 
@@ -271,11 +282,18 @@ if __name__ == "__main__":
         o = build_list()
         print(f"pilot list {o['status']} · {o.get('counts')} · strong: {o.get('strong_sectors')}" + (f" · {o['reason']}" if o.get("reason") else ""))
         sys.exit(0 if o["status"] != "FAILED" else 1)
-    if cmd == "arm":
+    if cmd == "arm":   # RETIRED 19 Dec (aqev2/PROCESS.md: "the morning arm step" left the push path): the monitor watches the Execution List
+        el = json.loads((DIST / "execution_list.json").read_text(encoding="utf-8")) if (DIST / "execution_list.json").exists() else {}
+        print("the arm step is retired (aqev2/PROCESS.md): nothing is armed. The monitor watches tonight's Execution List: "
+              + (el.get("headline") or f"NOT BUILT ({el.get('reason') or 'dist/execution_list.json is missing'})"))
+        sys.exit(0 if el.get("status") in ("OK", "PARTIAL") else 1)
+    if cmd == "arm-old":   # the retired arm, kept to read only (to retire with armed.py)
         a = arm(sys.argv[2])
         c_ = a["counts"]
         print(f"watched {c_['names']} names, {c_['levels']} levels {c_['by_module']}; no level: {len(a['none'])} {sorted(a['none'])}")
         print(f"ARMED (able to GO): {c_['able_to_go']} names, {c_['levels_able_to_go']} levels: {', '.join(a['funnel']['able_to_go']) or 'none'}")
+        if a["funnel"].get("held"):
+            print(f"held (managed, never read as an entry): {', '.join(a['funnel']['held'])}")
         print(f"watch only: {c_['watch_only']} names; STALE (not armed): {c_['stale']}" + (" " + ", ".join(f"{k} ({v})" for k, v in a["funnel"]["stale"].items()) if a["funnel"]["stale"] else ""))
     elif cmd == "log":
         r = log(sys.argv[2])

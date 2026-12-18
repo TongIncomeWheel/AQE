@@ -35,7 +35,8 @@ def cand_entry(C: dict, tk: str) -> dict | None:
         return {"stock": v["stock"], "triggers": v.get("triggers") or []}
     m = C["std_meta"]
     stock = {**json.loads(json.dumps(STD_STOCK_DEFAULTS)), **v["stock"]}
-    stock["funnel"] = SG.std_funnel(stock, m["session"])   # only standard levels: never past the set-up stage (PM, 18 Dec)
+    stock["funnel"] = SG.std_funnel(stock, m["session"], [m["parts"][i] for i in v.get("f") or []])   # only standard levels: never past the set-up stage
+    # (PM, 18 Dec); its money and committee stages as the book read them, so it stops where the book stops it (19 Dec)
     trs = [{"session": m["session"], "valid_until": m["valid_until"], "role": m["roles"][i], "kind": m["kinds"][i], "level": lv, "id": tid,
             "sources": [m["source"]], "texts": [m["texts"][i].replace("{x}", f"{lv:.2f}")], "active_from": m["active_from"]} for i, (tid, lv) in enumerate(v["std"])]
     return {"stock": stock, "triggers": trs}

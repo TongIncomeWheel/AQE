@@ -390,10 +390,11 @@ def test_history_records_ready_to_go_with_the_checks_and_carries_across_runs():
 
 
 def test_go_checks_say_why_a_name_is_not_clean():
-    book = _book_one(stop=80.0)         # the nearest stop is 20% below: too wide for the 8% cap
+    book = _book_one(stop=80.0)         # the nearest stop is 20% below: reported, never a gate (FUNNEL.md row 16)
     met = {"a1": {"state": "MET", "label": "MET", "price": 106.0, "dist_pct": -6.0}, "w1": {"state": "NOT_YET"}}
     r = tier.stock_state(book["stocks"][0], book["triggers"], met, False)
-    assert r["word"] == "Met, not clean" and r["checks"]["extension"]["ok"] is False and r["checks"]["stop"]["ok"] is False and "over the 8% cap" in r["checks"]["stop"]["text"]
+    assert r["word"] == "Met, not clean" and r["checks"]["extension"]["ok"] is False and r["checks"]["stop"]["ok"] is True and r["checks"]["stop"]["text"] == "stop 80.00, 24.5% away"
+    assert r["reason"].startswith("already 6.0% above")
 
 
 def test_gate_uses_the_finest_desk_wide_measure_first():
