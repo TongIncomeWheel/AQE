@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-18 23:49 SGT",
+ "as_of": "2026-12-19 00:15 SGT",
  "setup": "Momentum breakout (Valen, as written)",
  "history": {
   "panel_first": "2023-11-22",
@@ -16,15 +16,17 @@
  "measured_from": "2020-10-15",
  "stocks": 1936,
  "constants": {
-  "MB_BASE_MAX_BARS": 25,
+  "MB_BASE_LOOKBACK": 130,
   "MB_BASE_MIN_BARS": 5,
   "MB_CLOSE_TOP": 0.7,
   "MB_EXEC_DOLLAR_VOL": 1000000000.0,
   "MB_HL_BARS": 3,
+  "MB_HL_TURN": 2,
   "MB_LOD_BEST_ATR": 0.65,
   "MB_MAX_UP_DAYS": 2,
   "MB_NARROW_MIN": 3,
   "MB_PAST_BUY_PCT": 5.0,
+  "MB_PAST_LOOKBACK": 10,
   "MB_POLE_MAX_BARS": 40,
   "MB_POLE_MIN_PCT": 30.0,
   "MB_STOP_MAX_ATR": 1.0,
@@ -100,6 +102,20 @@
    "lod"
   ],
   [
+   "V6b",
+   "Same as V1, higher lows measured the OLD way (each of the last 3 lows higher), as in the first run",
+   "ready_last3",
+   "line",
+   "lod"
+  ],
+  [
+   "V0b",
+   "V0 (no hindsight) with the OLD higher-lows reading (last 3 lows)",
+   "ready_last3",
+   "line",
+   "floor"
+  ],
+  [
    "V7",
    "V1 and the trigger day's own checklist met at its close (range 4%+, bigger bar, close top 30%, <=2 up days)",
    "ready",
@@ -111,403 +127,403 @@
   "rows": {
    "V0": {
     "label": "NO HINDSIGHT (the fair test): break of his buy line (or the open, if it opens above the line and no more than 5% past), stop one daily range under the entry, the entry day's own low tested, no volume check (his 10:00 pace is not on daily bars)",
-    "cases": 730,
-    "names": 344,
-    "up15": 34.9,
-    "down10": 51.9,
-    "up_first": 29.5,
-    "down_first": 48.8,
-    "first_date": "2020-10-27",
+    "cases": 2093,
+    "names": 534,
+    "up15": 34.0,
+    "down10": 49.6,
+    "up_first": 29.3,
+    "down_first": 46.6,
+    "first_date": "2020-10-15",
     "last_date": "2026-11-18",
-    "months": 70,
-    "avg_r": -0.01,
+    "months": 74,
+    "avg_r": 0.04,
     "median_r": -1.0,
-    "stopped": 77.8,
-    "win": 20.7,
-    "avg_r_his": -0.02,
-    "cases_his": 696,
+    "stopped": 77.1,
+    "win": 21.7,
+    "avg_r_his": 0.06,
+    "cases_his": 1944,
     "range90_his": [
-     -0.23,
-     0.19
+     -0.15,
+     0.26
     ],
     "range90": {
      "up15": [
       29.6,
-      39.8
+      38.6
      ],
      "down10": [
-      46.5,
-      57.6
+      45.3,
+      54.2
      ],
      "r": [
-      -0.26,
-      0.24
+      -0.18,
+      0.26
      ]
     },
-    "stop_pct_median": 4.63,
+    "stop_pct_median": 4.44,
     "stop_within": {
      "3%": 0.3,
-     "5%": 62.9,
-     "8%": 96.0,
-     "10%": 99.5
+     "5%": 69.8,
+     "8%": 97.5,
+     "10%": 99.6
     },
     "stop_ranges_median": 1.0,
-    "stop_within_one_range": 97.4,
+    "stop_within_one_range": 97.6,
     "by_year": {
      "2020": {
-      "cases": 30,
-      "up15": 53.3,
-      "down10": 3.3,
-      "avg_r": 1.17
+      "cases": 84,
+      "up15": 67.9,
+      "down10": 14.3,
+      "avg_r": 1.2
      },
      "2021": {
-      "cases": 118,
-      "up15": 32.2,
-      "down10": 60.2,
-      "avg_r": -0.11
+      "cases": 323,
+      "up15": 29.1,
+      "down10": 53.6,
+      "avg_r": -0.2
      },
      "2022": {
-      "cases": 81,
-      "up15": 17.3,
-      "down10": 67.9,
-      "avg_r": -0.49
+      "cases": 245,
+      "up15": 16.3,
+      "down10": 54.7,
+      "avg_r": -0.46
      },
      "2023": {
-      "cases": 54,
-      "up15": 16.7,
-      "down10": 55.6,
-      "avg_r": -0.48
+      "cases": 214,
+      "up15": 31.3,
+      "down10": 41.6,
+      "avg_r": 0.43
      },
      "2024": {
-      "cases": 101,
-      "up15": 26.7,
-      "down10": 58.4,
+      "cases": 243,
+      "up15": 29.2,
+      "down10": 52.7,
       "avg_r": -0.11
      },
      "2025": {
-      "cases": 161,
-      "up15": 52.8,
-      "down10": 43.5,
-      "avg_r": 0.23
+      "cases": 392,
+      "up15": 46.2,
+      "down10": 45.2,
+      "avg_r": 0.08
      },
      "2026": {
-      "cases": 185,
-      "up15": 35.7,
-      "down10": 50.3,
-      "avg_r": 0.04
+      "cases": 592,
+      "up15": 34.0,
+      "down10": 55.1,
+      "avg_r": 0.11
      }
     }
    },
    "V1": {
     "label": "PRIMARY: break of his buy line, stop the day's low within one daily range, volume above the day before",
-    "cases": 405,
-    "names": 242,
-    "up15": 36.3,
-    "down10": 48.6,
-    "up_first": 33.3,
-    "down_first": 45.2,
-    "first_date": "2020-11-02",
+    "cases": 1121,
+    "names": 449,
+    "up15": 37.1,
+    "down10": 46.4,
+    "up_first": 34.1,
+    "down_first": 42.9,
+    "first_date": "2020-10-16",
     "last_date": "2026-11-18",
-    "months": 65,
-    "avg_r": 8.77,
+    "months": 73,
+    "avg_r": 4.48,
     "median_r": -1.0,
-    "stopped": 84.9,
-    "win": 14.8,
-    "avg_r_his": 4.84,
-    "cases_his": 384,
+    "stopped": 82.4,
+    "win": 17.2,
+    "avg_r_his": 3.95,
+    "cases_his": 1037,
     "range90_his": [
-     1.23,
-     9.11
+     1.88,
+     6.82
     ],
     "range90": {
      "up15": [
-      30.7,
-      41.6
+      32.1,
+      42.6
      ],
      "down10": [
-      42.8,
-      54.3
+      41.5,
+      51.4
      ],
      "r": [
-      1.75,
-      17.28
+      1.58,
+      7.96
      ]
     },
-    "stop_pct_median": 2.02,
+    "stop_pct_median": 2.1,
     "stop_within": {
-     "3%": 75.6,
-     "5%": 96.5,
-     "8%": 99.5,
-     "10%": 99.8
+     "3%": 74.9,
+     "5%": 96.3,
+     "8%": 99.7,
+     "10%": 99.9
     },
-    "stop_ranges_median": 0.44,
+    "stop_ranges_median": 0.48,
     "stop_within_one_range": 100.0,
     "by_year": {
      "2020": {
-      "cases": 14,
-      "up15": 50.0,
-      "down10": 0.0,
-      "avg_r": 0.0
+      "cases": 48,
+      "up15": 68.8,
+      "down10": 12.5,
+      "avg_r": 2.47
      },
      "2021": {
-      "cases": 72,
-      "up15": 38.9,
-      "down10": 55.6,
-      "avg_r": 1.83
+      "cases": 184,
+      "up15": 34.8,
+      "down10": 48.4,
+      "avg_r": 3.14
      },
      "2022": {
-      "cases": 48,
-      "up15": 20.8,
-      "down10": 62.5,
-      "avg_r": 36.94
+      "cases": 127,
+      "up15": 18.1,
+      "down10": 55.9,
+      "avg_r": 13.62
      },
      "2023": {
-      "cases": 32,
-      "up15": 15.6,
-      "down10": 59.4,
-      "avg_r": 1.43
+      "cases": 116,
+      "up15": 36.2,
+      "down10": 41.4,
+      "avg_r": 4.17
      },
      "2024": {
-      "cases": 50,
-      "up15": 26.0,
-      "down10": 56.0,
-      "avg_r": 22.86
+      "cases": 120,
+      "up15": 30.0,
+      "down10": 52.5,
+      "avg_r": 8.5
      },
      "2025": {
-      "cases": 86,
-      "up15": 52.3,
-      "down10": 36.0,
-      "avg_r": 2.18
+      "cases": 205,
+      "up15": 46.8,
+      "down10": 38.5,
+      "avg_r": 0.83
      },
      "2026": {
-      "cases": 103,
-      "up15": 37.9,
-      "down10": 47.6,
-      "avg_r": 2.62
+      "cases": 321,
+      "up15": 38.0,
+      "down10": 51.1,
+      "avg_r": 2.88
      }
     }
    },
    "V2": {
     "label": "Same, without the volume check",
-    "cases": 653,
-    "names": 317,
-    "up15": 35.4,
-    "down10": 49.6,
-    "up_first": 30.9,
-    "down_first": 46.2,
-    "first_date": "2020-11-02",
+    "cases": 1836,
+    "names": 506,
+    "up15": 35.0,
+    "down10": 47.0,
+    "up_first": 31.1,
+    "down_first": 43.8,
+    "first_date": "2020-10-16",
     "last_date": "2026-11-18",
-    "months": 68,
-    "avg_r": 5.4,
+    "months": 74,
+    "avg_r": 2.7,
     "median_r": -1.0,
-    "stopped": 86.2,
-    "win": 13.5,
-    "avg_r_his": 2.99,
-    "cases_his": 622,
+    "stopped": 85.2,
+    "win": 14.4,
+    "avg_r_his": 2.41,
+    "cases_his": 1702,
     "range90_his": [
-     0.76,
-     5.7
+     1.16,
+     4.08
     ],
     "range90": {
      "up15": [
-      29.6,
-      40.5
+      30.4,
+      39.8
      ],
      "down10": [
-      44.1,
-      55.6
+      42.4,
+      51.8
      ],
      "r": [
-      0.96,
-      10.93
+      0.82,
+      4.82
      ]
     },
-    "stop_pct_median": 2.09,
+    "stop_pct_median": 2.14,
     "stop_within": {
      "3%": 73.4,
-     "5%": 96.6,
-     "8%": 99.4,
-     "10%": 99.8
+     "5%": 96.4,
+     "8%": 99.7,
+     "10%": 99.9
     },
-    "stop_ranges_median": 0.46,
+    "stop_ranges_median": 0.48,
     "stop_within_one_range": 100.0,
     "by_year": {
      "2020": {
-      "cases": 27,
-      "up15": 51.9,
-      "down10": 0.0,
-      "avg_r": 1.24
+      "cases": 76,
+      "up15": 67.1,
+      "down10": 10.5,
+      "avg_r": 2.89
      },
      "2021": {
-      "cases": 110,
-      "up15": 33.6,
-      "down10": 58.2,
-      "avg_r": 0.95
+      "cases": 292,
+      "up15": 29.5,
+      "down10": 52.1,
+      "avg_r": 1.68
      },
      "2022": {
-      "cases": 76,
-      "up15": 18.4,
-      "down10": 65.8,
-      "avg_r": 22.82
+      "cases": 219,
+      "up15": 17.4,
+      "down10": 53.0,
+      "avg_r": 7.5
      },
      "2023": {
-      "cases": 46,
-      "up15": 15.2,
-      "down10": 54.3,
-      "avg_r": 0.87
+      "cases": 185,
+      "up15": 33.0,
+      "down10": 37.8,
+      "avg_r": 2.78
      },
      "2024": {
-      "cases": 87,
-      "up15": 24.1,
-      "down10": 58.6,
-      "avg_r": 13.11
+      "cases": 212,
+      "up15": 28.8,
+      "down10": 50.9,
+      "avg_r": 4.92
      },
      "2025": {
-      "cases": 145,
-      "up15": 54.5,
-      "down10": 39.3,
-      "avg_r": 1.29
+      "cases": 339,
+      "up15": 47.8,
+      "down10": 41.9,
+      "avg_r": 0.31
      },
      "2026": {
-      "cases": 162,
-      "up15": 36.4,
-      "down10": 47.5,
-      "avg_r": 1.76
+      "cases": 513,
+      "up15": 35.9,
+      "down10": 52.0,
+      "avg_r": 1.84
      }
     }
    },
    "V3": {
     "label": "Same as V1, buy point = the top of the base (horizontal) instead of the line",
-    "cases": 161,
-    "names": 126,
-    "up15": 36.0,
-    "down10": 48.4,
-    "up_first": 32.3,
-    "down_first": 47.2,
-    "first_date": "2020-11-18",
+    "cases": 308,
+    "names": 217,
+    "up15": 36.4,
+    "down10": 48.7,
+    "up_first": 33.4,
+    "down_first": 46.4,
+    "first_date": "2020-10-16",
     "last_date": "2026-11-12",
-    "months": 56,
-    "avg_r": 17.95,
+    "months": 65,
+    "avg_r": 10.68,
     "median_r": -1.0,
-    "stopped": 81.4,
-    "win": 18.6,
-    "avg_r_his": 9.16,
-    "cases_his": 152,
+    "stopped": 82.5,
+    "win": 17.2,
+    "avg_r_his": 5.8,
+    "cases_his": 290,
     "range90_his": [
-     1.03,
-     20.23
+     1.26,
+     11.62
     ],
     "range90": {
      "up15": [
-      28.0,
-      44.0
+      28.7,
+      44.8
      ],
      "down10": [
-      39.0,
-      57.2
+      41.6,
+      56.0
      ],
      "r": [
-      1.2,
-      40.76
+      1.8,
+      23.24
      ]
     },
-    "stop_pct_median": 2.68,
+    "stop_pct_median": 2.74,
     "stop_within": {
-     "3%": 62.1,
-     "5%": 94.4,
-     "8%": 99.4,
+     "3%": 60.7,
+     "5%": 94.8,
+     "8%": 99.7,
      "10%": 100.0
     },
-    "stop_ranges_median": 0.59,
+    "stop_ranges_median": 0.61,
     "stop_within_one_range": 100.0,
     "by_year": {
      "2020": {
-      "cases": 2,
-      "up15": 100.0,
-      "down10": 0.0,
-      "avg_r": -1.0
+      "cases": 10,
+      "up15": 70.0,
+      "down10": 10.0,
+      "avg_r": -0.44
      },
      "2021": {
-      "cases": 32,
-      "up15": 37.5,
-      "down10": 53.1,
-      "avg_r": 0.53
+      "cases": 49,
+      "up15": 34.7,
+      "down10": 55.1,
+      "avg_r": 0.05
      },
      "2022": {
-      "cases": 19,
-      "up15": 21.1,
+      "cases": 38,
+      "up15": 18.4,
       "down10": 57.9,
-      "avg_r": 93.92
+      "avg_r": 46.39
      },
      "2023": {
-      "cases": 9,
-      "up15": 11.1,
-      "down10": 55.6,
-      "avg_r": -1.03
+      "cases": 25,
+      "up15": 20.0,
+      "down10": 52.0,
+      "avg_r": 1.93
      },
      "2024": {
-      "cases": 19,
-      "up15": 26.3,
-      "down10": 47.4,
-      "avg_r": 45.45
+      "cases": 31,
+      "up15": 32.3,
+      "down10": 54.8,
+      "avg_r": 27.46
      },
      "2025": {
-      "cases": 35,
-      "up15": 45.7,
-      "down10": 34.3,
-      "avg_r": 3.18
+      "cases": 61,
+      "up15": 39.3,
+      "down10": 39.3,
+      "avg_r": 1.98
      },
      "2026": {
-      "cases": 45,
-      "up15": 40.0,
-      "down10": 53.3,
-      "avg_r": 2.78
+      "cases": 94,
+      "up15": 44.7,
+      "down10": 48.9,
+      "avg_r": 5.4
      }
     }
    },
    "V4": {
     "label": "Same as V1, stop = the swing low (within one daily range)",
-    "cases": 38,
-    "names": 32,
-    "up15": 39.5,
-    "down10": 50.0,
-    "up_first": 31.6,
-    "down_first": 44.7,
+    "cases": 37,
+    "names": 33,
+    "up15": 35.1,
+    "down10": 54.1,
+    "up_first": 29.7,
+    "down_first": 51.4,
     "first_date": "2020-12-17",
-    "last_date": "2026-08-26",
-    "months": 22,
-    "avg_r": -0.86,
+    "last_date": "2026-10-28",
+    "months": 23,
+    "avg_r": -0.46,
     "median_r": -1.0,
-    "stopped": 92.1,
-    "win": 5.3,
-    "avg_r_his": -0.59,
-    "cases_his": 38,
+    "stopped": 81.1,
+    "win": 18.9,
+    "avg_r_his": -0.31,
+    "cases_his": 34,
     "range90_his": [
-     -0.9,
-     -0.24
+     -0.78,
+     0.25
     ],
     "range90": {
      "up15": [
-      26.3,
-      52.5
+      22.0,
+      48.5
      ],
      "down10": [
-      37.2,
-      63.9
+      41.2,
+      68.4
      ],
      "r": [
-      -1.05,
-      -0.63
+      -0.92,
+      0.06
      ]
     },
-    "stop_pct_median": 4.29,
+    "stop_pct_median": 4.0,
     "stop_within": {
-     "3%": 13.2,
-     "5%": 81.6,
-     "8%": 94.7,
-     "10%": 100.0
+     "3%": 10.8,
+     "5%": 86.5,
+     "8%": 97.3,
+     "10%": 97.3
     },
-    "stop_ranges_median": 0.87,
+    "stop_ranges_median": 0.84,
     "stop_within_one_range": 100.0,
     "by_year": {
      "2020": {
@@ -517,301 +533,485 @@
       "avg_r": -1.33
      },
      "2021": {
-      "cases": 5,
-      "up15": 40.0,
-      "down10": 80.0,
-      "avg_r": -0.14
+      "cases": 8,
+      "up15": 75.0,
+      "down10": 37.5,
+      "avg_r": 0.84
      },
      "2022": {
-      "cases": 4,
-      "up15": 50.0,
-      "down10": 50.0,
-      "avg_r": -0.47
+      "cases": 3,
+      "up15": 0.0,
+      "down10": 100.0,
+      "avg_r": -1.09
      },
      "2023": {
       "cases": 2,
       "up15": 0.0,
-      "down10": 0.0,
-      "avg_r": -1.14
+      "down10": 100.0,
+      "avg_r": -1.0
      },
      "2024": {
-      "cases": 5,
-      "up15": 20.0,
-      "down10": 80.0,
-      "avg_r": -1.0
+      "cases": 6,
+      "up15": 33.3,
+      "down10": 66.7,
+      "avg_r": -0.88
      },
      "2025": {
-      "cases": 12,
-      "up15": 58.3,
-      "down10": 50.0,
-      "avg_r": -1.0
+      "cases": 5,
+      "up15": 60.0,
+      "down10": 40.0,
+      "avg_r": -0.26
      },
      "2026": {
-      "cases": 9,
-      "up15": 33.3,
-      "down10": 33.3,
-      "avg_r": -1.06
+      "cases": 12,
+      "up15": 16.7,
+      "down10": 50.0,
+      "avg_r": -0.88
      }
     }
    },
    "V5": {
     "label": "Same as V1, WITHOUT the one-daily-range skip (shows what the skip removes)",
-    "cases": 469,
-    "names": 272,
-    "up15": 35.6,
-    "down10": 52.0,
+    "cases": 1325,
+    "names": 476,
+    "up15": 35.5,
+    "down10": 49.7,
     "up_first": 31.6,
-    "down_first": 48.4,
-    "first_date": "2020-10-27",
+    "down_first": 46.3,
+    "first_date": "2020-10-15",
     "last_date": "2026-11-18",
-    "months": 70,
-    "avg_r": 7.46,
+    "months": 74,
+    "avg_r": 3.71,
     "median_r": -1.0,
-    "stopped": 85.1,
-    "win": 14.5,
-    "avg_r_his": 4.07,
-    "cases_his": 446,
+    "stopped": 83.2,
+    "win": 16.5,
+    "avg_r_his": 3.24,
+    "cases_his": 1230,
     "range90_his": [
-     1.02,
-     7.9
+     1.53,
+     5.7
     ],
     "range90": {
      "up15": [
-      30.3,
-      40.7
+      30.8,
+      40.3
      ],
      "down10": [
-      46.8,
-      57.6
+      45.1,
+      54.3
      ],
      "r": [
-      1.36,
-      15.44
+      1.17,
+      6.69
      ]
     },
-    "stop_pct_median": 2.28,
+    "stop_pct_median": 2.38,
     "stop_within": {
-     "3%": 65.2,
-     "5%": 86.8,
-     "8%": 95.5,
-     "10%": 97.2
+     "3%": 63.4,
+     "5%": 86.0,
+     "8%": 96.2,
+     "10%": 98.3
     },
-    "stop_ranges_median": 0.5,
-    "stop_within_one_range": 86.4,
+    "stop_ranges_median": 0.53,
+    "stop_within_one_range": 84.6,
     "by_year": {
      "2020": {
-      "cases": 16,
-      "up15": 50.0,
-      "down10": 6.2,
-      "avg_r": -0.12
+      "cases": 54,
+      "up15": 68.5,
+      "down10": 18.5,
+      "avg_r": 2.08
      },
      "2021": {
-      "cases": 78,
-      "up15": 37.2,
-      "down10": 57.7,
-      "avg_r": 1.64
+      "cases": 209,
+      "up15": 34.4,
+      "down10": 48.8,
+      "avg_r": 2.69
      },
      "2022": {
-      "cases": 53,
-      "up15": 18.9,
-      "down10": 66.0,
-      "avg_r": 33.36
+      "cases": 149,
+      "up15": 16.1,
+      "down10": 58.4,
+      "avg_r": 11.51
      },
      "2023": {
-      "cases": 39,
-      "up15": 17.9,
-      "down10": 61.5,
-      "avg_r": 1.13
+      "cases": 138,
+      "up15": 34.1,
+      "down10": 44.9,
+      "avg_r": 3.4
      },
      "2024": {
-      "cases": 62,
-      "up15": 29.0,
-      "down10": 56.5,
-      "avg_r": 18.22
+      "cases": 145,
+      "up15": 31.0,
+      "down10": 54.5,
+      "avg_r": 7.03
      },
      "2025": {
-      "cases": 100,
-      "up15": 50.0,
-      "down10": 41.0,
-      "avg_r": 1.81
+      "cases": 252,
+      "up15": 44.0,
+      "down10": 43.3,
+      "avg_r": 0.6
      },
      "2026": {
-      "cases": 121,
-      "up15": 37.2,
-      "down10": 52.1,
-      "avg_r": 2.09
+      "cases": 378,
+      "up15": 35.7,
+      "down10": 55.3,
+      "avg_r": 2.35
      }
     }
    },
    "V6": {
     "label": "Same as V1, higher lows measured as the base's second half over its first half",
-    "cases": 521,
-    "names": 295,
-    "up15": 37.8,
-    "down10": 45.3,
-    "up_first": 34.9,
-    "down_first": 42.4,
+    "cases": 782,
+    "names": 365,
+    "up15": 37.9,
+    "down10": 47.4,
+    "up_first": 34.3,
+    "down_first": 43.7,
     "first_date": "2020-10-16",
-    "last_date": "2026-11-13",
-    "months": 70,
-    "avg_r": 6.2,
+    "last_date": "2026-11-17",
+    "months": 71,
+    "avg_r": 6.44,
     "median_r": -1.0,
-    "stopped": 82.3,
-    "win": 17.5,
-    "avg_r_his": 4.6,
-    "cases_his": 487,
+    "stopped": 82.0,
+    "win": 17.6,
+    "avg_r_his": 3.9,
+    "cases_his": 714,
     "range90_his": [
      1.89,
-     8.19
+     6.36
     ],
     "range90": {
      "up15": [
-      31.5,
-      43.9
+      31.9,
+      43.8
      ],
      "down10": [
-      39.5,
-      51.5
+      42.4,
+      52.9
      ],
      "r": [
-      0.41,
-      13.18
+      2.66,
+      11.23
      ]
     },
     "stop_pct_median": 2.17,
     "stop_within": {
-     "3%": 74.3,
-     "5%": 96.9,
-     "8%": 100.0,
-     "10%": 100.0
+     "3%": 73.5,
+     "5%": 96.8,
+     "8%": 99.7,
+     "10%": 99.9
     },
     "stop_ranges_median": 0.49,
     "stop_within_one_range": 100.0,
     "by_year": {
      "2020": {
-      "cases": 26,
-      "up15": 65.4,
-      "down10": 0.0,
-      "avg_r": 4.36
+      "cases": 37,
+      "up15": 67.6,
+      "down10": 18.9,
+      "avg_r": 4.21
      },
      "2021": {
-      "cases": 94,
-      "up15": 40.4,
-      "down10": 48.9,
-      "avg_r": 1.18
+      "cases": 144,
+      "up15": 36.1,
+      "down10": 50.0,
+      "avg_r": 3.67
      },
      "2022": {
-      "cases": 53,
-      "up15": 17.0,
-      "down10": 64.2,
-      "avg_r": 32.84
+      "cases": 82,
+      "up15": 17.1,
+      "down10": 58.5,
+      "avg_r": 21.19
      },
      "2023": {
-      "cases": 45,
-      "up15": 24.4,
-      "down10": 55.6,
-      "avg_r": 0.01
+      "cases": 60,
+      "up15": 36.7,
+      "down10": 48.3,
+      "avg_r": 1.76
      },
      "2024": {
-      "cases": 57,
-      "up15": 29.8,
-      "down10": 49.1,
-      "avg_r": 17.49
+      "cases": 78,
+      "up15": 29.5,
+      "down10": 48.7,
+      "avg_r": 13.09
      },
      "2025": {
-      "cases": 107,
-      "up15": 47.7,
-      "down10": 31.8,
-      "avg_r": -3.18
+      "cases": 156,
+      "up15": 47.4,
+      "down10": 35.9,
+      "avg_r": 4.16
      },
      "2026": {
-      "cases": 139,
-      "up15": 38.8,
-      "down10": 49.6,
-      "avg_r": 4.37
+      "cases": 225,
+      "up15": 38.2,
+      "down10": 53.8,
+      "avg_r": 3.72
+     }
+    }
+   },
+   "V6b": {
+    "label": "Same as V1, higher lows measured the OLD way (each of the last 3 lows higher), as in the first run",
+    "cases": 706,
+    "names": 349,
+    "up15": 38.2,
+    "down10": 45.8,
+    "up_first": 35.4,
+    "down_first": 42.2,
+    "first_date": "2020-10-21",
+    "last_date": "2026-11-18",
+    "months": 70,
+    "avg_r": 6.56,
+    "median_r": -1.0,
+    "stopped": 82.3,
+    "win": 17.3,
+    "avg_r_his": 3.74,
+    "cases_his": 659,
+    "range90_his": [
+     1.61,
+     6.32
+    ],
+    "range90": {
+     "up15": [
+      33.0,
+      43.5
+     ],
+     "down10": [
+      40.6,
+      51.3
+     ],
+     "r": [
+      2.34,
+      12.1
+     ]
+    },
+    "stop_pct_median": 2.02,
+    "stop_within": {
+     "3%": 75.5,
+     "5%": 96.5,
+     "8%": 99.7,
+     "10%": 99.9
+    },
+    "stop_ranges_median": 0.46,
+    "stop_within_one_range": 100.0,
+    "by_year": {
+     "2020": {
+      "cases": 26,
+      "up15": 61.5,
+      "down10": 19.2,
+      "avg_r": 0.14
+     },
+     "2021": {
+      "cases": 117,
+      "up15": 35.0,
+      "down10": 50.4,
+      "avg_r": 4.82
+     },
+     "2022": {
+      "cases": 86,
+      "up15": 19.8,
+      "down10": 57.0,
+      "avg_r": 20.55
+     },
+     "2023": {
+      "cases": 70,
+      "up15": 30.0,
+      "down10": 42.9,
+      "avg_r": 3.14
+     },
+     "2024": {
+      "cases": 80,
+      "up15": 31.2,
+      "down10": 51.2,
+      "avg_r": 12.31
+     },
+     "2025": {
+      "cases": 138,
+      "up15": 51.4,
+      "down10": 38.4,
+      "avg_r": 4.23
+     },
+     "2026": {
+      "cases": 189,
+      "up15": 41.8,
+      "down10": 45.5,
+      "avg_r": 2.7
+     }
+    }
+   },
+   "V0b": {
+    "label": "V0 (no hindsight) with the OLD higher-lows reading (last 3 lows)",
+    "cases": 1352,
+    "names": 460,
+    "up15": 35.0,
+    "down10": 49.6,
+    "up_first": 30.3,
+    "down_first": 46.4,
+    "first_date": "2020-10-19",
+    "last_date": "2026-11-18",
+    "months": 73,
+    "avg_r": 0.09,
+    "median_r": -1.0,
+    "stopped": 76.4,
+    "win": 22.7,
+    "avg_r_his": 0.08,
+    "cases_his": 1255,
+    "range90_his": [
+     -0.12,
+     0.31
+    ],
+    "range90": {
+     "up15": [
+      30.3,
+      39.7
+     ],
+     "down10": [
+      45.0,
+      54.6
+     ],
+     "r": [
+      -0.14,
+      0.34
+     ]
+    },
+    "stop_pct_median": 4.45,
+    "stop_within": {
+     "3%": 0.2,
+     "5%": 69.1,
+     "8%": 97.3,
+     "10%": 99.5
+    },
+    "stop_ranges_median": 1.0,
+    "stop_within_one_range": 97.2,
+    "by_year": {
+     "2020": {
+      "cases": 53,
+      "up15": 64.2,
+      "down10": 17.0,
+      "avg_r": 0.82
+     },
+     "2021": {
+      "cases": 207,
+      "up15": 28.0,
+      "down10": 57.5,
+      "avg_r": -0.17
+     },
+     "2022": {
+      "cases": 173,
+      "up15": 16.2,
+      "down10": 57.8,
+      "avg_r": -0.36
+     },
+     "2023": {
+      "cases": 135,
+      "up15": 28.1,
+      "down10": 43.7,
+      "avg_r": 0.3
+     },
+     "2024": {
+      "cases": 162,
+      "up15": 31.5,
+      "down10": 50.6,
+      "avg_r": 0.02
+     },
+     "2025": {
+      "cases": 258,
+      "up15": 50.8,
+      "down10": 43.8,
+      "avg_r": 0.15
+     },
+     "2026": {
+      "cases": 364,
+      "up15": 36.5,
+      "down10": 51.9,
+      "avg_r": 0.25
      }
     }
    },
    "V7": {
     "label": "V1 and the trigger day's own checklist met at its close (range 4%+, bigger bar, close top 30%, <=2 up days)",
-    "cases": 39,
-    "names": 37,
-    "up15": 56.4,
-    "down10": 33.3,
-    "up_first": 53.8,
-    "down_first": 28.2,
-    "first_date": "2021-03-11",
-    "last_date": "2026-10-30",
-    "months": 24,
-    "avg_r": 26.82,
+    "cases": 127,
+    "names": 105,
+    "up15": 54.3,
+    "down10": 35.4,
+    "up_first": 53.5,
+    "down_first": 28.3,
+    "first_date": "2020-11-19",
+    "last_date": "2026-11-03",
+    "months": 50,
+    "avg_r": 10.65,
     "median_r": -1.0,
-    "stopped": 71.8,
-    "win": 28.2,
-    "avg_r_his": 13.69,
-    "cases_his": 37,
+    "stopped": 65.4,
+    "win": 34.6,
+    "avg_r_his": 6.16,
+    "cases_his": 119,
     "range90_his": [
-     1.79,
-     35.47
+     2.36,
+     13.01
     ],
     "range90": {
      "up15": [
-      42.1,
-      71.4
+      47.2,
+      61.1
      ],
      "down10": [
-      20.6,
-      45.5
+      27.8,
+      43.0
      ],
      "r": [
-      2.21,
-      72.78
+      2.56,
+      24.99
      ]
     },
     "stop_pct_median": 2.0,
     "stop_within": {
-     "3%": 71.8,
-     "5%": 97.4,
+     "3%": 72.4,
+     "5%": 96.9,
      "8%": 100.0,
      "10%": 100.0
     },
-    "stop_ranges_median": 0.43,
+    "stop_ranges_median": 0.42,
     "stop_within_one_range": 100.0,
     "by_year": {
+     "2020": {
+      "cases": 4,
+      "up15": 75.0,
+      "down10": 0.0,
+      "avg_r": 8.53
+     },
      "2021": {
-      "cases": 10,
-      "up15": 70.0,
-      "down10": 20.0,
-      "avg_r": 3.39
+      "cases": 28,
+      "up15": 60.7,
+      "down10": 28.6,
+      "avg_r": 2.34
      },
      "2022": {
-      "cases": 4,
-      "up15": 50.0,
-      "down10": 50.0,
-      "avg_r": 3.81
+      "cases": 11,
+      "up15": 45.5,
+      "down10": 36.4,
+      "avg_r": 1.83
      },
      "2023": {
-      "cases": 5,
-      "up15": 0.0,
-      "down10": 80.0,
-      "avg_r": -1.67
+      "cases": 14,
+      "up15": 35.7,
+      "down10": 28.6,
+      "avg_r": 4.58
      },
      "2024": {
-      "cases": 8,
+      "cases": 14,
       "up15": 50.0,
-      "down10": 25.0,
-      "avg_r": 111.8
+      "down10": 35.7,
+      "avg_r": 67.93
      },
      "2025": {
-      "cases": 6,
-      "up15": 83.3,
-      "down10": 16.7,
-      "avg_r": 3.49
+      "cases": 22,
+      "up15": 72.7,
+      "down10": 27.3,
+      "avg_r": 5.69
      },
      "2026": {
-      "cases": 6,
-      "up15": 66.7,
-      "down10": 33.3,
-      "avg_r": 15.01
+      "cases": 34,
+      "up15": 47.1,
+      "down10": 52.9,
+      "avg_r": 2.71
      }
     }
    }
@@ -819,420 +1019,414 @@
   "with_leading_theme": {
    "V0": {
     "label": "NO HINDSIGHT (the fair test): break of his buy line (or the open, if it opens above the line and no more than 5% past), stop one daily range under the entry, the entry day's own low tested, no volume check (his 10:00 pace is not on daily bars), in a leading theme",
-    "cases": 232,
-    "names": 139,
-    "up15": 38.8,
-    "down10": 53.4,
-    "up_first": 33.2,
-    "down_first": 48.3,
+    "cases": 803,
+    "names": 283,
+    "up15": 34.6,
+    "down10": 52.4,
+    "up_first": 29.1,
+    "down_first": 48.4,
     "first_date": "2020-11-02",
     "last_date": "2026-11-12",
-    "months": 58,
-    "avg_r": 0.22,
+    "months": 71,
+    "avg_r": 0.07,
     "median_r": -1.0,
     "stopped": 76.7,
-    "win": 22.4,
-    "avg_r_his": 0.09,
-    "cases_his": 220,
+    "win": 21.9,
+    "avg_r_his": 0.08,
+    "cases_his": 726,
     "range90_his": [
-     -0.17,
-     0.39
+     -0.18,
+     0.34
     ],
     "range90": {
      "up15": [
-      30.5,
-      46.5
+      28.3,
+      41.3
      ],
      "down10": [
-      46.6,
-      60.5
+      45.3,
+      59.2
      ],
      "r": [
-      -0.18,
-      0.65
+      -0.24,
+      0.42
      ]
     },
-    "stop_pct_median": 4.64,
+    "stop_pct_median": 4.49,
     "stop_within": {
      "3%": 0.0,
-     "5%": 61.2,
-     "8%": 95.7,
-     "10%": 100.0
+     "5%": 67.1,
+     "8%": 97.4,
+     "10%": 99.6
     },
     "stop_ranges_median": 1.0,
-    "stop_within_one_range": 97.4,
+    "stop_within_one_range": 97.8,
     "by_year": {
      "2020": {
-      "cases": 5,
-      "up15": 60.0,
+      "cases": 8,
+      "up15": 75.0,
       "down10": 0.0,
-      "avg_r": 1.87
+      "avg_r": 1.52
      },
      "2021": {
-      "cases": 33,
-      "up15": 42.4,
-      "down10": 48.5,
-      "avg_r": 0.7
+      "cases": 102,
+      "up15": 35.3,
+      "down10": 46.1,
+      "avg_r": 0.1
      },
      "2022": {
-      "cases": 35,
-      "up15": 20.0,
-      "down10": 62.9,
-      "avg_r": -0.24
+      "cases": 122,
+      "up15": 18.0,
+      "down10": 51.6,
+      "avg_r": -0.3
      },
      "2023": {
-      "cases": 13,
-      "up15": 15.4,
-      "down10": 61.5,
-      "avg_r": -0.66
+      "cases": 83,
+      "up15": 27.7,
+      "down10": 38.6,
+      "avg_r": 0.29
      },
      "2024": {
-      "cases": 30,
-      "up15": 36.7,
-      "down10": 66.7,
-      "avg_r": 0.67
+      "cases": 87,
+      "up15": 34.5,
+      "down10": 59.8,
+      "avg_r": 0.16
      },
      "2025": {
-      "cases": 53,
-      "up15": 49.1,
-      "down10": 41.5,
-      "avg_r": -0.05
+      "cases": 148,
+      "up15": 45.3,
+      "down10": 43.9,
+      "avg_r": 0.16
      },
      "2026": {
-      "cases": 63,
-      "up15": 42.9,
-      "down10": 57.1,
-      "avg_r": 0.31
+      "cases": 253,
+      "up15": 37.2,
+      "down10": 64.0,
+      "avg_r": 0.03
      }
     }
    },
    "V1": {
     "label": "PRIMARY: break of his buy line, stop the day's low within one daily range, volume above the day before, in a leading theme",
-    "cases": 133,
-    "names": 93,
-    "up15": 35.3,
-    "down10": 51.9,
-    "up_first": 33.8,
-    "down_first": 45.9,
+    "cases": 430,
+    "names": 219,
+    "up15": 36.3,
+    "down10": 50.2,
+    "up_first": 32.3,
+    "down_first": 45.6,
     "first_date": "2020-11-02",
     "last_date": "2026-11-12",
-    "months": 44,
-    "avg_r": 23.36,
+    "months": 70,
+    "avg_r": 7.28,
     "median_r": -1.0,
-    "stopped": 82.0,
-    "win": 18.0,
-    "avg_r_his": 12.37,
-    "cases_his": 125,
+    "stopped": 81.6,
+    "win": 17.7,
+    "avg_r_his": 7.41,
+    "cases_his": 387,
     "range90_his": [
-     1.04,
-     25.94
+     2.05,
+     15.11
     ],
     "range90": {
      "up15": [
-      27.0,
-      43.9
+      29.6,
+      43.1
      ],
      "down10": [
-      43.4,
-      59.1
+      43.2,
+      57.7
      ],
      "r": [
-      1.61,
-      51.93
+      0.11,
+      16.64
      ]
     },
-    "stop_pct_median": 1.9,
+    "stop_pct_median": 2.13,
     "stop_within": {
-     "3%": 75.2,
-     "5%": 96.2,
-     "8%": 99.2,
+     "3%": 71.6,
+     "5%": 94.4,
+     "8%": 99.8,
      "10%": 100.0
     },
-    "stop_ranges_median": 0.41,
+    "stop_ranges_median": 0.48,
     "stop_within_one_range": 100.0,
     "by_year": {
      "2020": {
-      "cases": 2,
-      "up15": 50.0,
+      "cases": 4,
+      "up15": 75.0,
       "down10": 0.0,
-      "avg_r": 3.77
+      "avg_r": 4.42
      },
      "2021": {
-      "cases": 26,
-      "up15": 46.2,
-      "down10": 50.0,
-      "avg_r": 1.81
+      "cases": 61,
+      "up15": 39.3,
+      "down10": 44.3,
+      "avg_r": 1.27
      },
      "2022": {
-      "cases": 20,
-      "up15": 20.0,
-      "down10": 55.0,
-      "avg_r": 88.94
+      "cases": 65,
+      "up15": 16.9,
+      "down10": 52.3,
+      "avg_r": 26.86
      },
      "2023": {
-      "cases": 7,
-      "up15": 0.0,
-      "down10": 71.4,
-      "avg_r": -1.07
+      "cases": 40,
+      "up15": 30.0,
+      "down10": 45.0,
+      "avg_r": 3.65
      },
      "2024": {
-      "cases": 17,
-      "up15": 35.3,
-      "down10": 64.7,
-      "avg_r": 64.9
+      "cases": 49,
+      "up15": 38.8,
+      "down10": 59.2,
+      "avg_r": 19.55
      },
      "2025": {
-      "cases": 26,
-      "up15": 38.5,
-      "down10": 34.6,
-      "avg_r": 1.28
+      "cases": 78,
+      "up15": 43.6,
+      "down10": 38.5,
+      "avg_r": -1.15
      },
      "2026": {
-      "cases": 35,
-      "up15": 40.0,
-      "down10": 57.1,
-      "avg_r": 4.13
+      "cases": 133,
+      "up15": 39.8,
+      "down10": 58.6,
+      "avg_r": 2.06
      }
     }
    },
    "V2": {
     "label": "Same, without the volume check, in a leading theme",
-    "cases": 207,
-    "names": 129,
-    "up15": 38.2,
-    "down10": 51.2,
-    "up_first": 34.8,
-    "down_first": 45.9,
+    "cases": 709,
+    "names": 265,
+    "up15": 35.4,
+    "down10": 49.6,
+    "up_first": 30.9,
+    "down_first": 45.6,
     "first_date": "2020-11-02",
     "last_date": "2026-11-12",
-    "months": 53,
-    "avg_r": 15.19,
+    "months": 70,
+    "avg_r": 4.52,
     "median_r": -1.0,
-    "stopped": 82.6,
-    "win": 17.4,
-    "avg_r_his": 7.95,
-    "cases_his": 197,
+    "stopped": 83.5,
+    "win": 15.9,
+    "avg_r_his": 4.57,
+    "cases_his": 642,
     "range90_his": [
-     1.02,
-     16.93
+     1.3,
+     9.14
     ],
     "range90": {
      "up15": [
-      29.6,
-      46.4
+      28.6,
+      42.4
      ],
      "down10": [
-      43.7,
-      59.1
+      42.5,
+      56.9
      ],
      "r": [
-      1.1,
-      33.86
+      0.1,
+      10.18
      ]
     },
-    "stop_pct_median": 2.05,
+    "stop_pct_median": 2.17,
     "stop_within": {
-     "3%": 71.0,
-     "5%": 95.7,
-     "8%": 98.6,
+     "3%": 70.1,
+     "5%": 94.5,
+     "8%": 99.6,
      "10%": 100.0
     },
-    "stop_ranges_median": 0.44,
+    "stop_ranges_median": 0.49,
     "stop_within_one_range": 100.0,
     "by_year": {
      "2020": {
-      "cases": 5,
-      "up15": 60.0,
+      "cases": 8,
+      "up15": 75.0,
       "down10": 0.0,
-      "avg_r": 3.34
+      "avg_r": 3.23
      },
      "2021": {
-      "cases": 33,
-      "up15": 42.4,
-      "down10": 48.5,
-      "avg_r": 1.51
+      "cases": 96,
+      "up15": 34.4,
+      "down10": 45.8,
+      "avg_r": 0.59
      },
      "2022": {
-      "cases": 33,
-      "up15": 21.2,
-      "down10": 60.6,
-      "avg_r": 53.78
+      "cases": 112,
+      "up15": 19.6,
+      "down10": 49.1,
+      "avg_r": 15.37
      },
      "2023": {
-      "cases": 10,
-      "up15": 10.0,
-      "down10": 60.0,
-      "avg_r": -0.6
+      "cases": 73,
+      "up15": 27.4,
+      "down10": 35.6,
+      "avg_r": 2.37
      },
      "2024": {
-      "cases": 26,
-      "up15": 34.6,
-      "down10": 69.2,
-      "avg_r": 42.62
+      "cases": 74,
+      "up15": 35.1,
+      "down10": 56.8,
+      "avg_r": 13.14
      },
      "2025": {
-      "cases": 45,
-      "up15": 46.7,
-      "down10": 35.6,
-      "avg_r": 0.94
+      "cases": 127,
+      "up15": 45.7,
+      "down10": 41.7,
+      "avg_r": -0.77
      },
      "2026": {
-      "cases": 55,
-      "up15": 43.6,
-      "down10": 54.5,
-      "avg_r": 2.88
+      "cases": 219,
+      "up15": 39.3,
+      "down10": 60.3,
+      "avg_r": 1.6
      }
     }
    },
    "V3": {
     "label": "Same as V1, buy point = the top of the base (horizontal) instead of the line, in a leading theme",
-    "cases": 67,
-    "names": 57,
-    "up15": 29.9,
-    "down10": 53.7,
-    "up_first": 26.9,
-    "down_first": 52.2,
-    "first_date": "2021-02-05",
+    "cases": 125,
+    "names": 104,
+    "up15": 32.8,
+    "down10": 56.0,
+    "up_first": 29.6,
+    "down_first": 53.6,
+    "first_date": "2021-01-07",
     "last_date": "2026-11-12",
-    "months": 33,
-    "avg_r": 39.99,
+    "months": 51,
+    "avg_r": 23.33,
     "median_r": -1.0,
-    "stopped": 83.6,
-    "win": 16.4,
-    "avg_r_his": 19.55,
-    "cases_his": 63,
+    "stopped": 82.4,
+    "win": 16.8,
+    "avg_r_his": 11.68,
+    "cases_his": 117,
     "range90_his": [
-     0.42,
-     48.4
+     1.12,
+     26.16
     ],
     "range90": {
      "up15": [
-      17.9,
-      42.7
+      21.7,
+      44.1
      ],
      "down10": [
-      41.9,
-      65.8
+      47.1,
+      65.1
      ],
      "r": [
-      0.18,
-      95.48
+      0.79,
+      54.15
      ]
     },
-    "stop_pct_median": 2.75,
+    "stop_pct_median": 2.85,
     "stop_within": {
-     "3%": 58.2,
-     "5%": 92.5,
-     "8%": 98.5,
+     "3%": 53.6,
+     "5%": 92.8,
+     "8%": 99.2,
      "10%": 100.0
     },
-    "stop_ranges_median": 0.59,
+    "stop_ranges_median": 0.61,
     "stop_within_one_range": 100.0,
     "by_year": {
      "2021": {
-      "cases": 17,
-      "up15": 41.2,
-      "down10": 47.1,
-      "avg_r": 1.19
-     },
-     "2022": {
-      "cases": 10,
-      "up15": 10.0,
-      "down10": 70.0,
-      "avg_r": 178.4
-     },
-     "2023": {
-      "cases": 2,
-      "up15": 0.0,
-      "down10": 50.0,
-      "avg_r": -1.0
-     },
-     "2024": {
-      "cases": 8,
-      "up15": 25.0,
-      "down10": 50.0,
-      "avg_r": 107.87
-     },
-     "2025": {
-      "cases": 8,
-      "up15": 25.0,
-      "down10": 37.5,
-      "avg_r": -0.44
-     },
-     "2026": {
       "cases": 22,
       "up15": 36.4,
-      "down10": 59.1,
-      "avg_r": 0.81
+      "down10": 54.5,
+      "avg_r": 0.69
+     },
+     "2022": {
+      "cases": 22,
+      "up15": 13.6,
+      "down10": 68.2,
+      "avg_r": 80.43
+     },
+     "2023": {
+      "cases": 7,
+      "up15": 14.3,
+      "down10": 57.1,
+      "avg_r": 0.93
+     },
+     "2024": {
+      "cases": 16,
+      "up15": 31.2,
+      "down10": 56.2,
+      "avg_r": 53.4
+     },
+     "2025": {
+      "cases": 17,
+      "up15": 35.3,
+      "down10": 47.1,
+      "avg_r": 1.07
+     },
+     "2026": {
+      "cases": 41,
+      "up15": 43.9,
+      "down10": 53.7,
+      "avg_r": 6.17
      }
     }
    },
    "V4": {
     "label": "Same as V1, stop = the swing low (within one daily range), in a leading theme",
-    "cases": 10,
-    "names": 8,
-    "up15": 50.0,
-    "down10": 50.0,
-    "up_first": 40.0,
-    "down_first": 50.0,
-    "first_date": "2021-01-19",
-    "last_date": "2026-04-16",
-    "months": 7,
-    "avg_r": -1.0,
+    "cases": 3,
+    "names": 3,
+    "up15": 33.3,
+    "down10": 33.3,
+    "up_first": 33.3,
+    "down_first": 33.3,
+    "first_date": "2021-06-04",
+    "last_date": "2025-12-26",
+    "months": 3,
+    "avg_r": 1.35,
     "median_r": -1.0,
-    "stopped": 100.0,
-    "win": 0.0,
-    "avg_r_his": -0.56,
-    "cases_his": 10,
+    "stopped": 66.7,
+    "win": 33.3,
+    "avg_r_his": 1.04,
+    "cases_his": 3,
     "range90_his": [
      -1.0,
-     0.11
+     3.09
     ],
     "range90": {
      "up15": [
-      22.2,
-      77.8
+      0.0,
+      66.7
      ],
      "down10": [
-      22.2,
-      77.8
+      0.0,
+      66.7
      ],
      "r": [
       -1.0,
-      -1.0
+      3.71
      ]
     },
-    "stop_pct_median": 3.96,
+    "stop_pct_median": 3.98,
     "stop_within": {
-     "3%": 20.0,
-     "5%": 70.0,
-     "8%": 90.0,
+     "3%": 0.0,
+     "5%": 100.0,
+     "8%": 100.0,
      "10%": 100.0
     },
-    "stop_ranges_median": 0.83,
+    "stop_ranges_median": 0.96,
     "stop_within_one_range": 100.0,
     "by_year": {
      "2021": {
       "cases": 1,
-      "up15": 0.0,
-      "down10": 100.0,
-      "avg_r": -1.0
+      "up15": 100.0,
+      "down10": 0.0,
+      "avg_r": 6.06
      },
-     "2024": {
+     "2023": {
       "cases": 1,
       "up15": 0.0,
       "down10": 100.0,
       "avg_r": -1.0
      },
      "2025": {
-      "cases": 7,
-      "up15": 57.1,
-      "down10": 42.9,
-      "avg_r": -1.0
-     },
-     "2026": {
       "cases": 1,
-      "up15": 100.0,
+      "up15": 0.0,
       "down10": 0.0,
       "avg_r": -1.0
      }
@@ -1240,48 +1434,226 @@
    },
    "V5": {
     "label": "Same as V1, WITHOUT the one-daily-range skip (shows what the skip removes), in a leading theme",
-    "cases": 157,
-    "names": 103,
-    "up15": 36.9,
-    "down10": 54.1,
-    "up_first": 33.1,
-    "down_first": 48.4,
+    "cases": 507,
+    "names": 239,
+    "up15": 35.5,
+    "down10": 53.5,
+    "up_first": 30.4,
+    "down_first": 49.1,
     "first_date": "2020-11-02",
     "last_date": "2026-11-12",
-    "months": 51,
-    "avg_r": 19.71,
+    "months": 71,
+    "avg_r": 6.09,
     "median_r": -1.0,
-    "stopped": 81.5,
-    "win": 17.8,
-    "avg_r_his": 10.49,
-    "cases_his": 147,
+    "stopped": 82.2,
+    "win": 17.0,
+    "avg_r_his": 6.24,
+    "cases_his": 454,
     "range90_his": [
-     1.01,
-     22.25
+     1.58,
+     12.68
     ],
     "range90": {
      "up15": [
       29.2,
-      44.4
+      42.4
      ],
      "down10": [
-      46.4,
-      61.4
+      46.6,
+      60.1
      ],
      "r": [
-      1.22,
-      43.68
+      -0.24,
+      13.68
      ]
     },
-    "stop_pct_median": 2.19,
+    "stop_pct_median": 2.41,
     "stop_within": {
-     "3%": 63.7,
-     "5%": 84.7,
-     "8%": 93.6,
-     "10%": 96.2
+     "3%": 60.7,
+     "5%": 83.8,
+     "8%": 95.3,
+     "10%": 98.2
     },
-    "stop_ranges_median": 0.48,
-    "stop_within_one_range": 84.7,
+    "stop_ranges_median": 0.54,
+    "stop_within_one_range": 84.8,
+    "by_year": {
+     "2020": {
+      "cases": 4,
+      "up15": 75.0,
+      "down10": 0.0,
+      "avg_r": 4.42
+     },
+     "2021": {
+      "cases": 65,
+      "up15": 41.5,
+      "down10": 43.1,
+      "avg_r": 1.16
+     },
+     "2022": {
+      "cases": 75,
+      "up15": 14.7,
+      "down10": 56.0,
+      "avg_r": 23.14
+     },
+     "2023": {
+      "cases": 47,
+      "up15": 29.8,
+      "down10": 46.8,
+      "avg_r": 3.03
+     },
+     "2024": {
+      "cases": 58,
+      "up15": 39.7,
+      "down10": 62.1,
+      "avg_r": 16.68
+     },
+     "2025": {
+      "cases": 97,
+      "up15": 43.3,
+      "down10": 40.2,
+      "avg_r": -0.95
+     },
+     "2026": {
+      "cases": 161,
+      "up15": 37.3,
+      "down10": 64.6,
+      "avg_r": 1.5
+     }
+    }
+   },
+   "V6": {
+    "label": "Same as V1, higher lows measured as the base's second half over its first half, in a leading theme",
+    "cases": 278,
+    "names": 168,
+    "up15": 32.4,
+    "down10": 54.7,
+    "up_first": 28.1,
+    "down_first": 51.4,
+    "first_date": "2020-11-18",
+    "last_date": "2026-10-29",
+    "months": 59,
+    "avg_r": 11.83,
+    "median_r": -1.0,
+    "stopped": 82.7,
+    "win": 16.5,
+    "avg_r_his": 7.09,
+    "cases_his": 240,
+    "range90_his": [
+     1.54,
+     14.15
+    ],
+    "range90": {
+     "up15": [
+      23.9,
+      41.9
+     ],
+     "down10": [
+      46.0,
+      63.1
+     ],
+     "r": [
+      1.54,
+      26.8
+     ]
+    },
+    "stop_pct_median": 2.17,
+    "stop_within": {
+     "3%": 69.1,
+     "5%": 95.7,
+     "8%": 100.0,
+     "10%": 100.0
+    },
+    "stop_ranges_median": 0.49,
+    "stop_within_one_range": 100.0,
+    "by_year": {
+     "2020": {
+      "cases": 3,
+      "up15": 66.7,
+      "down10": 0.0,
+      "avg_r": 10.27
+     },
+     "2021": {
+      "cases": 46,
+      "up15": 37.0,
+      "down10": 47.8,
+      "avg_r": 0.68
+     },
+     "2022": {
+      "cases": 35,
+      "up15": 17.1,
+      "down10": 48.6,
+      "avg_r": 50.33
+     },
+     "2023": {
+      "cases": 20,
+      "up15": 20.0,
+      "down10": 60.0,
+      "avg_r": -0.12
+     },
+     "2024": {
+      "cases": 29,
+      "up15": 27.6,
+      "down10": 65.5,
+      "avg_r": 29.37
+     },
+     "2025": {
+      "cases": 53,
+      "up15": 41.5,
+      "down10": 39.6,
+      "avg_r": 8.47
+     },
+     "2026": {
+      "cases": 92,
+      "up15": 33.7,
+      "down10": 66.3,
+      "avg_r": 1.81
+     }
+    }
+   },
+   "V6b": {
+    "label": "Same as V1, higher lows measured the OLD way (each of the last 3 lows higher), as in the first run, in a leading theme",
+    "cases": 275,
+    "names": 168,
+    "up15": 36.4,
+    "down10": 49.5,
+    "up_first": 33.5,
+    "down_first": 43.6,
+    "first_date": "2020-11-02",
+    "last_date": "2026-11-12",
+    "months": 60,
+    "avg_r": 12.71,
+    "median_r": -1.0,
+    "stopped": 81.8,
+    "win": 17.5,
+    "avg_r_his": 7.16,
+    "cases_his": 254,
+    "range90_his": [
+     1.61,
+     14.13
+    ],
+    "range90": {
+     "up15": [
+      29.8,
+      43.2
+     ],
+     "down10": [
+      42.4,
+      56.9
+     ],
+     "r": [
+      1.72,
+      27.41
+     ]
+    },
+    "stop_pct_median": 2.02,
+    "stop_within": {
+     "3%": 73.1,
+     "5%": 94.5,
+     "8%": 99.6,
+     "10%": 100.0
+    },
+    "stop_ranges_median": 0.45,
+    "stop_within_one_range": 100.0,
     "by_year": {
      "2020": {
       "cases": 2,
@@ -1290,171 +1662,171 @@
       "avg_r": 3.77
      },
      "2021": {
-      "cases": 26,
-      "up15": 46.2,
+      "cases": 42,
+      "up15": 38.1,
       "down10": 50.0,
-      "avg_r": 1.81
+      "avg_r": 1.24
      },
      "2022": {
-      "cases": 22,
-      "up15": 18.2,
-      "down10": 59.1,
-      "avg_r": 80.77
+      "cases": 45,
+      "up15": 17.8,
+      "down10": 51.1,
+      "avg_r": 39.17
      },
      "2023": {
-      "cases": 10,
-      "up15": 10.0,
-      "down10": 70.0,
-      "avg_r": -0.99
+      "cases": 21,
+      "up15": 23.8,
+      "down10": 38.1,
+      "avg_r": 2.87
      },
      "2024": {
-      "cases": 21,
-      "up15": 38.1,
-      "down10": 61.9,
-      "avg_r": 52.55
+      "cases": 35,
+      "up15": 37.1,
+      "down10": 57.1,
+      "avg_r": 25.54
      },
      "2025": {
-      "cases": 34,
-      "up15": 44.1,
-      "down10": 38.2,
-      "avg_r": 0.96
+      "cases": 57,
+      "up15": 43.9,
+      "down10": 42.1,
+      "avg_r": 7.84
      },
      "2026": {
-      "cases": 42,
-      "up15": 40.5,
-      "down10": 61.9,
-      "avg_r": 3.26
+      "cases": 73,
+      "up15": 43.8,
+      "down10": 54.8,
+      "avg_r": 3.71
      }
     }
    },
-   "V6": {
-    "label": "Same as V1, higher lows measured as the base's second half over its first half, in a leading theme",
-    "cases": 159,
-    "names": 110,
-    "up15": 34.0,
-    "down10": 54.1,
-    "up_first": 30.2,
-    "down_first": 52.2,
-    "first_date": "2020-11-20",
-    "last_date": "2026-10-29",
-    "months": 54,
-    "avg_r": 13.61,
+   "V0b": {
+    "label": "V0 (no hindsight) with the OLD higher-lows reading (last 3 lows), in a leading theme",
+    "cases": 531,
+    "names": 236,
+    "up15": 34.8,
+    "down10": 53.1,
+    "up_first": 29.6,
+    "down_first": 48.4,
+    "first_date": "2020-11-02",
+    "last_date": "2026-11-12",
+    "months": 69,
+    "avg_r": 0.09,
     "median_r": -1.0,
-    "stopped": 83.0,
-    "win": 17.0,
-    "avg_r_his": 10.82,
-    "cases_his": 141,
+    "stopped": 76.8,
+    "win": 22.2,
+    "avg_r_his": 0.07,
+    "cases_his": 486,
     "range90_his": [
-     1.71,
-     21.91
+     -0.19,
+     0.35
     ],
     "range90": {
      "up15": [
-      23.5,
-      45.2
+      28.8,
+      41.1
      ],
      "down10": [
-      45.7,
-      62.9
+      46.5,
+      60.0
      ],
      "r": [
-      -4.36,
-      36.01
+      -0.24,
+      0.42
      ]
     },
-    "stop_pct_median": 2.21,
+    "stop_pct_median": 4.49,
     "stop_within": {
-     "3%": 69.2,
-     "5%": 95.6,
-     "8%": 100.0,
-     "10%": 100.0
+     "3%": 0.0,
+     "5%": 66.1,
+     "8%": 96.8,
+     "10%": 99.6
     },
-    "stop_ranges_median": 0.49,
-    "stop_within_one_range": 100.0,
+    "stop_ranges_median": 1.0,
+    "stop_within_one_range": 97.0,
     "by_year": {
      "2020": {
-      "cases": 2,
-      "up15": 50.0,
+      "cases": 6,
+      "up15": 66.7,
       "down10": 0.0,
-      "avg_r": 5.66
+      "avg_r": 1.39
      },
      "2021": {
-      "cases": 27,
-      "up15": 44.4,
-      "down10": 40.7,
-      "avg_r": 0.36
+      "cases": 67,
+      "up15": 32.8,
+      "down10": 53.7,
+      "avg_r": 0.03
      },
      "2022": {
-      "cases": 19,
-      "up15": 21.1,
-      "down10": 57.9,
-      "avg_r": 93.39
+      "cases": 90,
+      "up15": 17.8,
+      "down10": 55.6,
+      "avg_r": -0.21
      },
      "2023": {
-      "cases": 15,
-      "up15": 13.3,
-      "down10": 73.3,
-      "avg_r": -1.19
+      "cases": 49,
+      "up15": 22.4,
+      "down10": 36.7,
+      "avg_r": 0.24
      },
      "2024": {
-      "cases": 16,
-      "up15": 18.8,
-      "down10": 81.2,
-      "avg_r": 52.89
+      "cases": 62,
+      "up15": 35.5,
+      "down10": 56.5,
+      "avg_r": 0.16
      },
      "2025": {
-      "cases": 29,
-      "up15": 37.9,
-      "down10": 34.5,
-      "avg_r": -18.07
+      "cases": 106,
+      "up15": 47.2,
+      "down10": 45.3,
+      "avg_r": 0.09
      },
      "2026": {
-      "cases": 51,
-      "up15": 41.2,
-      "down10": 58.8,
-      "avg_r": 1.27
+      "cases": 151,
+      "up15": 39.7,
+      "down10": 62.9,
+      "avg_r": 0.15
      }
     }
    },
    "V7": {
     "label": "V1 and the trigger day's own checklist met at its close (range 4%+, bigger bar, close top 30%, <=2 up days), in a leading theme",
-    "cases": 15,
-    "names": 14,
-    "up15": 60.0,
-    "down10": 26.7,
-    "up_first": 60.0,
-    "down_first": 20.0,
-    "first_date": "2021-03-11",
-    "last_date": "2026-06-10",
-    "months": 15,
-    "avg_r": 66.16,
+    "cases": 53,
+    "names": 47,
+    "up15": 50.9,
+    "down10": 41.5,
+    "up_first": 50.9,
+    "down_first": 32.1,
+    "first_date": "2021-02-05",
+    "last_date": "2026-10-05",
+    "months": 33,
+    "avg_r": 20.79,
     "median_r": -1.0,
-    "stopped": 66.7,
-    "win": 33.3,
-    "avg_r_his": 30.27,
-    "cases_his": 15,
+    "stopped": 66.0,
+    "win": 34.0,
+    "avg_r_his": 10.91,
+    "cases_his": 50,
     "range90_his": [
-     0.99,
-     78.99
+     2.1,
+     25.13
     ],
     "range90": {
      "up15": [
-      40.0,
-      80.0
+      39.5,
+      61.1
      ],
      "down10": [
-      6.7,
-      46.7
+      28.3,
+      54.0
      ],
      "r": [
-      2.54,
-      176.1
+      2.26,
+      52.37
      ]
     },
     "stop_pct_median": 1.9,
     "stop_within": {
-     "3%": 73.3,
-     "5%": 93.3,
+     "3%": 75.5,
+     "5%": 94.3,
      "8%": 100.0,
      "10%": 100.0
     },
@@ -1462,59 +1834,328 @@
     "stop_within_one_range": 100.0,
     "by_year": {
      "2021": {
-      "cases": 5,
-      "up15": 60.0,
-      "down10": 0.0,
-      "avg_r": 2.76
+      "cases": 14,
+      "up15": 64.3,
+      "down10": 14.3,
+      "avg_r": 3.22
      },
      "2022": {
-      "cases": 1,
-      "up15": 0.0,
-      "down10": 100.0,
-      "avg_r": -1.0
+      "cases": 5,
+      "up15": 20.0,
+      "down10": 60.0,
+      "avg_r": -0.16
      },
      "2023": {
-      "cases": 1,
-      "up15": 0.0,
-      "down10": 100.0,
-      "avg_r": -1.0
+      "cases": 3,
+      "up15": 33.3,
+      "down10": 33.3,
+      "avg_r": 3.05
      },
      "2024": {
-      "cases": 2,
-      "up15": 100.0,
-      "down10": 0.0,
-      "avg_r": 434.67
+      "cases": 6,
+      "up15": 50.0,
+      "down10": 50.0,
+      "avg_r": 145.2
      },
      "2025": {
-      "cases": 3,
+      "cases": 9,
       "up15": 66.7,
-      "down10": 33.3,
-      "avg_r": 7.98
+      "down10": 22.2,
+      "avg_r": 11.64
      },
      "2026": {
-      "cases": 3,
-      "up15": 66.7,
-      "down10": 33.3,
-      "avg_r": 29.09
+      "cases": 16,
+      "up15": 43.8,
+      "down10": 68.8,
+      "avg_r": 4.52
+     }
+    }
+   }
+  },
+  "V0_by_base": {
+   "short base, 5 to 25 sessions": {
+    "label": "V0, short base, 5 to 25 sessions",
+    "cases": 1077,
+    "names": 411,
+    "up15": 33.9,
+    "down10": 50.3,
+    "up_first": 28.6,
+    "down_first": 47.4,
+    "first_date": "2020-10-15",
+    "last_date": "2026-11-18",
+    "months": 72,
+    "avg_r": -0.04,
+    "median_r": -1.0,
+    "stopped": 78.0,
+    "win": 20.7,
+    "avg_r_his": -0.03,
+    "cases_his": 1026,
+    "range90_his": [
+     -0.23,
+     0.18
+    ],
+    "range90": {
+     "up15": [
+      28.7,
+      39.0
+     ],
+     "down10": [
+      45.7,
+      55.3
+     ],
+     "r": [
+      -0.26,
+      0.19
+     ]
+    },
+    "stop_pct_median": 4.56,
+    "stop_within": {
+     "3%": 0.5,
+     "5%": 64.3,
+     "8%": 95.7,
+     "10%": 99.2
+    },
+    "stop_ranges_median": 1.0,
+    "stop_within_one_range": 97.7,
+    "by_year": {
+     "2020": {
+      "cases": 47,
+      "up15": 61.7,
+      "down10": 8.5,
+      "avg_r": 1.22
+     },
+     "2021": {
+      "cases": 177,
+      "up15": 31.1,
+      "down10": 56.5,
+      "avg_r": -0.17
+     },
+     "2022": {
+      "cases": 116,
+      "up15": 18.1,
+      "down10": 57.8,
+      "avg_r": -0.5
+     },
+     "2023": {
+      "cases": 77,
+      "up15": 19.5,
+      "down10": 49.4,
+      "avg_r": -0.23
+     },
+     "2024": {
+      "cases": 149,
+      "up15": 27.5,
+      "down10": 56.4,
+      "avg_r": -0.26
+     },
+     "2025": {
+      "cases": 228,
+      "up15": 46.9,
+      "down10": 44.7,
+      "avg_r": 0.11
+     },
+     "2026": {
+      "cases": 283,
+      "up15": 34.3,
+      "down10": 51.9,
+      "avg_r": 0.05
+     }
+    }
+   },
+   "long base, 26 sessions or more": {
+    "label": "V0, long base, 26 sessions or more",
+    "cases": 1016,
+    "names": 362,
+    "up15": 34.1,
+    "down10": 48.9,
+    "up_first": 30.1,
+    "down_first": 45.8,
+    "first_date": "2020-10-19",
+    "last_date": "2026-11-17",
+    "months": 72,
+    "avg_r": 0.13,
+    "median_r": -1.0,
+    "stopped": 76.1,
+    "win": 22.8,
+    "avg_r_his": 0.16,
+    "cases_his": 918,
+    "range90_his": [
+     -0.11,
+     0.43
+    ],
+    "range90": {
+     "up15": [
+      28.9,
+      38.9
+     ],
+     "down10": [
+      43.3,
+      54.6
+     ],
+     "r": [
+      -0.16,
+      0.43
+     ]
+    },
+    "stop_pct_median": 4.29,
+    "stop_within": {
+     "3%": 0.1,
+     "5%": 75.5,
+     "8%": 99.4,
+     "10%": 100.0
+    },
+    "stop_ranges_median": 1.0,
+    "stop_within_one_range": 97.4,
+    "by_year": {
+     "2020": {
+      "cases": 37,
+      "up15": 75.7,
+      "down10": 21.6,
+      "avg_r": 1.18
+     },
+     "2021": {
+      "cases": 146,
+      "up15": 26.7,
+      "down10": 50.0,
+      "avg_r": -0.23
+     },
+     "2022": {
+      "cases": 129,
+      "up15": 14.7,
+      "down10": 51.9,
+      "avg_r": -0.42
+     },
+     "2023": {
+      "cases": 137,
+      "up15": 38.0,
+      "down10": 37.2,
+      "avg_r": 0.8
+     },
+     "2024": {
+      "cases": 94,
+      "up15": 31.9,
+      "down10": 46.8,
+      "avg_r": 0.12
+     },
+     "2025": {
+      "cases": 164,
+      "up15": 45.1,
+      "down10": 45.7,
+      "avg_r": 0.03
+     },
+     "2026": {
+      "cases": 309,
+      "up15": 33.7,
+      "down10": 57.9,
+      "avg_r": 0.16
+     }
+    }
+   },
+   "on top of an older base": {
+    "label": "V0, on top of an older base",
+    "cases": 391,
+    "names": 185,
+    "up15": 37.3,
+    "down10": 54.5,
+    "up_first": 29.7,
+    "down_first": 50.1,
+    "first_date": "2020-10-30",
+    "last_date": "2026-11-10",
+    "months": 68,
+    "avg_r": -0.13,
+    "median_r": -1.0,
+    "stopped": 79.3,
+    "win": 19.4,
+    "avg_r_his": -0.02,
+    "cases_his": 357,
+    "range90_his": [
+     -0.28,
+     0.29
+    ],
+    "range90": {
+     "up15": [
+      31.5,
+      43.2
+     ],
+     "down10": [
+      47.2,
+      61.4
+     ],
+     "r": [
+      -0.38,
+      0.16
+     ]
+    },
+    "stop_pct_median": 4.83,
+    "stop_within": {
+     "3%": 0.5,
+     "5%": 55.0,
+     "8%": 95.1,
+     "10%": 98.5
+    },
+    "stop_ranges_median": 1.0,
+    "stop_within_one_range": 97.2,
+    "by_year": {
+     "2020": {
+      "cases": 10,
+      "up15": 70.0,
+      "down10": 40.0,
+      "avg_r": 0.05
+     },
+     "2021": {
+      "cases": 73,
+      "up15": 34.2,
+      "down10": 54.8,
+      "avg_r": -0.33
+     },
+     "2022": {
+      "cases": 45,
+      "up15": 13.3,
+      "down10": 53.3,
+      "avg_r": -0.49
+     },
+     "2023": {
+      "cases": 24,
+      "up15": 45.8,
+      "down10": 50.0,
+      "avg_r": 0.44
+     },
+     "2024": {
+      "cases": 51,
+      "up15": 41.2,
+      "down10": 45.1,
+      "avg_r": 0.64
+     },
+     "2025": {
+      "cases": 99,
+      "up15": 50.5,
+      "down10": 46.5,
+      "avg_r": 0.18
+     },
+     "2026": {
+      "cases": 89,
+      "up15": 29.2,
+      "down10": 71.9,
+      "avg_r": -0.74
      }
     }
    }
   },
   "counts": {
-   "base_reads_in_universe": 52702,
-   "ready_nights": 1305,
-   "ready_names": 461,
-   "next_day_traded_through_line": 765,
-   "of_those_more_than_5pct_past": 13,
-   "of_those_vol_above_day_before": 495
+   "base_reads_in_universe": 75349,
+   "ready_nights": 4792,
+   "ready_names": 653,
+   "next_day_traded_through_line": 2188,
+   "of_those_more_than_5pct_past": 49,
+   "of_those_vol_above_day_before": 1400
   },
   "what_stops_a_base": {
-   "Surfing the rising 10/20/50-day lines into the pivot": 41300,
-   "Higher lows into the pivot": 36327,
-   "Volume drying up in the base": 22399,
-   "Day before the trigger: narrow or down": 10905,
-   "Not stretched: under 4 daily ranges above the 50-day": 5148,
-   "Tightening: 3 or more narrow days in the base": 2478
+   "Surfing the rising 10/20/50-day lines into the pivot": 51471,
+   "Volume drying up in the base": 32686,
+   "Higher lows into the pivot": 32043,
+   "Day before the trigger: narrow or down": 18075,
+   "Not stretched: under 4 daily ranges above the 50-day": 8602,
+   "Tightening: 3 or more narrow days in the base": 2551
   },
   "base_his_universe": {
    "label": "any day a stock sits in his universe (every fifth day), bought at the next open",
@@ -1899,25 +2540,120 @@
  "cases": {
   "BB": [
    {
+    "date": "2026-12-14",
+    "in_his_universe": true,
+    "leading_theme": false,
+    "grade": {
+     "status": "READY",
+     "pivot": 10.98,
+     "stop": 10.29,
+     "top_of_base": 11.47,
+     "base_sessions": 7,
+     "pole_pct": 53.8,
+     "swing_stop": 10.29,
+     "lod_floor": 10.38,
+     "atr": 0.596,
+     "depth_pct": 11.2,
+     "outer_bases": [
+      {
+       "top": 1631,
+       "top_high": 13.59,
+       "sessions": 115,
+       "pole_pct": 335.6,
+       "depth_pct": 45.1
+      }
+     ],
+     "fails": [],
+     "note": "Base complete, waiting for its trigger: the buy line for the next session. Stop: the low of the trigger day, skip if that low is more than one daily range under the line (lod_floor); or the swing low. It broke out of its earlier base (top 13.59) on 2026-12-03 through that base's line 10.72; this read is the new base that formed after it, top 11.47."
+    }
+   },
+   {
     "date": "2026-12-15",
     "in_his_universe": true,
     "leading_theme": true,
-    "grade": null
+    "grade": {
+     "status": "WATCH",
+     "pivot": 10.98,
+     "stop": 10.8,
+     "top_of_base": 11.47,
+     "base_sessions": 8,
+     "pole_pct": 53.8,
+     "swing_stop": 10.29,
+     "lod_floor": null,
+     "atr": null,
+     "depth_pct": null,
+     "outer_bases": null,
+     "fails": [
+      "Trigger day: Bar bigger than the last 5 [MB 69]: 0.68",
+      "Trigger day: Closed in the top 30% of the day's range [MB 71; PB 436]: 51%"
+     ],
+     "note": "Traded through the buy line today; stop = the low of the day (PB 477)."
+    }
    },
    {
     "date": "2026-12-16",
     "in_his_universe": true,
     "leading_theme": true,
-    "grade": null
+    "grade": {
+     "status": "WATCH",
+     "pivot": 11.57,
+     "stop": 10.29,
+     "top_of_base": 13.59,
+     "base_sessions": 117,
+     "pole_pct": 335.6,
+     "swing_stop": 10.29,
+     "lod_floor": 10.96,
+     "atr": 0.613,
+     "depth_pct": 45.1,
+     "outer_bases": [],
+     "fails": [],
+     "note": "Base forming: a checklist item is not met yet. It already broke out of an inner base on 2026-12-15 (line 10.98, top 11.47, READY the night before); this read is the older base under it, top 13.59."
+    }
    },
    {
     "date": "2026-12-17",
     "in_his_universe": true,
     "leading_theme": true,
-    "grade": null
+    "grade": {
+     "status": "WATCH",
+     "pivot": 11.79,
+     "stop": 10.29,
+     "top_of_base": 13.59,
+     "base_sessions": 118,
+     "pole_pct": 335.6,
+     "swing_stop": 10.29,
+     "lod_floor": 11.18,
+     "atr": 0.605,
+     "depth_pct": 45.1,
+     "outer_bases": [],
+     "fails": [
+      "Not stretched: under 4 daily ranges above the 50-day [PB 979]: 4.05"
+     ],
+     "note": "Base forming: a checklist item is not met yet. Price traded through an earlier line of this same base on 2026-12-16 (line 11.47) and is still under its top; the line is redrawn on the base's highs."
+    }
    }
   ],
   "PANW": [
+   {
+    "date": "2026-12-14",
+    "in_his_universe": true,
+    "leading_theme": false,
+    "grade": {
+     "status": "PAST_PIVOT",
+     "pivot": 410.23,
+     "stop": null,
+     "top_of_base": 432.33,
+     "base_sessions": 40,
+     "pole_pct": 34.5,
+     "swing_stop": 337.22,
+     "lod_floor": null,
+     "atr": null,
+     "depth_pct": null,
+     "outer_bases": null,
+     "fails": [],
+     "note": "Broke out of its base on 2026-12-03 through the line 410.23 (the night before it read WATCH); now +4.9% from the line."
+    }
+   },
    {
     "date": "2026-12-15",
     "in_his_universe": true,
@@ -1932,11 +2668,14 @@
      "swing_stop": 420.48,
      "lod_floor": 416.08,
      "atr": 25.417,
+     "depth_pct": 12.6,
+     "outer_bases": [],
      "fails": [
       "Tightening: 3 or more narrow days in the base [MB 60; PB 436] (measure: AQEv2, narrow = range under the base's average range): 2",
-      "Higher lows into the pivot [MB 63; PB 436] (measure: AQEv2, the last 3 sessions' lows each higher than the one before)",
+      "Higher lows into the pivot [MB 63; PB 436] (measure: ours, the base's lowest low 0 sessions old and today's low above the low 2 sessions back)",
       "Surfing the rising 10/20/50-day lines into the pivot [MB 67] (measure: AQEv2, above each, each higher than 5 sessions ago)"
-     ]
+     ],
+     "note": "Base forming: a checklist item is not met yet. It broke out of its earlier base (top 432.33) on 2026-12-03 through that base's line 410.23; this read is the new base that formed after it, top 481.24."
     }
    },
    {
@@ -1953,10 +2692,13 @@
      "swing_stop": 420.48,
      "lod_floor": 430.6,
      "atr": 25.003,
+     "depth_pct": 12.6,
+     "outer_bases": [],
      "fails": [
       "Tightening: 3 or more narrow days in the base [MB 60; PB 436] (measure: AQEv2, narrow = range under the base's average range): 2",
-      "Higher lows into the pivot [MB 63; PB 436] (measure: AQEv2, the last 3 sessions' lows each higher than the one before)"
-     ]
+      "Higher lows into the pivot [MB 63; PB 436] (measure: ours, the base's lowest low 1 sessions old and today's low above the low 2 sessions back)"
+     ],
+     "note": "Base forming: a checklist item is not met yet. It broke out of its earlier base (top 432.33) on 2026-12-03 through that base's line 410.23; this read is the new base that formed after it, top 481.24."
     }
    },
    {
@@ -1973,11 +2715,38 @@
      "swing_stop": 420.48,
      "lod_floor": 440.54,
      "atr": 24.3,
-     "fails": []
+     "depth_pct": 12.6,
+     "outer_bases": [],
+     "fails": [],
+     "note": "Base complete, waiting for its trigger: the buy line for the next session. Stop: the low of the trigger day, skip if that low is more than one daily range under the line (lod_floor); or the swing low. Price traded through an earlier line of this same base on 2026-12-16 (line 441.50) and is still under its top; the line is redrawn on the base's highs."
     }
    }
   ],
   "NTSK": [
+   {
+    "date": "2026-12-14",
+    "in_his_universe": true,
+    "leading_theme": false,
+    "grade": {
+     "status": "WATCH",
+     "pivot": 36.3,
+     "stop": 32.07,
+     "top_of_base": 37.7,
+     "base_sessions": 6,
+     "pole_pct": 104.8,
+     "swing_stop": 32.07,
+     "lod_floor": 33.82,
+     "atr": 2.482,
+     "depth_pct": 14.9,
+     "outer_bases": [],
+     "fails": [
+      "Volume drying up in the base [MB 61; PB 390, PB 508] (measure: AQEv2, base average under the 50-day average at the top)",
+      "Higher lows into the pivot [MB 63; PB 436] (measure: ours, the base's lowest low 1 sessions old and today's low above the low 2 sessions back)",
+      "Surfing the rising 10/20/50-day lines into the pivot [MB 67] (measure: AQEv2, above each, each higher than 5 sessions ago)"
+     ],
+     "note": "Base forming: a checklist item is not met yet."
+    }
+   },
    {
     "date": "2026-12-15",
     "in_his_universe": true,
@@ -1992,11 +2761,13 @@
      "swing_stop": 32.07,
      "lod_floor": 33.6,
      "atr": 2.499,
+     "depth_pct": 14.9,
+     "outer_bases": [],
      "fails": [
       "Volume drying up in the base [MB 61; PB 390, PB 508] (measure: AQEv2, base average under the 50-day average at the top)",
-      "Higher lows into the pivot [MB 63; PB 436] (measure: AQEv2, the last 3 sessions' lows each higher than the one before)",
       "Surfing the rising 10/20/50-day lines into the pivot [MB 67] (measure: AQEv2, above each, each higher than 5 sessions ago)"
-     ]
+     ],
+     "note": "Base forming: a checklist item is not met yet."
     }
    },
    {
@@ -2006,18 +2777,20 @@
     "grade": {
      "status": "WATCH",
      "pivot": 36.12,
-     "stop": 32.09,
+     "stop": 32.07,
      "top_of_base": 37.7,
      "base_sessions": 8,
      "pole_pct": 104.8,
-     "swing_stop": 32.09,
+     "swing_stop": 32.07,
      "lod_floor": 33.64,
      "atr": 2.481,
+     "depth_pct": 14.9,
+     "outer_bases": [],
      "fails": [
       "Volume drying up in the base [MB 61; PB 390, PB 508] (measure: AQEv2, base average under the 50-day average at the top)",
-      "Higher lows into the pivot [MB 63; PB 436] (measure: AQEv2, the last 3 sessions' lows each higher than the one before)",
       "Not stretched: under 4 daily ranges above the 50-day [PB 979]: 4.12"
-     ]
+     ],
+     "note": "Base forming: a checklist item is not met yet."
     }
    },
    {
@@ -2027,20 +2800,29 @@
     "grade": {
      "status": "WATCH",
      "pivot": 36.41,
-     "stop": 32.09,
+     "stop": 32.07,
      "top_of_base": 37.7,
      "base_sessions": 9,
      "pole_pct": 104.8,
-     "swing_stop": 32.09,
+     "swing_stop": 32.07,
      "lod_floor": 33.84,
      "atr": 2.566,
+     "depth_pct": 14.9,
+     "outer_bases": [],
      "fails": [
-      "Volume drying up in the base [MB 61; PB 390, PB 508] (measure: AQEv2, base average under the 50-day average at the top)",
-      "Higher lows into the pivot [MB 63; PB 436] (measure: AQEv2, the last 3 sessions' lows each higher than the one before)"
-     ]
+      "Volume drying up in the base [MB 61; PB 390, PB 508] (measure: AQEv2, base average under the 50-day average at the top)"
+     ],
+     "note": "Base forming: a checklist item is not met yet. Price traded through an earlier line of this same base on 2026-12-16 (line 36.10) and is still under its top; the line is redrawn on the base's highs."
     }
    }
   ]
+ },
+ "ready_list": {
+  "file": "aqev2/daily_scan/pack/valen_mb_ready_nights.csv",
+  "nights": 4792,
+  "names": 653,
+  "traded_next_day": 2188,
+  "what": "date = the night of the read (READY, not stretched, in his universe); the trade is the next session through `line`"
  },
  "execution_list_17_dec": [
   {
@@ -2072,8 +2854,8 @@
    "trigger": 151.78,
    "top_of_base": 156.63,
    "skip_floor": 143.75,
-   "swing_stop": 135.28,
-   "swing_stop_ranges": 2.06,
+   "swing_stop": 124.4,
+   "swing_stop_ranges": 3.41,
    "dollar_vol_m": 92.1
   },
   {
@@ -2083,9 +2865,53 @@
    "trigger": 64.11,
    "top_of_base": 67.23,
    "skip_floor": 61.0,
-   "swing_stop": 58.97,
-   "swing_stop_ranges": 1.65,
+   "swing_stop": 58.89,
+   "swing_stop_ranges": 1.68,
    "dollar_vol_m": 43.8
+  },
+  {
+   "ticker": "CHEF",
+   "name": "The Chefs' Warehouse, Inc.",
+   "close": 114.38,
+   "trigger": 115.47,
+   "top_of_base": 118.51,
+   "skip_floor": 111.7,
+   "swing_stop": 103.65,
+   "swing_stop_ranges": 3.14,
+   "dollar_vol_m": 47.0
+  },
+  {
+   "ticker": "NEO",
+   "name": "NeoGenomics, Inc.",
+   "close": 18.21,
+   "trigger": 18.48,
+   "top_of_base": 20.15,
+   "skip_floor": 17.62,
+   "swing_stop": 16.73,
+   "swing_stop_ranges": 2.03,
+   "dollar_vol_m": 29.3
+  },
+  {
+   "ticker": "CPNG",
+   "name": "Coupang, Inc.",
+   "close": 17.52,
+   "trigger": 18.76,
+   "top_of_base": 19.61,
+   "skip_floor": 18.12,
+   "swing_stop": 17.1,
+   "swing_stop_ranges": 2.6,
+   "dollar_vol_m": 235.9
+  },
+  {
+   "ticker": "OC",
+   "name": "Owens Corning",
+   "close": 129.26,
+   "trigger": 159.79,
+   "top_of_base": 159.91,
+   "skip_floor": 154.12,
+   "swing_stop": 124.89,
+   "swing_stop_ranges": 6.15,
+   "dollar_vol_m": 150.7
   }
  ],
  "limits": [

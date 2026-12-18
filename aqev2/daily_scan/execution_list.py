@@ -23,6 +23,10 @@ from pathlib import Path
 
 import setups as SU
 
+REACH_ATR = 2.0   # ours (18 Dec): his text is silent on how far under the line a READY name may close. A long base can read
+                  # READY with the close far under its line (OC on 17 Dec: 23% under); such a name cannot trigger in a normal
+                  # session, so it is shown, labelled, and kept out of the clean count. A reading, not his rule.
+
 SOURCE = ("Valen's Momentum Breakout checklist (his Model Book, MB 55-73) and Execution List (playbook PB 22, PB 220); "
           "stops PB 477, PB 662; skip rules PB 979, PB 985")
 
@@ -38,6 +42,8 @@ def build(rows: list[dict], session: str) -> dict:
         trig, atr = mb.get("pivot"), mb.get("atr")
         swing = mb.get("swing_stop")
         dv = r.get("dollar_vol_m")
+        close = r.get("close")
+        away = None if not (trig and atr and close) else round((trig - close) / atr, 2)
         out.append({
             "ticker": r["ticker"], "name": r.get("name"), "sector": r.get("sector"), "close": r.get("close"),
             "trigger": trig, "top_of_base": mb.get("top_of_base"), "base_sessions": mb.get("base_sessions"),
@@ -46,19 +52,23 @@ def build(rows: list[dict], session: str) -> dict:
             "skip_floor": mb.get("lod_floor"), "daily_range": atr,
             "swing_stop": swing,
             "swing_stop_ranges": None if not (trig and atr and swing) else round((trig - swing) / atr, 2),
+            "line_ranges_above_close": away, "in_reach": None if away is None else away <= REACH_ATR,
             "past_buy_limit": None if not trig else round(trig * (1 + SU.MB_PAST_BUY_PCT / 100), 2),
             "dollar_vol_m": dv, "over_1bn": None if dv is None else dv >= SU.MB_EXEC_DOLLAR_VOL / 1e6,
             "groups_ok": (L.get("groups") or {}).get("ok"), "leader_ok": (L.get("leader") or {}).get("ok"),
             "no_buy": r.get("no_buy") or [], "warnings": r.get("warnings") or [],
             "checks": [{"rule": c["rule"], "value": c["value"], "result": c["result"]} for c in mb.get("checks") or []],
         })
-    out.sort(key=lambda x: (bool(x["no_buy"]), not (x["groups_ok"] and x["leader_ok"]), -(x["dollar_vol_m"] or 0)))
-    clean = [x for x in out if not x["no_buy"] and x["groups_ok"] and x["leader_ok"]]
+    out.sort(key=lambda x: (x["in_reach"] is False, bool(x["no_buy"]), not (x["groups_ok"] and x["leader_ok"]), -(x["dollar_vol_m"] or 0)))
+    clean = [x for x in out if not x["no_buy"] and x["groups_ok"] and x["leader_ok"] and x["in_reach"] is not False]
+    far = [x["ticker"] for x in out if x["in_reach"] is False]
     return {"status": "OK", "session": session, "source": SOURCE, "armed": False,
             "note": "Research list: not armed, not in the trigger book or the funnel. Waits for the PM.",
-            "count": len(out), "clean": len(clean),
+            "count": len(out), "clean": len(clean), "far_from_line": far,
             "headline": (f"{len(out)} names read READY on his Momentum Breakout checklist at the {session} close; "
-                         f"{len(clean)} of them are in a strong group, a leader, and clear of the no-buy list."),
+                         f"{len(clean)} of them are in a strong group, a leader, clear of the no-buy list, and within "
+                         f"{REACH_ATR:g} daily ranges of the line"
+                         + (f"; {len(far)} closed more than {REACH_ATR:g} ranges under the line ({', '.join(far)})." if far else ".")),
             "names": out}
 
 

@@ -122,9 +122,13 @@ def test_execution_list_and_premarket_confirm():
             {"ticker": "BBB", "close": 10.0, "momentum_breakout": {"status": "WATCH"}},
             {"ticker": "CCC", "close": 49.0, "dollar_vol_m": 60.0, "no_buy": ["earnings in 2 sessions"], "warnings": [],
              "layers": {"groups": {"ok": False}, "leader": {"ok": True}},
-             "momentum_breakout": {"status": "READY", "pivot": 50.0, "atr": 2.0, "swing_stop": 47.0, "lod_floor": 48.0, "checks": []}}]
+             "momentum_breakout": {"status": "READY", "pivot": 50.0, "atr": 2.0, "swing_stop": 47.0, "lod_floor": 48.0, "checks": []}},
+            {"ticker": "DDD", "close": 80.0, "dollar_vol_m": 5000.0, "no_buy": [], "warnings": [],          # a long base, far under its line
+             "layers": {"groups": {"ok": True}, "leader": {"ok": True}},
+             "momentum_breakout": {"status": "READY", "pivot": 100.0, "atr": 3.0, "swing_stop": 75.0, "lod_floor": 97.0, "checks": []}}]
     ex = EL.build(rows, "2026-12-17")
-    assert [x["ticker"] for x in ex["names"]] == ["AAA", "CCC"] and ex["clean"] == 1 and ex["armed"] is False
+    assert [x["ticker"] for x in ex["names"]] == ["AAA", "CCC", "DDD"] and ex["clean"] == 1 and ex["armed"] is False
+    assert ex["far_from_line"] == ["DDD"] and ex["names"][-1]["line_ranges_above_close"] == pytest.approx(6.67, abs=0.01)
     a = ex["names"][0]
     assert a["trigger"] == 100.0 and a["skip_floor"] == 97.0 and a["swing_stop_ranges"] == pytest.approx(1.67, abs=0.01)
     assert a["past_buy_limit"] == 105.0 and a["over_1bn"] is True
@@ -151,6 +155,62 @@ def test_real_file_three_names_on_17_dec():
     for tk in ("BB", "PANW", "NTSK"):
         df = p[(p["ticker"] == tk) & (p["date"] <= "2026-12-17")].sort_values("date").tail(400)
         read[tk] = SU.grade_momentum_breakout(SU.Bars(df))
-    assert read["BB"] is None                                   # new highs every day: no base
+    assert read["BB"]["status"] == "WATCH"                    # inside its five-month base from 13.59, stretched on 17 Dec
+    assert read["BB"]["top_of_base"] == pytest.approx(13.59) and read["BB"]["base_sessions"] > 100
     assert read["PANW"]["status"] == "READY" and read["PANW"]["pivot"] == pytest.approx(464.84)
     assert read["NTSK"]["status"] == "WATCH"
+
+
+@pytest.mark.skipif(not PANEL.exists(), reason="AQEv2 price file not present (gitignored)")
+def test_real_file_bb_long_base_is_seen():
+    """PM 18 Dec: BB had a long base (13 Jul to 27 Nov) and a two-week flag on top of it. The grader must see both,
+    and never read "no base" on 15-17 Dec."""
+    p = pd.read_parquet(PANEL, filters=[("ticker", "==", "BB")])
+    p["date"] = pd.to_datetime(p["date"])
+    if p["date"].max() < pd.Timestamp("2026-12-17"):
+        pytest.skip("price file older than 17 Dec 2026")
+    p = p.sort_values("date")
+    g = {d: SU.grade_momentum_breakout(SU.Bars(p[p["date"] <= d])) for d in ("2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17")}
+    assert all(x is not None for x in g.values())
+    f = g["2026-12-14"]
+    assert f["status"] == "READY" and f["pivot"] == pytest.approx(10.98) and f["top_of_base"] == pytest.approx(11.47)
+    assert f["outer_bases"][0]["top_high"] == pytest.approx(13.59) and f["outer_bases"][0]["sessions"] > 100
+
+
+def long_base_chart(flag: bool):
+    """A 3x pole, then an 80-session base well under the top (flat lows, capped highs, falling volume). With flag=True:
+    a 35% run off the base low to a new top still under the old one, then an 8-session flag."""
+    c = list(10 * np.cumprod(np.full(200, 1.001)))
+    o, h, l_, v = [x * 0.999 for x in c], [x * 1.02 for x in c], [x * 0.98 for x in c], [1e6] * 200
+    for _ in range(40):
+        p = c[-1]
+        o.append(p * 1.001); c.append(p * 1.03); h.append(p * 1.045); l_.append(p * 0.995); v.append(2e6)
+    top = max(h)
+    for i in range(80):
+        w = 0.80 + 0.04 * np.sin(i / 4)
+        o.append(top * w); h.append(top * (w + 0.03)); l_.append(top * (w - 0.04)); c.append(top * (w + 0.01)); v.append(0.7e6)
+    if flag:
+        p = top * 0.77
+        for _ in range(10):
+            o.append(p); p *= 1.025; c.append(p); h.append(p * 1.01); l_.append(c[-2] * 0.995); v.append(1.5e6)
+        ft = max(h[-10:])
+        for x, y, z in zip((0.995, 0.993, 0.991, 0.988, 0.985, 0.982, 0.979, 0.971), (0.950, 0.952, 0.954, 0.956, 0.958, 0.960, 0.962, 0.964),
+                           (0.962, 0.964, 0.966, 0.968, 0.970, 0.972, 0.975, 0.974)):
+            o.append(ft * (x + y) / 2); h.append(ft * x); l_.append(ft * y); c.append(ft * z); v.append(0.5e6)
+    return frame(o, h, l_, c, v), top
+
+
+def test_long_base_is_read_not_blinded():
+    df, top = long_base_chart(flag=False)
+    g = SU.grade_momentum_breakout(SU.Bars(df))
+    assert g is not None and g["top_of_base"] == pytest.approx(top, abs=0.01) and g["base_sessions"] == 80
+    assert any(x["rule"].startswith("Base: length") and x["value"].startswith("80 sessions") for x in g["checks"])
+
+
+def test_flag_on_top_of_a_long_base_names_both():
+    df, top = long_base_chart(flag=True)
+    g = SU.grade_momentum_breakout(SU.Bars(df))
+    assert g is not None and g["top_of_base"] < top and g["base_sessions"] == 8
+    assert g["outer_bases"] and g["outer_bases"][0]["top_high"] == pytest.approx(top, abs=0.01)
+    base = next(x for x in g["checks"] if x["rule"].startswith("Base: length"))
+    assert "on top of a 98-session base" in base["value"]

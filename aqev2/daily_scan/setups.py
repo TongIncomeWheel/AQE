@@ -449,8 +449,16 @@ def grade_htf(b: Bars) -> dict | None:
 MB_POLE_MIN_PCT = 30.0        # MB 56 "Prior pole - big move >=30% into the base"; PB 435 "First a big move, 30% or more"
 MB_POLE_MAX_BARS = 40         # pole window: his example ran ~7 weeks (PB 482, APPS mid-May to 6 Jul); the archived
                               # handbook's pole is "<= 8 weeks" (HB_HTF_POLE_MAX_BARS). His MB checklist gives no window.
-MB_BASE_MIN_BARS = 5          # base length: NOT a rule in his material. His examples: "rests for a week or two" (PB 478),
-MB_BASE_MAX_BARS = 25         # "three and a half weeks of rest" (PB 482), "five weeks of rest" (PB 336): one to five weeks.
+                              # Ours: the window is the longer of 40 sessions and the base's own length (a long rest can
+                              # follow a long run; MB 56 "big move >=30% into the base" names no time).
+MB_BASE_MIN_BARS = 5          # base length: NOT a rule in his material (ours: at least a week of rest). His examples:
+                              # "rests for a week or two" (PB 478), "three and a half weeks" (PB 482), "five weeks" (PB 336).
+MB_BASE_LOOKBACK = 130        # ours, 18 Dec fix: how far back a base's top may sit (about 6 months). His text sets NO maximum
+                              # length for a momentum breakout base ("A strong stock rests in a base, then clears the top of
+                              # it", PB 406), so the reading is long enough not to miss a long base (BB: 13 Jul to 27 Nov).
+                              # Was 25 sessions, which made BB's 5-month base invisible.
+MB_PAST_LOOKBACK = 10         # ours: after a base's line is crossed, how many sessions the grade keeps naming that base
+                              # (PAST_PIVOT) instead of reading nothing. 18 Dec fix: BB read "no base" on the days it broke out.
 MB_NARROW_MIN = 3             # MB 60 "Tightening series - >=3 visibly narrow-range days pre-trigger"; PB 436
 MB_TRIGGER_RANGE_PCT = 4.0    # MB 69 "Day-1 range expansion >=4%"; PB 436 "the range expands 4% or more"
 MB_TRIGGER_BIGGER_THAN = 5    # MB 69 "bar visibly bigger than last 5-10" (the shorter count, 5)
@@ -460,9 +468,12 @@ MB_STRETCH_ATR = 4.0          # PB 979 no-buy: "4 or more daily ranges above the
 MB_PAST_BUY_PCT = 5.0         # PB 979 no-buy: "or more than 5% past the buy point"
 MB_STOP_MAX_ATR = 1.0         # PB 985 no-buy: "The stop is more than one daily range away"; PB 388 "At 100%, I skip"
 MB_LOD_BEST_ATR = 0.65        # PB 388 "I want it under 60-70% when I buy, for the best results" (a reading)
-MB_HL_BARS = 3                # "Higher lows forming into the pivot" (MB 63): measure AQEv2, the last 3 sessions' lows each
-                              # higher than the one before. Chosen after reading PANW's chart (undercut 15 Dec, then higher
-                              # lows); the other measure (the base's second-half low over its first-half low) is reported too.
+MB_HL_BARS = 3                # the OLD higher-lows reading (variant "last3"): the last 3 sessions' lows each higher than the
+                              # one before. It failed BB's flag on 14 Dec (10.50, 10.30, 10.54) and was chosen after reading
+                              # PANW's chart, so it is no longer the default.
+MB_HL_TURN = 2                # "Higher lows forming into the pivot" (MB 63) has no measure in his text. Ours (default, 18 Dec
+                              # fix): the base's lowest low is at least 2 sessions old and today's low is above the low of two
+                              # sessions back: lows turning up into the pivot. Variants "halves" and "last3" are measured too.
 MB_EXEC_DOLLAR_VOL = 1e9      # PB 220 Execution List: "Ideally these trade more than $1 billion a day" (a reading)
 MB_SOURCES = {
     "pole": "MB 56; PB 435", "pole_linear": "MB 57 (no number in his material)", "young": "MB 58; PB 389, PB 980",
@@ -483,21 +494,54 @@ def mb_trendline(h: np.ndarray, top: int, t: int) -> tuple[float, float]:
     return slope, float(h[top] + slope * (t + 1 - top))
 
 
-def mb_read(o, h, l, c, v, sma10, sma20, sma50, atr, vol50, t: int, hl_measure: str = "last3") -> dict | None:
+def mb_tops(h: np.ndarray, t: int) -> list[int]:
+    """Candidate tops of a base on the close of session t, newest first: every high in the last MB_BASE_LOOKBACK sessions
+    (at least MB_BASE_MIN_BARS before t) that no later high, today included, has exceeded. The newest is the innermost
+    base (a flag), the older ones the bases it sits on (base on base)."""
+    a = max(0, t - MB_BASE_LOOKBACK)
+    z = t - MB_BASE_MIN_BARS
+    if z < a:
+        return []
+    seg = h[a:t + 1]
+    later = np.maximum.accumulate(seg[::-1])[::-1]          # max of seg[k:], k = 0..
+    nxt = np.append(later[1:], -np.inf)                       # max of the highs after k
+    ks = np.flatnonzero(seg[:z - a + 1] > nxt[:z - a + 1])
+    return [int(a + k) for k in ks[::-1]]
+
+
+def _mb_pole(l: np.ndarray, h: np.ndarray, top: int, t: int) -> tuple[int, float]:
+    win = max(MB_POLE_MAX_BARS, t - top)
+    p0 = max(0, top - win)
+    lo = p0 + int(np.argmin(l[p0:top + 1]))
+    return lo, ((h[top] / l[lo] - 1) * 100 if l[lo] > 0 else 0.0)
+
+
+def mb_read(o, h, l, c, v, sma10, sma20, sma50, atr, vol50, t: int, hl_measure: str = "turn") -> dict | None:
     """The night-before read of his Momentum Breakout checklist on the close of session t (index into the arrays).
-    None when there is no base after a prior move of 30%+. Pure: arrays in, dict out; no bar after t is read."""
-    if t < MB_POLE_MAX_BARS + MB_BASE_MAX_BARS + 5 or t >= len(c):
+    The base graded is the newest one with a prior move of 30%+ into it (MB 56): a flag on top of a long base when price
+    ran 30%+ off the long base's low into the flag, otherwise the long base itself (ours, see the chain below); the older
+    bases it sits on are reported as `outer`. None when no base in the last MB_BASE_LOOKBACK sessions has a 30%+ move into it. Pure: no bar after t."""
+    if t < MB_POLE_MAX_BARS + MB_BASE_MIN_BARS + 5 or t >= len(c):
         return None
-    w0 = t - MB_BASE_MAX_BARS
-    top = w0 + int(np.argmax(h[w0:t + 1]))                     # the top of the base: highest high of the last 5 weeks
+    # Bases nest, oldest first: the outermost top needs a 30%+ move into it; a later top is a NEW base on top of it only
+    # if price ran 30%+ into it from the low after the outer top (the flag on top of a base). A later top without that
+    # run is a lower high inside the same base (its highs make the buy line). Ours: his text has no base-on-base rule.
+    chain = []
+    for k in mb_tops(h, t)[::-1]:
+        if not chain:
+            lo_k, pp = _mb_pole(l, h, k, t)
+        else:
+            q = chain[-1][0]
+            lo_k = q + 1 + int(np.argmin(l[q + 1:k + 1]))
+            pp = (h[k] / l[lo_k] - 1) * 100 if l[lo_k] > 0 else 0.0
+        if pp >= MB_POLE_MIN_PCT:
+            chain.append((k, lo_k, pp))
+    if not chain:
+        return None
+    top, pole_lo, pole_pct = chain[-1]
+    outer = [{"top": k, "top_high": round(float(h[k]), 2), "sessions": t - k, "pole_pct": round(pp, 1),
+              "depth_pct": round((1 - float(np.min(l[k + 1:t + 1])) / float(h[k])) * 100, 1)} for k, _, pp in chain[-2::-1]]
     base_len = t - top
-    if base_len < MB_BASE_MIN_BARS:
-        return None                                             # still running, or resting under a week: no base yet
-    p0 = max(0, top - MB_POLE_MAX_BARS)
-    pole_lo = p0 + int(np.argmin(l[p0:top + 1]))
-    pole_pct = (h[top] / l[pole_lo] - 1) * 100 if l[pole_lo] > 0 else 0.0
-    if pole_pct < MB_POLE_MIN_PCT:
-        return None
     rng = h - l
     base = slice(top + 1, t + 1)
     base_rng = float(np.mean(rng[base]))
@@ -506,7 +550,10 @@ def mb_read(o, h, l, c, v, sma10, sma20, sma50, atr, vol50, t: int, hl_measure: 
     hl_halves = float(np.min(l[second])) > float(np.min(l[first]))
     lows = l[t - MB_HL_BARS + 1:t + 1]
     hl_last3 = bool(np.all(np.diff(lows) > 0))
-    higher_lows = hl_last3 if hl_measure == "last3" else hl_halves
+    low_pos = top + 1 + int(np.argmin(l[top + 1:t + 1]))
+    hl_turn = bool(t - low_pos >= MB_HL_TURN and l[t] > l[t - MB_HL_TURN])
+    higher_lows = {"last3": hl_last3, "halves": hl_halves}.get(hl_measure, hl_turn)
+    depth = (1 - float(l[low_pos]) / float(h[top])) * 100
     v_top = vol50[top] if np.isfinite(vol50[top]) else np.nan
     dry = bool(np.isfinite(v_top) and v_top > 0 and float(np.mean(v[base])) < v_top)
     day_before = bool(c[t] < c[t - 1] or rng[t] < base_rng)
@@ -521,7 +568,8 @@ def mb_read(o, h, l, c, v, sma10, sma20, sma50, atr, vol50, t: int, hl_measure: 
     slope, line_next = mb_trendline(h, top, t)
     a = float(atr[t]) if np.isfinite(atr[t]) else None
     stretch = (c[t] - sma50[t]) / a if a and np.isfinite(sma50[t]) else None
-    low_swing = float(np.min(lows)) if hl_measure == "last3" else float(np.min(l[second]))
+    low_swing = (float(np.min(lows)) if hl_measure == "last3" else float(np.min(l[second])) if hl_measure == "halves"
+                 else float(np.min(l[max(top + 1, t - 4):t + 1])))   # ours: the lowest low of the last 5 sessions of the base
     checks = [
         _check(f"Prior pole: a move of {MB_POLE_MIN_PCT:.0f}% or more into the base [{MB_SOURCES['pole']}]",
                f"{pole_pct:.0f}% in {top - pole_lo} sessions", PASS, hard=True),
@@ -533,9 +581,15 @@ def mb_read(o, h, l, c, v, sma10, sma20, sma50, atr, vol50, t: int, hl_measure: 
         _check(f"Volume drying up in the base [{MB_SOURCES['dry']}] (measure: AQEv2, base average under the 50-day "
                "average at the top)", None, PASS if dry else FAIL),
         _check(f"Orderly base, no big red bars [{MB_SOURCES['orderly']}]", f"{big_red} red bars over 1.5x the base's range", INFO),
-        _check(f"Higher lows into the pivot [{MB_SOURCES['higher_lows']}] (measure: AQEv2, " +
+        _check(f"Higher lows into the pivot [{MB_SOURCES['higher_lows']}] (measure: ours, " +
                (f"the last {MB_HL_BARS} sessions' lows each higher than the one before)" if hl_measure == "last3" else
-                "the low of the base's second half above the low of its first half)"), None, PASS if higher_lows else FAIL),
+                "the low of the base's second half above the low of its first half)" if hl_measure == "halves" else
+                f"the base's lowest low {t - low_pos} sessions old and today's low above the low {MB_HL_TURN} sessions back)"),
+               None, PASS if higher_lows else FAIL),
+        _check("Base: length, depth, and the bases it sits on [his text gives no number for a momentum breakout base]",
+               f"{base_len} sessions, {depth:.0f}% deep" + ("; on top of " + "; ".join(
+                   f"a {x['sessions']}-session base from {x['top_high']:.2f} ({x['depth_pct']:.0f}% deep)" for x in outer[:2])
+                   if outer else ""), INFO),
         _check(f"Day before the trigger: narrow or down [{MB_SOURCES['day_before']}] (measure: AQEv2, a lower close or a "
                "range under the base's average)", None, PASS if day_before else NOT_YET),
         _check(f"Inside bar right before the trigger [{MB_SOURCES['inside']}]", None, INFO),
@@ -545,7 +599,8 @@ def mb_read(o, h, l, c, v, sma10, sma20, sma50, atr, vol50, t: int, hl_measure: 
         _check(f"Not stretched: under {MB_STRETCH_ATR:g} daily ranges above the 50-day [{MB_SOURCES['stretch']}]",
                _r(stretch), PASS if stretch is not None and stretch < MB_STRETCH_ATR else FAIL),
     ]
-    return {"top": top, "base_len": base_len, "pole_lo": pole_lo, "pole_pct": round(pole_pct, 1),
+    return {"top": top, "base_len": base_len, "pole_lo": pole_lo, "pole_pct": round(pole_pct, 1), "depth_pct": round(depth, 1),
+            "outer": outer, "hl_turn": hl_turn, "low_pos": low_pos,
             "top_high": round(float(h[top]), 2), "trend_slope": round(slope, 4), "trigger_next": round(line_next, 2),
             "swing_low": round(low_swing, 2), "stop_swing": round(low_swing - 0.01, 2), "atr": None if a is None else round(a, 3),
             "stretch_atr": None if stretch is None else round(stretch, 2), "narrow_days": narrow, "dry": dry,
@@ -603,16 +658,52 @@ def grade_momentum_breakout(b: Bars) -> dict | None:
                       swing_stop=prev["stop_swing"], lod_atr=td["lod_atr"], sources=MB_SOURCES,
                       note="Traded through the buy line today; stop = the low of the day (PB 477).")
     r = mb_read(*args, t)
+    brk = _mb_recent_break(b, args, t)
     if r is None:
-        return None
+        if brk is None:
+            return None
+        past = (b.c[t] / brk["line"] - 1) * 100
+        return _grade("09b", "Momentum breakout", PAST_PIVOT, [], brk["checks"], pivot=brk["line"], stop=None,
+                      top_of_base=brk["top_high"], base_sessions=brk["base_len"], pole_pct=brk["pole_pct"],
+                      swing_stop=brk["stop_swing"], recent_break=brk["info"], sources=MB_SOURCES,
+                      note=(f"Broke out of its base on {brk['info']['date']} through the line {brk['line']:.2f} (the night before "
+                            f"it read {brk['info']['status_before']}); now {past:+.1f}% from the line."))
     status, fails = _status(r["checks"], triggered=False)
+    note = ("Base complete, waiting for its trigger: the buy line for the next session. Stop: the low of the trigger day, skip "
+            "if that low is more than one daily range under the line (lod_floor); or the swing low." if status == READY
+            else "Base forming: a checklist item is not met yet.")
+    if brk is not None and brk["top"] < r["top"]:
+        note += (f" It broke out of its earlier base (top {brk['top_high']:.2f}) on {brk['info']['date']} through that base's "
+                 f"line {brk['line']:.2f}; this read is the new base that formed after it, top {r['top_high']:.2f}.")
+    elif brk is not None and brk["top"] == r["top"]:
+        note += (f" Price traded through an earlier line of this same base on {brk['info']['date']} (line {brk['line']:.2f}) "
+                 "and is still under its top; the line is redrawn on the base's highs.")
+    elif brk is not None:
+        note += (f" It already broke out of an inner base on {brk['info']['date']} (line {brk['line']:.2f}, top "
+                 f"{brk['top_high']:.2f}, {brk['info']['status_before']} the night before); this read is the older base "
+                 f"under it, top {r['top_high']:.2f}.")
     return _grade("09b", "Momentum breakout", status, fails, r["checks"], pivot=r["trigger_next"], stop=r["stop_swing"],
                   top_of_base=r["top_high"], base_sessions=r["base_len"], pole_pct=r["pole_pct"], swing_stop=r["stop_swing"],
+                  depth_pct=r["depth_pct"], outer_bases=r["outer"], recent_break=None if brk is None else brk["info"],
                   atr=r["atr"], lod_floor=None if r["atr"] is None else round(r["trigger_next"] - MB_STOP_MAX_ATR * r["atr"], 2),
-                  sources=MB_SOURCES,
-                  note=("Base complete, waiting for its trigger: the buy line for the next session. Stop: the low of the "
-                        "trigger day, skip if that low is more than one daily range under the line (lod_floor); or the "
-                        "swing low." if status == READY else "Base forming: a checklist item is not met yet."))
+                  sources=MB_SOURCES, note=note)
+
+
+def _mb_recent_break(b: Bars, args: tuple, t: int) -> dict | None:
+    """The latest base (inside MB_PAST_LOOKBACK sessions) whose buy line was traded through, and price still above that
+    base's lowest low: so a breakout day never reads as "no base". Today's own break is handled by the trigger path."""
+    for k in range(t - 2, max(0, t - 1 - MB_PAST_LOOKBACK), -1):
+        rk = mb_read(*args, k)
+        if rk is None or not b.h[k + 1] > rk["trigger_next"]:
+            continue
+        if b.c[t] <= b.l[rk["low_pos"]]:
+            return None                                          # fell back through the base: the breakout failed
+        st, _ = _status(rk["checks"], triggered=False)
+        return {"line": rk["trigger_next"], "top": rk["top"], "top_high": rk["top_high"], "base_len": rk["base_len"], "pole_pct": rk["pole_pct"],
+                "stop_swing": rk["stop_swing"], "checks": rk["checks"],
+                "info": {"date": str(b.dates[k + 1]), "line": rk["trigger_next"], "status_before": st,
+                         "top_of_base": rk["top_high"], "base_sessions": rk["base_len"]}}
+    return None
 
 
 # ---------------------------------------------------------------------------
