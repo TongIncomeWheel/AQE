@@ -439,6 +439,183 @@ def grade_htf(b: Bars) -> dict | None:
 
 
 # ---------------------------------------------------------------------------
+# 09b — Momentum breakout, Valen's method AS WRITTEN (PM, 18 Dec 2026: "Follow his").
+# Sits ALONGSIDE the high tight flag (09): his playbook calls the high tight flag "the fast version" of it (PB 406, 478).
+# Sources, cited on every constant: MB = his Model Book "Momentum Breakout" checklist (Add to the Model Book form,
+# lines 55-73 of the extracted text); PB = his playbook text (line numbers of the extracted text).
+# A rule his material names WITHOUT a number is shown as a reading (INFO), never a gate. Where the daily bars need a
+# way to measure one of his rules, the measure is marked "measure: AQEv2" in the check's text.
+# ---------------------------------------------------------------------------
+MB_POLE_MIN_PCT = 30.0        # MB 56 "Prior pole - big move >=30% into the base"; PB 435 "First a big move, 30% or more"
+MB_POLE_MAX_BARS = 40         # pole window: his example ran ~7 weeks (PB 482, APPS mid-May to 6 Jul); the archived
+                              # handbook's pole is "<= 8 weeks" (HB_HTF_POLE_MAX_BARS). His MB checklist gives no window.
+MB_BASE_MIN_BARS = 5          # base length: NOT a rule in his material. His examples: "rests for a week or two" (PB 478),
+MB_BASE_MAX_BARS = 25         # "three and a half weeks of rest" (PB 482), "five weeks of rest" (PB 336): one to five weeks.
+MB_NARROW_MIN = 3             # MB 60 "Tightening series - >=3 visibly narrow-range days pre-trigger"; PB 436
+MB_TRIGGER_RANGE_PCT = 4.0    # MB 69 "Day-1 range expansion >=4%"; PB 436 "the range expands 4% or more"
+MB_TRIGGER_BIGGER_THAN = 5    # MB 69 "bar visibly bigger than last 5-10" (the shorter count, 5)
+MB_MAX_UP_DAYS = 2            # MB 70 "<=2 up-days before the trigger (not buying day 3)"
+MB_CLOSE_TOP = 0.70           # MB 71 "Closed >=70% of the day's range"; PB 436 "the close lands in the top 30%"
+MB_STRETCH_ATR = 4.0          # PB 979 no-buy: "4 or more daily ranges above the 50-day"
+MB_PAST_BUY_PCT = 5.0         # PB 979 no-buy: "or more than 5% past the buy point"
+MB_STOP_MAX_ATR = 1.0         # PB 985 no-buy: "The stop is more than one daily range away"; PB 388 "At 100%, I skip"
+MB_LOD_BEST_ATR = 0.65        # PB 388 "I want it under 60-70% when I buy, for the best results" (a reading)
+MB_HL_BARS = 3                # "Higher lows forming into the pivot" (MB 63): measure AQEv2, the last 3 sessions' lows each
+                              # higher than the one before. Chosen after reading PANW's chart (undercut 15 Dec, then higher
+                              # lows); the other measure (the base's second-half low over its first-half low) is reported too.
+MB_EXEC_DOLLAR_VOL = 1e9      # PB 220 Execution List: "Ideally these trade more than $1 billion a day" (a reading)
+MB_SOURCES = {
+    "pole": "MB 56; PB 435", "pole_linear": "MB 57 (no number in his material)", "young": "MB 58; PB 389, PB 980",
+    "narrow": "MB 60; PB 436", "dry": "MB 61; PB 390, PB 508", "orderly": "MB 62 (no number in his material)",
+    "higher_lows": "MB 63; PB 436", "day_before": "MB 64; PB 436", "inside": "MB 65 (bonus)", "converge": "MB 66 (bonus); PB 436",
+    "surf": "MB 67", "pivot": "PB 407, PB 478 (the line across the flag highs)", "stop": "PB 419, PB 477, PB 662 (low of the day or the swing low)",
+    "stretch": "PB 979", "one_range": "PB 985, PB 388",
+}
+
+
+def mb_trendline(h: np.ndarray, top: int, t: int) -> tuple[float, float]:
+    """His buy line (PB 478: "the trendline drawn across the flag highs, not a horizontal level"): from the top of the
+    base, the falling line that no later high in the base rises above. Returns (slope per session, its value on the
+    NEXT session). Highs that do not fall give a flat line at the top of the base (PB 407 "the top of the base")."""
+    js = np.arange(top + 1, t + 1)
+    slope = float(np.max((h[js] - h[top]) / (js - top))) if len(js) else 0.0
+    slope = min(slope, 0.0)
+    return slope, float(h[top] + slope * (t + 1 - top))
+
+
+def mb_read(o, h, l, c, v, sma10, sma20, sma50, atr, vol50, t: int, hl_measure: str = "last3") -> dict | None:
+    """The night-before read of his Momentum Breakout checklist on the close of session t (index into the arrays).
+    None when there is no base after a prior move of 30%+. Pure: arrays in, dict out; no bar after t is read."""
+    if t < MB_POLE_MAX_BARS + MB_BASE_MAX_BARS + 5 or t >= len(c):
+        return None
+    w0 = t - MB_BASE_MAX_BARS
+    top = w0 + int(np.argmax(h[w0:t + 1]))                     # the top of the base: highest high of the last 5 weeks
+    base_len = t - top
+    if base_len < MB_BASE_MIN_BARS:
+        return None                                             # still running, or resting under a week: no base yet
+    p0 = max(0, top - MB_POLE_MAX_BARS)
+    pole_lo = p0 + int(np.argmin(l[p0:top + 1]))
+    pole_pct = (h[top] / l[pole_lo] - 1) * 100 if l[pole_lo] > 0 else 0.0
+    if pole_pct < MB_POLE_MIN_PCT:
+        return None
+    rng = h - l
+    base = slice(top + 1, t + 1)
+    base_rng = float(np.mean(rng[base]))
+    narrow = int(np.sum(rng[base] < base_rng))
+    first, second = slice(top + 1, top + 1 + base_len // 2), slice(top + 1 + base_len // 2, t + 1)
+    hl_halves = float(np.min(l[second])) > float(np.min(l[first]))
+    lows = l[t - MB_HL_BARS + 1:t + 1]
+    hl_last3 = bool(np.all(np.diff(lows) > 0))
+    higher_lows = hl_last3 if hl_measure == "last3" else hl_halves
+    v_top = vol50[top] if np.isfinite(vol50[top]) else np.nan
+    dry = bool(np.isfinite(v_top) and v_top > 0 and float(np.mean(v[base])) < v_top)
+    day_before = bool(c[t] < c[t - 1] or rng[t] < base_rng)
+    rising = lambda ma: bool(t >= 5 and np.isfinite(ma[t]) and np.isfinite(ma[t - 5]) and ma[t] > ma[t - 5])  # noqa: E731
+    surf = all(np.isfinite(m[t]) and c[t] > m[t] and rising(m) for m in (sma10, sma20, sma50))
+    inside = any(h[i] <= h[i - 1] and l[i] >= l[i - 1] for i in range(t - 1, t + 1))
+    mas = [sma10[t], sma20[t], sma50[t]]
+    converge = (max(mas) / min(mas) - 1) * 100 if all(np.isfinite(mas)) and min(mas) > 0 else None
+    big_red = int(np.sum((c[base] < o[base]) & (rng[base] > 1.5 * base_rng)))
+    seg = c[pole_lo:top + 1]
+    pole_r2 = _r2_log(seg)
+    slope, line_next = mb_trendline(h, top, t)
+    a = float(atr[t]) if np.isfinite(atr[t]) else None
+    stretch = (c[t] - sma50[t]) / a if a and np.isfinite(sma50[t]) else None
+    low_swing = float(np.min(lows)) if hl_measure == "last3" else float(np.min(l[second]))
+    checks = [
+        _check(f"Prior pole: a move of {MB_POLE_MIN_PCT:.0f}% or more into the base [{MB_SOURCES['pole']}]",
+               f"{pole_pct:.0f}% in {top - pole_lo} sessions", PASS, hard=True),
+        _check(f"Pole linear: clean advance, no whipsaw [{MB_SOURCES['pole_linear']}]", _r(pole_r2), INFO),
+        _check(f"Young trend: 1st to 3rd base [{MB_SOURCES['young']}]: how to count a base is not in his material", None, INFO),
+        _check(f"Tightening: {MB_NARROW_MIN} or more narrow days in the base [{MB_SOURCES['narrow']}] "
+               "(measure: AQEv2, narrow = range under the base's average range)", narrow,
+               PASS if narrow >= MB_NARROW_MIN else FAIL),
+        _check(f"Volume drying up in the base [{MB_SOURCES['dry']}] (measure: AQEv2, base average under the 50-day "
+               "average at the top)", None, PASS if dry else FAIL),
+        _check(f"Orderly base, no big red bars [{MB_SOURCES['orderly']}]", f"{big_red} red bars over 1.5x the base's range", INFO),
+        _check(f"Higher lows into the pivot [{MB_SOURCES['higher_lows']}] (measure: AQEv2, " +
+               (f"the last {MB_HL_BARS} sessions' lows each higher than the one before)" if hl_measure == "last3" else
+                "the low of the base's second half above the low of its first half)"), None, PASS if higher_lows else FAIL),
+        _check(f"Day before the trigger: narrow or down [{MB_SOURCES['day_before']}] (measure: AQEv2, a lower close or a "
+               "range under the base's average)", None, PASS if day_before else NOT_YET),
+        _check(f"Inside bar right before the trigger [{MB_SOURCES['inside']}]", None, INFO),
+        _check(f"10/20/50-day lines converging [{MB_SOURCES['converge']}]", _pct(converge), INFO),
+        _check(f"Surfing the rising 10/20/50-day lines into the pivot [{MB_SOURCES['surf']}] (measure: AQEv2, above each, "
+               "each higher than 5 sessions ago)", None, PASS if surf else FAIL),
+        _check(f"Not stretched: under {MB_STRETCH_ATR:g} daily ranges above the 50-day [{MB_SOURCES['stretch']}]",
+               _r(stretch), PASS if stretch is not None and stretch < MB_STRETCH_ATR else FAIL),
+    ]
+    return {"top": top, "base_len": base_len, "pole_lo": pole_lo, "pole_pct": round(pole_pct, 1),
+            "top_high": round(float(h[top]), 2), "trend_slope": round(slope, 4), "trigger_next": round(line_next, 2),
+            "swing_low": round(low_swing, 2), "stop_swing": round(low_swing - 0.01, 2), "atr": None if a is None else round(a, 3),
+            "stretch_atr": None if stretch is None else round(stretch, 2), "narrow_days": narrow, "dry": dry,
+            "higher_lows": higher_lows, "hl_halves": hl_halves, "hl_last3": hl_last3, "day_before": day_before, "surf": surf, "inside": inside,
+            "converge_pct": None if converge is None else round(converge, 2), "big_red": big_red,
+            "pole_r2": None if pole_r2 is None else round(pole_r2, 3), "checks": checks,
+            "ready": all(x["result"] in (PASS, INFO) for x in checks)}
+
+
+def mb_trigger_day(o, h, l, c, v, atr, t: int, line: float) -> dict:
+    """His trigger-day checklist (MB 69-73) on session t, the day price trades through the buy line `line`. Read at
+    that day's close; the entry itself is the opening-range break with the low of the day as the stop (PB 477)."""
+    rng = h[t] - l[t]
+    rng_pct = rng / c[t - 1] * 100 if c[t - 1] else None
+    prior = h[t - MB_TRIGGER_BIGGER_THAN:t] - l[t - MB_TRIGGER_BIGGER_THAN:t]
+    ups, j = 0, t - 1
+    while j > 0 and c[j] > c[j - 1]:
+        ups += 1
+        j -= 1
+    pos = (c[t] - l[t]) / rng if rng > 0 else 0.0
+    entry = max(float(o[t]), line)
+    lod = (entry - l[t]) / atr[t - 1] if np.isfinite(atr[t - 1]) and atr[t - 1] > 0 else None
+    return {"checks": [
+        _check(f"Range expansion of {MB_TRIGGER_RANGE_PCT:g}% or more [MB 69; PB 436]", _pct(rng_pct),
+               PASS if rng_pct is not None and rng_pct >= MB_TRIGGER_RANGE_PCT else FAIL),
+        _check(f"Bar bigger than the last {MB_TRIGGER_BIGGER_THAN} [MB 69]", _r(rng), PASS if len(prior) and rng > prior.max() else FAIL),
+        _check(f"No more than {MB_MAX_UP_DAYS} up days before the trigger [MB 70]", ups, PASS if ups <= MB_MAX_UP_DAYS else FAIL),
+        _check(f"Closed in the top {100 - MB_CLOSE_TOP * 100:.0f}% of the day's range [MB 71; PB 436]", f"{pos:.0%}",
+               PASS if pos >= MB_CLOSE_TOP else FAIL),
+        _check("Volume above the day before [MB 72; PB 436]", None, PASS if v[t] > v[t - 1] else FAIL),
+        _check("Gapped up on the trigger day [MB 73]", None, INFO),
+        _check(f"Not more than {MB_PAST_BUY_PCT:g}% past the buy point [PB 979]", _pct((entry / line - 1) * 100),
+               PASS if entry <= line * (1 + MB_PAST_BUY_PCT / 100) else FAIL),
+        _check(f"Stop (the low of the day) within one daily range [{MB_SOURCES['one_range']}]", _r(lod),
+               PASS if lod is not None and lod <= MB_STOP_MAX_ATR else FAIL),
+    ], "entry": entry, "lod_atr": None if lod is None else round(lod, 2), "range_pct": None if rng_pct is None else round(rng_pct, 2)}
+
+
+def grade_momentum_breakout(b: Bars) -> dict | None:
+    """His Momentum Breakout (MB 55-73) on the latest close. READY = the base checklist is met and the name waits for
+    its trigger: the buy line for the next session (PB 220: "The setup is complete and waiting for a trigger"; "I write
+    the trigger and the stop the night before"). TRIGGERED = today traded through the line set on yesterday's close.
+    The stop is the low of the trigger day (PB 477), or the swing low (PB 662); skip if more than one daily range away."""
+    t = b.n - 1
+    if t < 2:
+        return None
+    args = (b.o, b.h, b.l, b.c, b.v, b.sma10, b.sma20, b.sma50, b.atr, b.vol50)
+    prev = mb_read(*args, t - 1)
+    if prev is not None and prev["ready"] and b.h[t] > prev["trigger_next"]:
+        td = mb_trigger_day(b.o, b.h, b.l, b.c, b.v, b.atr, t, prev["trigger_next"])
+        checks = prev["checks"] + [dict(x, rule="Trigger day: " + x["rule"]) for x in td["checks"]]
+        status, fails = _status(checks, triggered=True)
+        return _grade("09b", "Momentum breakout", status, fails, checks, pivot=prev["trigger_next"], stop=b.l[t] - 0.01,
+                      top_of_base=prev["top_high"], base_sessions=prev["base_len"] + 1, pole_pct=prev["pole_pct"],
+                      swing_stop=prev["stop_swing"], lod_atr=td["lod_atr"], sources=MB_SOURCES,
+                      note="Traded through the buy line today; stop = the low of the day (PB 477).")
+    r = mb_read(*args, t)
+    if r is None:
+        return None
+    status, fails = _status(r["checks"], triggered=False)
+    return _grade("09b", "Momentum breakout", status, fails, r["checks"], pivot=r["trigger_next"], stop=r["stop_swing"],
+                  top_of_base=r["top_high"], base_sessions=r["base_len"], pole_pct=r["pole_pct"], swing_stop=r["stop_swing"],
+                  atr=r["atr"], lod_floor=None if r["atr"] is None else round(r["trigger_next"] - MB_STOP_MAX_ATR * r["atr"], 2),
+                  sources=MB_SOURCES,
+                  note=("Base complete, waiting for its trigger: the buy line for the next session. Stop: the low of the "
+                        "trigger day, skip if that low is more than one daily range under the line (lod_floor); or the "
+                        "swing low." if status == READY else "Base forming: a checklist item is not met yet."))
+
+
+# ---------------------------------------------------------------------------
 # 10 — Undercut and rally 
 # ---------------------------------------------------------------------------
 
@@ -745,6 +922,12 @@ def grade_ep(b: Bars, earnings_dates: set | None = None) -> dict | None:
 # ---------------------------------------------------------------------------
 
 def warn_parabolic(b: Bars) -> dict | None:
+    """Parabolic risk warning on a long, his book's definition with ALL its conditions (PM, 18 Dec 2026): the v1
+    proposal's transcription of the handbook (docs/AQE_VALEN_HOUSE_SETUPS_PROPOSAL.md line 98, branch archive/aqe-v1):
+    a vertical run of 50-100% in days to weeks, 3-5+ up days in a row, far above all rising averages, and the first
+    crack (a big red bar). It fires only when all four are present; before 18 Dec either the streak or the stretch was
+    enough, which flagged strong leaders that had not cracked. "Far above" has no number in that line; the number used
+    is his own stretch line, 4 daily ranges above the 50-day (PB 979)."""
     t = b.n - 1
     if b.n < 60:
         return None
@@ -760,24 +943,25 @@ def warn_parabolic(b: Bars) -> dict | None:
         j -= 1
     ext = ((b.c[hi_pos] - b.sma50[hi_pos]) / b.atr[hi_pos]
            if not np.isnan(b.atr[hi_pos]) and b.atr[hi_pos] else None)
+    above_rising = all(not np.isnan(m[hi_pos]) and b.c[hi_pos] > m[hi_pos] and b.rising(m, hi_pos)
+                       for m in (b.sma10, b.sma20, b.sma50))
+    far = above_rising and ext is not None and ext >= MB_STRETCH_ATR
     crack = (b.c[t] < b.o[t] and b.c[t] < b.c[t - 1]
              and not np.isnan(b.atr[t]) and (b.h[t] - b.l[t]) >= b.atr[t])
     checks = [
-        _check("Vertical run: ≥ 50% in days to weeks",
+        _check("Vertical run: 50-100% in days to weeks [v1 proposal line 98]",
                f"{run:.0f}% in {hi_pos - lo_pos} sessions", PASS),
-        _check("3+ up days in a row into the top", streak,
+        _check("3-5+ up days in a row into the top [v1 proposal line 98]", streak,
                PASS if streak >= HB_PARA_MIN_UP_STREAK else FAIL),
-        _check("Far above its rising averages (rare-air multiple of the daily range)", _r(ext, 1),
-               PASS if ext is not None and ext >= IMPL_PARA_FAR_ATR_MULT else FAIL),
-        _check("First crack: big red bar on the latest session", None,
-               PASS if crack else NOT_YET),
+        _check(f"Far above all rising averages: above the rising 10/20/50-day lines and {MB_STRETCH_ATR:g}+ daily "
+               "ranges over the 50-day [v1 proposal line 98; PB 979]", _r(ext, 1), PASS if far else FAIL),
+        _check("First crack: a big red bar on the latest session [v1 proposal line 98]", None, PASS if crack else FAIL),
     ]
-    met = sum(1 for x in checks[1:3] if x["result"] == PASS)
-    if met == 0 and not crack:
+    if not all(x["result"] == PASS for x in checks):
         return None
-    return _grade("12", "Parabolic — risk warning on a long", CRACKED if crack else WARNING,
-                  [], checks, note="A risk flag on a long, never a short call. "
-                  "Strength is never shorted here.")
+    return _grade("12", "Parabolic — risk warning on a long", CRACKED, [], checks,
+                  note="All four of his conditions: a vertical run, an up-day streak, far above rising averages, and the "
+                       "first crack. A risk flag on a long, never a short call.")
 
 
 def warn_failed_leader(b: Bars, spy_close: pd.Series | None = None) -> dict | None:
@@ -857,7 +1041,7 @@ def grade_ticker(df: pd.DataFrame, *, rs_rank: float | None = None,
         return []
     b = Bars(df)
     out = []
-    for fn, kw in ((grade_vcp, {}), (grade_htf, {}),
+    for fn, kw in ((grade_vcp, {}), (grade_htf, {}), (grade_momentum_breakout, {}),
                    (grade_unr, {"rs_rank": rs_rank, "in_theme": in_theme}),
                    (grade_unr_levels, {"rs_rank": rs_rank, "in_theme": in_theme}),
                    (grade_ep, {"earnings_dates": earnings_dates}),
