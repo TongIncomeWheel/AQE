@@ -27,6 +27,7 @@ import armed as AR  # noqa: E402
 import paper as P  # noqa: E402
 import held as HB  # noqa: E402
 import stages as SG  # noqa: E402
+import tactics as TC  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
 DIST = S.DIST
@@ -433,6 +434,18 @@ def build(write: bool = True) -> dict:
                            "spec": "aqev2/triggers/FUNNEL.md",
                            "stale": {tk: (book["candidates"]["names"][tk]["stock"].get("ref") or {}).get("close_date") for tk in stale_c}}
     book["gate_close"] = SG.close_ctx(book)
+    # THE NIGHT LIST (19 Dec, tactics.py): the names he would write a trigger for tonight, with their break and support levels; the monitor reads
+    # his 5-minute tactics on them from the first bar to the close and pushes every signal. Built after the close read, so every name
+    # able to GO is on it
+    try:
+        es_doc, _ = S._load("entry_scanner.json")
+        ex_doc, _ = S._load("execution_list.json")
+        nl_extra = book["funnel_gate"]["armed_names"]
+        nl_want, _ = TC.night_tickers(es_doc, ex_doc, nl_extra)
+        nl_bars = TC.panel_bars(nl_want, (es_doc or {}).get("session") or book["session"])
+        book["night_list"] = TC.night_list(es_doc, ex_doc, nl_bars.get, nl_extra)
+    except Exception as exc:  # noqa: BLE001
+        book["night_list"] = {"status": "MISSING", "reason": f"the night list could not be built ({type(exc).__name__}: {exc})", "names": [], "rule": TC.RULE}
     old_ref = sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
     book["at_build"] = {"note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here."
                         + (f" STALE DATA: {len(old_ref)} stock{'s' if len(old_ref) != 1 else ''} have no {book['session']} close in the price file or the desk's files "

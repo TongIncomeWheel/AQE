@@ -7,6 +7,7 @@ One push per id, the first time the id appears. The ids:
   stop-<trade id>-<stop>                      the same id from triggers_status.paper.marks[<trade>].stop_state HIT / HIT_CLOSE (paper.py) when the held
                                               book did not carry it; the monitor flags, never closes
   go-<ticker>-<session>                       triggers_status.names[<ticker>].changes[] -> to "go" at this check (tier.py), with names[<ticker>].funnel_read.line
+  sig-<ticker>-<session>-<tactic>-<level>     triggers_status.signals.items[].id (tactics.py: his 5-minute tactics on the night list, every signal)
 The GO, stop and held-book ids above are the ones this replay uses to de-duplicate; the alerts session's dispatcher keys on the same fields.
 
     python3 aqev2/triggers/replay/timeline.py WORK SESSION TICKERS(comma) > TIMELINE.md
@@ -51,6 +52,11 @@ def pushes(steps: list) -> list:
                     out.append({"at": at, "id": pid, "kind": "stop " + m["stop_state"], "field": f"paper.marks[{tid}].stop_state",
                                 "text": f"{m['ticker']} stop {m['stop']:.2f} {'hit' if m['stop_state'] == 'HIT' else 'hit on a close'}: traded {h.get('price')} "
                                         f"({h.get('on')}); price now {m.get('price')}. {m.get('sentence') or ''}"})
+        for sg in (st.get("signals") or {}).get("items") or []:   # his 5-minute tactics on the night list: every signal is one push (19 Dec)
+            if sg["id"] not in seen:
+                seen.add(sg["id"])
+                out.append({"at": at, "id": sg["id"], "kind": "signal " + ("GO" if sg.get("go") else "held"), "field": "signals.items[]",
+                            "text": sg["text"], "line": sg.get("line"), "bar_end": sg.get("bar_end_iso")})
         for tk, n in (st.get("names") or {}).items():
             for c in (n or {}).get("changes") or []:
                 if c.get("to") == "go" and c.get("at_iso") == at:
