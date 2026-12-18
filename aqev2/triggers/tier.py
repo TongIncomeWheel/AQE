@@ -428,12 +428,14 @@ def why_line(res: dict, tier: str) -> str:
 
 
 def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_iso: str, session_date: str, live: bool = True, vols: dict | None = None, call: str | None = None,
-                  no_price: set | None = None, phase: str = "open", gate: dict | None = None) -> dict:
+                  no_price: set | None = None, phase: str = "open", gate: dict | None = None, held: dict | None = None) -> dict:
     """names[ticker] = {tier, word, since, changes:[{from,to,at,at_iso,session_date,price,reason,checks}], broke, reclaim}. History is carried across runs (newest last, 30 kept).
     no_price = the tickers with no fresh quote at this check (missing or stale): a missing price never changes a tier (PM, 12 Dec: "data glitches
     unacceptable"); the last tier is kept, flagged `stale` with the time of the last real read.
     broke = the highest wrong-if level the name broke and the session it broke in, kept across checks and books (RECLAIM_DAYS); reclaim = today's
-    reclaim read of that level (reclaim_read). phase = open | settle | closed (the monitor's)."""
+    reclaim read of that level (reclaim_read). phase = open | settle | closed (the monitor's).
+    held = {ticker: the held book's read} (held.py, PM 18 Dec): a held name is NEVER scored as an entry. Its tier is "held", its word "Held" and its
+    reason the management sentence; what its levels alone would have said is kept as `levels_read` (shown as context, never as GO / READY)."""
     by: dict[str, list] = {}
     for t in book["triggers"]:
         if t["scope"] != "market":
@@ -465,7 +467,13 @@ def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_i
                     ms = (items.get(top["id"]) or {}).get("met_session") or session_date
                     broke = {"level": top["level"], "kind": top["kind"], "session_date": min(ms, session_date), "at": checked, "id": top["id"]}
         changes = list(prev.get("changes") or [])
+        hr = (held or {}).get(tk)
+        if hr is not None:   # held: managed, never entered (PM, 18 Dec: HAS read "At pullback, GO on a bounce" while it rode back to its stop)
+            lv = {"tier": tier, "word": res["word"], "reason": res.get("reason")}
+            tier, res = "held", {**res, "cls": "held", "word": "Held", "reason": hr.get("sentence"), "funnel": None}
         rec = {"tier": tier, "word": res["word"], "reason": res.get("reason"), "since": prev.get("since") or now_iso, "last_read": now_iso}
+        if hr is not None:
+            rec["levels_read"], rec["held_state"], rec["held_flags"] = lv, hr.get("state"), hr.get("flags") or []
         if res.get("funnel"):   # the five stage lines (PM, 18 Dec), for the GO review and the alerts
             rec["funnel"], rec["setup"] = res["funnel"], res.get("setup")
         if prev.get("tier") and prev["tier"] != tier and tier != "off" and prev["tier"] != "off":

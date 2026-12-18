@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -55,6 +56,17 @@ def main(out_dir: str) -> None:
     add("MGNI confirm yes on the close", TR["MGNI"], q(30.9), CLOSED)
     add("DIS confirm no on the close", TR["DIS"], q(133.0), CLOSED)
     add("DIS before the entry", TR["DIS"], q(132.94, date="2026-12-07"), CLOSED)
+    # a raised stop (PM, 18 Dec): never 'hit' by bars from before the raise; the 21-day average from a held name's history (hist)
+    alks = {**TR["MGNI"], "id": "R1", "ticker": "RSD", "entry": 53.5, "stop": 53.55, "initial_stop": 50.06, "entered_at_iso": "2026-12-01T23:18:00+08:00",
+            "levels_from": "stop raised from 50.06 to 53.55 (breakeven with fees, the trail rule) on the PM's word, Mon 07 Dec 22:38 SGT"}
+    rb = [{"d": "2026-12-01", "h": 54.0, "l": 52.6, "c": 53.6}, {"d": "2026-12-02", "h": 54.2, "l": 52.9, "c": 53.9}, {"d": "2026-12-03", "h": 58.0, "l": 53.0, "c": 57.8},
+          {"d": "2026-12-04", "h": 61.0, "l": 57.0, "c": 60.9}, {"d": "2026-12-07", "h": 61.5, "l": 59.0, "c": 61.2}]
+    hb = add("raised stop not hit by bars before the raise", alks, q(61.4, low=60.8, date="2026-12-08", bars=rb), CLOSED)
+    add("raised stop: a pre-raise hit is not carried", alks, q(61.4, low=60.8, date="2026-12-08"), LATER, [{**hb, "stop_state": "HIT", "stop_hit": {"on": "2026-12-01", "price": 52.6, "at": "x"}}])
+    add("raised stop with no date: only this session", {**alks, "levels_from": "raised by hand"}, q(61.4, low=60.8, date="2026-12-08", bars=rb), CLOSED)
+    add("raised stop hit after the raise", alks, q(53.4, low=53.2, date="2026-12-08", bars=rb), CLOSED)
+    hist = [{"d": f"2026-11-{d:02d}", "h": 51.0, "l": 49.0, "c": 50.0 + d / 10} for d in range(2, 31) if date(2026, 11, d).weekday() < 5]
+    add("held name: 21-day average and best close from its history", alks, {**q(61.4, low=60.8, date="2026-12-08"), "hist": hist + rb}, CLOSED)
     p0 = add("MGNI first mark", TR["MGNI"], q(31.0), OPEN)
     add("MGNI no price, last mark kept", TR["MGNI"], {"price": None}, LATER, [p0])
     add("MGNI no price, nothing before", TR["MGNI"], None, LATER)

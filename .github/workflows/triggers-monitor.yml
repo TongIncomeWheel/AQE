@@ -14,6 +14,12 @@
 # PAPER BOOK (PM, 8 Dec): the desk's Add paper trade / Close buttons write paper.json to triggers-data the same way. monitor.py marks every open
 # trade on every check (the `paper` block of triggers_status.json). The job writes paper.json ONCE only: when it is not on the branch yet, from the
 # committed seed aqev2/triggers/paper_seed.json (--create-paper). It never changes or closes a trade.
+# HELD BOOK (PM, 18 Dec): every check writes `held_book` into triggers_status.json (a management read per held name, alerts `giveback` and
+# `ma21` with stable ids); held names get ~60 days of bars (no extra call after the close; one extra call each while open).
+# PREMARKET CONFIRM CARDS (PM, 18 Dec 22:41 SGT): the checks between 08:00 and 09:30 New York write `premarket_confirm` (one card per open
+# trade, "Confirm stop X for TICKER?"). 08:00 New York = 13:00 UTC in winter, 12:00 UTC in summer: both inside the cron below, every
+# 5 minutes. GitHub can start a scheduled run late (often 5-15 minutes, sometimes 30 or more when busy, and it may drop a run); the first
+# run inside the 90-minute premarket window writes the cards, and later ones keep the same card ids. Nothing here writes a stop.
 name: Triggers monitor
 on:
   schedule:

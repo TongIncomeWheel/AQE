@@ -176,6 +176,9 @@ def arm(out_path: str) -> dict:
     able, watch, stale, lv_able = [], {}, {}, 0
     lp_rows = {r["ticker"]: r for r in ((_load("entry_scanner.json") or {}).get("leadership_pass") or {}).get("rows") or []}
     topped = []
+    # THE HELD BOOK (PM, 18 Dec): a held name is never read as an entry, so it is never counted as able to GO (its levels are still armed as context)
+    hb = trg.get("held_book") or {}
+    held = set(hb.get("tickers") or []) | {str(t.get("ticker", "")).upper() for t in ((trg.get("paper") or {}).get("trades") or []) if t.get("status", "open") == "open"}
     for r in L:
         c = AR.cand_entry(C, r["t"])
         if "Leadership pass" in (r.get("src") or "") and r["t"] in lp_rows:
@@ -184,7 +187,9 @@ def arm(out_path: str) -> dict:
             names[r["t"]] = {"stock": c["stock"], "triggers": c["triggers"], "from": r.get("src") or ""}
             lv += len(c["triggers"])
             f = c["stock"].get("funnel") or {}
-            if f.get("armed"):
+            if r["t"] in held:
+                watch[r["t"]] = "held: managed in the held book, never read as an entry"
+            elif f.get("armed"):
                 able.append(r["t"])
                 lv_able += len(c["triggers"])
             else:
@@ -205,7 +210,8 @@ def arm(out_path: str) -> dict:
                     "able_to_go": len(able), "levels_able_to_go": lv_able, "watch_only": len(watch), "stale": len(stale)},
          "funnel": {"rule": "Armed = able to GO: passes the funnel at the close (money, a named set-up with its own stop, no committee skip majority, "
                             "a last close from the book's session). The rest are watched as context: a cross reads WATCH with the stage it failed.",
-                    "able_to_go": sorted(able), "watch_only": dict(sorted(watch.items())), "stale": dict(sorted(stale.items()))},
+                    "able_to_go": sorted(able), "watch_only": dict(sorted(watch.items())), "stale": dict(sorted(stale.items())),
+                    "held": sorted(t for t in held if t in names)},
          "armed_by": "Pilot routine (watch.py arm): the PM's shortlist plus the pilot list, PM 10 Dec"}
     Path(out_path).write_text(json.dumps(a), encoding="utf-8")
     return a
@@ -276,6 +282,8 @@ if __name__ == "__main__":
         c_ = a["counts"]
         print(f"watched {c_['names']} names, {c_['levels']} levels {c_['by_module']}; no level: {len(a['none'])} {sorted(a['none'])}")
         print(f"ARMED (able to GO): {c_['able_to_go']} names, {c_['levels_able_to_go']} levels: {', '.join(a['funnel']['able_to_go']) or 'none'}")
+        if a["funnel"].get("held"):
+            print(f"held (managed, never read as an entry): {', '.join(a['funnel']['held'])}")
         print(f"watch only: {c_['watch_only']} names; STALE (not armed): {c_['stale']}" + (" " + ", ".join(f"{k} ({v})" for k, v in a["funnel"]["stale"].items()) if a["funnel"]["stale"] else ""))
     elif cmd == "log":
         r = log(sys.argv[2])

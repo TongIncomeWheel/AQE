@@ -78,7 +78,16 @@ Push notification to the PM, a few sentences, answer first: the market call; the
 advance names); how many names are armed and how many levels, and of those how many can GO (pass the funnel: `watch.py arm` prints
 "ARMED (able to GO)", "watch only" with the stage each failed, and STALE names with their date; LOUD if any are stale); what changed in the pilot list (added, dropped); the Leadership
 pass (PM, 17 Dec: which sector funds and themes lead over 3 and 5 sessions, how many names, and the AIC verdicts on them;
-`pilot_watch.json` -> `leadership_pass`, Daily Scan -> Leadership pass tab); anything that failed (LOUD).
+`pilot_watch.json` -> `leadership_pass`, Daily Scan -> Leadership pass tab); **the held book** (PM, 18 Dec: below); anything that failed (LOUD).
+
+**The held book in the notification (PM, 18 Dec 2026).** After the build, `python3 aqev2/triggers/held.py` prints the read on the close `D`; after the
+step above, `python3 aqev2/triggers/held.py --status <scratch>/status.json` prints the monitor's latest. Put in the notification, in this order:
+1. the held book's headline (how many held, and each state: stop hit, failing, near the stop, losing its trend, stalled, softening, working);
+2. one sentence per held name, copied from `held_book.names[].sentence` (never rewritten, never a GO or READY word for a held name);
+3. every alert in `held_book.alerts` (giveback, ma21) with its text, LOUD;
+4. every stop the existing trail rule proposes (`trail.suggest`), as "your call";
+5. that tonight's premarket confirm cards come with the monitor's first check after 08:00 New York (21:00 SGT in winter, 20:00 SGT in summer).
+If `held_book` is MISSING or PARTIAL, say so with its `reason` (LOUD). A held name is never counted as able to GO (`watch.py arm` lists it as held).
 
 ## 8b. The GO list, acting on it, the held book (PM, 11 Dec: "how we get the GO list, how we act on it, what we do about the held book and its stops")
 **How the GO list is made (PM, 18 Dec 2026: "No setup, no funnel process from weather to money to triggers, stale data. All wtf. Fix it!").**
@@ -103,13 +112,21 @@ earlier holds (extended more than 3% past the level, RS gate, a blocking level) 
 figure is arithmetic on 1R ($620), or on half of it where the PM's half-R rule applies (volume not confirmed). A paper trade goes in with
 "Add paper trade", which writes `paper.json`. The monitor marks it on every check and never closes it.
 
-**The held book, every morning (in the routine, readings only).** From the `paper` block of the latest `triggers_status.json`, plus real positions if
-the PM has added them, report each open trade in the notification and the pilot log:
+**The held book, every morning (in the routine, readings only).** From the `held_book` block (section 8; README "The held book") and the `paper`
+block of the latest `triggers_status.json`, plus the journal's real positions, report each open trade in the notification and the pilot log:
 - the stop, how far it is, and P&L in R and dollars;
 - any trade within 2% of its stop (LOUD);
 - any wrong-if level from its own modules hit at the close;
 - any trade at +1R or more at the close;
-- distance to the first overhead or target, and the days held.
+- distance to the first overhead or target, and the days held;
+- the held-book sentence and flags: giveback (a trade that reached +0.5R on its own risk is back at its entry), a close under the 21-day average,
+  a stalled breakout (5 sessions, best close never +0.5R on its own risk: that +0.5R is a desk default, no PM ruling), the stop within 1.5%.
+
+**Premarket confirm (PM, 18 Dec 22:41 SGT).** Each trading day the monitor's checks between 08:00 and 09:30 New York write `premarket_confirm` into
+`triggers_status.json`: one card per open trade (last close, stop, the stop the existing trail rule proposes and why, the flags, "Confirm stop X
+for TICKER?"), `push_id` = `premarket-<session>` for one push. The alerts session sends it; nothing changes until the PM answers. On his confirm,
+the conductor or the alerts session checks his words against the card `id` and writes the stop to `paper.json` (stop, `initial_stop` kept,
+`stop_set_at_iso`). The routine and the monitor never write a stop.
 
 Every GO the routine or an alert mentions carries the monitor's GO review (`triggers_status.json` -> `review`, README "GO review"):
 ACTION-READY or FOR REVIEW with the failing checks in words, the market line, the book line, and how often the name was GO in the
