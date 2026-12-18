@@ -78,9 +78,11 @@ def test_the_gate_holds_go_on_a_ticked_name_and_the_tile_says_so():
     assert "not an RS leader (RS 69 of 100; the gate needs 80)" in r["reason"] and r["gate_hold"] == r["reason"]
 
 
-def test_without_the_tick_a_trendscan_line_is_not_a_firm_buy_level():
+def test_the_firm_source_check_is_gone_and_the_funnel_set_up_stage_covers_it():
+    """FUNNEL.md row 21 is removed (row 6 covers it): with no funnel, a TrendScan line is no longer held by a "firm source" check;
+    with the funnel on, a level that is not a named set-up stops at the Set-up stage."""
     r = tier.stock_state(_stock(True), _rows(cand=False), ITEMS, False, True, None)
-    assert r["word"] == "Met, not clean" and "holding" in r["reason"]
+    assert "holding" not in (r["reason"] or "") and "no scanner or advancing voice" not in str(r.get("checks"))
 
 
 def test_every_shortlisted_name_has_levels_or_says_why_not():

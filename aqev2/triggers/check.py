@@ -133,7 +133,7 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
             thru = False
             out["pending_from"] = t["active_from"]
         out["dist_pct"] = round(((lvl - price) if above else (price - lvl)) / price * 100, 2)
-        # a buy point the stock had already closed above when the book was built is not a fresh breakout (PM, 4 Dec); it re-arms only after a close back under it
+        # a buy point the stock had already closed above when the book was built is not a fresh breakout (FUNNEL.md row 19: desk default, no PM ruling); it re-arms only after a close back under it
         tb = t.get("through_at_build") if role == "acts" and above else None
         if tb:
             if prev and prev.get("rearm_after"):

@@ -1,5 +1,5 @@
 """PM fixes of 4 Dec (live US session): the open check is a skip filter only, never a buy signal; a live trade through a buy level is GO the moment it
-happens (the close confirms, it is not a condition); every GO holds only while its stop is within 8% of the CURRENT price; rebound names need the
+happens (the close confirms, it is not a condition); the stop's distance at the CURRENT price is reported on every GO (the 8% cap is gone: FUNNEL.md row 16); rebound names need the
 committee and the odds; volume is read against the 30-day average for this time of day, and a volume that cannot be read never reads as "short".
 Run: python -m pytest aqev2/triggers/tests -q   (made-up quotes built from the 23:26 SGT numbers, no network)."""
 import json
@@ -145,14 +145,15 @@ def test_an_intraday_touch_that_falls_back_is_not_go():
     assert tier.stock_state(_stock("X"), rows, it, False)["word"] == "Back under"   # ...but the name is not GO while the price is back under
 
 
-def test_a_go_drops_back_when_its_stop_is_over_eight_percent_at_the_current_price():
+def test_a_wide_stop_is_reported_with_its_distance_and_never_holds_a_go():
     rows = [_t("a", "PLSE", "price_above", "acts", 49.0), _t("w", "PLSE", "price_below", "wrong", 44.01)]
     s = _stock("PLSE")
     near_stop = [rows[0], {**rows[1], "level": 46.5}]
     go = tier.stock_state(s, near_stop, {"a": {"state": "MET", "price": 50.0}, "w": {"state": "NOT_YET"}}, False)
     assert go["word"] == "ACT" and round(go["risk"], 1) == 7.0          # (50.00 - 46.50) / 50.00
     wide = tier.stock_state(s, rows, {"a": {"state": "MET", "price": 50.41}, "w": {"state": "NOT_YET"}}, False)   # tonight's PLSE: 50.41 against a stop at 44.01
-    assert wide["word"] == "Met, not clean" and wide["reason"] == "stop 44.01 now 12.7% away, over the 8% cap" and wide["checks"]["stop"]["ok"] is False
+    # FUNNEL.md row 16 (PM, 18 Dec 22:56: "I never recalled 8% rule"): the distance is reported, never a gate
+    assert wide["word"] == "ACT" and wide["checks"]["stop"] == {"ok": True, "text": "stop 44.01, 12.7% away"} and round(wide["risk"], 1) == 12.7
 
 
 def test_a_crossed_buy_point_whose_scanner_test_is_not_met_never_reads_as_volume_short():

@@ -22,13 +22,17 @@ here invents a level or sets a size.
                A Leadership pass name counts only through its Entry Scanner set-up.
   4 Committee  the AIC: no SKIP majority. ADVANCE, HOLD or "not reviewed" is said plainly with the counts.
   5 Trigger    live, at the cross (tier.py): the set-up's own buy point crossed as it happens (intraday GO stays: PM, 18 Dec 00:18 SGT),
-               not past the set-up's do-not-chase line, and its own stop within the 8% limit. Volume is reported, never a gate
-               (PM, 18 Dec 00:19 SGT: "Just report the volume").
+               not past the set-up's do-not-chase line. The stop and its distance are REPORTED ("stop 451.73, 3.1% away"), never a gate
+               (FUNNEL.md row 16: the 8% limit was never the PM's). Volume is reported, never a gate (PM, 18 Dec 00:19 SGT: "Just report the volume").
   Data         a name whose last close on file is not the book's session is stale: never armed, listed with its date.
 
 A name that passes stages 1-4 and its data is ARMED (able to GO). One that fails stays on the board, watched as context, and any cross of
 its levels reads WATCH with the stage it failed; a named set-up crossing that fails a live check reads TESTING with the failed check.
 The page runs the same rule (trFunnelHold in dist/index.html); tests/ui_parity.js keeps the two in step.
+
+ONE LINE PER NAME (FUNNEL.md, "What gets built now": consistency): funnel_read() writes, for every name, the five stages in one order (Weather, Money,
+Set-up, Committee, Trigger; Data first when the close is stale) and opens with the ONE stage that stopped it. The monitor (names[tk].funnel_read), the
+book (stock.funnel.read, at the close), the GO review and the page (trFunnelRead) all show that same line. Row numbers in the comments are FUNNEL.md's.
 """
 from __future__ import annotations
 
@@ -40,9 +44,10 @@ DIST = HERE.parents[0] / "dist"
 THEMES = HERE.parents[0] / "data" / "theme_baskets.json"
 
 STD = "Desk standard levels"
-WEATHER_SHARE = 0.5      # half the weather signals good or better = not risk-off (the review's market check uses the same share)
-LIVE_TOP = 3             # a sector fund in the top 3 of 11 today, ahead of the S&P, leads now
-STAGE_WORD = {"weather": "Weather", "money": "Money", "setup": "Set-up", "committee": "Committee", "data": "Data", "trigger": "Trigger"}
+WEATHER_SHARE = 0.5      # FUNNEL.md row 1 (Keep: "weather narrows", 18 Dec): half the weather signals good or better = not risk-off
+LIVE_TOP = 3             # FUNNEL.md row 4: desk default, no PM ruling (the number 3): a sector fund in the top 3 of 11 today, ahead of the S&P, leads now
+STAGE_WORD = {"weather": "Weather", "money": "Money", "setup": "Set-up", "committee": "Committee", "data": "Data", "trigger": "Trigger", "held": "Held"}
+STAGE_ORDER = ("data", "weather", "money", "setup", "committee", "trigger")   # the funnel's order; the first stage that fails is the ONE that stopped the name
 LEAD_NAME = {"Health Care": "Health Care", "Healthcare": "Health Care", "Communication Services": "Communication", "Consumer Discretionary": "Discretionary",
              "Consumer Staples": "Staples"}
 
@@ -70,7 +75,8 @@ def _load(p: Path):
 
 # ------------------------------------------------------------------ stage 1: weather
 def weather_read(met, of, word=None, live=False, at=None) -> dict:
-    """{met, of, risk_off, line}. Risk-off = fewer than half the signals good (or the Weather's own word says RISK OFF). Missing = risk-off, said."""
+    """FUNNEL.md row 1: the weather narrows the money stage; it never stops a name on its own.
+    {met, of, risk_off, line}. Risk-off = fewer than half the signals good (or the Weather's own word says RISK OFF). Missing = risk-off, said."""
     if met is None or not of:
         return {"met": None, "of": None, "risk_off": True, "ok": True,
                 "line": "Weather: not in hand at this check, so the funnel reads it as risk-off (only a group leading on the short-term read counts)"}
@@ -81,7 +87,8 @@ def weather_read(met, of, word=None, live=False, at=None) -> dict:
 
 # ------------------------------------------------------------------ stage 2: money (at the close)
 def money_table(leadership: dict | None, strong_etfs, strong_status: str | None = "OK") -> dict:
-    """The close's money read per sector fund: {status, reason, etfs: {ETF: {name, short_lead, long_ok, fading, rank_1d, rank_5d, rotation, text}},
+    """FUNNEL.md rows 2 (the long strong-sector test, PM 5 Dec) and 3 (the short-term lead, PM merge of #224).
+    The close's money read per sector fund: {status, reason, etfs: {ETF: {name, short_lead, long_ok, fading, rank_1d, rank_5d, rotation, text}},
     lead_themes, rotation}. A missing short-term read is LOUD and no sector passes on it."""
     L = leadership or {}
     if L.get("status") not in ("OK", "PARTIAL") or not isinstance(L.get("sectors"), list):
@@ -142,6 +149,9 @@ def money_for(etf: str | None, themes: list, mt: dict, risk_off: bool) -> dict:
 
 # ------------------------------------------------------------------ stage 3: set-ups
 def _src_kind(src: str) -> str | None:
+    """FUNNEL.md row 6 (Keep: only named set-ups count). Row 7: TrendScan counts ONLY a triangle or wedge: desk default, no PM ruling (his 4 Dec list
+    also named Test of anchored VWAP, Stage 2 rising trend and Pattern broke up). Row 10: a committee voice's own level is never a set-up: desk
+    default, no PM ruling."""
     if src == "Entry Scanner" or src.startswith("Entry Scanner"):
         return "es"
     if src.startswith("Daily Scan Main") or src.startswith("Daily Scan Watch"):
@@ -170,14 +180,14 @@ def setups(s: dict, triggers: list) -> tuple[dict, list]:
             if not st:
                 notes.append(f"{src} gives {_num(t['level'])} but no stop of its own")
                 continue
-            if k == "ds" and src.startswith("Daily Scan Watch"):
+            if k == "ds" and src.startswith("Daily Scan Watch"):   # FUNNEL.md row 8: desk default, no PM ruling (+15% odds must beat -10%)
                 r15, d10 = sc.get("rise15"), sc.get("drop10")
                 if r15 is None or d10 is None or r15 <= d10:
                     notes.append(f"its Daily Scan Watch plan at {_num(t['level'])} has the scan's measured odds against it"
                                  + (f" ({r15}% for +15% against {d10}% for -10%)" if r15 is not None and d10 is not None else " (no odds on file)"))
                     continue
             stop = max(st, key=lambda w: w["level"])
-            if stop["level"] >= t["level"]:
+            if stop["level"] >= t["level"]:   # FUNNEL.md row 11 (arithmetic: a stop above the buy is not a stop)
                 notes.append(f"{src} gives a buy point {_num(t['level'])} with its stop {_num(stop['level'])} not under it")
                 continue
             if k == "es":
@@ -193,6 +203,7 @@ def setups(s: dict, triggers: list) -> tuple[dict, list]:
 
 # ------------------------------------------------------------------ stage 4: committee
 def committee(s: dict) -> dict:
+    """FUNNEL.md row 12: no AIC skip majority (4+ of 7 skip). Desk default, no PM ruling."""
     a = s.get("aic") or {}
     if not a.get("verdict"):
         return {"ok": True, "verdict": None, "line": "Committee: not reviewed by the AIC (no skip majority)"}
@@ -215,7 +226,7 @@ def funnel_for(s: dict, triggers: list, session: str | None, wx: dict, mt: dict,
     su, notes = setups(s, triggers)
     cm = committee(s)
     ref = (s.get("ref") or {}).get("close_date")
-    data_ok = bool(ref) and (not session or ref == session)
+    data_ok = bool(ref) and (not session or ref == session)   # FUNNEL.md row 13 (Keep: "stale data. All wtf", 17 Dec)
     if su:
         su_line = "Set-up: " + "; ".join(f"{v['name']}, buy {_num(v['level'])}, stop {_num(v['stop'])}" for v in su.values())
     else:
@@ -328,10 +339,12 @@ def hold(s: dict, best: dict | None, ctx: dict | None) -> dict | None:
     wx = ctx.get("weather") or weather_read(None, None)
     if ctx.get("status") == "MISSING":
         line = f"Funnel: {ctx.get('reason') or 'not read at this check'}"
-        return {"setup": None, "word": "Watch", "why": [line], "lines": [wx.get("line"), line], "money_ok": False}
+        return {"setup": None, "word": "Watch", "why": [line], "lines": [wx.get("line"), line], "money_ok": False,
+                "fails": [("data", line)], "stage_lines": {"data": "Data: " + line, "weather": wx.get("line")}}
     if not f:
         line = "Funnel: not read for this name (the trigger book is older than the funnel rule): no GO until the book is rebuilt"
-        return {"setup": None, "word": "Watch", "why": [line], "lines": [wx.get("line"), line], "money_ok": False}
+        return {"setup": None, "word": "Watch", "why": [line], "lines": [wx.get("line"), line], "money_ok": False,
+                "fails": [("data", line)], "stage_lines": {"data": "Data: " + line, "weather": wx.get("line")}}
     su = (f.get("setups") or {}).get((best or {}).get("id")) if best else None
     st = {x["stage"]: x for x in f.get("stages") or []}
     sec = (ctx.get("sectors") or {}).get(f.get("etf")) or {}
@@ -350,9 +363,8 @@ def hold(s: dict, best: dict | None, ctx: dict | None) -> dict | None:
             mline += "; it leads today, so it counts as leading now"
         elif (st.get("money") or {}).get("ok") and not base_ok and wx.get("risk_off"):
             mline += "; the weather is now risk-off, so only a group leading on the short-term read counts"
-    lines = [wx.get("line"), mline,
-             ("Set-up: " + f"{su['name']}, buy {_num(su['level'])}, stop {_num(su['stop'])}") if su else (st.get("setup") or {}).get("line"),
-             (st.get("committee") or {}).get("line")]
+    suline = ("Set-up: " + f"{su['name']}, buy {_num(su['level'])}, stop {_num(su['stop'])}") if su else (st.get("setup") or {}).get("line")
+    lines = [wx.get("line"), mline, suline, (st.get("committee") or {}).get("line")]
     if "data" in st:
         lines.insert(0, st["data"]["line"])
     # the failures in the funnel's own order (data, money, set-up, committee): the first is the reason. A named set-up held only by the live money
@@ -369,4 +381,57 @@ def hold(s: dict, best: dict | None, ctx: dict | None) -> dict | None:
         fails.append(("committee", st["committee"]["line"]))
     word = None if not fails else "Testing" if all(k == "money" for k, _ in fails) else "Watch"
     why = [fails[0][1]] if fails else []
-    return {"setup": su, "word": word, "why": why, "lines": [x for x in lines if x], "money_ok": money_ok}
+    sl = {"weather": wx.get("line"), "money": mline, "setup": suline, "committee": (st.get("committee") or {}).get("line")}
+    if "data" in st:
+        sl["data"] = st["data"]["line"]
+    return {"setup": su, "word": word, "why": why, "lines": [x for x in lines if x], "money_ok": money_ok, "fails": fails, "stage_lines": sl}
+
+
+# ------------------------------------------------------------------ ONE LINE PER NAME (FUNNEL.md, "What gets built now": consistency)
+def funnel_read(s: dict, res: dict | None, ctx: dict | None) -> dict:
+    """The one funnel line for a name. -> {stopped_at: a STAGE_ORDER key or None (GO), line}.
+    The line opens with the answer ("GO: every stage passes." or "Stopped at Money."), then the five stages in one order (Weather, Money, Set-up,
+    Committee, Trigger; Data first when the close is stale). The stage named is the FIRST that fails, in that order.
+    res = tier.stock_state's result for this check (None at the close: the trigger is not read until the first live check). A cross carries its
+    failures tagged by stage (res["fails"]) and its stage lines (res["stage_lines"]); anything else reads the close's stages (s["funnel"]).
+    Mirrors the page's trFunnelRead."""
+    f = s.get("funnel")
+    wx = (ctx or {}).get("weather") or weather_read(None, None)
+    st = {x["stage"]: x for x in (f or {}).get("stages") or []}
+    r = res or {}
+    sl = r.get("stage_lines")
+    rows = []   # [(stage, ok, line)] in the funnel's order
+    if sl is not None:   # a cross: the funnel's own checks at the cross (stages.hold) and the trigger's, already tagged by stage
+        bad = {k for k, _ in r.get("fails") or []}
+        if sl.get("data"):
+            rows.append(("data", False, sl["data"]))
+        rows.append(("weather", True, sl.get("weather") or wx.get("line")))
+        for k in ("money", "setup", "committee", "trigger"):
+            if sl.get(k):
+                rows.append((k, k not in bad, sl[k]))
+    else:
+        if not f:
+            rows.append(("data", False, "Data: the funnel was not read for this name (the trigger book is older than the funnel rule): not armed"))
+        elif "data" in st:
+            rows.append(("data", False, st["data"]["line"]))
+        rows.append(("weather", True, wx.get("line")))
+        for k in ("money", "setup", "committee"):
+            if k in st:
+                rows.append((k, bool(st[k]["ok"]), st[k]["line"]))
+        if res is None:
+            rows.append(("trigger", False, "Trigger: not read yet: the price is checked from the first live check of the session"))
+        else:
+            rows.append(("trigger", r.get("cls") == "green", "Trigger: " + (r.get("word") or "").lower() + (": " + r["reason"] if r.get("reason") else "")))
+    stop = next((k for k, ok, _ in rows if not ok), None)
+    if r.get("cls") == "green" and stop is None:
+        head = "GO: every stage passes."
+    elif stop is None:   # (a name the stages pass but that is not GO: the trigger has not happened)
+        stop, head = "trigger", "Stopped at Trigger."
+    else:
+        head = f"Stopped at {STAGE_WORD[stop]}."
+    return {"stopped_at": None if head.startswith("GO") else stop, "line": head + " " + " · ".join(x for _, _, x in rows if x)}
+
+
+def held_read(sentence: str | None) -> dict:
+    """A held name's line (FUNNEL.md row 29: never scored as an entry; the held book manages it)."""
+    return {"stopped_at": "held", "line": "Held: managed in the held book, never scored as an entry. " + (sentence or "")}

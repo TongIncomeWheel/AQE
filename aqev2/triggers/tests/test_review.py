@@ -40,13 +40,15 @@ def test_action_ready_needs_every_check():
     assert r2["names"]["BBB"]["grade"] == "REVIEW" and r2["names"]["BBB"]["fails"] == ["volume"] and "volume is light" in r2["names"]["BBB"]["line"]
 
 
-def test_standard_levels_alone_never_action_ready_and_sector_cap():
+def test_standard_levels_alone_never_action_ready_and_the_open_risk_is_reported_not_graded():
     names = {"AAA": {"tier": "go", "changes": []}}
     pap = {**PAPER, "marks": {"H1": {"risk_r": 1.8}}, "summary": {"open_risk_r": 1.8}}
     r = RV.block(_book(), names, {"AAA": {"pace": 2.0}}, pap, *GOOD_MK, "2026-12-11", SECT, live_market=LM_OK, leadership=NO_LEAD)
     v = r["names"]["AAA"]
-    assert v["grade"] == "REVIEW" and "source" in v["fails"] and "book" in v["fails"]   # 1.8R + 0.5R > the 2R Healthcare cap
-    assert "only desk standard levels" in v["line"] and "against its 2.00R cap" in v["line"]
+    # FUNNEL.md row 28 (PM, 14 Dec: "I don't agree to hard caps"): 1.8R of Healthcare risk is reported, never graded on
+    assert v["grade"] == "REVIEW" and "source" in v["fails"] and "book" not in v["fails"] and v["checks"]["book"]["ok"] is True
+    assert "only desk standard levels" in v["line"] and "cap" not in v["line"] and "cap" not in v["checks"]["book"]["text"]
+    assert v["sector_r"] == 1.8 and v["sector_r_after"] == 2.3 and "1.80R of open paper risk" in v["checks"]["book"]["text"]
 
 
 def test_bearish_market_and_held_names_go_to_review():

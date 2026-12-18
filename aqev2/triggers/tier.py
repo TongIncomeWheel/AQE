@@ -5,6 +5,10 @@ words, levels, stops and reasons name by name, so they cannot drift apart. The m
 (`names[ticker].changes` in triggers_status.json), because only the monitor sees every check.
 
 Defaults the monitor assumes (it has no access to the PM's switches): every module on except the Adhoc insights, every stock covered, no level muted.
+
+Every rule here carries its row in aqev2/triggers/FUNNEL.md (the written funnel). "Desk default, no PM ruling" = a number an agent set that the PM
+has not ruled on: it keeps its behaviour until he does. The stop's distance is REPORTED, never a gate (row 16). Each name's one funnel line
+(stages.funnel_read) names the one stage that stopped it.
 """
 from __future__ import annotations
 
@@ -13,14 +17,16 @@ import math
 import check
 import stages as SG
 
-GO_STOP_CAP = 8.0       # percent of the price the nearest stop may be below (PM, 4 Dec night)
-EXTENDED_PCT = 3.0      # percent past the buy level before a name counts as extended
-BEARISH_CALLS = ("MILDLY BEARISH", "BEARISH")   # a pullback buy is not GO while the Market read calls the market one of these (PM, 11 Dec)
+# FUNNEL.md row 16: there is NO cap on the stop's distance. The 8% limit that stood here carried a PM label, but the PM never set it
+# (18 Dec 22:56: "I never recalled 8% rule"; 14 Dec: "I don't agree to hard caps"). The trigger reports the stop and its distance instead.
+EXTENDED_PCT = 3.0      # FUNNEL.md row 17: desk default, no PM ruling (kept by "keep the holds", 18 Dec): percent past the buy level = extended
+BEARISH_CALLS = ("MILDLY BEARISH", "BEARISH")   # FUNNEL.md row 20: kept by "keep the holds" (18 Dec): a pullback buy is not GO while the Market read calls one of these
 DEFAULT_ON = {"Daily Scan", "TrendScan", "Entry Scanner", "AIC", "Weather", "Market read", "Desk standard levels"}
 STD = "Desk standard levels"   # the desk's three levels on a ticked name no module gives a level (PM, 7 Dec); on whenever the stock modules are
-FIRM = ("Entry Scanner", "Daily Scan")
-RECLAIM_PACE = 1.0      # re-arm on reclaim (PM, 17 Dec): volume at or above its normal pace for the time of day
-RECLAIM_DAYS = 14       # a break is remembered this many calendar days (about 10 sessions); after that the name's own new levels decide
+STOP_PREF = ("Entry Scanner", "Daily Scan")   # which wrong-if level is the stop when the set-up names none (a choice of level, not a gate)
+# FUNNEL.md row 21 ("firm source": a scanner or an advancing voice must name the level) is REMOVED: row 6 (a named set-up) covers it exactly.
+RECLAIM_PACE = 1.0      # FUNNEL.md row 25 (re-arm on reclaim, PM merge of #226): the number is a desk default, no PM ruling
+RECLAIM_DAYS = 14       # FUNNEL.md row 25: desk default, no PM ruling: a break is remembered this many calendar days (about 10 sessions)
 
 
 def tag(src: str) -> str:
@@ -30,13 +36,19 @@ def tag(src: str) -> str:
     return "Adhoc insights"
 
 
+def fixed1(x) -> str:
+    """x to one decimal exactly as the page's toFixed(1) does (a tie on the exact binary value goes up), so a tile and its tier never differ by 0.1."""
+    from decimal import ROUND_HALF_UP, Decimal
+    return str(Decimal(x).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))   # (toFixed works on the size and puts the sign back)
+
+
 def num(x, d: int = 2) -> str:
     return "–" if x is None else f"{x:,.{d}f}"
 
 
 def watched(t: dict, it: dict) -> bool:
     """Is this level being watched? (the same test as trWatch, with the monitor's defaults)"""
-    if t["kind"] in ("manual", "static") or t.get("unwatched"):   # (unwatched: an Undercut and rally set-up outside a strong group, PM 4 Dec)
+    if t["kind"] in ("manual", "static") or t.get("unwatched"):   # (unwatched: an Undercut and rally set-up outside a strong sector: FUNNEL.md row 27, part of row 5)
         return False
     if t.get("scope") != "market" and it.get("state") == "EXPIRED":   # (the page drops expired stock levels, not the macro lines)
         return False
@@ -49,7 +61,7 @@ def macro_contradicts(book_triggers: list, items: dict) -> bool:
 
 
 def lane_block(s: dict) -> list:
-    """Why a name on the Open rebounds lane may not be GO (PM, 4 Dec): the committee is on HOLD or SKIP, or the scan's odds lean down
+    """Why a name on the Open rebounds lane may not be GO (FUNNEL.md row 26: desk default, no PM ruling): the committee is on HOLD or SKIP, or the scan's odds lean down
     (its chance of -10% is at least its chance of +15%). [] = nothing holds it back. The page's switch "Rebound names need the committee and the odds"."""
     if not (s.get("exempt") or {}).get("rebound"):
         return []
@@ -92,7 +104,8 @@ def open_line(t: dict, it: dict) -> str:
 def gate_hold(s: dict) -> str | None:
     """The gate on a ticked or armed name (PM, 7 Dec: "I respect the relative strength a lot"): watched on its own module's levels, but GO is held
     while it does not pass the gate (strong group or leading theme, AND RS leader), and the tile says so. Exempt: ADVANCE, the open rebounds, UnR in a
-    strong sector. Mirrors trGateHold (every gate switch on, as the monitor assumes)."""
+    strong sector. Mirrors trGateHold (every gate switch on, as the monitor assumes).
+    FUNNEL.md row 5 (Money stage): the gate is kept; the RS cut-off 80 is a desk default, no PM ruling."""
     e = s.get("exempt") or {}
     if e.get("advance") or e.get("rebound") or e.get("unr"):
         return None
@@ -129,6 +142,8 @@ def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, 
         f = s.get("funnel")
         r["funnel_note"] = ("watch only: " + SG.why_of(f)) if f and not f.get("armed") else None if f else "watch only: the funnel was not read for this name"
     r["gate_hold"] = gate_hold(s) if any(t.get("cand") and t["role"] == "acts" and watched(t, items.get(t["id"]) or {}) for t in rows) else None
+    if gate is not None or r.get("stage_lines") is not None:   # ONE LINE PER NAME (FUNNEL.md: consistency): the five stages, the one that stopped it
+        r["funnel_read"] = SG.funnel_read(s, r, gate)
     return r
 
 
@@ -237,7 +252,6 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
         return {"cls": "grey", "rank": 3, "word": "No buy level", "reason": "open rebound candidate: no buy level set; " + open_line(t, it), "lvl": t["level"], "kind": "open_gap",
                 "px": it.get("price") if it.get("price") is not None else (s.get("ref") or {}).get("close"), "until": t.get("valid_until"), "open_only": True}
     if metA:
-        why = []
         px = metA[0][1].get("price") if metA[0][1].get("price") is not None else (s.get("ref") or {}).get("close")
         def ext_of(a):
             t = a[0]
@@ -248,7 +262,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
         best_ext = ext_of((best_t, best_it))
         fh = SG.hold(s, best_t, gate)
         cands = [(t, it) for t, it in on if t["role"] == "wrong" and t.get("level") is not None and (px is None or t["level"] < px)]
-        pref = [(t, it) for t, it in cands if any(z.startswith(FIRM) for z in t["sources"])]
+        pref = [(t, it) for t, it in cands if any(z.startswith(STOP_PREF) for z in t["sources"])]
         pool = pref or cands
         stop = max(t["level"] for t, _ in pool) if pool else None
         if fh and fh["setup"] and (px is None or fh["setup"]["stop"] < px):
@@ -289,20 +303,17 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
                 checks["volume"] = {"ok": True, "text": f"volume {vr}× its 30-day pace (the source asked {vm}×) ✓"}
         else:
             checks["volume"] = {"ok": True, "text": "no volume test on this level" + (f"; {pt}" if pt else "")}
+        # each hold is tagged with its funnel stage, so the line names the ONE stage that stopped the name (FUNNEL.md: consistency)
+        tw: list = []   # [(stage, text)]
         if not live:
-            why.append("met at the last close; waiting for the first price check")
-        # a ticked or armed name's own module levels (cand) count as named by the PM (PM, 7 Dec)
-        firm = any(t.get("cand") or any(z.startswith(FIRM) or (z.startswith("AIC") and "(advance)" in z) for z in t["sources"]) for t, _ in metA)
+            tw.append(("trigger", "met at the last close; waiting for the first price check"))   # FUNNEL.md row 24 (no GO without a live price check)
         clean = []
-        if not firm and not (fh and fh["setup"]):
-            why.append("only a voice that is holding named this level; no scanner or advancing voice has met one")
-            clean.append("no scanner or advancing voice has met a level")
-        if chase:
-            why.append(f"met, but past the scan's do-not-chase line {num(chase[0][0]['level'])}")
+        if chase:   # FUNNEL.md row 18 (Keep: the scan's own do-not-chase line)
+            tw.append(("trigger", f"met, but past the scan's do-not-chase line {num(chase[0][0]['level'])}"))
             clean.append(f"past the scan's do-not-chase line {num(chase[0][0]['level'])}")
-        extended = best_ext is not None and best_ext > EXTENDED_PCT
+        extended = best_ext is not None and best_ext > EXTENDED_PCT   # FUNNEL.md row 17: desk default, no PM ruling
         if extended:
-            why.append(f"already {best_ext:.1f}% above {num(best_t['level'])}: extended")
+            tw.append(("trigger", f"already {best_ext:.1f}% above {num(best_t['level'])}: extended"))
         checks["extension"] = {"ok": not extended, "text": (f"{best_ext:.1f}% past the level" + (": extended" if extended else "")) if best_ext is not None
                                else "a pullback level: at or under it is the buy zone, so no extension test" if best_t["kind"] == "price_below" else "no price to measure"}
         blocked = s.get("blocked_by") or []
@@ -310,59 +321,67 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
             txt = blocked[0]["text"]
             txt = txt[len("Entry Scanner: "):] if txt.startswith("Entry Scanner: ") else txt
             txt = txt[:-1] if txt.endswith(".") else txt
-            why.append("blocked: " + txt)
+            tw.append(("setup", "blocked: " + txt))   # the scanner's own block on its set-up (Set-up stage)
             clean.append("blocked: " + txt)
         ent = s.get("entry")
         stop_bad = None
-        if ent and ent.get("stop_ok") is False:
+        if ent and ent.get("stop_ok") is False:   # FUNNEL.md row 22: the Entry Scanner's own rule (kept as it stands)
             stop_bad = f"stop is {ent.get('stop_atr')} daily ranges away, over the {ent.get('stop_limit')} limit"
-            why.append(stop_bad)
-        if stop is None:
-            why.append("no stop level under the price")
+            tw.append(("trigger", stop_bad))
+        if stop is None:   # FUNNEL.md row 11 (arithmetic): no stop under the price = no trade to describe
+            tw.append(("trigger", "no stop level under the price"))
             checks["stop"] = {"ok": False, "text": "no stop level under the price"}
-        elif risk > GO_STOP_CAP:
-            why.append(f"stop {num(stop)} now {risk:.1f}% away, over the 8% cap")
-            checks["stop"] = {"ok": False, "text": f"stop {num(stop)} now {risk:.1f}% away, over the 8% cap"}
-        else:
-            checks["stop"] = {"ok": stop_bad is None, "text": f"stop {risk:.1f}% away" + (f"; {stop_bad}" if stop_bad else "")}
-        lb = lane_block(s) if lane_gate else []
+        else:   # FUNNEL.md row 16: the stop and its distance are REPORTED, never a gate (no percentage cap)
+            checks["stop"] = {"ok": stop_bad is None, "text": f"stop {num(stop)}, {risk:.1f}% away" + (f"; {stop_bad}" if stop_bad else "")}
+        lb = lane_block(s) if lane_gate else []   # FUNNEL.md row 26: desk default, no PM ruling
         if lb:
-            why.append("; ".join(lb))
+            tw.append(("trigger", "; ".join(lb)))
         if (s.get("exempt") or {}).get("rebound"):
             checks["committee"] = {"ok": not lb, "text": "; ".join(lb) if lb else ("the committee and the odds do not hold it back" if lane_gate else "switched off on Control")}
-        gh = gate_hold(s) if all(t.get("cand") for t, _ in metA) else None   # the gate holds GO on a ticked name's own levels (PM, 7 Dec)
+        gh = gate_hold(s) if all(t.get("cand") for t, _ in metA) else None   # the gate holds GO on a ticked name's own levels (PM, 7 Dec; FUNNEL.md row 5: Money)
         if gh:
-            why.append(gh)
+            tw.append(("money", gh))
             clean.append(gh)
         checks["gate"] = {"ok": not gh, "text": gh or "passes the gate, or the level is not only from your tick"}
-        if best_t["kind"] == "price_below" and call in BEARISH_CALLS:   # pullback buys wait for a better market (PM, 11 Dec); breakouts still count
+        if best_t["kind"] == "price_below" and call in BEARISH_CALLS:   # FUNNEL.md row 20: kept by "keep the holds" (18 Dec); breakouts still count
             mk = f"the market is called {call.lower()}: a pullback buy is not GO until the call improves"
-            why.append(mk)
+            tw.append(("trigger", mk))
             clean.append(mk)
             checks["pullback_market"] = {"ok": False, "text": mk}
         elif best_t["kind"] == "price_below":
             checks["pullback_market"] = {"ok": True, "text": "the market is not called bearish, so a pullback buy can be GO"}
-        if mac:
-            why.append("the macro backdrop contradicts the view")
+        if mac:   # FUNNEL.md row 23 (kept as it stands)
+            tw.append(("trigger", "the macro backdrop contradicts the view"))
         checks["market"] = {"ok": not mac, "text": "the macro backdrop contradicts the view" if mac else "the macro backdrop does not contradict the view"}
         checks["live"] = {"ok": bool(live), "text": "read from a live price check" if live else "the last close only: no price check yet"}
-        checks["clean"] = {"ok": not clean, "text": "; ".join(clean) if clean else "a scanner or advancing voice named the level; nothing blocks it"}
+        checks["clean"] = {"ok": not clean, "text": "; ".join(clean) if clean else "nothing blocks it"}
         base = {"acts": len(metA), "lvl": best_t["level"], "kind": best_t["kind"], "stop": stop, "px": px, "until": best_t.get("valid_until"), "checks": checks,
                 "closing": closing, "live_thru": live_thru, "vol_ratio": best_it.get("vol_ratio"), "vol_light": bool(best_t.get("vol_mult") and best_it.get("vol_ratio") is not None and best_it["vol_ratio"] < best_t["vol_mult"]), "vol_unknown": bool(best_t.get("vol_mult") and best_it.get("vol_unknown")), "ext": best_ext, "risk": risk, "open_only": False,
                 "vol_text": checks["volume"]["text"] if best_t.get("vol_mult") and (best_it.get("vol_unknown") or best_it.get("vol_ratio") is not None) else None,
                 "crossed_at": crossed, "undercut": best_it.get("undercut"), "gap_open": best_it.get("gap_open"), "level_text": checks["level"]["text"]}
+        # the trigger's line: the cross, the volume (reported), the stop and its distance (reported: FUNNEL.md row 16), and what holds it at this stage
+        sl = (f"; stop {num(stop)}, {risk:.1f}% away" if stop is not None and risk is not None else "; no stop under the price")
+        pt_ = check.pace_text(vol)
+        vl = (checks["volume"]["text"] if best_t.get("vol_mult") and (best_it.get("vol_ratio") is not None or best_it.get("vol_unknown")) else pt_)
+        trig = "Trigger: " + checks["level"]["text"] + (f"; {vl}" if vl else "") + sl
+        trig_hold = [x for k, x in tw if k == "trigger"]
+        fails = list((fh or {}).get("fails") or []) + tw
+        fails.sort(key=lambda kv: SG.STAGE_ORDER.index(kv[0]))   # in the funnel's order: the first is the ONE stage that stopped it (stable within a stage)
+        stl = dict((fh or {}).get("stage_lines") or {})
+        for k, x in tw:   # a hold outside the trigger joins its own stage's line
+            if k in ("money", "setup"):
+                stl[k] = ((stl.get(k) + "; ") if stl.get(k) else f"{SG.STAGE_WORD[k]}: ") + x
+        stl["trigger"] = trig + (("; held: " + "; ".join(trig_hold)) if trig_hold else "")
+        base["fails"], base["stage_lines"] = fails, stl
         if fh is not None:   # THE FUNNEL (PM, 18 Dec): five stages, one plain line each, on every GO, TESTING and WATCH
-            sl = (f"; stop {num(stop)}, {risk:.1f}% away" if stop is not None and risk is not None else "; no stop under the price")
-            pt_ = check.pace_text(vol)
-            vl = (checks["volume"]["text"] if best_t.get("vol_mult") and (best_it.get("vol_ratio") is not None or best_it.get("vol_unknown")) else pt_)
-            base["funnel"] = fh["lines"] + ["Trigger: " + checks["level"]["text"] + (f"; {vl}" if vl else "") + sl]
+            base["funnel"] = fh["lines"] + [trig]
             base["setup"] = (fh["setup"] or {}).get("name")
             if fh["word"] == "Watch":
-                return {"cls": "amber", "rank": 1, "word": "Watch", "reason": fh["why"][0], "d": 0, **base}
-            if fh["word"] or why:
-                return {"cls": "amber", "rank": 1, "word": "Testing", "reason": (fh["why"] + why)[0], "d": 0, **base}
-        if why:
-            return {"cls": "amber", "rank": 1, "word": "Met, not clean", "reason": why[0], "d": 0, **base}
+                return {"cls": "amber", "rank": 1, "word": "Watch", "reason": fails[0][1], "d": 0, **base}
+            if fh["word"] or tw:
+                return {"cls": "amber", "rank": 1, "word": "Testing", "reason": fails[0][1], "d": 0, **base}
+        if tw:
+            return {"cls": "amber", "rank": 1, "word": "Met, not clean", "reason": fails[0][1], "d": 0, **base}
         return {"cls": "green", "rank": 0, "word": "ACT", "reason": "every condition is met", **base}
     if pa:   # the price is through, but the Entry Scanner's own entry test is not met (never a volume problem: volume never holds a cross)
         t, it = pa[0]
@@ -384,7 +403,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
                 "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
     if near:
         t, it = near[0]
-        return {"cls": "near", "rank": 2, "word": "Near", "reason": f"{it['dist_pct']:.1f}% " + (f"above {num(t['level'])}, the pullback level" if t["kind"] == "price_below" else f"under {num(t['level'])}"), "d": it["dist_pct"], "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
+        return {"cls": "near", "rank": 2, "word": "Near", "reason": f"{fixed1(it['dist_pct'])}% " + (f"above {num(t['level'])}, the pullback level" if t["kind"] == "price_below" else f"under {num(t['level'])}"), "d": it["dist_pct"], "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
     if already:   # closed above the buy point at the build: not a fresh breakout, never GO, never an alert
         t, it = already[0]
         tb = t.get("through_at_build") or it.get("through_at_build") or {}
@@ -395,7 +414,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
         pc = it.get("prev_close")
         return {"cls": "grey", "rank": 3, "word": "Never undercut", "reason": f"never undercut: the low {num(it.get('low'))} stayed above {num(t['level'])}" + (f" and yesterday's close {num(pc)} was above it" if pc is not None else "") + ": no set-up today",
                 "lvl": t["level"], "kind": t["kind"], "px": it.get("price"), "until": t.get("valid_until"), "open_only": open_only}
-    return {"cls": "grey", "rank": 3, "word": "Not yet", "reason": (f"next level {num(nextA[0]['level'])}, " + ("the pullback level, " if nextA[0]["kind"] == "price_below" else "") + f"{nextA[1]['dist_pct']:.1f}% away" if nextA else "no acts-when level near"),
+    return {"cls": "grey", "rank": 3, "word": "Not yet", "reason": (f"next level {num(nextA[0]['level'])}, " + ("the pullback level, " if nextA[0]["kind"] == "price_below" else "") + f"{fixed1(nextA[1]['dist_pct'])}% away" if nextA else "no acts-when level near"),
             "d": nextA[1]["dist_pct"] if nextA else None, "open_only": open_only}
 
 
@@ -470,12 +489,14 @@ def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_i
         hr = (held or {}).get(tk)
         if hr is not None:   # held: managed, never entered (PM, 18 Dec: HAS read "At pullback, GO on a bounce" while it rode back to its stop)
             lv = {"tier": tier, "word": res["word"], "reason": res.get("reason")}
-            tier, res = "held", {**res, "cls": "held", "word": "Held", "reason": hr.get("sentence"), "funnel": None}
+            tier, res = "held", {**res, "cls": "held", "word": "Held", "reason": hr.get("sentence"), "funnel": None, "funnel_read": SG.held_read(hr.get("sentence"))}
         rec = {"tier": tier, "word": res["word"], "reason": res.get("reason"), "since": prev.get("since") or now_iso, "last_read": now_iso}
         if hr is not None:
             rec["levels_read"], rec["held_state"], rec["held_flags"] = lv, hr.get("state"), hr.get("flags") or []
         if res.get("funnel"):   # the five stage lines (PM, 18 Dec), for the GO review and the alerts
             rec["funnel"], rec["setup"] = res["funnel"], res.get("setup")
+        if res.get("funnel_read"):   # the ONE funnel line (FUNNEL.md: consistency): the GO review, the alerts, the log and the page read this
+            rec["funnel_read"] = res["funnel_read"]
         if prev.get("tier") and prev["tier"] != tier and tier != "off" and prev["tier"] != "off":
             why = why_line(res, tier)
             if prev["tier"] == "go" and res.get("open_only"):   # a GO that only the open check made (before the fix of 4 Dec): say so
@@ -483,7 +504,8 @@ def compute_names(book: dict, items: dict, prev_names: dict, checked: str, now_i
             if res.get("reclaimed") and res["word"] != "Reclaimed":
                 why += f"; {res['reclaimed']}"
             changes.append({"from": prev["tier"], "to": tier, "at": checked, "at_iso": now_iso, "session_date": session_date, "price": res.get("px"),
-                            "level": res.get("lvl"), "reason": why, "word": res["word"], "checks": res.get("checks") or {}, **({"funnel": res["funnel"]} if res.get("funnel") else {})})
+                            "level": res.get("lvl"), "reason": why, "word": res["word"], "checks": res.get("checks") or {}, **({"funnel": res["funnel"]} if res.get("funnel") else {}),
+                            **({"funnel_read": res["funnel_read"]} if res.get("funnel_read") else {})})
             rec["since"] = now_iso
         rec["changes"] = changes[-30:]
         if broke:

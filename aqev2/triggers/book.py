@@ -85,8 +85,9 @@ def _merge(items: list) -> list:
 
 
 def _finish(t: dict, charts: dict) -> dict:
-    """active_from, the reference bar, and 'already through at the build' (PM, 4 Dec: a buy point the stock had already CLOSED ABOVE is not a
-    fresh breakout: never GO, never an alert, until it closes back under; Undercut and rally levels are triggered by a live reclaim instead)."""
+    """active_from, the reference bar, and 'already through at the build' (FUNNEL.md row 19: desk default, no PM ruling; a buy point the stock had
+    already CLOSED ABOVE is not a fresh breakout: never GO, never an alert, until it closes back under; Undercut and rally levels are triggered by a
+    live reclaim instead)."""
     from common import add_sessions
     t["active_from"] = add_sessions(t["session"], 1) if (t.get("session") and t["scope"] != "market") else None  # macro lines are standing levels
     if t["scope"] == "market":
@@ -198,6 +199,7 @@ def build(write: bool = True) -> dict:
     wx_close = SG.weather_read(_w.get("passed"), _w.get("known"), _w.get("word"))
     def _funnel(tk, s, trs):
         s["funnel"] = SG.funnel_for(s, trs, ses_now, wx_close, fctx["money"], fctx["sector_of"], fctx["themes_of"])
+        s["funnel"]["read"] = SG.funnel_read(s, None, {"weather": wx_close})   # the ONE line at the close (FUNNEL.md: consistency); the trigger is read live
         return s
     by_tk: dict[str, list] = {}
     for t in trig:
@@ -276,7 +278,7 @@ def build(write: bool = True) -> dict:
     }
     for k, v in sec.items():
         info[k]["count"] = v["count"]
-    # Undercut and rally (PM, 4 Dec: "you only need to watch those in the entry scanner and in strong sectors"; PM, 5 Dec: strong = the desk's ONE
+    # Undercut and rally (FUNNEL.md row 27, Keep as part of row 5. PM, 4 Dec: "you only need to watch those in the entry scanner and in strong sectors"; PM, 5 Dec: strong = the desk's ONE
     # strong-sector test): an Entry Scanner UnR set-up is watched only when its stock is in a strong sector (the Entry Scanner's strong_sector list).
     # Those names skip the RS-leader requirement; the rest are kept in the book, marked "not watched", so Details can still list them with the reason.
     # No list published (an older Entry Scanner file): no UnR is watched, and the book says why (loud, never a silent fallback).
@@ -407,6 +409,7 @@ def build(write: bool = True) -> dict:
                            "money": fctx["money"], "weather": wx_close, "rule": SG.__doc__.split("\n\n", 1)[1].strip(),
                            "armed_names": sorted(tk for tk, f in allf.items() if f.get("armed")),
                            "by_stage": {k: sorted(tk for tk, f in allf.items() if f.get("failed") == k) for k in ("data", "money", "setup", "committee")},
+                           "spec": "aqev2/triggers/FUNNEL.md",
                            "stale": {tk: (book["candidates"]["names"][tk]["stock"].get("ref") or {}).get("close_date") for tk in stale_c}}
     book["gate_close"] = SG.close_ctx(book)
     old_ref = sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])

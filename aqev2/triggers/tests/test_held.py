@@ -247,6 +247,8 @@ def test_the_monitor_reads_the_held_book_live_and_never_scores_has_as_an_entry(t
     x = hb["names"][0]
     assert x["price_basis"] == "live" and x["price"] == 112.3 and x["ma21"] == 114.56 and x["last_close"] == 115.15 and x["under_ma21_now"]
     assert st["names"]["HAS"]["tier"] == "held" and st["names"]["HAS"]["word"] == "Held"
+    assert st["names"]["HAS"]["funnel_read"]["stopped_at"] == "held"   # the one funnel line (FUNNEL.md row 29) ...
+    assert st["funnel_counts"]["by_stage"]["held"] == ["HAS"] and st["funnel_counts"]["spec"] == "aqev2/triggers/FUNNEL.md"   # ... counted per stage
     assert [a["id"] for a in hb["alerts"]] == ["giveback-HAS-20261209-0324"]
     assert "Held, read for management only: HAS" in st["summary"]["headline"]
     # one history call per held name while open, ~60 days back

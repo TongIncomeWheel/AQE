@@ -100,7 +100,7 @@ def build_list() -> dict:
     for t, m in member.items():
         if m["etf"] not in etfs:
             continue
-        if ((m.get("rs") or 0) >= f["rs_min"] and m.get("stage") in f["stages"]
+        if ((m.get("rs") or 0) >= f["rs_min"] and m.get("stage") in f["stages"]   # rs_min 80: FUNNEL.md row 5, desk default, no PM ruling
                 and m.get("vs_50d") is not None and m["vs_50d"] <= f["max_above_50d"]
                 and m.get("from_high") is not None and m["from_high"] >= -f["max_below_high"]):
             add(t, f"Leading sector RS leader: {m['sector']}",
