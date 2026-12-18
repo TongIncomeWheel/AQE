@@ -5,6 +5,7 @@ answered from files instead of FMP:
   quote?symbol=S                    the session's 5-minute bars COMPLETED by the check time (price = last close, day high/low/volume from 09:30)
   historical-price-eod/full|light   daily bars up to the day before the session (the AQEv2 price file, or FMP daily for funds and indexes)
   aftermarket-trade?symbol=S        the last premarket 5-minute bar's close (extended-hours bars)
+  historical-chart/5min?symbol=S    the session's 5-minute bars (extended hours) finished by the check time (the Execution List premarket read)
   aftermarket-quote?symbol=S        NOT replayable (no historical bid/ask): answered None, so the premarket mid reads "no bid or ask" (LOUD)
   company-screener                  NOT replayable (2,400 live prices a check): answered None, so live breadth reads MISSING (LOUD)
   holidays-by-exchange              FMP's own answer, saved once
@@ -144,6 +145,11 @@ class Data:
             if not b:
                 return None
             return [{"symbol": s, "price": b[-1]["close"], "size": b[-1]["volume"], "timestamp": int((b[-1]["t"] + timedelta(minutes=5)).timestamp() * 1000)}]
+        if ep == "historical-chart/5min":   # the session's 5-minute bars (extended hours included) FINISHED by the check time, newest first
+            if q.get("from", "") > self.session or q.get("to", "9999") < self.session:
+                return None
+            rows = [r for r in self.bars_of(s) if r["t"] + timedelta(minutes=5) <= now and r["t"].date().isoformat() == self.session]
+            return [{k: v for k, v in r.items() if k != "t"} for r in reversed(rows)] or None
         if ep == "aftermarket-quote":
             return None
         if ep == "company-screener":

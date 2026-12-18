@@ -280,3 +280,30 @@ def test_the_workflow_runs_at_13_utc_on_weekdays():
     minute, hour, _, _, dow = line.split("'")[1].split()
     lo, hi = (int(x) for x in hour.split("-"))
     assert minute == "*/5" and lo <= 12 and hi >= 13 and dow == "1-5"   # 08:00 New York is 13:00 UTC in winter, 12:00 UTC in summer
+
+
+def test_a_hit_stop_is_one_stop_alert_with_a_stable_id_its_first_time_and_says_how_far_under():
+    """19 Dec items 6, 11, 14: kind "stop", id stop-<trade_id>-<stop>, pushed once (first_seen only on the first check), `at` = ISO SGT of the check
+    it first fired; the sentence says how far UNDER the stop, never "above"; the monitor never closes a trade."""
+    t = {**HAS, "id": "S1", "ticker": "SSS", "entry": 100.0, "stop": 98.6, "entered_at_iso": "2026-12-15T23:00:00+08:00"}
+    days = _sessions("2026-11-09", 30)
+    closes = [(d, 100.0) for d in days[:-1]] + [(days[-1], 98.9)]
+    m = {"stop_state": "HIT", "stop_hit": {"price": 98.2}, "trail": {}}
+    c1 = {"phase": "open", "at": "first", "at_iso": "2026-12-18T14:40:00+00:00"}
+    c2 = {"phase": "open", "at": "second", "at_iso": "2026-12-18T15:10:00+00:00"}
+    hb1 = H.block([_pos(t)], {"SSS": _bars(closes, low_off=0.1)}, {}, c1, marks={"S1": m}, r1=620.0)
+    hb2 = H.block([_pos(t)], {"SSS": _bars(closes, low_off=0.1)}, {}, c2, marks={"S1": m}, prev=hb1, r1=620.0)
+    a1 = [a for a in hb1["alerts"] if a["kind"] == "stop"]
+    a2 = [a for a in hb2["alerts"] if a["kind"] == "stop"]
+    assert len(a1) == 1 and a1[0]["id"] == "stop-S1-98.60" and a1[0]["first_seen"] and a1[0]["at"] == "2026-12-18T22:40:00+08:00"
+    assert a2[0]["id"] == a1[0]["id"] and not a2[0]["first_seen"] and a2[0]["at"] == a1[0]["at"]
+    assert "never closes a trade" in a1[0]["text"] and "under" in a1[0]["text"]
+    s = hb1["names"][0]["sentence"]
+    assert "it traded 98.20, 0.4% under the 98.60 stop" in s and "above the 98.60 stop" not in s
+
+
+def test_the_premarket_push_is_one_line_under_200_characters_and_never_says_stalled():
+    cards = [{"ticker": f"T{i}", "change": i % 2 == 0, "proposed_stop": 10.0 + i,
+              "flags": [{"kind": "stalled", "text": "x"}, {"kind": "giveback", "text": "y"}, {"kind": "near_stop", "text": "z"}]} for i in range(30)]
+    txt = H.push_text({"cards": cards, "not_carded": [{"ticker": "Q"}]})
+    assert len(txt) < 200 and "\n" not in txt and "stall" not in txt.lower() and txt.startswith("30 stops to confirm")

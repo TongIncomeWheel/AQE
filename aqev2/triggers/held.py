@@ -22,6 +22,10 @@ Alerts (the alerts session's dispatcher reads `held_book.alerts` in triggers_sta
   giveback  a trade that reached +GIVEBACK_FROM_R on its own risk (best close) is back at or under its entry.  id "giveback-<trade id>"
   ma21      a held name CLOSED under its 21-day average.  id "ma21-<trade id>-<first session of this run of closes under it>": the same id
             while the closes stay under, a new one after a close back above and a new close under.
+  stop      the stop is hit (the paper mark's stop state, or a real position's price under its stop).  id "stop-<trade id>-<stop>": pushed once
+            per stop; a raised stop that is hit again is a new id. The monitor flags it and NEVER closes a trade (19 Dec).
+Every alert carries `at`: the check time (ISO, Singapore time) when it first fired, kept across checks. "Stalled" (+STALL_R, a desk default, no PM
+ruling) is shown on the page and in the cards, labelled, and is never an alert or in the push text until the PM rules.
 
 Premarket confirm cards (PM, 18 Dec 22:41 SGT: "make sure it's implemented on our daily process and we have premarket alerts for me to confirm"):
 `premarket_cards` turns the held book into one card per open trade (the last close, the stop, the stop the trail rule proposes and why, the flags,
@@ -32,8 +36,23 @@ This code never writes a stop, and there is no order code here or anywhere in th
 from __future__ import annotations
 
 import re
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import paper as P
+
+SGT = ZoneInfo("Asia/Singapore")
+
+
+def sgt_iso(iso: str | None) -> str | None:
+    """An ISO time (any zone) as ISO in Singapore time; None stays None."""
+    if not iso:
+        return None
+    try:
+        d = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return (d if d.tzinfo else d.replace(tzinfo=ZoneInfo("UTC"))).astimezone(SGT).isoformat(timespec="seconds")
 
 # Sources (conductor, 18 Dec 22:56 SGT: cite every number's source; an unsourced number says "desk default, no PM ruling"):
 GIVEBACK_FROM_R = 0.5     # PM's held-book spec, 18 Dec: "a trade that was at or above +0.5R on its own risk falls back to entry"
@@ -228,7 +247,8 @@ def read(pos: dict, bars: list, px=None, px_date=None, phase: str = "closed", ma
                 "close_vs_ma21": None if ma21 is None or lc is None else ("below" if lc < ma21 else "above"),
                 "under_ma10_now": bool(live and ma10 is not None and px < ma10), "under_ma21_now": bool(live and ma21 is not None and px < ma21),
                 "sessions_held": n_done, "in_session": in_session, "stop_dist_pct": _r(stop_dist, 1) if stop_dist is not None else None,
-                "stop_state": stop_state, "trail": trail})
+                "stop_state": stop_state, "stop_low": _r(((mark or {}).get("stop_hit") or {}).get("price")) if ((mark or {}).get("stop_hit") or {}).get("price") is not None else None,
+                "trail": trail})
     # the flags (readings)
     fl = out["flags"]
     hit = stop_state in ("HIT", "HIT_CLOSE")
@@ -265,6 +285,14 @@ def read(pos: dict, bars: list, px=None, px_date=None, phase: str = "closed", ma
                               "price": _r(lc), "level": _r(ma21), "close_date": last["d"] if last else None,
                               "text": f"{tk} closed under its 21-day average: {lc:.2f} against {ma21:.2f} on {day_words(last['d'])}"
                                       + (f" (closing under it since {day_words(run)})" if run and last and run != last["d"] else "") + "."})
+    if hit and stop is not None:   # STOP HIT (19 Dec): pushed once per stop; the monitor never closes a trade
+        h = (mark or {}).get("stop_hit") or {}
+        lo = h.get("price") if h.get("price") is not None else px
+        out["alerts"].append({"id": f"stop-{pos['id']}-{stop:.2f}", "kind": "stop", "ticker": tk, "trade_id": pos["id"], "book": book,
+                              "price": _r(px), "level": stop, "traded": _r(lo),
+                              "text": f"{tk} stop {stop:.2f} hit: it traded {lo:.2f}, {(stop - lo) / stop * 100:.1f}% under it"
+                                      + (f"; {px:.2f} {'now' if live else 'at the close'}" if abs(px - lo) >= 0.005 else "")
+                                      + ". The monitor flags it and never closes a trade."})
     # the state word, answer first
     if hit:
         h = (mark or {}).get("stop_hit") or {}
@@ -317,7 +345,15 @@ def sentence(x: dict, head: str, live: bool) -> str:
         bits.append(f"its averages are not read (only {x['bars_in_hand']} closes in hand)")
     if x.get("sessions_held") is not None:
         bits.append(f"{x['sessions_held']} session{'' if x['sessions_held'] == 1 else 's'} held" + (" plus today" if x.get("in_session") else ""))
-    if x.get("stop") is not None and x.get("stop_dist_pct") is not None:
+    if x.get("stop") is not None and x.get("stop_state") in ("HIT", "HIT_CLOSE"):   # (19 Dec: a hit stop is never described as "above" it)
+        st_, lo = x["stop"], x.get("stop_low")
+        if px < st_:
+            bits.append(f"{(st_ - px) / st_ * 100:.1f}% under the {st_:.2f} stop {now}")
+        elif lo is not None and lo < st_:
+            bits.append(f"it traded {lo:.2f}, {(st_ - lo) / st_ * 100:.1f}% under the {st_:.2f} stop")
+        else:
+            bits.append(f"the {st_:.2f} stop is hit")
+    elif x.get("stop") is not None and x.get("stop_dist_pct") is not None:
         bits.append(f"{abs(x['stop_dist_pct']):.1f}% {'above' if x['stop_dist_pct'] >= 0 else 'under'} the {x['stop']:.2f} stop" + (" (acts on a close)" if x.get("stop_on") == "close" else ""))
     elif x.get("stop") is None:
         bits.append("no stop on file")
@@ -345,11 +381,13 @@ def block(pos: list, bars_by_tk: dict, quotes: dict, ctx: dict, marks: dict | No
                      "ma_fast": MA_FAST, "ma_slow": MA_SLOW, "text": RULES_TEXT}}
     loud = [f"{k}: {v.get('reason')}" for k, v in sources.items() if (v or {}).get("status") not in (None, "OK")]
     seen = {a["id"]: a.get("first_seen_at") for a in ((prev or {}).get("alerts") or []) if a.get("id")}
+    seen_at = {a["id"]: a.get("at") for a in ((prev or {}).get("alerts") or []) if a.get("id")}
     for p in pos:
         q = (quotes or {}).get(p["ticker"]) or {}
         x = read(p, bars_by_tk.get(p["ticker"]) or [], q.get("price"), q.get("date"), ctx.get("phase") or "closed", (marks or {}).get(p["id"]), r1)
         for a in x.pop("alerts"):
             a["first_seen_at"] = seen.get(a["id"]) or ctx.get("at")
+            a["at"] = seen_at.get(a["id"]) or sgt_iso(ctx.get("at_iso"))   # the check time it first fired (ISO, SGT), kept across checks
             a["first_seen"] = a["id"] not in seen
             out["alerts"].append(a)
         out["names"].append(x)
@@ -449,7 +487,34 @@ def premarket_cards(hb: dict | None, session_date: str, at: str, at_iso: str) ->
                        + (f"the trail rule proposes a new stop on {', '.join(c['ticker'] for c in ch)}" if ch else "no stop change proposed")
                        + (f"; flagged: {', '.join(c['ticker'] + ' (' + ', '.join(f['kind'] for f in c['flags']) + ')' for c in fl)}" if fl else "")
                        + (f"; {len(out['not_carded'])} not carded (LOUD)" if out["not_carded"] else "") + ".")
+    out["push_text"] = push_text(out)
     return out
+
+
+PUSH_WORDS = {"giveback": "gave back its gain", "ma21": "under its 21-day", "near_stop": "within 1.5% of its stop", "stop_hit": "stop hit", "stop": "stop hit"}
+
+
+def push_text(pc: dict) -> str:
+    """The premarket push: ONE line under 200 characters that says what the cards say (19 Dec). "Stalled" is a desk default with no PM ruling:
+    it stays on the cards, labelled, and is never in the push."""
+    cards = pc.get("cards") or []
+    by: dict[str, list] = {}
+    for c in cards:
+        for f in c.get("flags") or []:
+            w = PUSH_WORDS.get(f["kind"])
+            if w and c["ticker"] not in by.setdefault(w, []):
+                by[w].append(c["ticker"])
+    parts = [f"{', '.join(t)} {w}" for w, t in by.items()]
+    ch = [c for c in cards if c.get("change")]
+    tail = ("trail proposes " + ", ".join(f"{c['ticker']} {c['proposed_stop']:.2f}" for c in ch)) if ch else "no change proposed"
+    n = len(cards)
+    txt = f"{n} stop{'' if n == 1 else 's'} to confirm: " + "; ".join(parts + [tail]) + "."
+    if pc.get("not_carded"):
+        txt = txt[:-1] + f"; {len(pc['not_carded'])} not carded."
+    while len(txt) >= 200 and parts:
+        parts.pop()
+        txt = f"{n} stop{'' if n == 1 else 's'} to confirm: " + "; ".join(parts + ["more on the cards", tail]) + "."
+    return txt[:199]
 
 
 def journal_info(journal: dict | None) -> dict:

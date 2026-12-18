@@ -241,28 +241,51 @@ def funnel_for(s: dict, triggers: list, session: str | None, wx: dict, mt: dict,
                           "line": (f"Data: its last close on file is {_day(ref)}, not the {_day(session)} session: stale, not armed" if ref
                                    else f"Data: no last close on file for the {_day(session)} session: not armed")})
     failed = next((x for x in stages if not x["ok"]), None)
-    return {"armed": failed is None, "failed": failed["stage"] if failed else None,
-            "stages": stages, "setups": su, "etf": etf, "sector": money["sector"], "short_lead": money["short_lead"], "long_ok": money["long_ok"]}
+    f = {"armed": failed is None, "failed": failed["stage"] if failed else None,
+         "stages": stages, "setups": su, "etf": etf, "sector": money["sector"], "short_lead": money["short_lead"], "long_ok": money["long_ok"],
+         "holds": []}   # (tier.static_holds fills the holds a cross would meet; then can_go and stopped_at are read again: tier.close_read)
+    f["stopped_at"], f["can_go"] = stopped_at(f), failed is None
+    return f
 
 
 def why_of(f: dict | None) -> str | None:
-    """The first failed stage's line (the page's trFunnelWhy)."""
-    return next((x["line"] for x in (f or {}).get("stages") or [] if not x["ok"]), None)
+    """The stopping stage's line (the page's trFunnelWhy): the first failed stage, or the first hold a cross would meet, in the funnel's order."""
+    k = stopped_at(f) if f else None
+    x = next((x["line"] for x in (f or {}).get("stages") or [] if not x["ok"] and x["stage"] == k), None)
+    if x is None:
+        x = next((f"{STAGE_WORD[h[0]]}: a cross would be held: {h[1]}" for h in (f or {}).get("holds") or [] if h[0] == k), None)
+    return x or next((x["line"] for x in (f or {}).get("stages") or [] if not x["ok"]), None)
 
 
 STD_LINE = "Set-up: none; only the desk's standard levels: its levels are context only, never a GO"
 
 
-def std_funnel(stock: dict, session: str | None) -> dict:
+def std_funnel(stock: dict, session: str | None, parts: list | None = None) -> dict:
     """The funnel of a name with only the desk's standard levels (about 1,100 names, stored as three numbers in the book): it never passes the
-    set-up stage, so it is rebuilt here instead of stored (armed.cand_entry; the page's trCandEntry does the same)."""
+    set-up stage, so it is rebuilt here instead of stored (armed.cand_entry; the page's trStdFunnel does the same). parts = its money and committee
+    stages as the book read them (std_meta.parts by the name's `f` indexes), so the book, the arm and the monitor stop it at the SAME stage
+    (19 Dec: the book stopped 23 such names at Money while the armed copy, which had no money read, stopped them at Set-up)."""
     ref = (stock.get("ref") or {}).get("close_date")
-    stages = [{"stage": "setup", "ok": False, "line": STD_LINE}]
+    pm = {x["stage"]: x for x in parts or []}
+    stages = [x for x in (pm.get("money"), {"stage": "setup", "ok": False, "line": STD_LINE}, pm.get("committee")) if x]
     if not ref or (session and ref != session):
         stages.insert(0, {"stage": "data", "ok": False, "line": (f"Data: its last close on file is {_day(ref)}, not the {_day(session)} session: stale, not armed" if ref
                                                                  else f"Data: no last close on file for the {_day(session)} session: not armed")})
-    return {"armed": False, "failed": stages[0]["stage"], "stages": stages, "setups": {}, "etf": None, "sector": None,
-            "short_lead": False, "long_ok": False}
+    m = pm.get("money") or {}
+    f = {"armed": False, "failed": stages[0]["stage"], "stages": stages, "setups": {}, "etf": m.get("etf"), "sector": m.get("sector"),
+         "short_lead": bool(m.get("short_lead")), "long_ok": bool(m.get("long_ok")), "holds": [], "can_go": False}
+    f["stopped_at"] = stopped_at(f)
+    return f
+
+
+def stopped_at(f: dict | None) -> str | None:
+    """THE stopping stage of a name at the close (19 Dec: ONE function; the book, the arm and the monitor all read it): the first stage, in the
+    funnel's order, that fails at the close (`stages`) or that would hold a cross of its set-up's buy point (`holds`, tier.static_holds).
+    None = able to GO: a cross of its set-up's buy point would be GO (the live checks at the cross still apply)."""
+    if not f:
+        return "data"
+    bad = [x["stage"] for x in f.get("stages") or [] if not x["ok"]] + [h[0] for h in f.get("holds") or []]
+    return min(bad, key=STAGE_ORDER.index) if bad else None
 
 
 def context(book_dir: Path | None = None) -> dict:
@@ -410,6 +433,9 @@ def funnel_read(s: dict, res: dict | None, ctx: dict | None) -> dict:
             if sl.get(k):
                 rows.append((k, k not in bad, sl[k]))
     else:
+        hd: dict = {}
+        for k, x in (f or {}).get("holds") or []:   # holds a cross of its set-up would meet (tier.static_holds), on their own stage's row
+            hd.setdefault(k, []).append(x)
         if not f:
             rows.append(("data", False, "Data: the funnel was not read for this name (the trigger book is older than the funnel rule): not armed"))
         elif "data" in st:
@@ -417,11 +443,12 @@ def funnel_read(s: dict, res: dict | None, ctx: dict | None) -> dict:
         rows.append(("weather", True, wx.get("line")))
         for k in ("money", "setup", "committee"):
             if k in st:
-                rows.append((k, bool(st[k]["ok"]), st[k]["line"]))
+                rows.append((k, bool(st[k]["ok"]) and k not in hd, st[k]["line"] + ("; a cross would be held: " + "; ".join(hd[k]) if k in hd else "")))
+        th = ("; a cross would be held: " + "; ".join(hd["trigger"])) if "trigger" in hd else ""
         if res is None:
-            rows.append(("trigger", False, "Trigger: not read yet: the price is checked from the first live check of the session"))
+            rows.append(("trigger", False, "Trigger: not read yet: the price is checked from the first live check of the session" + th))
         else:
-            rows.append(("trigger", r.get("cls") == "green", "Trigger: " + (r.get("word") or "").lower() + (": " + r["reason"] if r.get("reason") else "")))
+            rows.append(("trigger", r.get("cls") == "green" and not th, "Trigger: " + (r.get("word") or "").lower() + (": " + r["reason"] if r.get("reason") else "") + th))
     stop = next((k for k, ok, _ in rows if not ok), None)
     if r.get("cls") == "green" and stop is None:
         head = "GO: every stage passes."
@@ -429,7 +456,12 @@ def funnel_read(s: dict, res: dict | None, ctx: dict | None) -> dict:
         stop, head = "trigger", "Stopped at Trigger."
     else:
         head = f"Stopped at {STAGE_WORD[stop]}."
-    return {"stopped_at": None if head.startswith("GO") else stop, "line": head + " " + " · ".join(x for _, _, x in rows if x)}
+    # ONE STOPPING STAGE (19 Dec): the line names the first stage that stopped the name; a later stage that would also hold it goes in `also`,
+    # never in the line (a later stage that passes stays in the line: its set-up, buy point and stop are facts the PM reads)
+    i = next((n for n, (k, _, _) in enumerate(rows) if k == stop), len(rows))
+    keep = [x for n, (_, ok, x) in enumerate(rows) if x and (n <= i or ok)]
+    also = [x for n, (_, ok, x) in enumerate(rows) if x and n > i and not ok]
+    return {"stopped_at": None if head.startswith("GO") else stop, "line": head + " " + " · ".join(keep), "also": also}
 
 
 def held_read(sentence: str | None) -> dict:

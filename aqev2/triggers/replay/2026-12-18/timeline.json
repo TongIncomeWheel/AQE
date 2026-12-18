@@ -1,17 +1,14 @@
 {
- "session": "2026-12-18",
- "through": "11:25 ET (Sat 19 Dec 00:25 SGT)",
- "checks": 42,
  "pushes": [
   {
-   "at": "2026-12-17T21:05:00+00:00",
+   "at": "2026-12-18T05:05:00+08:00",
    "id": "ma21-DIS-20261208-2249-2026-12-16",
    "kind": "held ma21",
    "field": "held_book.alerts[]",
    "text": "DIS closed under its 21-day average: 126.37 against 127.85 on 17 Dec (closing under it since 16 Dec)."
   },
   {
-   "at": "2026-12-17T21:05:00+00:00",
+   "at": "2026-12-18T05:05:00+08:00",
    "id": "giveback-HAS-20261209-0324",
    "kind": "held giveback",
    "field": "held_book.alerts[]",
@@ -22,17 +19,115 @@
    "id": "premarket-2026-12-18",
    "kind": "premarket",
    "field": "premarket_confirm.push_id",
+   "push_text": "7 stops to confirm: DIS under its 21-day; HAS gave back its gain; no change proposed.",
    "text": "7 held trades to confirm before the open: no stop change proposed; flagged: DIS (ma21, stalled), HAS (giveback), KNSA (stalled), RYTM (stalled). DIS (paper): last close 126.37 on 17 Dec; stop 115.11. DIS: stop 115.11 stays under the existing trail rule (paper.py, agreed 11 Dec; not changed here); a close at or above 151.31 (+1R on its own risk) would move the stop to breakeven with fees (133.45). Flags: DIS closed under its 21-day average: 126.37 against 127.85 on 17 Dec (closing under it since 16 Dec). DIS has gone nowhere after 8 sessions (its best close never reached +0.5R on its own risk; that +0.5R is a desk default, no PM ruling). Confirm stop 115.11 on a close for DIS? | MGNI (paper): last close 32.97 on 17 Dec; stop 28.61. MGNI: stop 28.61 stays under the existing trail rule (paper.py, agreed 11 Dec; not changed here); a close at or above 33.09 (+1R on its own risk) would move the stop to breakeven with fees (30.88). No flag. Confirm stop 28.61 for MGNI? | HAS (paper): last close 115.15 on 17 Dec; stop 110.74. HAS: stop 110.74 stays under the existing trail rule (paper.py, agreed 11 Dec; not changed here); a close at or above 120.74 (+1R on its own risk) would move the stop to breakeven with fees (115.81). Flags: HAS gave back its gain: its best close 120.20 was +0.89R on its own risk (+0.44R book), and it is back at or under its 115.74 entry (115.15 at the close). Confirm stop 110.74 for HAS? | ALKS (paper): last close 69.01 on 17 Dec; stop 53.55. ALKS: stop 53.55 stays under the existing trail rule (paper.py, agreed 11 Dec; not changed here); the rule now trails under the 21-day average, which is 52.32, still under the 53.55 stop (never below breakeven), so the stop stays until the 21-day average rises above 53.55; from then it acts on a close under the average. No flag. Confirm stop 53.55 for ALKS? | KNSA (paper): last close 104.30 on 17 Dec; stop 95.61. KNSA: stop 95.61 stays under the existing trail rule (paper.py, agreed 11 Dec; not changed here); a close at or above 109.41 (+1R on its own risk) would move the stop to breakeven with fees (102.61). Flags: KNSA has gone nowhere after 5 sessions (its best close never reached +0.5R on its own risk; that +0.5R is a desk default, no PM ruling). Confirm stop 95.61 for KNSA? | MDLN (paper): last close 41.94 on 17 Dec; stop 37.50. MDLN: stop 37.50 stays under the existing trail rule (paper.py, agreed 11 Dec; not changed here); a close at or above 42.88 (+1R on its own risk) would move the stop to breakeven with fees (40.23). No flag. Confirm stop 37.50 for MDLN? | RYTM (paper): last close 127.82 on 17 Dec; stop 115.87. RYTM: stop 115.87 stays under the existing trail rule (paper.py, agreed 11 Dec; not changed here); a close at or above 132.99 (+1R on its own risk) would move the stop to breakeven with fees (124.55). Flags: RYTM has gone nowhere after 5 sessions (its best close never reached +0.5R on its own risk; that +0.5R is a desk default, no PM ruling). Confirm stop 115.87 for RYTM?"
   },
   {
-   "at": "2026-12-18T14:35:00+00:00",
+   "at": "2026-12-18T22:35:00+08:00",
    "id": "stop-HAS-20261209-0324-110.74",
-   "kind": "stop HIT",
-   "field": "paper.marks[HAS-20261209-0324].stop_state",
-   "text": "HAS stop 110.74 hit: traded 109.5 (2026-12-18); price now 109.78. HAS is 5.1% below entry, -0.59R (-$364); STOP HIT: it traded under the 110.74 stop (low 109.50 on 18 Dec). The monitor flags it and never closes a paper trade (the stop was 4.3% under the entry)."
+   "kind": "held stop",
+   "field": "held_book.alerts[]",
+   "text": "HAS stop 110.74 hit: it traded 109.50, 1.1% under it; 109.78 now. The monitor flags it and never closes a trade."
+  },
+  {
+   "at": "2026-12-18T14:35:00+00:00",
+   "id": "go-AVPT-2026-12-18",
+   "kind": "GO",
+   "field": "names[AVPT].changes[] -> go; names[AVPT].funnel_read.line",
+   "text": "GO AVPT at 18.81 (level 18.78): GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.43%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 18.78, stop 18.08 \u00b7 Committee: HOLD (hold 5, advance 2) \u00b7 Trigger: THROUGH 18.78 now: 18.81 (first seen Fri 18 Dec 22:35 SGT); volume 0.4\u00d7 its 30-day pace for this time of day; stop 18.08, 3.9% away Review: REVIEW."
+  },
+  {
+   "at": "2026-12-18T14:35:00+00:00",
+   "id": "go-PLTR-2026-12-18",
+   "kind": "GO",
+   "field": "names[PLTR].changes[] -> go; names[PLTR].funnel_read.line",
+   "text": "GO PLTR at 197.0 (level 195.59): GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.43%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 195.59, stop 186.80 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: THROUGH 195.59 now: 197.00 (first seen Fri 18 Dec 22:35 SGT); volume 4.3\u00d7 its 30-day pace for this time of day; stop 186.80, 5.2% away Review: REVIEW."
+  },
+  {
+   "at": "2026-12-18T14:40:00+00:00",
+   "id": "go-DUOL-2026-12-18",
+   "kind": "GO",
+   "field": "names[DUOL].changes[] -> go; names[DUOL].funnel_read.line",
+   "text": "GO DUOL at 174.33 (level 173.36): GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:40 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.24%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 173.36, stop 163.73 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: THROUGH 173.36 now: 174.33 (first seen Fri 18 Dec 22:40 SGT); volume 0.7\u00d7 its 30-day pace for this time of day; stop 163.73, 6.1% away Review: REVIEW."
+  },
+  {
+   "at": "2026-12-18T14:40:00+00:00",
+   "id": "go-PAY-2026-12-18",
+   "kind": "GO",
+   "field": "names[PAY].changes[] -> go; names[PAY].funnel_read.line",
+   "text": "GO PAY at 35.67 (level 35.65): GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:40 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.24%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 35.65, stop 34.17 \u00b7 Committee: HOLD (hold 5, advance 1, skip 1) \u00b7 Trigger: THROUGH 35.65 now: 35.67 (first seen Fri 18 Dec 22:40 SGT); volume 0.4\u00d7 its 30-day pace for this time of day; stop 34.17, 4.2% away Review: REVIEW."
+  },
+  {
+   "at": "2026-12-18T14:45:00+00:00",
+   "id": "go-APPN-2026-12-18",
+   "kind": "GO",
+   "field": "names[APPN].changes[] -> go; names[APPN].funnel_read.line",
+   "text": "GO APPN at 57.51 (level 57.4): GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:45 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 8th of 11 sector funds today (+0.16%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 57.40, stop 54.52 \u00b7 Committee: HOLD (hold 6, advance 1) \u00b7 Trigger: THROUGH 57.40 now: 57.51 (first seen Fri 18 Dec 22:45 SGT); volume 1.0\u00d7 its 30-day pace for this time of day; stop 54.52, 5.2% away Review: REVIEW."
+  },
+  {
+   "at": "2026-12-18T14:45:00+00:00",
+   "id": "go-GEN-2026-12-18",
+   "kind": "GO",
+   "field": "names[GEN].changes[] -> go; names[GEN].funnel_read.line",
+   "text": "GO GEN at 31.84 (level 31.75): GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:45 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 8th of 11 sector funds today (+0.16%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 31.75, stop 30.66 \u00b7 Committee: not reviewed by the AIC (no skip majority) \u00b7 Trigger: THROUGH 31.75 now: 31.84 (first seen Fri 18 Dec 22:45 SGT); volume 0.8\u00d7 its 30-day pace for this time of day; stop 30.66, 3.7% away Review: REVIEW."
+  },
+  {
+   "at": "2026-12-18T16:55:00+00:00",
+   "id": "go-SAIL-2026-12-18",
+   "kind": "GO",
+   "field": "names[SAIL].changes[] -> go; names[SAIL].funnel_read.line",
+   "text": "GO SAIL at 26.45 (level 25.69): GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Sat 19 Dec 00:55 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 9th of 11 sector funds today (+1.32%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 25.69, stop 23.92 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: opened above 25.69 at 25.74 (gap +0.2%); now 26.45; volume 0.9\u00d7 its 30-day pace for this time of day; stop 23.92, 9.6% away Review: REVIEW."
   }
  ],
  "traces": {
+  "PANW": [
+   {
+    "at": "2026-12-17T21:05:00+00:00",
+    "phase": "settle",
+    "price": 465.99,
+    "tier": "ready",
+    "word": "Near",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 464.84, stop 440.54 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: near: 0.2% under 466.89"
+   },
+   {
+    "at": "2026-12-18T14:35:00+00:00",
+    "phase": "open",
+    "price": 493.12,
+    "tier": "ready",
+    "word": "Testing",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.43%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 464.84, stop 440.54 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: opened above 464.84 at 479.69 (gap +2.9%); now 493.12; volume 5.0\u00d7 its 30-day pace for this time of day; stop 440.54, 10.7% away; held: met, but past the scan's do-not-chase line 475.31; already 6.1% above 464.84: extended"
+   }
+  ],
+  "NTSK": [
+   {
+    "at": "2026-12-17T21:05:00+00:00",
+    "phase": "settle",
+    "price": 36.04,
+    "tier": "ready",
+    "word": "Near",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 36.41, stop 33.84 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: near: 1.0% under 36.41"
+   },
+   {
+    "at": "2026-12-18T14:35:00+00:00",
+    "phase": "open",
+    "price": 38.9101,
+    "tier": "ready",
+    "word": "Testing",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.43%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 36.41, stop 33.84 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: opened above 36.41 at 37.44 (gap +3.9%); now 38.91; volume 7.1\u00d7 its 30-day pace for this time of day; stop 33.84, 13.0% away; held: met, but past the scan's do-not-chase line 36.76; already 6.9% above 36.41: extended"
+   }
+  ],
   "BB": [
    {
     "at": "2026-12-17T21:05:00+00:00",
@@ -43,66 +138,18 @@
     "stopped_at": "setup",
     "held_state": null,
     "stop_state": null,
-    "line": "Stopped at Set-up. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: none; no module gives it a buy point with its own stop: its levels are context only, never a GO \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: near: 0.8% under 11.81"
+    "line": "Stopped at Set-up. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 11.79, stop 11.18; a cross would be held: blocked: 4.1 daily ranges stretched above its 50-day (limit 4) \u00b7 Committee: HOLD (hold 7)"
    },
    {
     "at": "2026-12-18T14:35:00+00:00",
     "phase": "open",
     "price": 12.09,
     "tier": "ready",
-    "word": "Watch",
+    "word": "Testing",
     "stopped_at": "setup",
     "held_state": null,
     "stop_state": null,
-    "line": "Stopped at Set-up. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.43%) \u00b7 Set-up: none; no module gives it a buy point with its own stop: its levels are context only, never a GO \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: THROUGH 11.81 now: 12.09 (first seen Fri 18 Dec 22:35 SGT); the close confirms; volume 10.82\u00d7 its 30-day pace (the source asked 1.5\u00d7) \u2713; stop 11.59, 4.1% away; held: the macro backdrop contradicts the view"
-   }
-  ],
-  "PANW": [
-   {
-    "at": "2026-12-17T21:05:00+00:00",
-    "phase": "settle",
-    "price": 465.99,
-    "tier": "ready",
-    "word": "Near",
-    "stopped_at": "setup",
-    "held_state": null,
-    "stop_state": null,
-    "line": "Stopped at Set-up. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: none; its Daily Scan Watch plan at 466.89 has the scan's measured odds against it (38% for +15% against 49% for -10%): its levels are context only, never a GO \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: near: 0.2% under 466.89"
-   },
-   {
-    "at": "2026-12-18T14:35:00+00:00",
-    "phase": "open",
-    "price": 493.12,
-    "tier": "ready",
-    "word": "Watch",
-    "stopped_at": "setup",
-    "held_state": null,
-    "stop_state": null,
-    "line": "Stopped at Set-up. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.43%) \u00b7 Set-up: none; its Daily Scan Watch plan at 466.89 has the scan's measured odds against it (38% for +15% against 49% for -10%): its levels are context only, never a GO \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: THROUGH 481.24 now: 493.12 (first seen Fri 18 Dec 22:35 SGT); the close confirms; volume 5.04\u00d7 its 30-day pace (the source asked 1.5\u00d7) \u2713; stop 432.72, 12.2% away; held: met, but past the scan's do-not-chase line 475.31; the macro backdrop contradicts the view"
-   }
-  ],
-  "NTSK": [
-   {
-    "at": "2026-12-17T21:05:00+00:00",
-    "phase": "settle",
-    "price": 36.04,
-    "tier": "ready",
-    "word": "Near",
-    "stopped_at": "setup",
-    "held_state": null,
-    "stop_state": null,
-    "line": "Stopped at Set-up. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: none; its Daily Scan Watch plan at 36.54 has the scan's measured odds against it (38% for +15% against 49% for -10%): its levels are context only, never a GO \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: near: 1.4% under 36.54"
-   },
-   {
-    "at": "2026-12-18T14:35:00+00:00",
-    "phase": "open",
-    "price": 38.9101,
-    "tier": "ready",
-    "word": "Watch",
-    "stopped_at": "setup",
-    "held_state": null,
-    "stop_state": null,
-    "line": "Stopped at Set-up. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.43%) \u00b7 Set-up: none; its Daily Scan Watch plan at 36.54 has the scan's measured odds against it (38% for +15% against 49% for -10%): its levels are context only, never a GO \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: THROUGH 37.70 now: 38.91 (first seen Fri 18 Dec 22:35 SGT); the close confirms; volume 7.09\u00d7 its 30-day pace (the source asked 1.5\u00d7) \u2713; stop 32.53, 16.4% away; held: met, but past the scan's do-not-chase line 36.76; already 3.2% above 37.70: extended; the macro backdrop contradicts the view"
+    "line": "Stopped at Set-up. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.43%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 11.79, stop 11.18; blocked: 4.1 daily ranges stretched above its 50-day (limit 4) \u00b7 Committee: HOLD (hold 7)"
    }
   ],
   "HAS": [
@@ -126,7 +173,7 @@
     "stopped_at": "held",
     "held_state": "stop hit",
     "stop_state": "HIT",
-    "line": "Held: managed in the held book, never scored as an entry. HAS: the stop is hit (it traded to 109.50, under 110.74); the monitor flags it and never closes a trade; it gave back all of its +0.44R book gain (+0.89R on its own risk, best close 120.20) and stands at -0.59R now (-1.19R on its own risk), closed under its 10-day average (116.70) but above its 21-day (114.56), trading under its 21-day average now (the close decides), 8 sessions held plus today, 0.9% under the 110.74 stop, the existing trail rule has not moved the stop: a close at or above 120.74 (+1R on its own risk) would move the stop to breakeven with fees (115.81)."
+    "line": "Held: managed in the held book, never scored as an entry. HAS: the stop is hit (it traded to 109.50, under 110.74); the monitor flags it and never closes a trade; it gave back all of its +0.44R book gain (+0.89R on its own risk, best close 120.20) and stands at -0.59R now (-1.19R on its own risk), closed under its 10-day average (116.70) but above its 21-day (114.56), trading under its 21-day average now (the close decides), 8 sessions held plus today, 0.9% under the 110.74 stop now, the existing trail rule has not moved the stop: a close at or above 120.74 (+1R on its own risk) would move the stop to breakeven with fees (115.81)."
    }
   ],
   "ALKS": [
@@ -141,221 +188,405 @@
     "stop_state": "OK",
     "line": "Held: managed in the held book, never scored as an entry. ALKS: the trade is working; +2.25R book at the close (+4.51R on its own risk), at its best close, closed above its 10-day (55.59) and 21-day (52.32) averages, 5 sessions held, 22.4% above the 53.55 stop, the stop was raised from 50.06; the rule now trails under the 21-day average, which is 52.32, still under the 53.55 stop (never below breakeven), so the stop stays until the 21-day average rises above 53.55; from then it acts on a close under the average."
    }
-  ]
- },
- "execution_list_premarket_confirm": {
-  "confirm": [
+  ],
+  "AVPT": [
    {
-    "ticker": "MANE",
-    "state": "confirmed",
-    "line": "MANE: 152.00 premarket, at or through the trigger 151.78.",
-    "premarket": 152
+    "at": "2026-12-17T21:05:00+00:00",
+    "phase": "settle",
+    "price": 18.46,
+    "tier": "waiting",
+    "word": "Not yet",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 18.78, stop 18.08 \u00b7 Committee: HOLD (hold 5, advance 2) \u00b7 Trigger: not yet: next level 18.78, 1.7% away"
    },
    {
-    "ticker": "PANW",
-    "state": "confirmed",
-    "line": "PANW: 477.19 premarket, at or through the trigger 464.84.",
-    "premarket": 477.19
+    "at": "2026-12-18T14:35:00+00:00",
+    "phase": "open",
+    "price": 18.81,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.43%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 18.78, stop 18.08 \u00b7 Committee: HOLD (hold 5, advance 2) \u00b7 Trigger: THROUGH 18.78 now: 18.81 (first seen Fri 18 Dec 22:35 SGT); volume 0.4\u00d7 its 30-day pace for this time of day; stop 18.08, 3.9% away"
    },
    {
-    "ticker": "S",
-    "state": "confirmed",
-    "line": "S: 32.51 premarket, at or through the trigger 32.28.",
-    "premarket": 32.51
+    "at": "2026-12-18T15:25:00+00:00",
+    "phase": "open",
+    "price": 19.38,
+    "tier": "ready",
+    "word": "Testing",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 23:25 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 9th of 11 sector funds today (+0.21%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 18.78, stop 18.08 \u00b7 Committee: HOLD (hold 5, advance 2) \u00b7 Trigger: THROUGH 18.78 now: 19.38 (first seen Fri 18 Dec 22:35 SGT); volume 0.7\u00d7 its 30-day pace for this time of day; stop 18.08, 6.7% away; held: already 3.2% above 18.78: extended"
    },
    {
-    "ticker": "AKAM",
-    "state": "waiting",
-    "line": "AKAM: 112.27 premarket, 1.3% under the trigger 113.74.",
-    "premarket": 112.27
-   },
-   {
-    "ticker": "ATRC",
-    "state": "waiting",
-    "line": "ATRC: 61.60 premarket, 4.1% under the trigger 64.11.",
-    "premarket": 61.6
-   },
-   {
-    "ticker": "CPNG",
-    "state": "waiting",
-    "line": "CPNG: 17.49 premarket, 7.3% under the trigger 18.76.",
-    "premarket": 17.49
-   },
-   {
-    "ticker": "DUOL",
-    "state": "waiting",
-    "line": "DUOL: 170.01 premarket, 2.0% under the trigger 173.36.",
-    "premarket": 170.01
-   },
-   {
-    "ticker": "NEO",
-    "state": "waiting",
-    "line": "NEO: 18.21 premarket, 1.5% under the trigger 18.48.",
-    "premarket": 18.21
-   },
-   {
-    "ticker": "OC",
-    "state": "waiting",
-    "line": "OC: 129.26 premarket, 23.6% under the trigger 159.79.",
-    "premarket": 129.26
-   },
-   {
-    "ticker": "CHEF",
-    "state": "not read",
-    "line": "CHEF: no premarket price read: check by hand.",
-    "premarket": null
-   },
-   {
-    "ticker": "CVLT",
-    "state": "not read",
-    "line": "CVLT: no premarket price read: check by hand.",
-    "premarket": null
+    "at": "2026-12-18T15:30:00+00:00",
+    "phase": "open",
+    "price": 19.31,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 23:30 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 9th of 11 sector funds today (+0.19%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 18.78, stop 18.08 \u00b7 Committee: HOLD (hold 5, advance 2) \u00b7 Trigger: THROUGH 18.78 now: 19.31 (first seen Fri 18 Dec 22:35 SGT); volume 0.7\u00d7 its 30-day pace for this time of day; stop 18.08, 6.4% away"
    }
   ],
-  "detail": {
-   "PANW": {
-    "premarket_last_bar": "2026-12-18 07:55:00",
-    "premarket": 477.19,
-    "open": 479.685,
-    "day_high": 503.255,
-    "day_low": 479.685,
-    "last": 500.58499,
-    "last_bar": "2026-12-18 11:15:00",
-    "trigger": 464.84,
-    "skip_floor": 440.54,
-    "past_buy_limit": 488.08,
-    "clean": false
+  "PLTR": [
+   {
+    "at": "2026-12-17T21:05:00+00:00",
+    "phase": "settle",
+    "price": 194.8,
+    "tier": "ready",
+    "word": "Near",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 195.59, stop 186.80 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: near: 0.4% under 195.59"
    },
-   "S": {
-    "premarket_last_bar": "2026-12-18 07:55:00",
-    "premarket": 32.51,
-    "open": 32.97,
-    "day_high": 34.7093,
-    "day_low": 32.97,
-    "last": 34.45,
-    "last_bar": "2026-12-18 11:15:00",
-    "trigger": 32.28,
-    "skip_floor": 30.56,
-    "past_buy_limit": 33.89,
-    "clean": false
+   {
+    "at": "2026-12-18T14:35:00+00:00",
+    "phase": "open",
+    "price": 197,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.43%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 195.59, stop 186.80 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: THROUGH 195.59 now: 197.00 (first seen Fri 18 Dec 22:35 SGT); volume 4.3\u00d7 its 30-day pace for this time of day; stop 186.80, 5.2% away"
    },
-   "MANE": {
-    "premarket_last_bar": "2026-12-18 07:45:00",
-    "premarket": 152,
-    "open": 145.22,
-    "day_high": 148.76,
-    "day_low": 145.22,
-    "last": 146.495,
-    "last_bar": "2026-12-18 11:15:00",
-    "trigger": 151.78,
-    "skip_floor": 143.75,
-    "past_buy_limit": 159.37,
-    "clean": false
-   },
-   "AKAM": {
-    "premarket_last_bar": "2026-12-18 07:55:00",
-    "premarket": 112.27,
-    "open": 112.85,
-    "day_high": 118.31,
-    "day_low": 112.85,
-    "last": 117.97,
-    "last_bar": "2026-12-18 11:15:00",
-    "trigger": 113.74,
-    "skip_floor": 108.46,
-    "past_buy_limit": 119.43,
-    "clean": false
-   },
-   "CPNG": {
-    "premarket_last_bar": "2026-12-18 07:55:00",
-    "premarket": 17.49,
-    "open": 17.47,
-    "day_high": 18.175,
-    "day_low": 17.47,
-    "last": 18.0263,
-    "last_bar": "2026-12-18 11:15:00",
-    "trigger": 18.76,
-    "skip_floor": 18.12,
-    "past_buy_limit": 19.7,
-    "clean": false
-   },
-   "DUOL": {
-    "premarket_last_bar": "2026-12-18 07:40:00",
-    "premarket": 170.01,
-    "open": 172.84,
-    "day_high": 181,
-    "day_low": 172.39,
-    "last": 178.95,
-    "last_bar": "2026-12-18 11:15:00",
-    "trigger": 173.36,
-    "skip_floor": 163.73,
-    "past_buy_limit": 182.03,
-    "clean": false
-   },
-   "CVLT": {
-    "premarket_last_bar": null,
-    "premarket": null,
-    "open": 174.74,
-    "day_high": 181.63,
-    "day_low": 174.315,
-    "last": 180.0575,
-    "last_bar": "2026-12-18 11:15:00",
-    "trigger": 181.03,
-    "skip_floor": 172.92,
-    "past_buy_limit": 190.08,
-    "clean": false
-   },
-   "CHEF": {
-    "premarket_last_bar": null,
-    "premarket": null,
-    "open": 114.25,
-    "day_high": 119.44,
-    "day_low": 113.745,
-    "last": 119,
-    "last_bar": "2026-12-18 11:15:00",
-    "trigger": 115.47,
-    "skip_floor": 111.7,
-    "past_buy_limit": 121.24,
-    "clean": false
-   },
-   "ATRC": {
-    "premarket_last_bar": "2026-12-18 04:40:00",
-    "premarket": 61.6,
-    "open": 61.96,
-    "day_high": 63.65,
-    "day_low": 61.94,
-    "last": 62.94,
-    "last_bar": "2026-12-18 11:15:00",
-    "trigger": 64.11,
-    "skip_floor": 61.0,
-    "past_buy_limit": 67.32,
-    "clean": false
-   },
-   "NEO": {
-    "premarket_last_bar": "2026-12-18 04:35:00",
-    "premarket": 18.21,
-    "open": 18.165,
-    "day_high": 18.73,
-    "day_low": 18.165,
-    "last": 18.58,
-    "last_bar": "2026-12-18 11:15:00",
-    "trigger": 18.48,
-    "skip_floor": 17.62,
-    "past_buy_limit": 19.4,
-    "clean": false
-   },
-   "OC": {
-    "premarket_last_bar": "2026-12-18 07:35:00",
-    "premarket": 129.26,
-    "open": 128.65,
-    "day_high": 131.51,
-    "day_low": 127.041,
-    "last": 131.3966,
-    "last_bar": "2026-12-18 11:15:00",
-    "trigger": 159.79,
-    "skip_floor": 154.12,
-    "past_buy_limit": 167.78,
-    "clean": false
+   {
+    "at": "2026-12-18T14:50:00+00:00",
+    "phase": "open",
+    "price": 202.09,
+    "tier": "ready",
+    "word": "Testing",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:50 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (+0.01%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 195.59, stop 186.80 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: THROUGH 195.59 now: 202.09 (first seen Fri 18 Dec 22:35 SGT); volume 2.4\u00d7 its 30-day pace for this time of day; stop 186.80, 7.6% away; held: already 3.3% above 195.59: extended"
    }
-  }
+  ],
+  "DUOL": [
+   {
+    "at": "2026-12-17T21:05:00+00:00",
+    "phase": "settle",
+    "price": 172.18,
+    "tier": "ready",
+    "word": "Near",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 173.36, stop 163.73 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: near: 0.7% under 173.36"
+   },
+   {
+    "at": "2026-12-18T14:40:00+00:00",
+    "phase": "open",
+    "price": 174.33,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:40 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.24%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 173.36, stop 163.73 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: THROUGH 173.36 now: 174.33 (first seen Fri 18 Dec 22:40 SGT); volume 0.7\u00d7 its 30-day pace for this time of day; stop 163.73, 6.1% away"
+   },
+   {
+    "at": "2026-12-18T15:20:00+00:00",
+    "phase": "open",
+    "price": 178.8,
+    "tier": "ready",
+    "word": "Testing",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 23:20 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 11th of 11 sector funds today (-0.28%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 173.36, stop 163.73 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: THROUGH 173.36 now: 178.80 (first seen Fri 18 Dec 22:40 SGT); volume 1.3\u00d7 its 30-day pace for this time of day; stop 163.73, 8.4% away; held: already 3.1% above 173.36: extended"
+   },
+   {
+    "at": "2026-12-18T15:35:00+00:00",
+    "phase": "open",
+    "price": 178.2341,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 23:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 11th of 11 sector funds today (-0.14%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 173.36, stop 163.73 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: THROUGH 173.36 now: 178.23 (first seen Fri 18 Dec 22:40 SGT); volume 1.5\u00d7 its 30-day pace for this time of day; stop 163.73, 8.1% away"
+   },
+   {
+    "at": "2026-12-18T15:45:00+00:00",
+    "phase": "open",
+    "price": 178.7443,
+    "tier": "ready",
+    "word": "Testing",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 23:45 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (+0.39%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 173.36, stop 163.73 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: THROUGH 173.36 now: 178.74 (first seen Fri 18 Dec 22:40 SGT); volume 1.4\u00d7 its 30-day pace for this time of day; stop 163.73, 8.4% away; held: already 3.1% above 173.36: extended"
+   }
+  ],
+  "PAY": [
+   {
+    "at": "2026-12-17T21:05:00+00:00",
+    "phase": "settle",
+    "price": 35.25,
+    "tier": "ready",
+    "word": "Near",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 35.65, stop 34.17 \u00b7 Committee: HOLD (hold 5, advance 1, skip 1) \u00b7 Trigger: near: 1.1% under 35.65"
+   },
+   {
+    "at": "2026-12-18T14:40:00+00:00",
+    "phase": "open",
+    "price": 35.672,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:40 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.24%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 35.65, stop 34.17 \u00b7 Committee: HOLD (hold 5, advance 1, skip 1) \u00b7 Trigger: THROUGH 35.65 now: 35.67 (first seen Fri 18 Dec 22:40 SGT); volume 0.4\u00d7 its 30-day pace for this time of day; stop 34.17, 4.2% away"
+   },
+   {
+    "at": "2026-12-18T16:00:00+00:00",
+    "phase": "open",
+    "price": 35.6324,
+    "tier": "ready",
+    "word": "Back under",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Sat 19 Dec 00:00 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 35.65, stop 34.17 \u00b7 Committee: HOLD (hold 5, advance 1, skip 1) \u00b7 Trigger: back under: back under 35.65: now 35.63"
+   },
+   {
+    "at": "2026-12-18T16:15:00+00:00",
+    "phase": "open",
+    "price": 35.84,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Sat 19 Dec 00:15 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 9th of 11 sector funds today (+0.83%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 35.65, stop 34.17 \u00b7 Committee: HOLD (hold 5, advance 1, skip 1) \u00b7 Trigger: THROUGH 35.65 now: 35.84 (first seen Fri 18 Dec 22:40 SGT); volume 0.7\u00d7 its 30-day pace for this time of day; stop 34.17, 4.7% away"
+   },
+   {
+    "at": "2026-12-18T16:30:00+00:00",
+    "phase": "open",
+    "price": 35.59,
+    "tier": "ready",
+    "word": "Back under",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Sat 19 Dec 00:30 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 35.65, stop 34.17 \u00b7 Committee: HOLD (hold 5, advance 1, skip 1) \u00b7 Trigger: back under: back under 35.65: now 35.59"
+   },
+   {
+    "at": "2026-12-18T16:40:00+00:00",
+    "phase": "open",
+    "price": 35.745,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Sat 19 Dec 00:40 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 9th of 11 sector funds today (+1.01%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 35.65, stop 34.17 \u00b7 Committee: HOLD (hold 5, advance 1, skip 1) \u00b7 Trigger: THROUGH 35.65 now: 35.74 (first seen Fri 18 Dec 22:40 SGT); volume 0.7\u00d7 its 30-day pace for this time of day; stop 34.17, 4.4% away"
+   }
+  ],
+  "APPN": [
+   {
+    "at": "2026-12-17T21:05:00+00:00",
+    "phase": "settle",
+    "price": 56.49,
+    "tier": "waiting",
+    "word": "Not yet",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 57.40, stop 54.52 \u00b7 Committee: HOLD (hold 6, advance 1) \u00b7 Trigger: not yet: next level 57.40, 1.6% away"
+   },
+   {
+    "at": "2026-12-18T14:40:00+00:00",
+    "phase": "open",
+    "price": 56.8,
+    "tier": "ready",
+    "word": "Near",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:40 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 57.40, stop 54.52 \u00b7 Committee: HOLD (hold 6, advance 1) \u00b7 Trigger: near: 1.1% under 57.40"
+   },
+   {
+    "at": "2026-12-18T14:45:00+00:00",
+    "phase": "open",
+    "price": 57.51,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:45 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 8th of 11 sector funds today (+0.16%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 57.40, stop 54.52 \u00b7 Committee: HOLD (hold 6, advance 1) \u00b7 Trigger: THROUGH 57.40 now: 57.51 (first seen Fri 18 Dec 22:45 SGT); volume 1.0\u00d7 its 30-day pace for this time of day; stop 54.52, 5.2% away"
+   },
+   {
+    "at": "2026-12-18T14:50:00+00:00",
+    "phase": "open",
+    "price": 57.87,
+    "tier": "ready",
+    "word": "Testing",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:50 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (+0.01%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 57.40, stop 54.52 \u00b7 Committee: HOLD (hold 6, advance 1) \u00b7 Trigger: THROUGH 57.40 now: 57.87 (first seen Fri 18 Dec 22:45 SGT); volume 0.8\u00d7 its 30-day pace for this time of day; stop 54.52, 5.8% away; held: met, but past the scan's do-not-chase line 57.62"
+   },
+   {
+    "at": "2026-12-18T15:40:00+00:00",
+    "phase": "open",
+    "price": 57.26,
+    "tier": "ready",
+    "word": "Back under",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 23:40 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 57.40, stop 54.52 \u00b7 Committee: HOLD (hold 6, advance 1) \u00b7 Trigger: back under: back under 57.40: now 57.26"
+   },
+   {
+    "at": "2026-12-18T16:05:00+00:00",
+    "phase": "open",
+    "price": 57.6,
+    "tier": "ready",
+    "word": "Testing",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Sat 19 Dec 00:05 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (+0.6%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 57.40, stop 54.52 \u00b7 Committee: HOLD (hold 6, advance 1) \u00b7 Trigger: THROUGH 57.40 now: 57.60 (first seen Fri 18 Dec 22:45 SGT); volume 0.7\u00d7 its 30-day pace for this time of day; stop 54.52, 5.3% away; held: met, but past the scan's do-not-chase line 57.62"
+   },
+   {
+    "at": "2026-12-18T16:35:00+00:00",
+    "phase": "open",
+    "price": 57.26,
+    "tier": "ready",
+    "word": "Back under",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Sat 19 Dec 00:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 57.40, stop 54.52 \u00b7 Committee: HOLD (hold 6, advance 1) \u00b7 Trigger: back under: back under 57.40: now 57.26"
+   },
+   {
+    "at": "2026-12-18T16:40:00+00:00",
+    "phase": "open",
+    "price": 57.44,
+    "tier": "ready",
+    "word": "Testing",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Sat 19 Dec 00:40 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 9th of 11 sector funds today (+1.01%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 57.40, stop 54.52 \u00b7 Committee: HOLD (hold 6, advance 1) \u00b7 Trigger: THROUGH 57.40 now: 57.44 (first seen Fri 18 Dec 22:45 SGT); volume 0.7\u00d7 its 30-day pace for this time of day; stop 54.52, 5.1% away; held: met, but past the scan's do-not-chase line 57.62"
+   },
+   {
+    "at": "2026-12-18T16:50:00+00:00",
+    "phase": "open",
+    "price": 57.37,
+    "tier": "ready",
+    "word": "Back under",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Sat 19 Dec 00:50 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 57.40, stop 54.52 \u00b7 Committee: HOLD (hold 6, advance 1) \u00b7 Trigger: back under: back under 57.40: now 57.37"
+   }
+  ],
+  "GEN": [
+   {
+    "at": "2026-12-17T21:05:00+00:00",
+    "phase": "settle",
+    "price": 30.85,
+    "tier": "waiting",
+    "word": "Not yet",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 31.75, stop 30.66 \u00b7 Committee: not reviewed by the AIC (no skip majority) \u00b7 Trigger: not yet: next level 31.75, 2.9% away"
+   },
+   {
+    "at": "2026-12-18T14:35:00+00:00",
+    "phase": "open",
+    "price": 31.44,
+    "tier": "ready",
+    "word": "Near",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 31.75, stop 30.66 \u00b7 Committee: not reviewed by the AIC (no skip majority) \u00b7 Trigger: near: 1.0% under 31.75"
+   },
+   {
+    "at": "2026-12-18T14:45:00+00:00",
+    "phase": "open",
+    "price": 31.84,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:45 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 8th of 11 sector funds today (+0.16%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 31.75, stop 30.66 \u00b7 Committee: not reviewed by the AIC (no skip majority) \u00b7 Trigger: THROUGH 31.75 now: 31.84 (first seen Fri 18 Dec 22:45 SGT); volume 0.8\u00d7 its 30-day pace for this time of day; stop 30.66, 3.7% away"
+   },
+   {
+    "at": "2026-12-18T14:50:00+00:00",
+    "phase": "open",
+    "price": 31.74,
+    "tier": "ready",
+    "word": "Back under",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:50 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 31.75, stop 30.66 \u00b7 Committee: not reviewed by the AIC (no skip majority) \u00b7 Trigger: back under: back under 31.75: now 31.74"
+   },
+   {
+    "at": "2026-12-18T15:00:00+00:00",
+    "phase": "open",
+    "price": 31.82,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 23:00 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 11th of 11 sector funds today (-0.37%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 31.75, stop 30.66 \u00b7 Committee: not reviewed by the AIC (no skip majority) \u00b7 Trigger: THROUGH 31.75 now: 31.82 (first seen Fri 18 Dec 22:45 SGT); volume 0.7\u00d7 its 30-day pace for this time of day; stop 30.66, 3.6% away"
+   }
+  ],
+  "SAIL": [
+   {
+    "at": "2026-12-17T21:05:00+00:00",
+    "phase": "settle",
+    "price": 25.68,
+    "tier": "ready",
+    "word": "Near",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (at the last close) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up \u00b7 Set-up: Entry Scanner momentum breakout, buy 25.69, stop 23.92 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: near: 0.0% under 25.69"
+   },
+   {
+    "at": "2026-12-18T14:35:00+00:00",
+    "phase": "open",
+    "price": 26.9399,
+    "tier": "ready",
+    "word": "Testing",
+    "stopped_at": "trigger",
+    "held_state": null,
+    "stop_state": null,
+    "line": "Stopped at Trigger. Weather: risk-off, 7 of 16 signals good (live, Fri 18 Dec 22:35 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 10th of 11 sector funds today (-0.43%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 25.69, stop 23.92 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: opened above 25.69 at 25.74 (gap +0.2%); now 26.94; volume 1.3\u00d7 its 30-day pace for this time of day; stop 23.92, 11.2% away; held: already 4.9% above 25.69: extended"
+   },
+   {
+    "at": "2026-12-18T16:55:00+00:00",
+    "phase": "open",
+    "price": 26.45,
+    "tier": "go",
+    "word": "ACT",
+    "stopped_at": null,
+    "held_state": null,
+    "stop_state": null,
+    "line": "GO: every stage passes. Weather: risk-off, 7 of 16 signals good (live, Sat 19 Dec 00:55 SGT) \u00b7 Money: Technology 1st of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; live: Technology 9th of 11 sector funds today (+1.32%) \u00b7 Set-up: Entry Scanner momentum breakout, buy 25.69, stop 23.92 \u00b7 Committee: HOLD (hold 7) \u00b7 Trigger: opened above 25.69 at 25.74 (gap +0.2%); now 26.45; volume 0.9\u00d7 its 30-day pace for this time of day; stop 23.92, 9.6% away"
+   }
+  ]
  }
 }

@@ -94,7 +94,9 @@ def _finish(t: dict, charts: dict) -> dict:
         return t
     ref = _chart_ref(charts.get(t["ticker"]))
     t["ref"] = {"prev_vol": ref.get("prev_vol"), "last_vol": ref.get("volume"), "close_date": ref.get("close_date"), "avg30_vol": ref.get("avg30_vol")}
-    if (t["role"] == "acts" and t["kind"] in ("close_above", "price_above") and t.get("level") is not None and t.get("setup_family") != "unr"
+    # (a Momentum Breakout line is his falling trendline drawn for the NEXT session (PB 478): the last close was under that day's own line, or the
+    # grader would read it TRIGGERED, so a close above the next session's value is not "already through")
+    if (t["role"] == "acts" and t["kind"] in ("close_above", "price_above") and t.get("level") is not None and t.get("setup_family") not in ("unr", "mb")
             and ref.get("close") is not None and ref["close"] > t["level"]):
         t["through_at_build"] = {"close": ref["close"], "date": ref.get("close_date")}
     return t
@@ -111,7 +113,7 @@ def build(write: bool = True) -> dict:
     items: list[dict] = []
     ctx_aic: dict = {}
 
-    # the gate, the buy levels and the evidence (PM design, 4 Dec night): see funnel.py
+    # the gate, the buy levels and the evidence (desk default, no PM ruling; the PM said yes to the design on 4 Dec night: FUNNEL.md row 31): see funnel.py
     themes = FN.top_themes()
     scan_d, _ = S._load("scan.json")
     srows = {r["ticker"]: r for r in (scan_d or {}).get("rows", [])}
@@ -150,6 +152,9 @@ def build(write: bool = True) -> dict:
     for it in items:
         if it["role"] == "block_text":
             blocked.setdefault(it["ticker"], []).append({"text": it["plain"], "source": it["source"]})
+    for tk_, bl in (cand.get("es_blocked") or {}).items():   # (19 Dec) a ticked or armed name the book's own Entry Scanner lane leaves out carries the
+        if not any(b["source"] == "Entry Scanner" for b in blocked.get(tk_, [])):   # scanner's no-buy too, so the book, the arm and the monitor
+            blocked.setdefault(tk_, []).extend(bl)                                    # stop it at the same stage
 
     # merge identical levels from different sources into one trigger with every source listed
     trig = [_finish(t, charts) for t in _merge(items)]
@@ -165,7 +170,7 @@ def build(write: bool = True) -> dict:
     def _fill(tk, s):
         c = ctx_aic.get(tk, {})
         d = scan_ctx.get(tk, {})
-        e = next((i for i in es if i["ticker"] == tk), None)
+        e = next((i for i in es if i["ticker"] == tk), None) or (cand.get("es_entry") or {}).get(tk)
         s["name"] = c.get("name") or d.get("name") or (e or {}).get("name") or (sl_set.get(tk) or {}).get("name") or (ts_ev.get(tk) or {}).get("name")
         s["gate"] = FN.gate_for(srows.get(tk), es_rows.get(tk), mem.get(tk), themes, set(strong_group) if strong_group is not None else None, tk)
         s["evidence"] = FN.evidence_for(tk, srows.get(tk), aic_per, ts_ev)
@@ -340,7 +345,11 @@ def build(write: bool = True) -> dict:
         for k in ("no_levels", "fatal_challenges", "shortlist_why", "shortlisted", "has_chart", "chart_date"):
             s_.pop(k, None)
         if all(t["sources"] == [CD.STD_SOURCE] for t in trs):
-            s_.pop("funnel", None)   # rebuilt from the stock when armed (armed.cand_entry / the page's trCandEntry): it never passes the set-up stage
+            # rebuilt from the stock when armed (armed.cand_entry / the page's trCandEntry): it never passes the set-up stage. Its money and committee
+            # stages are kept (std_meta.parts), so the arm and the monitor stop it where the book does (19 Dec)
+            _funnel(tk, s_, trs)
+            s_["_parts"] = [x for x in s_["funnel"]["stages"] if x["stage"] in ("money", "committee")]
+            s_.pop("funnel", None)
         else:
             _funnel(tk, s_, trs)
         return s_
@@ -399,6 +408,18 @@ def build(write: bool = True) -> dict:
         book["held_book"] = {"status": "MISSING", "reason": f"The held book could not be read at the data refresh ({type(exc).__name__}: {exc}).",
                              "names": [], "alerts": [], "real_positions": None}
     status = {"items": items_at_build}
+    # THE CLOSE READ (19 Dec): every name's funnel plus the holds a cross of its set-up would meet at the close (tier.close_read), so "able to GO"
+    # means a cross WOULD be a GO, and the book, the arm and the monitor name the same stopping stage (stages.stopped_at)
+    call = (book.get("flag") or {}).get("call") if (book.get("flag") or {}).get("status") == "OK" else None
+    book_ids: dict[str, set] = {}
+    for t in trig:
+        book_ids.setdefault(t["ticker"], set()).add(t["id"])
+    for tk, s_ in stocks.items():
+        T.close_read(s_, by_tk.get(tk, []), call, wx=wx_close, unr_strong=ss_set if strong_sector is not None else set())
+    for tk, v in book["candidates"]["names"].items():
+        if "std" not in v:
+            T.close_read(v["stock"], v["triggers"], call, book_ids=book_ids.get(tk, set()), all_cand=True, wx=wx_close,
+                         unr_strong=ss_set if strong_sector is not None else set())
     # the funnel's book-level read (PM, 18 Dec): the money table at the close, the close's weather, the rule in words, and who passes it
     cs = [v["stock"] for v in book["candidates"]["names"].values() if "std" not in v]
     allf = {s_["ticker"]: s_.get("funnel") or {} for s_ in list(stocks.values()) + cs}
@@ -407,8 +428,8 @@ def build(write: bool = True) -> dict:
     book["funnel_gate"] = {"status": "OK" if fctx["money"]["status"] == "OK" else "PARTIAL",
                            "reason": None if fctx["money"]["status"] == "OK" else f"Money stage: {fctx['money']['reason']}; no group can pass it, so nothing can be GO",
                            "money": fctx["money"], "weather": wx_close, "rule": SG.__doc__.split("\n\n", 1)[1].strip(),
-                           "armed_names": sorted(tk for tk, f in allf.items() if f.get("armed")),
-                           "by_stage": {k: sorted(tk for tk, f in allf.items() if f.get("failed") == k) for k in ("data", "money", "setup", "committee")},
+                           "armed_names": sorted(tk for tk, f in allf.items() if f.get("can_go")),
+                           "by_stage": {k: sorted(tk for tk, f in allf.items() if f.get("stopped_at") == k) for k in ("data", "money", "setup", "committee", "trigger")},
                            "spec": "aqev2/triggers/FUNNEL.md",
                            "stale": {tk: (book["candidates"]["names"][tk]["stock"].get("ref") or {}).get("close_date") for tk in stale_c}}
     book["gate_close"] = SG.close_ctx(book)
@@ -492,7 +513,13 @@ def candidates_block(cand: dict, stock_of, charts: dict, built_at: str) -> dict:
             for k, dv in AR.STD_STOCK_DEFAULTS.items():
                 if st.get(k) == dv:
                     st.pop(k)
-            names[tk] = {"stock": st, "std": [[t["id"], t["level"]] for t in trs]}
+            fi = []
+            for x in st.pop("_parts", None) or []:   # the money and committee stages, stored once each (std_meta.parts) and indexed per name
+                parts = std_meta.setdefault("parts", [])
+                if x not in parts:
+                    parts.append(x)
+                fi.append(parts.index(x))
+            names[tk] = {"stock": st, "std": [[t["id"], t["level"]] for t in trs], "f": fi}
             continue
         names[tk] = {"stock": st, "triggers": sorted(trs, key=lambda t: (t["role"], t["level"] or 0))}
     reasons, none = [], {}

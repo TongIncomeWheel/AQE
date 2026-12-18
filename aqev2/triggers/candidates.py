@@ -103,7 +103,7 @@ def standard_levels(tickers, session: str, panel_path=None) -> tuple[dict, dict,
             {**base, "role": "acts", "kind": "close_above", "level": hi20,
              "plain": f"Desk standard level (no set-up on the chart): a close above its 20-day high, {hi20:.2f}: the stock breaking out of its last month's range."},
             {**base, "role": "acts", "kind": "price_below", "level": ema21,
-             "plain": f"Desk standard level (no set-up on the chart): a pullback to its 21-day average, {ema21:.2f}: the moving-average pullback entry: the bounce back above it after a dip under it (the close confirms); not GO while the market is called bearish."},
+             "plain": f"Desk standard level (no set-up on the chart): a pullback to its 21-day average, {ema21:.2f}: the moving-average pullback entry: the bounce back above it after a dip under it (read intraday, FUNNEL.md row 14); not GO while the market is called bearish."},
             {**base, "role": "wrong", "kind": "close_below", "level": sma50,
              "plain": f"Desk standard level (no set-up on the chart): wrong on a close below its 50-day average, {sma50:.2f}."}]
     return items, none, {"status": "OK", "reason": None, "session": session, "count": len(items)}
@@ -175,12 +175,14 @@ def trendscan_levels(d: dict) -> tuple[dict, dict]:
 
 def build(extra=(), panel_path=None) -> dict:
     """-> {"session", "items": {ticker: [items]}, "none": {ticker: [reasons]}, "names": {ticker: name}, "status": {module: info},
-    "standard": {ticker: [why no module gives it a level]}}. `extra`: ticked names (today's shortlist), which get the standard levels
+    "standard": {ticker: [why no module gives it a level]}, "es_blocked": {ticker: [{text, source}]}, "es_entry": {ticker: acts item}}. `extra`: ticked names (today's shortlist), which get the standard levels
     too when no module gives them one."""
     items: dict[str, list] = {}
     none: dict[str, list] = {}
     names: dict[str, str] = {}
     status: dict[str, dict] = {}
+    es_blocked: dict[str, list] = {}   # the Entry Scanner's no-buys and warnings by name
+    es_entry: dict[str, dict] = {}     # the Entry Scanner's buy level by name (its set-up, status and stop's daily ranges)
     sessions = []
 
     def add(t, lst):
@@ -220,8 +222,11 @@ def build(extra=(), panel_path=None) -> dict:
         sessions.append(info["session"])
         have = set()
         for x in it:
-            if x["role"] == "block_text":
+            if x["role"] == "block_text":   # the scanner's no-buys and warnings travel with the name (19 Dec: an armed or ticked name carries the
+                es_blocked.setdefault(x["ticker"], []).append({"text": x["plain"], "source": x["source"]})   # same block the book's copy does)
                 continue
+            if x["role"] == "acts":
+                es_entry.setdefault(x["ticker"], x)
             add(x["ticker"], [x])
             have.add(x["ticker"])
         es, _ = S._load("entry_scanner.json")
@@ -275,4 +280,5 @@ def build(extra=(), panel_path=None) -> dict:
         standard[t] = none.pop(t, None) or ["no module lists it today"]
     for t, rs in sn.items():
         none.setdefault(t, []).extend(rs)
-    return {"session": session, "items": items, "none": none, "names": names, "status": status, "standard": standard}
+    return {"session": session, "items": items, "none": none, "names": names, "status": status, "standard": standard,
+            "es_blocked": es_blocked, "es_entry": es_entry}

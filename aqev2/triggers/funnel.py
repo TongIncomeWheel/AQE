@@ -1,4 +1,4 @@
-"""The gate, the buy levels and the evidence (PM design, 4 Dec night). Read from the files the desk already publishes; no level of our own.
+"""The gate, the buy levels and the evidence (desk default, no PM ruling: the conductor's design, which the PM said yes to on 4 Dec night, FUNNEL.md row 31). Read from the files the desk already publishes; no level of our own.
 
   GATE      is not a source. A name is watched only if it is in a strong group (a strong sector, leading theme or strong industry: the desk's
             one tests, via the Entry Scanner's desk-wide list) OR in a leading theme, AND it is an RS leader (RS rank in the top 20%; the Entry Scanner's leader layer when no
@@ -19,7 +19,7 @@ import sources as S
 from common import add_sessions, read_levels
 
 HORIZON = S.HORIZON
-AIC_ADVANCE_NEEDS = 3   # ADVANCE needs at least 3 of 7 voices (PM, 2 Dec; see aic.json rules)
+AIC_ADVANCE_NEEDS = 3   # ADVANCE needs at least 3 of 7 voices (FUNNEL.md row 32: the PM set the bar at 3 of 7 on 2 Dec, recorded in the AIC memory; see aic.json rules)
 RS_TOP, OPEN_GAP_PCT = 0.80, 2.0   # FUNNEL.md row 5 (RS cut-off 80) and row 26 (the +2% open skip): desk defaults, no PM ruling
 COMMITTEE_DOTS_MAX = 3
 OPEN_SETUPS = ("Flush", "Retrace")

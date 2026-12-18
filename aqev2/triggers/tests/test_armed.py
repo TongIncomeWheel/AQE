@@ -63,7 +63,7 @@ def test_the_monitor_watches_exactly_the_armed_names_on_their_own_levels(tmp_pat
     assert ids <= set(st["items"])                                         # every armed level is checked
     assert set(st["items"]) - {"a1"} - {k for k in st["items"] if k.startswith("wx")} == ids   # and nothing else was invented
     acts = next(t for t in a["names"]["TRI"]["triggers"] if t["role"] == "acts")
-    assert st["items"][acts["id"]]["state"] == "AWAITING_CLOSE"              # 60.60 is through the 60.00 upper line: the close confirms
+    assert st["items"][acts["id"]]["state"] == "AWAITING_CLOSE"              # 60.60 is through the 60.00 upper line: GO is intraday (row 14)
     assert "TRI" in st["names"] and st["names"]["TRI"]["tier"] == "go"        # armed names flow into the history the phone alerts read
     assert st["armed"]["status"] == "OK" and st["armed"]["names"] == 1 and st["armed"]["levels"] == 2 and st["armed"]["no_level"] == ["NOPE"]
     assert st["armed"]["set"]["armed_at_iso"] == a["armed_at_iso"]

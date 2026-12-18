@@ -191,22 +191,88 @@ def zigzag(high: np.ndarray, low: np.ndarray, pct: float, start: int = 0) -> lis
     return piv
 
 
-def count_bases(high: np.ndarray, low: np.ndarray, pct: float, end: int | None = None) -> int:
-    """Which base (or pullback) of the current run price is in now.
+# ---- THE base counter (ONE for the VCP, flag, undercut-and-rally and Momentum Breakout graders and the no-buy list; 19 Dec) ----
+# His text: "I buy during the 1st, 2nd or 3rd base. A 4th base is late in the run" (PB 389, PB 980; MB 58). How to count a base is not
+# in his material. The count is #233's own base rule (mb_read, MB 56): a newer top is a NEW base on top of an older one only if price
+# ran 30% or more into it from the low after the older top. Before 19 Dec the counter took every 10% swing as a base (PANW read base #10).
+BASE_RUN_PCT = 30.0           # MB 56 "Prior pole - big move >=30% into the base" (the same rule mb_read uses)
+ADVANCE_LOOKBACK = 252        # ours: the advance starts at the lowest low of about the last 12 months (252 sessions) ...
+                              # ... or, when market_v2.stage_arrays reads the stock in Stage 2, at the lowest low of the week its
+                              # Stage 2 began (ours: the first of the two rising weeks that confirmed it)
 
-    Run origin = the lowest low of the last year. Every swing high after it
-    that pulled back >= `pct` and was later EXCEEDED is one completed base;
-    the base price is in now is completed + 1."""
+
+def stage2_start(dates, close, end: int | None = None) -> int | None:
+    """Index of the first session of the week the stock's current Stage 2 began (market_v2.stage_arrays: ONE stage rule), or None
+    when the stock is not in a confirmed Stage 2 at `end` (or has too little history)."""
+    end = len(close) if end is None else end
+    if dates is None or end < 160:
+        return None
+    try:
+        import market_v2 as MV   # the desk's ONE stage rule
+    except ImportError:
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        import market_v2 as MV
+    d = pd.to_datetime(pd.Series(dates[:end]))
+    wk = d.dt.strftime("%G-%V").to_numpy()
+    last_i = np.flatnonzero(np.r_[wk[1:] != wk[:-1], True])           # the last session of each week
+    first_i = np.r_[0, last_i[:-1] + 1]
+    if len(last_i) < 35:
+        return None
+    _, conf = MV.stage_arrays(np.asarray(close[:end], float)[last_i])
+    if not (len(conf) and conf[-1] == 2):
+        return None
+    k = len(conf) - 1
+    while k > 0 and conf[k - 1] == 2:
+        k -= 1
+    k = max(0, k - 1)                                                  # the first of the two rising weeks that confirmed it (ours)
+    return int(first_i[k])
+
+
+def advance_origin(low: np.ndarray, end: int, s2: int | None = None) -> tuple[int, str]:
+    """Where the current advance starts (ours): the lowest low of the week Stage 2 began when s2 is given, else the lowest low of
+    about the last 12 months. -> (index, how, in words)."""
+    if s2 is not None and s2 < end:
+        wk_end = min(end, s2 + 5)
+        o = s2 + int(np.argmin(low[s2:wk_end]))
+        return o, "the start of its Stage 2 (market_v2.stage_arrays)"
+    lo0 = max(0, end - ADVANCE_LOOKBACK)
+    return lo0 + int(np.argmin(low[lo0:end])), "its lowest low of the last 12 months"
+
+
+def base_chain(high: np.ndarray, low: np.ndarray, end: int, origin: int, top: int | None = None) -> list[tuple]:
+    """The bases of the advance from `origin`, oldest first: [(top index, low index the run started from, run %)].
+    A top = a high that held as a ceiling for MB_BASE_MIN_BARS sessions after it (the base length mb_tops asks for) and is the highest of
+    the MB_BASE_MIN_BARS sessions before it. It is a base when price ran BASE_RUN_PCT or more into it: from the origin's low for the first,
+    from the lowest low after the previous base's top for every later one (mb_read's base-on-base rule). `top` = the base a grader is
+    grading: always read as a top, and the chain stops there."""
+    m = MB_BASE_MIN_BARS
+    last = (end - 1) if top is None else top
+    chain: list[tuple] = []
+    for k in range(origin + 1, last + 1):
+        if k != top:
+            if k + m > end - 1:
+                break
+            if not (high[k] > float(np.max(high[k + 1:k + 1 + m])) and high[k] >= float(np.max(high[max(origin, k - m):k]))):
+                continue
+        a = chain[-1][0] + 1 if chain else origin
+        lo_i = a + int(np.argmin(low[a:k + 1]))
+        run = (high[k] / low[lo_i] - 1) * 100 if low[lo_i] > 0 else 0.0
+        if run >= BASE_RUN_PCT:
+            chain.append((k, lo_i, run))
+    return chain
+
+
+def count_bases(high: np.ndarray, low: np.ndarray, end: int | None = None, top: int | None = None, origin: int | None = None,
+                s2: int | None = None) -> int:
+    """Which base of the current advance price is in now (1 = the first): THE base counter (see BASE_RUN_PCT).
+    origin = where the advance starts (default advance_origin(low, end, s2)); top = the base a grader is grading. A graded top that is not
+    a new base by the 30% rule is part of the latest counted base. Never less than 1."""
     end = len(high) if end is None else end
-    lo0 = max(0, end - 252)
-    origin = lo0 + int(np.argmin(low[lo0:end]))
-    piv = zigzag(high[:end], low[:end], pct, start=origin)
-    highs = [p for p in piv if p[2] == "H" and p[3] and p[0] > origin]
-    completed = 0
-    for pos, price, _, _ in highs:
-        if pos + 1 < end and np.max(high[pos + 1:end]) > price:
-            completed += 1
-    return completed + 1
+    if origin is None:
+        origin, _ = advance_origin(low, end, s2)
+    return max(1, len(base_chain(high, low, end, origin, top)))
 
 
 def expansion_day(o, h, l, c, v, i: int) -> dict:
@@ -278,6 +344,14 @@ class Bars:
         self.sma50 = _sma(self.c, 50)
         self.atr = _atr(self.h, self.l, self.c)
         self.vol50 = _sma(self.v, 50)
+        self._s2 = {}
+
+    def bases(self, end: int | None = None, top: int | None = None) -> int:
+        """THE base counter on these bars (count_bases), counted from the start of the advance (Stage 2 start, else the 12-month low)."""
+        end = self.n if end is None else end
+        if end not in self._s2:
+            self._s2[end] = stage2_start(self.dates, self.c, end)
+        return count_bases(self.h, self.l, end=end, top=top, s2=self._s2[end])
 
     def rising(self, ma: np.ndarray, i: int, back: int = 5) -> bool:
         return bool(i - back >= 0 and not np.isnan(ma[i]) and not np.isnan(ma[i - back])
@@ -318,7 +392,7 @@ def grade_vcp(b: Bars) -> dict | None:
 
     depths = [p[4] for p in pairs]
     last_h_pos, pivot, last_l_pos, last_low, last_depth = pairs[-1]
-    base_no = count_bases(b.h, b.l, 10.0, end=t + 1)
+    base_no = b.bases(end=t + 1, top=hi_pos)   # THE base counter (19 Dec)
 
     shrinking = all(depths[k] <= depths[k - 1] * IMPL_VCP_SHRINK_RATIO
                     for k in range(1, len(depths)))
@@ -414,7 +488,7 @@ def grade_htf(b: Bars) -> dict | None:
     quieter = len(fl_v) > 0 and fl_v.mean() < b.v[pole_lo_pos:hi_pos + 1].mean()
     rng = b.h[hi_pos + 1:t + 1] - b.l[hi_pos + 1:t + 1]
     narrowing = len(rng) >= 10 and rng[-5:].mean() < rng.mean()
-    flag_no = count_bases(b.h, b.l, 10.0, end=t + 1)
+    flag_no = b.bases(end=t + 1, top=hi_pos)   # THE base counter (19 Dec)
 
     if flag_bars < HB_HTF_FLAG_MIN_BARS:
         dur = NOT_YET
@@ -597,7 +671,8 @@ def mb_read(o, h, l, c, v, sma10, sma20, sma50, atr, vol50, t: int, hl_measure: 
         _check(f"Prior pole: a move of {MB_POLE_MIN_PCT:.0f}% or more into the base [{MB_SOURCES['pole']}]",
                f"{pole_pct:.0f}% in {top - pole_lo} sessions", PASS, hard=True),
         _check(f"Pole linear: clean advance, no whipsaw [{MB_SOURCES['pole_linear']}]", _r(pole_r2), INFO),
-        _check(f"Young trend: 1st to 3rd base [{MB_SOURCES['young']}]: how to count a base is not in his material", None, INFO),
+        _check(f"Young trend: 1st to 3rd base [{MB_SOURCES['young']}] (count: ours, THE base counter: a new base needs a 30% run into it "
+               "from the low after the older top, MB 56, counted from the start of the advance; the fourth-base no-buy reads it)", None, INFO),
         _check(f"Tightening: {MB_NARROW_MIN} or more narrow days in the base [{MB_SOURCES['narrow']}] "
                "(measure: AQEv2, narrow = range under the base's average range)", narrow,
                PASS if narrow >= MB_NARROW_MIN else FAIL),
@@ -673,12 +748,13 @@ def grade_momentum_breakout(b: Bars) -> dict | None:
     args = (b.o, b.h, b.l, b.c, b.v, b.sma10, b.sma20, b.sma50, b.atr, b.vol50)
     prev = mb_read(*args, t - 1)
     if prev is not None and prev["ready"] and b.h[t] > prev["trigger_next"]:
+        _mb_base_no(b, prev, t)
         td = mb_trigger_day(b.o, b.h, b.l, b.c, b.v, b.atr, t, prev["trigger_next"])
         checks = prev["checks"] + [dict(x, rule="Trigger day: " + x["rule"]) for x in td["checks"]]
         status, fails = _status(checks, triggered=True)
         return _grade("09b", "Momentum breakout", status, fails, checks, pivot=prev["trigger_next"], stop=b.l[t] - 0.01,
                       top_of_base=prev["top_high"], base_sessions=prev["base_len"] + 1, pole_pct=prev["pole_pct"],
-                      swing_stop=prev["stop_swing"], lod_atr=td["lod_atr"], sources=MB_SOURCES,
+                      swing_stop=prev["stop_swing"], lod_atr=td["lod_atr"], sources=MB_SOURCES, base_number=prev["base_number"],
                       note="Traded through the buy line today; stop = the low of the day (PB 477).")
     r = mb_read(*args, t)
     brk = _mb_recent_break(b, args, t)
@@ -691,6 +767,7 @@ def grade_momentum_breakout(b: Bars) -> dict | None:
                       swing_stop=brk["stop_swing"], recent_break=brk["info"], sources=MB_SOURCES,
                       note=(f"Broke out of its base on {brk['info']['date']} through the line {brk['line']:.2f} (the night before "
                             f"it read {brk['info']['status_before']}); now {past:+.1f}% from the line."))
+    _mb_base_no(b, r, t + 1)
     status, fails = _status(r["checks"], triggered=False)
     note = ("Base complete, waiting for its trigger: the buy line for the next session. Stop: the low of the trigger day, skip "
             "if that low is more than one daily range under the line (lod_floor); or the swing low." if status == READY
@@ -707,9 +784,18 @@ def grade_momentum_breakout(b: Bars) -> dict | None:
                  f"under it, top {r['top_high']:.2f}.")
     return _grade("09b", "Momentum breakout", status, fails, r["checks"], pivot=r["trigger_next"], stop=r["stop_swing"],
                   top_of_base=r["top_high"], base_sessions=r["base_len"], pole_pct=r["pole_pct"], swing_stop=r["stop_swing"],
-                  depth_pct=r["depth_pct"], outer_bases=r["outer"], recent_break=None if brk is None else brk["info"],
+                  depth_pct=r["depth_pct"], outer_bases=r["outer"], recent_break=None if brk is None else brk["info"], base_number=r["base_number"],
                   atr=r["atr"], lod_floor=None if r["atr"] is None else round(r["trigger_next"] - MB_STOP_MAX_ATR * r["atr"], 2),
                   sources=MB_SOURCES, note=note)
+
+
+def _mb_base_no(b: Bars, r: dict, end: int) -> None:
+    """The graded base's number from THE base counter, written into the read and its young-trend check (a reading; the fourth-base
+    no-buy, PB 980, reads the same number)."""
+    r["base_number"] = b.bases(end=end, top=r["top"])
+    for c in r["checks"]:
+        if c["rule"].startswith("Young trend"):
+            c["value"] = f"base #{r['base_number']}"
 
 
 def _mb_recent_break(b: Bars, args: tuple, t: int) -> dict | None:
@@ -789,7 +875,7 @@ def grade_unr(b: Bars, rs_rank: float | None = None, in_theme: bool | None = Non
     # a reclaim that fell back under is no reclaim.
     reclaim_before = (bool(np.any(b.c[u_pos:t] > level)) and b.c[t] > level
                       and not reclaim_today)
-    pb_no = count_bases(b.h, b.l, IMPL_PULLBACK_ZIGZAG_PCT, end=t + 1)
+    pb_no = b.bases(end=t + 1)   # THE base counter (19 Dec): the base the pullback sits in
     top_pos = max(0, u_pos - 20) + int(np.argmax(b.h[max(0, u_pos - 20):u_pos + 1]))
     down_vol = b.v[top_pos:pull_low_pos + 1].mean()
     dry = not np.isnan(b.vol50[top_pos]) and down_vol < b.vol50[top_pos]
@@ -803,7 +889,7 @@ def grade_unr(b: Bars, rs_rank: float | None = None, in_theme: bool | None = Non
         _check("Short-term lines still rising (EMA9 and EMA21)", None, PASS if mas_up else FAIL),
         _check("Price still above the longer average (50-day)", _r(b.sma50[t]),
                PASS if b.c[t] > b.sma50[t] else FAIL, hard=True),
-        _check("Young trend: 1st, 2nd or 3rd pullback", f"pullback #{pb_no}",
+        _check("Young trend: 1st, 2nd or 3rd base (PB 389, 980; THE base counter: a new base needs a 30% run into it, MB 56)", f"base #{pb_no}",
                PASS if pb_no <= HB_MAX_YOUNG_BASE else FAIL, hard=True),
         _check("Volume drying up on the way down", None, PASS if dry else FAIL),
         _check("A real dip below the prior low", f"low {pull_low:.2f} under {level:.2f}", PASS),
@@ -890,7 +976,7 @@ def _grade_level_unr(b: Bars, name: str, kind: str, ref: np.ndarray, win0: int, 
     reclaim_today = b.c[t] > ref[t] and (b.c[t - 1] <= ref[t - 1] or b.l[t] < ref[t] - thr)
     reclaim_before = (bool(np.any(b.c[u:t] > ref[u:t])) and b.c[t] > ref[t]
                       and not reclaim_today)
-    pb_no = count_bases(b.h, b.l, IMPL_PULLBACK_ZIGZAG_PCT, end=t + 1)
+    pb_no = b.bases(end=t + 1)   # THE base counter (19 Dec): the base the pullback sits in
     top = max(0, u - 20) + int(np.argmax(b.h[max(0, u - 20):u + 1]))
     low_pos = u + int(np.argmin(b.l[u:t + 1]))
     dry = not np.isnan(b.vol50[top]) and b.v[top:low_pos + 1].mean() < b.vol50[top]
@@ -901,7 +987,7 @@ def _grade_level_unr(b: Bars, name: str, kind: str, ref: np.ndarray, win0: int, 
     checks = [
         _check("EMA21 still rising", _r(b.ema[21][t]), PASS if b.rising(b.ema[21], t) else FAIL,
                hard=True),
-        _check("Young trend: 1st, 2nd or 3rd pullback", f"pullback #{pb_no}",
+        _check("Young trend: 1st, 2nd or 3rd base (PB 389, 980; THE base counter: a new base needs a 30% run into it, MB 56)", f"base #{pb_no}",
                PASS if pb_no <= HB_MAX_YOUNG_BASE else FAIL, hard=True),
         _check("Volume drying up on the way down", None, PASS if dry else FAIL),
         _check(f"A real dip below {name}", f"low {pull_low:.2f} under {level:.2f}", PASS),
@@ -1013,8 +1099,8 @@ def grade_ep(b: Bars, earnings_dates: set | None = None) -> dict | None:
                PASS if ret_pre >= IMPL_EP_FALLING_KNIFE_PCT else FAIL, hard=True),
         _check("The first surprise: no gap like it in 6 months", len(prior_gaps),
                PASS if not prior_gaps else FAIL, hard=True),
-        _check("The gap: ≥ 10%, or a ≥ 4% day's range on an earnings day",
-               f"gap {gap:.1f}%, range {rpct:.1f}%, close {chg:+.1f}%" + (" (earnings)" if is_e else ""), PASS),
+        _check("The gap: a price gap of 10% or more" if not earn else "The gap: ≥ 10%, or a ≥ 4% day's range on an earnings day",
+               f"gapped {gap:.1f}%, range {rpct:.1f}%, close {chg:+.1f}%" + (" (earnings)" if is_e else ""), PASS),
         _check("Info: millions of actual shares on the gap day (PB 592; the 1 million floor is ours)",
                f"{b.v[gi] / 1e6:.1f} million shares" + (" - yes" if b.v[gi] >= EP_SHARES_MIN else " - no"), INFO),
         _check("Volume that proves it: ≥ 3x normal", None if vmult is None else f"{vmult:.1f}x",
@@ -1024,7 +1110,7 @@ def grade_ep(b: Bars, earnings_dates: set | None = None) -> dict | None:
         _check("Clear air overhead (no 1-year high within 15% above)", _pct(over),
                PASS if clear else FAIL),
         _check("Catalyst", "earnings day" if is_e else
-               "technical fingerprint only — AQE has no news feed",
+               "a price gap only (PM 19 Dec: news doesn't factor)" if not earn else "technical fingerprint only — AQE has no news feed",
                PASS if is_e else INFO),
     ]
     gap_high, gap_low = float(b.h[gi]), float(b.l[gi])

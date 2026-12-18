@@ -1,5 +1,5 @@
 """PM fixes of 4 Dec (live US session): the open check is a skip filter only, never a buy signal; a live trade through a buy level is GO the moment it
-happens (the close confirms, it is not a condition); the stop's distance at the CURRENT price is reported on every GO (the 8% cap is gone: FUNNEL.md row 16); rebound names need the
+happens (GO is intraday: FUNNEL.md row 14; the close is not a condition); the stop's distance at the CURRENT price is reported on every GO (the 8% cap is gone: FUNNEL.md row 16); rebound names need the
 committee and the odds; volume is read against the 30-day average for this time of day, and a volume that cannot be read never reads as "short".
 Run: python -m pytest aqev2/triggers/tests -q   (made-up quotes built from the 23:26 SGT numbers, no network)."""
 import json
@@ -120,13 +120,13 @@ def test_a_rebound_name_with_a_real_buy_level_needs_the_committee_and_the_odds()
 
 
 # ---------------------------------------------------------------- live breakouts and the stop at the current price
-def test_a_live_trade_through_a_close_level_is_go_now_and_the_close_only_confirms():
+def test_a_live_trade_through_a_close_level_is_go_now_intraday():
     rows = [_t("sn", "SN", "close_above", "acts", 258.98, src="AIC oneil (advance)"), _t("snw", "SN", "price_below", "wrong", 245.58, src="AIC oneil (advance)")]
     it = {"sn": check.evaluate(rows[0], {"price": 261.65, "high": 262, "low": 255, "volume": 900_000, "date": "2026-12-04"}, OPEN), "snw": {"state": "NOT_YET"}}
     assert it["sn"]["state"] == "AWAITING_CLOSE"
     s = _stock("SN", verdict="ADVANCE", adv=4, close=255.0)
     r = tier.stock_state(s, rows, it, False)
-    assert r["word"] == "ACT" and r["checks"]["level"]["text"] == "THROUGH 258.98 now: 261.65 (first seen Fri 04 Dec 23:26 SGT); the close confirms" and r["live_thru"]
+    assert r["word"] == "ACT" and r["checks"]["level"]["text"] == "THROUGH 258.98 now: 261.65 (first seen Fri 04 Dec 23:26 SGT)" and r["live_thru"]
     assert r["crossed_at"] == "Fri 04 Dec 23:26 SGT"
     back = {"sn": check.evaluate(rows[0], {"price": 258.2, "high": 262, "low": 255, "volume": 900_000, "date": "2026-12-04"}, OPEN, it["sn"]), "snw": {"state": "NOT_YET"}}
     rb = tier.stock_state(s, rows, back, False)
@@ -244,7 +244,7 @@ def test_a_buy_point_already_closed_above_at_the_build_is_never_go_and_rearms_af
         st = next((x for x in b["stocks"] if x["ticker"] == t["ticker"]), {})
         c0 = (st.get("ref") or {}).get("close")
         if t["role"] == "acts" and t["kind"] in ("close_above", "price_above") and t.get("level") is not None and c0 is not None:
-            assert bool(t.get("through_at_build")) == (c0 > t["level"] and t.get("setup_family") != "unr"), t["ticker"]
+            assert bool(t.get("through_at_build")) == (c0 > t["level"] and t.get("setup_family") not in ("unr", "mb")), t["ticker"]
 
 
 def test_an_open_above_a_breakout_level_is_a_gap_with_the_stretch_and_stop_checks():
@@ -252,6 +252,6 @@ def test_an_open_above_a_breakout_level_is_a_gap_with_the_stretch_and_stop_check
     it = {"b": check.evaluate(rows[0], _q(101.5, 100.8, 99.0, op=101.0), OPEN), "bw": {"state": "NOT_YET"}}
     assert it["b"]["gap_open"] == {"open": 101.0, "gap_pct": 2.0}
     r = tier.stock_state(_stock("X"), rows, it, False)
-    assert r["word"] == "ACT" and r["checks"]["level"]["text"] == "opened above 100.00 at 101.00 (gap +2.0%); now 101.50; the close confirms"
+    assert r["word"] == "ACT" and r["checks"]["level"]["text"] == "opened above 100.00 at 101.00 (gap +2.0%); now 101.50"
     far = {"b": check.evaluate(rows[0], _q(104.0, 103.5, 99.0, op=103.6), OPEN), "bw": {"state": "NOT_YET"}}
     assert tier.stock_state(_stock("X"), rows, far, False)["word"] == "Met, not clean"      # 4% past the level: stretched

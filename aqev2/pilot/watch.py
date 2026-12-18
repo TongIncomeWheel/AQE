@@ -100,7 +100,7 @@ def build_list() -> dict:
     for t, m in member.items():
         if m["etf"] not in etfs:
             continue
-        if ((m.get("rs") or 0) >= f["rs_min"] and m.get("stage") in f["stages"]   # rs_min 80: FUNNEL.md row 5, desk default, no PM ruling
+        if ((m.get("rs") or 0) >= f["rs_min"] and m.get("stage") in f["stages"]   # rs_min 80: FUNNEL.md row 5; 20% above the 50-day: row 34; 25% under the high: row 35 (all desk defaults, no PM ruling)
                 and m.get("vs_50d") is not None and m["vs_50d"] <= f["max_above_50d"]
                 and m.get("from_high") is not None and m["from_high"] >= -f["max_below_high"]):
             add(t, f"Leading sector RS leader: {m['sector']}",
@@ -173,7 +173,7 @@ def arm(out_path: str) -> dict:
             seen.add(r["t"])
             L.append(r)
     names, none, by, lv = {}, {}, {}, 0
-    able, watch, stale, lv_able = [], {}, {}, 0
+    able, watch, stale, lv_able, stage_of = [], {}, {}, 0, {}
     lp_rows = {r["ticker"]: r for r in ((_load("entry_scanner.json") or {}).get("leadership_pass") or {}).get("rows") or []}
     topped = []
     # THE HELD BOOK (PM, 18 Dec): a held name is never read as an entry, so it is never counted as able to GO (its levels are still armed as context)
@@ -189,12 +189,14 @@ def arm(out_path: str) -> dict:
             f = c["stock"].get("funnel") or {}
             if r["t"] in held:
                 watch[r["t"]] = "held: managed in the held book, never read as an entry"
-            elif f.get("armed"):
+            elif f.get("can_go", f.get("armed")):   # THE close read (tier.close_read): a cross of its set-up would be GO, every gate at the cross included
                 able.append(r["t"])
                 lv_able += len(c["triggers"])
             else:
+                k = SG.stopped_at(f)   # the ONE stopping stage (the book and the monitor name the same)
+                stage_of[r["t"]] = k
                 watch[r["t"]] = SG.why_of(f) or "the funnel was not read for this name"
-                if f.get("failed") == "data":
+                if k == "data":
                     stale[r["t"]] = (c["stock"].get("ref") or {}).get("close_date")
             for t in c["triggers"]:
                 for k in {_tag(z) for z in t["sources"]}:
@@ -208,9 +210,12 @@ def arm(out_path: str) -> dict:
          "session": C.get("session") or trg.get("session"), "book_built_at": trg.get("built_at"), "tickers": [r["t"] for r in L], "names": names, "none": none,
          "counts": {"names": len(names), "levels": lv, "by_module": by, "no_level": len(none), "leadership_topped_up": topped,
                     "able_to_go": len(able), "levels_able_to_go": lv_able, "watch_only": len(watch), "stale": len(stale)},
-         "funnel": {"rule": "Armed = able to GO: passes the funnel at the close (money, a named set-up with its own stop, no committee skip majority, "
-                            "a last close from the book's session). The rest are watched as context: a cross reads WATCH with the stage it failed.",
+         "funnel": {"rule": "Armed = able to GO: a cross of its set-up's buy point would be GO. It passes the funnel at the close (money, a named set-up "
+                            "with its own stop, no committee skip majority, a last close from the book's session) AND no hold a cross would meet at the "
+                            "close (the RS gate, the scanner's block, the stop-range limit, the rebound lane, a pullback while bearish: tier.static_holds). "
+                            "The rest are watched as context: a cross reads WATCH or TESTING with the stage that stopped it (stages.stopped_at).",
                     "able_to_go": sorted(able), "watch_only": dict(sorted(watch.items())), "stale": dict(sorted(stale.items())),
+                    "by_stage": {k: sorted(t for t, v in stage_of.items() if v == k) for k in SG.STAGE_ORDER if any(v == k for v in stage_of.values())},
                     "held": sorted(t for t in held if t in names)},
          "armed_by": "Pilot routine (watch.py arm): the PM's shortlist plus the pilot list, PM 10 Dec"}
     Path(out_path).write_text(json.dumps(a), encoding="utf-8")
@@ -240,7 +245,7 @@ def _leadership_topup(C: dict, tk: str, c: dict | None, row: dict, topped: list)
     topped.append(tk)
     stock = (c or {}).get("stock") or {**json.loads(json.dumps(AR.STD_STOCK_DEFAULTS)), "ticker": tk, "name": row.get("name"), "sector": row.get("sector")}
     if not (c or {}).get("stock"):
-        stock["funnel"] = SG.std_funnel(stock, m["session"])   # standard levels only: never past the set-up stage
+        stock["funnel"] = SG.std_funnel(stock, m["session"])   # standard levels only: never past the set-up stage (no module read: no money stage)
     return {"stock": stock, "triggers": ((c or {}).get("triggers") or []) + add}
 
 

@@ -49,7 +49,9 @@ def test_the_first_failing_stage_is_named_even_when_a_later_check_also_fails():
     assert r["word"] == "Testing" and r["funnel_read"]["stopped_at"] == "money"
     assert r["reason"].startswith("the gate holds GO") and "the gate needs 80" in r["reason"]
     line = r["funnel_read"]["line"]
-    assert line.startswith("Stopped at Money.") and "held: already 4.0% above 100.00: extended" in line and _order_ok(line)
+    # ONE STOPPING STAGE (item 10, 19 Dec): the line names Money only; the later Trigger hold (extended) goes in `also`, never in the line
+    assert line.startswith("Stopped at Money.") and "extended" not in line and line.find("Weather:") < line.find("Money:")
+    assert any("held: already 4.0% above 100.00: extended" in x for x in r["funnel_read"]["also"])
 
 
 def test_a_name_that_has_not_crossed_is_stopped_at_trigger_and_a_stale_close_at_data():

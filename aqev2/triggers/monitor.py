@@ -37,6 +37,8 @@ import live_market as LM  # noqa: E402
 import stages as SG  # noqa: E402
 import held as H  # noqa: E402
 from common import NY, SGT, sgt_stamp  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "daily_scan"))
+import execution_list as EXL  # noqa: E402  (the night-before Execution List: its premarket read, 19 Dec)
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 BASE = "https://financialmodelingprep.com/stable"
@@ -219,6 +221,30 @@ def expired_log(triggers: list, pitems: dict, items: dict, session_date: str, ch
                     "plain": f"{len(L)} level{'s' if len(L) != 1 else ''} passed {'its' if len(L) == 1 else 'their'} valid-until date and dropped off the board: {words}" + (f" and {len(L) - 4} more" if len(L) > 4 else "") + ".",
                     "price": None})
     return out
+
+
+def execution_block(session_date: str, pre: bool, now: datetime, prev_block: dict | None) -> dict:
+    """The `execution_list` block: {status, reason, session_date, names[{ticker, line, top, stop, skip_floor, ranges_under_line, clean,
+    why_not_clean, premarket {at, price, state}}]}. A missing list is LOUD."""
+    p = DIST / "execution_list.json"
+    try:
+        el = json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    except Exception as exc:  # noqa: BLE001
+        return EXL.status_block(None, session_date, why_missing=f"dist/execution_list.json could not be read ({type(exc).__name__})")
+    if el and el.get("session") and el["session"] >= session_date:
+        return EXL.status_block(None, session_date, why_missing=f"the list is for the {el['session']} close, not a night before {session_date}")
+    pm = None
+    if pre:
+        pm = {}
+        for x in (el or {}).get("names") or []:
+            sym = urllib.parse.quote(x["ticker"])
+            rows = _get(f"historical-chart/5min?symbol={sym}&from={session_date}&to={session_date}&extended=true")
+            b = EXL.premarket_bar(rows if isinstance(rows, list) else [], session_date, now.timestamp())
+            pm[x["ticker"]] = None if b is None else {"at": b["at"], "price": b["price"]}
+    elif (prev_block or {}).get("session_date") == session_date:
+        pm = {n["ticker"]: ({"at": n["premarket"].get("at"), "price": n["premarket"].get("price")} if (n.get("premarket") or {}).get("price") is not None else None)
+              for n in prev_block.get("names") or []}
+    return EXL.status_block(el, session_date, pm)
 
 
 def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: datetime | None = None, armed_path: Path | None = None,
@@ -466,6 +492,9 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         status["premarket_confirm"] = H.premarket_cards(hb, ph["session_date"], checked, now.isoformat(timespec="seconds"))
     elif (prev.get("premarket_confirm") or {}).get("session_date") == ph["session_date"]:
         status["premarket_confirm"] = prev["premarket_confirm"]
+    # THE EXECUTION LIST (19 Dec): the night-before list with its premarket read, from FMP's extended-hours 5-minute bars (one call per listed
+    # name at each premarket check, about 10; the last premarket read is kept through the day)
+    status["execution_list"] = execution_block(ph["session_date"], pre, now, prev.get("execution_list"))
     # when and why each name changed tier (the monitor is the only one that sees every check): carried from the previous status file
     if pre and prev.get("names"):
         status["names"] = prev["names"]   # premarket is not a tier change: the history only records the open and the close
@@ -479,8 +508,15 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         fr = (v_ or {}).get("funnel_read")
         if fr:
             fc.setdefault(fr.get("stopped_at") or "go", []).append(tk_)
+    # held = every open trade of the held book (19 Dec: names not on the watch list, e.g. KNSA, MDLN, RYTM, count too), said plainly
+    fc["held"] = sorted(set(fc.get("held", [])) | {x["ticker"] for x in hb.get("names") or []} | set(htk))
+    for k in [k for k in fc if k != "held"]:
+        fc[k] = [t for t in fc[k] if t not in fc["held"]]
+    n_open = len(hb.get("names") or []) or len(fc["held"])
     status["funnel_counts"] = {"at": checked, "spec": "aqev2/triggers/FUNNEL.md",
-                               "by_stage": {k: sorted(fc.get(k, [])) for k in ("go",) + SG.STAGE_ORDER + ("held",) if fc.get(k)}}
+                               "by_stage": {k: sorted(fc.get(k, [])) for k in ("go",) + SG.STAGE_ORDER + ("held",) if fc.get(k)},
+                               "labels": {"go": "GO", **{k: f"stopped at {SG.STAGE_WORD[k]}" for k in SG.STAGE_ORDER},
+                                          "held": f"held ({n_open} open trade{'' if n_open == 1 else 's'})"}}
     status["vol"] = vols
     status["armed"] = {**armed_info, "set": aset}   # the set itself, so the page on any device shows and watches what the monitor watches
     # the headline leads with the same tiers the tiles show (a live cross or a reclaim is GO without a MET item)

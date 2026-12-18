@@ -208,7 +208,7 @@ def test_the_checker_reads_the_pullback_level_as_a_bounce():
     q = lambda price, low, pc=101.0: {"price": price, "high": price, "low": low, "volume": 1, "date": "2026-12-11", "prev_close": pc}
     assert check.evaluate(t, q(99.5, 99.2), op)["state"] == "UNDERCUT"                     # sliding through the level: not the entry
     o = check.evaluate(t, q(100.4, 99.6), op)
-    assert o["state"] == "AWAITING_CLOSE" and o["undercut"] == "today"                     # dipped under and back above: the entry, the close confirms
+    assert o["state"] == "AWAITING_CLOSE" and o["undercut"] == "today"                     # dipped under and back above: the entry, read intraday (row 14)
     assert check.evaluate(t, q(100.4, 99.6), {**op, "phase": "closed"})["state"] == "MET"  # held on the close
     assert check.evaluate(t, q(100.5, 100.5, 99.0), op)["undercut"] == "prev_close"       # closed under it yesterday, back above today
     assert check.evaluate(t, q(101.0, 100.6), op)["state"] == "NEAR"                       # not touched yet

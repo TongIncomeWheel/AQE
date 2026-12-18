@@ -42,6 +42,13 @@ def fixed1(x) -> str:
     return str(Decimal(x).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))   # (toFixed works on the size and puts the sign back)
 
 
+def jsn(x) -> str:
+    """A number as the page's JavaScript writes it in a template string (1.0 -> "1", 2.3 -> "2.3"), so a reason reads the same on both sides."""
+    if isinstance(x, float) and x.is_integer():
+        return str(int(x))
+    return str(x)
+
+
 def num(x, d: int = 2) -> str:
     return "–" if x is None else f"{x:,.{d}f}"
 
@@ -55,9 +62,11 @@ def watched(t: dict, it: dict) -> bool:
     return any(tag(s) in DEFAULT_ON for s in t["sources"])
 
 
-def macro_contradicts(book_triggers: list, items: dict) -> bool:
-    return any(t.get("cls") == "macro" and t.get("dir") == "contradicts" and (items.get(t["id"]) or {}).get("state") == "MET" and watched(t, items.get(t["id"]) or {})
-               for t in book_triggers)
+def macro_contradicts(book_triggers: list, items: dict) -> str | None:
+    """FUNNEL.md row 23: desk default, no PM ruling (the hold is kept). A long is contradicted only when a met house-view line moves the macro
+    read BEARISH (`against_longs`, sources.against_longs). -> the hold's words (what contradicts what), or None. Mirrors the page's trMacroHold."""
+    return next((t["against_longs"] for t in book_triggers if t.get("cls") == "macro" and t.get("against_longs")
+                 and (items.get(t["id"]) or {}).get("state") == "MET" and watched(t, items.get(t["id"]) or {})), None)
 
 
 def lane_block(s: dict) -> list:
@@ -102,7 +111,7 @@ def open_line(t: dict, it: dict) -> str:
 
 
 def gate_hold(s: dict) -> str | None:
-    """The gate on a ticked or armed name (PM, 7 Dec: "I respect the relative strength a lot"): watched on its own module's levels, but GO is held
+    """The gate on a ticked or armed name (FUNNEL.md row 5: PM, 4 Dec: "Actually I respect the relative strength a lot"): watched on its own module's levels, but GO is held
     while it does not pass the gate (strong group or leading theme, AND RS leader), and the tile says so. Exempt: ADVANCE, the open rebounds, UnR in a
     strong sector. Mirrors trGateHold (every gate switch on, as the monitor assumes).
     FUNNEL.md row 5 (Money stage): the gate is kept; the RS cut-off 80 is a desk default, no PM ruling."""
@@ -118,10 +127,77 @@ def gate_hold(s: dict) -> str | None:
     return "the gate holds GO: " + " and ".join(out) if out else None
 
 
+def static_holds(s: dict, trs: list, call: str | None = None, book_ids=frozenset(), all_cand: bool = False, unr_strong: set | None = None) -> list:
+    """The holds a cross of the name's set-up buy point would meet that are known at the close (19 Dec: "able to GO" must mean a cross WOULD be
+    a GO). The same tests stock_state applies at the cross, each tagged with its funnel stage: [[stage, text]].
+      money    the RS gate on a ticked or armed name's own levels (FUNNEL.md row 5: the gate kept; the cut-off 80 a desk default, no PM ruling);
+               it applies when every set-up level is a candidate level (all_cand: an armed copy) and not one of the book's own (book_ids);
+               an Undercut and rally set-up outside a strong sector is not watched (row 27, part of row 5), so a name whose only set-ups are
+               Undercut and rally is held there unless it is in unr_strong (the Entry Scanner's strong-sector list; None = not read)
+      set-up   the scanner's own block (blocked_by)
+      trigger  the Entry Scanner's stop over its daily-range limit (row 22, his PB 985 rule, kept as it stands); the open-rebound lane's committee
+               and odds (row 26); a pullback buy while the Market read is called bearish (row 20), when every set-up level is a pullback level.
+    The live checks (extended past the level, the do-not-chase line, the macro read, the live sector rank) are read only at the cross."""
+    f = s.get("funnel") or {}
+    su = f.get("setups") or {}
+    if not su:
+        return []
+    by = {t["id"]: t for t in trs}
+    sut = [by[i] for i in su if i in by]
+    out = []
+    if sut and all((all_cand or t.get("cand")) and t["id"] not in book_ids for t in sut):
+        gh = gate_hold(s)
+        if gh:
+            out.append(["money", gh])
+    if unr_strong is not None and sut and all(t.get("setup_family") == "unr" for t in sut) and s.get("ticker") not in unr_strong:
+        out.append(["money", "Undercut and rally set-up not in a strong sector: not watched (FUNNEL.md row 27)"])
+    if s.get("blocked_by"):
+        txt = s["blocked_by"][0]["text"]
+        txt = txt[len("Entry Scanner: "):] if txt.startswith("Entry Scanner: ") else txt
+        out.append(["setup", "blocked: " + (txt[:-1] if txt.endswith(".") else txt)])
+    ent = s.get("entry")
+    if ent and ent.get("stop_ok") is False:
+        out.append(["trigger", f"stop is {jsn(ent.get('stop_atr'))} daily ranges away, over the {jsn(ent.get('stop_limit'))} limit"])
+    lb = lane_block(s)
+    if lb:
+        out.append(["trigger", "; ".join(lb)])
+    # a watched wrong-if level the last close is already under: the first live check reads the name Invalidated (a met wrong-if level comes
+    # before any GO in stock_state and stays met through the session) unless it opens above the level
+    # (a close-based wrong-if level already live at that close is met at the settle and stays broken until a reclaim)
+    c0, cd = (s.get("ref") or {}).get("close"), (s.get("ref") or {}).get("close_date") or ""
+    bw = sorted((t for t in trs if t.get("role") == "wrong" and t.get("level") is not None and c0 is not None and c0 < t["level"] and watched(t, {})
+                 and (t.get("kind") == "price_below" or (t.get("kind") == "close_below" and (t.get("active_from") or "") <= cd))),
+                key=lambda t: -t["level"])
+    if bw:
+        t = bw[0]
+        out.append(["trigger", (f"it closed {num(c0)}, under its wrong-if level {num(t['level'])} ({tag(t['sources'][0])}): broken at the close, "
+                                "watched again only on a reclaim") if t["kind"] == "close_below" else
+                    (f"its wrong-if level {num(t['level'])} ({tag(t['sources'][0])}) is above the last close {num(c0)}: "
+                     "the first live check reads it broken unless it opens above that level")])
+    if sut and all(t.get("kind") == "price_below" for t in sut) and call in BEARISH_CALLS:
+        out.append(["trigger", f"the market is called {call.lower()}: a pullback buy is not GO until the call improves"])
+    return out
+
+
+def close_read(s: dict, trs: list, call: str | None = None, book_ids=frozenset(), all_cand: bool = False, wx: dict | None = None,
+               unr_strong: set | None = None) -> dict | None:
+    """THE close read of a name (19 Dec): its funnel at the close plus the holds a cross would meet; `stopped_at` (stages.stopped_at) is the ONE
+    stopping stage the book, the arm (watch.py) and the monitor (stages.funnel_read) all name; `can_go` = a cross of its set-up would be GO."""
+    f = s.get("funnel")
+    if not f:
+        return None
+    f["holds"] = static_holds(s, trs, call, book_ids, all_cand, unr_strong)
+    f["stopped_at"] = SG.stopped_at(f)
+    f["can_go"] = f["stopped_at"] is None
+    if wx is not None:
+        f["read"] = SG.funnel_read(s, None, {"weather": wx})
+    return f
+
+
 def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, vol: dict | None = None, lane_gate: bool = True, call: str | None = None,
                 reclaim: dict | None = None, gate: dict | None = None) -> dict:
     """-> {cls, rank, word, reason, lvl, kind, stop, px, d, until, checks, pace, gate_hold}. Mirrors trStock line by line.
-    call = the Market read's current call (BEARISH ... BULLISH): a pullback buy is held while it is bearish (PM, 11 Dec).
+    call = the Market read's current call (BEARISH ... BULLISH): a pullback buy is held while it is bearish (FUNNEL.md row 20: kept by "keep the holds", 18 Dec; desk default, no PM ruling of its own).
     reclaim = the monitor's active reclaim for this name (names[tk].reclaim, today's session): a wrong-if level at or under the reclaimed level no
     longer marks the name broken, and a name with nothing else to show is READY "Reclaimed" with the reason (PM, 17 Dec).
     gate = the funnel's live read (stages.gate_ctx; the monitor's `gate` block): with it, a GO needs the whole funnel (PM, 18 Dec): a named set-up crossing
@@ -140,7 +216,7 @@ def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, 
     r["pace"] = check.pace_text(vol)
     if gate is not None and r["cls"] != "green" and r.get("word") not in ("Watch", "Testing"):
         f = s.get("funnel")
-        r["funnel_note"] = ("watch only: " + SG.why_of(f)) if f and not f.get("armed") else None if f else "watch only: the funnel was not read for this name"
+        r["funnel_note"] = ("watch only: " + SG.why_of(f)) if f and not f.get("can_go", f.get("armed")) else None if f else "watch only: the funnel was not read for this name"
     r["gate_hold"] = gate_hold(s) if any(t.get("cand") and t["role"] == "acts" and watched(t, items.get(t["id"]) or {}) for t in rows) else None
     if gate is not None or r.get("stage_lines") is not None:   # ONE LINE PER NAME (FUNNEL.md: consistency): the five stages, the one that stopped it
         r["funnel_read"] = SG.funnel_read(s, r, gate)
@@ -206,9 +282,9 @@ def reclaim_read(broke: dict | None, prev_rc: dict | None, vol: dict | None, pha
 
 def thru_now(t: dict, it: dict) -> bool:
     """Is the price through this buy level RIGHT NOW? (PM, 4 Dec: "breakouts need watching": a live trade through the level is GO the moment it happens;
-    the close confirms, it is not a condition. A level met earlier but with the price back under it is not through now.)"""
+    GO is intraday (FUNNEL.md row 14); the close is not a condition. A level met earlier but with the price back under it is not through now.)"""
     if it.get("state") == "PARTIAL" and not it.get("gated"):
-        pass   # a "volume short" reading from an older monitor: volume never holds a cross (PM, 4 Dec)
+        pass   # a "volume short" reading from an older monitor: volume never holds a cross (FUNNEL.md row 15: PM, 18 Dec 00:19, "Just report the volume")
     elif it.get("state") not in ("MET", "AWAITING_CLOSE"):
         return False
     px, lv = it.get("price"), t.get("level")
@@ -273,7 +349,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
         side = "above" if best_t["kind"].endswith("above") else "under"
         live_thru = best_it.get("state") == "AWAITING_CLOSE" or (live and not closing)
         crossed = best_it.get("first_thru_at") or (best_it.get("first_met_at") if best_it.get("state") == "MET" else None)
-        conf = "; the close confirms" if best_it.get("state") == "AWAITING_CLOSE" else ""
+        conf = ""   # FUNNEL.md row 14: GO is intraday, as it happens; the close confirms nothing (19 Dec: the words are gone too)
         seen = f" (first seen {crossed})" if crossed and live_thru else ""
         if best_it.get("undercut") == "today":   # Undercut and rally: the reclaim happened inside today's session
             checks["level"] = {"ok": True, "text": f"reclaimed {num(best_t['level'])} today: the low {num(best_it.get('low'))} was under it, now {num(px)}{seen}{conf}"}
@@ -285,7 +361,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
         elif best_t["kind"] == "price_below":   # the desk's pullback level (PM, 7 Dec): a touch of the 21-day average is the entry
             checks["level"] = {"ok": True, "text": f"touched {num(best_t['level'])}, the pullback level: now {num(px)}{seen}"}
         elif best_it.get("state") == "AWAITING_CLOSE":
-            checks["level"] = {"ok": True, "text": f"THROUGH {num(best_t['level'])} now: {num(px)}{seen}; the close confirms"}
+            checks["level"] = {"ok": True, "text": f"THROUGH {num(best_t['level'])} now: {num(px)}{seen}"}
         elif closing:
             checks["level"] = {"ok": True, "text": f"closed {side} {num(best_t['level'])}"}
         else:
@@ -297,7 +373,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
             checks["volume"] = {"ok": None, "text": f"volume not readable (the source asks {check.xg(best_t['vol_mult'])}×): it neither passes nor blocks"}
         elif best_t.get("vol_mult") and best_it.get("vol_ratio") is not None:
             vr, vm = check.xg(best_it["vol_ratio"]), check.xg(best_t["vol_mult"])
-            if best_it["vol_ratio"] < best_t["vol_mult"]:   # a warning, never a hold (PM, 4 Dec): a clean live cross is GO with light volume
+            if best_it["vol_ratio"] < best_t["vol_mult"]:   # a warning, never a hold (FUNNEL.md row 15: PM, 18 Dec 00:19): a clean live cross is GO with light volume
                 checks["volume"] = {"ok": None, "warn": True, "text": f"volume light: {vr}× its 30-day pace for this time of day (the source asked {vm}×)"}
             else:
                 checks["volume"] = {"ok": True, "text": f"volume {vr}× its 30-day pace (the source asked {vm}×) ✓"}
@@ -326,7 +402,7 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
         ent = s.get("entry")
         stop_bad = None
         if ent and ent.get("stop_ok") is False:   # FUNNEL.md row 22: the Entry Scanner's own rule (kept as it stands)
-            stop_bad = f"stop is {ent.get('stop_atr')} daily ranges away, over the {ent.get('stop_limit')} limit"
+            stop_bad = f"stop is {jsn(ent.get('stop_atr'))} daily ranges away, over the {jsn(ent.get('stop_limit'))} limit"
             tw.append(("trigger", stop_bad))
         if stop is None:   # FUNNEL.md row 11 (arithmetic): no stop under the price = no trade to describe
             tw.append(("trigger", "no stop level under the price"))
@@ -350,9 +426,10 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
             checks["pullback_market"] = {"ok": False, "text": mk}
         elif best_t["kind"] == "price_below":
             checks["pullback_market"] = {"ok": True, "text": "the market is not called bearish, so a pullback buy can be GO"}
-        if mac:   # FUNNEL.md row 23 (kept as it stands)
-            tw.append(("trigger", "the macro backdrop contradicts the view"))
-        checks["market"] = {"ok": not mac, "text": "the macro backdrop contradicts the view" if mac else "the macro backdrop does not contradict the view"}
+        mtxt = (mac if isinstance(mac, str) else "a met house-view line moves the macro read bearish: it contradicts a long entry (desk default, no PM ruling)") if mac else None
+        if mtxt:   # FUNNEL.md row 23: desk default, no PM ruling (kept; its direction fixed 19 Dec: only a bearish macro read holds a long)
+            tw.append(("trigger", mtxt))
+        checks["market"] = {"ok": not mtxt, "text": mtxt or "no met house-view line moves the macro read bearish"}
         checks["live"] = {"ok": bool(live), "text": "read from a live price check" if live else "the last close only: no price check yet"}
         checks["clean"] = {"ok": not clean, "text": "; ".join(clean) if clean else "nothing blocks it"}
         base = {"acts": len(metA), "lvl": best_t["level"], "kind": best_t["kind"], "stop": stop, "px": px, "until": best_t.get("valid_until"), "checks": checks,

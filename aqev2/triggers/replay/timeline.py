@@ -2,8 +2,10 @@
 
 One push per id, the first time the id appears. The ids:
   premarket-<session>                         triggers_status.premarket_confirm.push_id (the ONE premarket push; held.py)
-  <held alert id>                             triggers_status.held_book.alerts[].id (giveback-<trade>, ma21-<trade>-<first session under>; held.py)
-  stop-<trade id>-<stop>                      triggers_status.paper.marks[<trade>].stop_state HIT / HIT_CLOSE (paper.py); the monitor flags, never closes
+  <held alert id>                             triggers_status.held_book.alerts[].id (giveback-<trade>, ma21-<trade>-<first session under>,
+                                              stop-<trade>-<stop>; held.py), at = alerts[].at (ISO SGT, the check it first fired)
+  stop-<trade id>-<stop>                      the same id from triggers_status.paper.marks[<trade>].stop_state HIT / HIT_CLOSE (paper.py) when the held
+                                              book did not carry it; the monitor flags, never closes
   go-<ticker>-<session>                       triggers_status.names[<ticker>].changes[] -> to "go" at this check (tier.py), with names[<ticker>].funnel_read.line
 The GO, stop and held-book ids above are the ones this replay uses to de-duplicate; the alerts session's dispatcher keys on the same fields.
 
@@ -33,15 +35,16 @@ def pushes(steps: list) -> list:
         if pc and pc.get("push_id") and pc["push_id"] not in seen:
             seen.add(pc["push_id"])
             out.append({"at": at, "id": pc["push_id"], "kind": "premarket", "field": "premarket_confirm.push_id",
+                        "push_text": pc.get("push_text"),
                         "text": pc.get("headline") + " " + " | ".join(c["text"] for c in pc.get("cards") or [])
                         + ("" if not pc.get("not_carded") else " | NOT CARDED: " + "; ".join(f"{n['ticker']} ({n['reason']})" for n in pc["not_carded"]))})
         for a in (st.get("held_book") or {}).get("alerts") or []:
             if a["id"] not in seen:
                 seen.add(a["id"])
-                out.append({"at": at, "id": a["id"], "kind": "held " + a["kind"], "field": "held_book.alerts[]", "text": a["text"]})
+                out.append({"at": a.get("at") or at, "id": a["id"], "kind": "held " + a["kind"], "field": "held_book.alerts[]", "text": a["text"]})
         for tid, m in ((st.get("paper") or {}).get("marks") or {}).items():
             if m.get("stop_state") in ("HIT", "HIT_CLOSE"):
-                pid = f"stop-{tid}-{m.get('stop')}"
+                pid = f"stop-{tid}-{m['stop']:.2f}" if m.get("stop") is not None else f"stop-{tid}"
                 if pid not in seen:
                     seen.add(pid)
                     h = m.get("stop_hit") or {}
@@ -88,4 +91,4 @@ if __name__ == "__main__":
     json.dump({"pushes": ps, "traces": {tk: trace(steps, tk) for tk in tks}}, open(work / "timeline.json", "w"), indent=1)
     print(len(steps), "checks;", len(ps), "pushes")
     for p in ps:
-        print(f"- {t_of(p['at'])} · `{p['id']}` · {p['kind']} · {p['field']}\n  {p['text']}")
+        print(f"- {t_of(p['at'])} · `{p['id']}` · {p['kind']} · {p['field']}\n  {p['text']}" + (f"\n  push: {p['push_text']}" if p.get("push_text") else ""))

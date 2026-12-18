@@ -134,13 +134,23 @@ def test_execution_list_and_premarket_confirm():
     assert a["past_buy_limit"] == 105.0 and a["over_1bn"] is True
     q = EL.premarket_confirm(ex, {"AAA": 101.0, "CCC": None})
     assert q[0]["state"] == "confirmed" and q[-1]["state"] == "not read" and "check by hand" in q[-1]["line"]
-    assert EL.premarket_confirm(ex, {"AAA": 106.0, "CCC": 49.0})[0]["state"] == "waiting"
-    assert any(x["state"] == "stretched" for x in EL.premarket_confirm(ex, {"AAA": 106.0, "CCC": 49.0}))
+    assert EL.premarket_confirm(ex, {"AAA": 106.0, "CCC": 49.0})[0]["state"] == "not yet"   # CCC: under its line, above its floor
+    assert any(x["state"] == "gapped past 5%" for x in EL.premarket_confirm(ex, {"AAA": 106.0, "CCC": 49.0}))
+    assert any(x["state"] == "under the skip floor" for x in EL.premarket_confirm(ex, {"AAA": 96.0}))
+    assert [x["clean"] for x in ex["names"]] == [True, False, False] and "earnings in 2 sessions" in ex["names"][1]["why_not_clean"]
+    # the status file's block (19 Dec) and the premarket bar from FMP's extended-hours 5-minute rows
+    bar = EL.premarket_bar([{"date": "2026-12-18 09:25:00", "close": 101.5}, {"date": "2026-12-18 09:30:00", "close": 103.0},
+                            {"date": "2026-12-18 07:55:00", "close": 99.0}], "2026-12-18")
+    assert bar == {"at": "2026-12-18T09:30-05:00", "price": 101.5}
+    blk = EL.status_block(ex, "2026-12-18", {"AAA": bar, "CCC": None, "DDD": None})
+    assert blk["status"] == "PARTIAL" and blk["names"][0]["premarket"]["state"] == "confirmed" and blk["names"][0]["line"] == 100.0
+    assert set(blk["names"][0]) >= {"ticker", "line", "top", "stop", "skip_floor", "ranges_under_line", "clean", "why_not_clean", "premarket"}
+    assert EL.status_block(None, "2026-12-18")["status"] == "MISSING"
 
 
-def test_momentum_breakout_is_not_a_best_setup_so_not_in_the_trigger_book():
+def test_momentum_breakout_is_a_best_setup_so_in_the_trigger_book():
     import entry_scanner as ES  # noqa: PLC0415
-    assert ES.MB_IN_BEST is False
+    assert ES.MB_IN_BEST is True   # 19 Dec: wired into the trigger book's set-up stage (the conductor, for the PM's merge decision)
     assert ES.family("Momentum breakout") == "Momentum breakout"
     assert ES.STOP_LIMITS["Momentum breakout"] == SU.MB_STOP_MAX_ATR == 1.0
 
