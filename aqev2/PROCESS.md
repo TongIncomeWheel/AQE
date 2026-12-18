@@ -77,7 +77,8 @@ Once a level has given its GO, that level is done for the session: later re-cros
 ## 4. The push
 
 - **GO**: pushed at once. One level, one tactic, one push. Under 200 characters: ticker, tactic, level, price now,
-  stop, stop distance, and the Weather as two words of context. If the price now has run past a limit that passed
+  stop, stop distance, and the Weather as two words of context (the live read while the market is open,
+  otherwise the last close's read with its date). If the price now has run past a limit that passed
   at the level, the push says so.
 - **Held**: not pushed. On the desk, with its reason.
 - **Held positions**: stop hit, giveback, 21-day line. Pushed, once each.
