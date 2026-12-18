@@ -30,9 +30,9 @@ is `MISSING` with its `reason`; the monitor then pushes an alarm.
 ## The check and the push
 
 `tactics.read(entry, bars, session, seen, weather)` on the session's finished regular 5-minute bars: a break is a candle CLOSING above a break
-level; a take-back is an undercut of a support, then a candle closing above it and above VWAP. Every signal runs the three tests at the level's
-own price (`tactics.tests`): stop (the day's low) within one daily range, under 4 ranges above the 50-day, no more than 5% past the buy point.
-All pass: GO (`pushed: true`). Any fails: held with its one `reason` (not pushed). `price` is the level (the tests' price), `price_bar` the
+level; a take-back is an undercut of a support, then a candle closing above it and above VWAP. Every signal runs the three tests at the price an
+order would fill (`tactics.tests`; a break at its level, a take-back at the close of its candle, PB 585): stop (the day's low) within one daily range, under 4 ranges above the 50-day, no more than 5% past the buy point.
+All pass: GO (`pushed: true`). Any fails: held with its one `reason` (not pushed). `price` is the tests' price (a break's level, a take-back's candle close), `price_bar` the
 signal candle's close (the push; the record scores from it), `price_now` the last finished bar. Ids: `sig-<ticker>-<session>-<tactic>-<level>[-n]`.
 
 The status file has ONE push feed, `pushes`:

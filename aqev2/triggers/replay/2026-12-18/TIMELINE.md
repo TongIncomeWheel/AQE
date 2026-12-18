@@ -1,13 +1,13 @@
-# Replay of 16, 17 and 18 Dec 2026 under aqev2/PROCESS.md (his rules only, one GO per level per session)
+# Replay of 16, 17 and 18 Dec 2026 under aqev2/PROCESS.md (his rules only, one GO per level per session; a take-back tested at its candle's close)
 
 Replayed 19 Dec 2026 (SGT) with the monitor's own code (`run_replay.py run`, every 5 minutes from 08:00 ET to the close, then the
 settle at 16:10 ET). Each night's Execution List was built with the list builder itself (`run_replay.py list`). The files here are
 the 18 Dec run: `triggers_status.json` (the last status, after the settle) and `timeline.json` (every push, in Singapore time).
 
-**Answer first.** The lists hold his names only: 4, 12 and 17 names, under his "up to twenty" (PB 658). They give 7, 12 and 17 pushes a
-session, of which 5, 10 and 15 are GO pushes. All three of his fills (PANW and NTSK on 17 Dec, BB on 18 Dec) are on the list the night
-before, and each gave a GO push on the first 5-minute candle (22:36 SGT). Of the 30 GOs, 2 hit their stop by the close. The averages at
-the close were +0.76R, +0.33R and +0.34R.
+**Answer first.** The lists hold his names only: 4, 12 and 17 names, under his "up to twenty" (PB 658). They give 7, 12 and 16 pushes a
+session, of which 5, 10 and 14 are GO pushes. All three of his fills (PANW and NTSK on 17 Dec, BB on 18 Dec) are on the list the night
+before, and each gave a GO push on the first 5-minute candle (22:36 SGT). Of the 29 GOs, 2 hit their stop by the close. The averages at
+the close were +0.76R, +0.33R and +0.31R.
 
 ## The list each night
 
@@ -25,7 +25,7 @@ Held positions on the list are managed, never entered again (MGNI, DIS).
 |---|---|---|---|---|---|---|---|
 | 16 Dec | 5 | 1 | 1 | 0 | 7 | 0 | 6 |
 | 17 Dec | 10 | 1 | 1 | 0 | 12 | 10 | 10 |
-| 18 Dec | 15 | 1 | 1 | 0 | 17 | 17 | 9 |
+| 18 Dec | 14 | 1 | 1 | 0 | 16 | 18 | 9 |
 
 ## His three fills
 
@@ -33,11 +33,12 @@ Held positions on the list are managed, never entered again (MGNI, DIS).
   close). The 09:30 candle broke yesterday's high 459.26: GO pushed at 22:36 SGT, stop 451.88 (0.30 ranges). Its four later re-crosses
   are on the desk, not pushed. +0.73R at the close.
 - **NTSK, 17 Dec**: on the 16 Dec close list as his Undercut and rally waiting. The 09:30 candle took back yesterday's low 34.62 and the
-  9-day line 33.80: two GO pushes at 22:36 SGT, stop 32.87 (0.71 and 0.37 ranges). Its breaks of 36.30 were held six times: the stop was
+  9-day line 33.80: two GO pushes at 22:36 SGT, both at the candle's close 34.68 (his fill), stop 32.87 (0.73 ranges). Its breaks of 36.30 were held six times: the stop was
   1.38 ranges away (PB 985). +0.76R at the close.
 - **BB, 18 Dec**: on the 17 Dec close list as his Momentum Breakout, READY but for the stretch at the close. The 09:30 candle broke the
-  flag line 11.79 and yesterday's high 11.81, and took back yesterday's low 11.31: three GO pushes at 22:36 SGT. Each push says "Now 12.09:
-  4.2 daily ranges above the 50-day, past his limit at this price". +0.75R at the close.
+  flag line 11.79 and yesterday's high 11.81: two GO pushes at 22:36 SGT. Each push says "Now 12.09: 4.2 daily ranges above the 50-day,
+  past his limit at this price". +0.75R at the close. The same candle took back yesterday's low 11.31; a take-back is tested at its
+  candle's close ("Buy the close above VWAP", PB 585): at 12.09 the stop is 1.40 ranges away and it is 4.2 ranges stretched, so it is held.
 
 ## Every GO at the close (entry = the close of the signal's candle, the price at the push)
 
@@ -60,7 +61,6 @@ Held positions on the list are managed, never entered again (MGNI, DIS).
 | 17 Dec | BOX | break of yesterday's high 45.68 | 02:06 | 45.73 | 44.67 | 45.27 | -0.43 |
 | 18 Dec | BB | break of the flag line 11.79 | 22:36 | 12.09 | 11.25 | 12.72 | +0.75 |
 | 18 Dec | BB | break of yesterday's high 11.81 | 22:36 | 12.09 | 11.25 | 12.72 | +0.75 |
-| 18 Dec | BB | take-back of yesterday's low 11.31 | 22:36 | 12.09 | 11.25 | 12.72 | +0.75 |
 | 18 Dec | CVLT | break of yesterday's high 177.42 | 22:36 | 177.97 | 174.63 | 179.45 | +0.44 |
 | 18 Dec | PANW | break of the base top 481.24 | 22:36 | 493.12 | 479.69 | 487.40 | -0.43 |
 | 18 Dec | SAIL | break of yesterday's high 25.89 | 22:36 | 26.93 | 25.74 | 27.38 | +0.38 |
@@ -81,4 +81,4 @@ The 5, 10 and 20-session scores are pending: those sessions have not happened ye
 1. PB 431 says the undercut and rally "usually goes in on the take-back". PROCESS.md gives every list name both its break levels and its
    support levels, so a name on the list for an Undercut and rally also pushes a break of yesterday's high. On 17 Dec that was 7 of the
    10 GOs (PANW, CVLT, AHR, GCT, SAIL, ATEN, BOX).
-2. One candle crossing several levels gives one push per level (BB had three at 22:36 SGT on 18 Dec).
+2. One candle crossing several levels gives one push per level (BB had two at 22:36 SGT on 18 Dec).

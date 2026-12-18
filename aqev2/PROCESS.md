@@ -31,6 +31,9 @@ A name is on tonight's list when all of this is true at the close:
 1. **Money**: it is in a leading group and it is a leader (the desk's merged strength rule).
 2. **Set-up**: one of his set-ups reads complete and waiting on the Entry Scanner's graders (built on his text), or
    it triggered in the last few sessions and is still inside his buy range (desk reading, labelled as ours).
+   For his Undercut and rally, "waiting" is the night before the undercut: a leader with one of his supports
+   marked under the close (the gap, the swing low, the 9 or 21-day line). "I find it the night before... I wait
+   for the take-back" (PB 394, 520, 569-585).
 3. **Not on his no-buy list** (PB 976-987), with two exceptions that are checked at the entry instead (section 3).
 
 The PM's own shortlist is a desk read, not a push source (19 Dec: its 74 ticks from 3-9 Dec were never cleared and
@@ -52,9 +55,11 @@ A signal is one of two things (his tactics, PB 420-431, 517-536):
 
 ## 3. The three tests, at the level
 
-Run at the level's own price, because his check runs before the order (PB 986; desk reading, PM to confirm):
+Run at the price an order would fill, because his check runs before the order (PB 986; desk reading, PM to confirm).
+For a break that is the level itself. For a take-back it is the close of the take-back candle: "Buy the close
+above VWAP" (PB 585).
 
-1. **Stop**: the day's low so far, and no more than one daily range under the level (PB 477, 901, 985).
+1. **Stop**: the day's low so far, and no more than one daily range under the entry price (PB 477, 901, 985).
    If the day's low is not yet under the level, the push waits: "no usable stop yet".
 2. **Stretch**: under 4 daily ranges above the 50-day line (PB 979).
 3. **Not chased**: no more than 5% past the buy point (PB 979).

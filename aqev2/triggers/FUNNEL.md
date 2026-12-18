@@ -35,12 +35,12 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 | 19 | No time-of-day filter: every finished candle from 09:30 to the close | PM 19 Dec (notify on every signal) | `bars_regular` |
 | 20 | A held position is managed, never entered again | PM 18 Dec | `held_skipped` |
 
-## 3. The three tests, at the level's own price (`tactics.tests`)
+## 3. The three tests, at the price an order would fill (`tactics.tests`)
 
 | # | Rule | Source |
 |---|---|---|
-| 21 | The tests run at the level's own price, also when the candle opened above it | desk reading of PB 986, PM to confirm |
-| 22 | Stop: the day's low so far, no more than one daily range under the level; a day's low not yet under the level is "no usable stop yet" (read again each bar) | his, PB 477, 901, 985 |
+| 21 | The tests run at the price an order would fill: a break at its level, also when the candle opened above it (a stop order there fills there); a take-back at the close of the take-back candle ("Buy the close above VWAP") | desk reading of PB 986, PM to confirm; the take-back: his, PB 585 (PROCESS.md section 3, 19 Dec) |
+| 22 | Stop: the day's low so far, no more than one daily range under the entry price; a day's low not yet under the level is "no usable stop yet" (read again each bar) | his, PB 477, 901, 985 |
 | 23 | Stretch: under 4 daily ranges above the 50-day line (the EMA 50 of his charts) | his, PB 979; EMA: his charts, PB 387 (our reading) |
 | 24 | Not chased: no more than 5% past his buy point (an Undercut and rally waiting has no buy point but its support: a take-back is tested at the support, a break has nothing to chase) | his, PB 979 |
 | 25 | All pass: GO. Any fails: held with the one reason | PROCESS.md section 3 |

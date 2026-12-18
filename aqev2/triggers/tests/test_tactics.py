@@ -57,7 +57,7 @@ def test_panw_17_dec_the_take_back_above_the_opening_gap_and_vwap_fires_on_the_0
     e = _e("PANW", sups=[("the gap of 12-16", 455.27)], rng=24.3, ema50=392.4, line=464.84)
     tb = TC.read(e, bars, SES)
     assert len(tb) == 1 and tb[0]["tactic"] == "take-back" and tb[0]["bar"] == "09:40" and tb[0]["bar_end_iso"].endswith("09:45-05:00")
-    assert tb[0]["id"] == f"sig-PANW-{SES}-take-back-455.27" and tb[0]["price"] == 455.27 and tb[0]["price_bar"] == 459.14 and tb[0]["stop"] == 451.88
+    assert tb[0]["id"] == f"sig-PANW-{SES}-take-back-455.27" and tb[0]["price"] == 459.14 and tb[0]["price_bar"] == 459.14 and tb[0]["stop"] == 451.88
     assert tb[0]["go"] and tb[0]["pushed"] and [t["ok"] for t in tb[0]["tests"]] == [True, True, True]
     assert TC.read(e, bars[:2], SES) == []                      # the 09:35 candle closed under VWAP: not yet
 
@@ -74,6 +74,17 @@ def test_each_level_is_its_own_signal_decided_at_its_own_price_and_a_limit_passe
     assert "past his limit at this price" in s1["now_flag"] and len(s1["text"]) < 200
     assert s1["text"].startswith("BB break of yesterday's high 11.81 at 09:35 ET. GO at 11.81, now 12.09, stop 11.25")
     assert s1["text"].endswith("Weather risk off.")
+
+
+def test_a_take_back_is_tested_at_the_close_of_its_candle_where_his_order_fills():
+    """BB 18 Dec: the same 09:30 candle undercut yesterday's low 11.31 (low 11.25) and closed 12.09 over VWAP. "Buy the close above VWAP"
+    (PB 585): the take-back is tested at 12.09: its stop is 1.40 ranges away and it is 4.2 ranges over the 50-day, so it is held (PROCESS.md
+    section 3, 19 Dec)."""
+    rows = _bars([("09:30", 11.42, 12.12, 11.25, 12.09, 3_300_000)])
+    sig = TC.read(_e("BB", sups=[("yesterday's low", 11.31)], rng=0.6, ema50=9.55, line=11.79), TC.bars_regular(rows, SES), SES)[0]
+    assert sig["tactic"] == "take-back" and sig["price"] == 12.09 and not sig["go"] and not sig["pushed"]
+    assert sig["reason"].startswith("stop 11.25, 1.40 daily ranges under 12.09") and sig["stop_ranges"] == round((12.09 - 11.25) / 0.6, 2)
+    assert [t["ok"] for t in sig["tests"]] == [False, False, True] and sig["tests"][1]["text"].startswith("4.2 daily ranges above the 50-day at 12.09")
 
 
 def test_a_stop_more_than_one_range_under_the_level_is_held_with_that_reason():

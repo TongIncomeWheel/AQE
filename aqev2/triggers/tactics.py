@@ -11,7 +11,8 @@ A signal is one of two things (PB 420-431, 517-536):
              touch", PB 527). VWAP = the regular session's 5-minute bars so far.
 A candle that closes back under its level is not a signal; a later cross can still be the level's first GO. Once a level has given its GO it is
 done for the session: a later re-cross (id -2, -3) is given with repeat true, not pushed (PROCESS.md section 3, 19 Dec). One level, one tactic, one push.
-THE THREE TESTS, at the level's own price (his check runs before the order, PB 986: desk reading, PM to confirm):
+THE THREE TESTS, at the price an order would fill (his check runs before the order, PB 986: desk reading, PM to confirm): a break at
+its level (a stop order there fills there), a take-back at the close of the take-back candle ("Buy the close above VWAP", PB 585):
   1 stop      the day's low so far, no more than one daily range under the level (PB 477, 901, 985). If the day's low is not yet under
               the level (a gap open), "no usable stop yet": read again each bar; when a candle's low goes under the level and it closes
               back over it, that is the signal
@@ -192,7 +193,7 @@ def _vol_line(vol: float, avg: float | None, mins: int) -> dict:
 
 
 def tests(px: float, stop: float, low_under: bool, rng: float | None, ema50: float | None, line: float | None) -> list:
-    """The three tests at the level's own price. -> [{test, ok, text}] in order (stop, stretch, chase)."""
+    """The three tests at the entry price (a break: its level; a take-back: the candle close). -> [{test, ok, text}] in order (stop, stretch, chase)."""
     out = []
     if not low_under:
         out.append({"test": "stop", "ok": False, "text": f"no usable stop yet: the day's low {stop:.2f} is not under the level (read again each bar)"})
@@ -257,7 +258,7 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
             if b["l"] < L:
                 S["under"] = True
             if S["mode"] == "armed" and S["under"] and b["c"] > L and b["c"] > vwap:
-                hits.append((lv, "take-back", L, S, False, False))   # tested at the level's own price too (PROCESS.md section 3)
+                hits.append((lv, "take-back", b["c"], S, False, False))   # tested at the take-back candle's close, where "Buy the close above VWAP" fills (PB 585; PROCESS.md section 3)
             elif S["mode"] == "done" and b["c"] < L:
                 S["mode"], S["n"] = "armed", S["n"] + 1
         bar_end = b["t"] + timedelta(minutes=5)

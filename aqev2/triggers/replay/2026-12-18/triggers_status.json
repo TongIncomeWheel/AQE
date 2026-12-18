@@ -1880,45 +1880,45 @@
     "attempt": 1,
     "bar": "09:30",
     "bar_end_iso": "2026-12-18T09:35-05:00",
-    "price": 11.31,
+    "price": 12.09,
     "price_now": 12.09,
     "price_bar": 12.09,
     "stop": 11.25,
-    "stop_pct": 0.5,
-    "stop_ranges": 0.1,
+    "stop_pct": 6.9,
+    "stop_ranges": 1.4,
     "vwap": 11.81,
     "tests": [
      {
       "test": "stop",
-      "ok": true,
-      "value": 0.1,
-      "text": "stop 11.25, 0.10 daily ranges under 11.31"
+      "ok": false,
+      "value": 1.4,
+      "text": "stop 11.25, 1.40 daily ranges under 12.09 (more than one, PB 985)"
      },
      {
       "test": "stretch",
-      "ok": true,
-      "value": 2.93,
-      "text": "2.9 daily ranges above the 50-day at 11.31"
+      "ok": false,
+      "value": 4.23,
+      "text": "4.2 daily ranges above the 50-day at 12.09 (4 or more, PB 979)"
      },
      {
       "test": "chase",
       "ok": true,
-      "value": -4.07,
-      "text": "0.0% past the buy point 11.79"
+      "value": 2.54,
+      "text": "2.5% past the buy point 11.79"
      }
     ],
-    "go": true,
-    "reason": null,
-    "now_flag": "now 12.09: 4.2 daily ranges above the 50-day, past his limit at this price",
+    "go": false,
+    "reason": "stop 11.25, 1.40 daily ranges under 12.09 (more than one, PB 985)",
+    "now_flag": null,
     "note": null,
     "volume": {
      "pct_of_day": 26.0,
      "text": "26% of a normal day's volume by now (his text gates at 20% by 09:35, PB 345, 654: reported only)"
     },
     "weather": "neutral",
-    "pushed": true,
+    "pushed": false,
     "repeat": false,
-    "text": "BB take-back of yesterday's low 11.31 at 09:35 ET. GO at 11.31, now 12.09, stop 11.25 (0.5%, 0.10 ranges). Now 12.09: 4.2 daily ranges above the 50-day, past his limit at this price. Weather neutral.",
+    "text": "BB take-back of yesterday's low 11.31 at 09:35 ET. Held: stop 11.25, 1.40 daily ranges under 12.09. Weather neutral.",
     "at": "2026-12-18T22:36+08:00"
    },
    {
@@ -3870,8 +3870,8 @@
   "status": "OK",
   "reason": null,
   "missing": [],
-  "go": 15,
-  "held": 17,
+  "go": 14,
+  "held": 18,
   "repeats": 9,
   "new": [],
   "held_skipped": [
@@ -3913,26 +3913,6 @@
     "tactic": "break",
     "level_name": "yesterday's high",
     "level": 11.81,
-    "entry": 12.09,
-    "stop": 11.25,
-    "close": {
-     "status": "OK",
-     "price": 12.72,
-     "stop_hit": false,
-     "r": 0.75
-    },
-    "s5": null,
-    "s10": null,
-    "s20": null
-   },
-   {
-    "id": "sig-BB-2026-12-18-take-back-11.31",
-    "ticker": "BB",
-    "session": "2026-12-18",
-    "bar_end_iso": "2026-12-18T09:35-05:00",
-    "tactic": "take-back",
-    "level_name": "yesterday's low",
-    "level": 11.31,
     "entry": 12.09,
     "stop": 11.25,
     "close": {
@@ -4187,12 +4167,12 @@
    }
   ],
   "summary": {
-   "count": 15,
+   "count": 14,
    "close": {
-    "scored": 15,
+    "scored": 14,
     "stop_hit": 0,
-    "avg_r": 0.34,
-    "wins": 10
+    "avg_r": 0.31,
+    "wins": 9
    },
    "s5": {
     "scored": 0
@@ -4203,9 +4183,9 @@
    "s20": {
     "scored": 0
    },
-   "line": "15 GOs so far; at the close 0 of 15 hit the stop, 10 were up, average +0.34R."
+   "line": "14 GOs so far; at the close 0 of 14 hit the stop, 9 were up, average +0.31R."
   },
-  "line": "15 GOs so far; at the close 0 of 15 hit the stop, 10 were up, average +0.34R."
+  "line": "14 GOs so far; at the close 0 of 14 hit the stop, 9 were up, average +0.31R."
  },
  "health": {
   "list": {
@@ -4258,14 +4238,6 @@
     "kind": "go",
     "at": "2026-12-18T22:36+08:00",
     "text": "BB break of yesterday's high 11.81 at 09:35 ET. GO at 11.81, now 12.09, stop 11.25 (4.7%, 0.93 ranges). Now 12.09: 4.2 daily ranges above the 50-day, past his limit at this price. Weather neutral.",
-    "ticker": "BB",
-    "new": false
-   },
-   {
-    "id": "sig-BB-2026-12-18-take-back-11.31",
-    "kind": "go",
-    "at": "2026-12-18T22:36+08:00",
-    "text": "BB take-back of yesterday's low 11.31 at 09:35 ET. GO at 11.31, now 12.09, stop 11.25 (0.5%, 0.10 ranges). Now 12.09: 4.2 daily ranges above the 50-day, past his limit at this price. Weather neutral.",
     "ticker": "BB",
     "new": false
    },
@@ -4377,7 +4349,7 @@
   "new": [],
   "by_kind": {
    "premarket": 1,
-   "go": 15,
+   "go": 14,
    "held_book": 1
   },
   "sent_ids": [
@@ -4386,7 +4358,6 @@
    "premarket-2026-12-18",
    "sig-BB-2026-12-18-break-11.79",
    "sig-BB-2026-12-18-break-11.81",
-   "sig-BB-2026-12-18-take-back-11.31",
    "sig-CVLT-2026-12-18-break-177.42",
    "sig-PANW-2026-12-18-break-481.24",
    "sig-SAIL-2026-12-18-break-25.89",
