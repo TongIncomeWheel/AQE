@@ -80,6 +80,18 @@ and are fixed here; they will not be tuned after the results are seen.
 - History: as far back as the price file goes (the research bars start 2 Jan 2020; the theme ranks need 21 sessions,
   the strength ranks 126, so selection rows start mid-2020).
 
+### Amendments made before any result was seen
+
+- **Rows 4 and 6 run on a fixed one-in-three sample of name-weeks** (a hash of the name and the week's Monday,
+  `valen_selection_test.in_sample`). Why: the reclaim needs 5-minute bars for about 61,000 sessions; at the rate FMP
+  allowed (it answered "too many requests" above about 2 calls a second, the plan's limit being shared) the full pull
+  would have taken about four hours. Row 5 (the selection) uses every candidate. No definition changed.
+- **Check on the known fills, before the run:** the reclaim rule as written finds NTSK's 17 Dec fill exactly (the
+  09:30 candle closes at 34.68 back above the 16 Dec low of 34.62 and above VWAP; stop 32.87, 0.75 of a range). It
+  does **not** find PANW's 17 Dec fill: PANW flushed under the 16 Dec close and high, not under the 16 Dec low (439.70)
+  or the 21-day EMA (415.46). It does not find BB's 18 Dec add either: BB undercut the 17 Dec low (11.31) at 11.25, but
+  the reclaim's stop is more than one daily range away. The rule was left as briefed.
+
 ## Results
 
 (not yet run)
