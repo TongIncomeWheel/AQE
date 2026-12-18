@@ -69,10 +69,12 @@ def test_every_signal_fires_once_and_the_stretch_holds_but_still_pushes():
     e = {"ticker": "X", "breaks": [{"name": "the flag trendline", "level": 100.8, "cite": "PB 478"}], "supports": [], "yc": 100.0, "range": 1.0,
          "ema50": 95.0, "avg_vol": 100_000, "line": 100.8}
     first = TC.read(e, TC.bars_regular(rows, SES), SES)
-    assert [s["tactic"] for s in first] == ["break"] and first[0]["bar"] == "09:30"
+    # the 09:30 candle broke 100.8 and closed back under it (100.5): that break is pushed held, and the 09:35 re-cross is a new signal
+    assert [(s["tactic"], s["bar"], s["attempt"]) for s in first] == [("break", "09:30", 1), ("break", "09:35", 2)]
+    assert first[1]["id"].endswith("-100.80-2")
     again = TC.read(e, TC.bars_regular(rows, SES), SES, {s["id"] for s in first})
     assert again == []
-    j = TC.judge(first[0], {"stages": []}, None)
+    j = TC.judge(first[1], {"stages": []}, None)
     assert j["holds"] and "stretched" in j["holds"][0] and not j["go"] and j["stopped_at"] == "trigger" and "Held" in j["text"]
 
 
@@ -95,3 +97,53 @@ def test_a_gap_over_the_line_that_runs_in_the_first_candle_is_read_at_the_push_p
     assert sig[0]["stop_pct"] == round((493.12 - 479.69) / 493.12 * 100, 1) and "past the buy line" in sig[0]["holds"][0]
     j = TC.judge(sig[0], {"stages": []}, None)
     assert not j["go"] and j["stopped_at"] == "trigger" and ", now 493.12" in j["text"] and len(j["text"]) < 200
+
+
+def test_a_break_that_closed_back_under_its_level_is_held_and_a_re_cross_is_a_new_signal():
+    """PAY 18 Dec 09:30: opened 35.79 over the flag line 35.65 and closed 35.64 at its own low. Not a break: held at Trigger, in plain words."""
+    rows = _bars([("09:30", 35.79, 35.85, 35.64, 35.64, 500_000), ("09:35", 35.64, 35.62, 35.55, 35.60, 300_000),
+                  ("09:40", 35.60, 35.95, 35.58, 35.90, 300_000)])
+    e = {"ticker": "PAY", "breaks": [{"name": "the flag trendline", "level": 35.65, "cite": "PB 478"}], "supports": [], "yc": 35.5, "range": 1.0,
+         "ema50": 33.0, "avg_vol": 1_000_000, "line": 35.65}
+    bars = TC.bars_regular(rows, SES)
+    first = TC.read(e, bars[:1], SES)
+    assert len(first) == 1 and first[0]["price_now"] == 35.64 and first[0]["stop"] == 35.64
+    assert first[0]["holds"][:2] == ["closed back under 35.65", "no room for a stop under the price"]
+    j = TC.judge(first[0], {"stages": [{"stage": "money", "ok": True, "line": "Money: x"}]}, None)
+    assert not j["go"] and j["stopped_at"] == "trigger" and "Held: trigger (closed back under 35.65)" in j["text"]
+    later = TC.read(e, bars, SES, {first[0]["id"]})
+    assert [(s["bar"], s["attempt"], s["id"].endswith("-35.65-2")) for s in later] == [("09:40", 2, True)]
+    j2 = TC.judge(later[0], {"stages": [{"stage": "money", "ok": True, "line": "Money: x"}]}, None)
+    assert j2["go"] and later[0]["price_now"] == 35.90
+
+
+def test_no_room_for_a_stop_is_never_go():
+    rows = _bars([("09:30", 50.0, 50.5, 50.0, 50.0, 1000)])
+    e = {"ticker": "Z", "breaks": [{"name": "yesterday's high", "level": 49.9, "cite": "PB 658"}], "supports": [], "yc": 49.0, "range": 1.0,
+         "ema50": 48.0, "avg_vol": 100_000, "line": None}
+    j = TC.judge(TC.read(e, TC.bars_regular(rows, SES), SES)[0], {"stages": []}, None)
+    assert not j["go"] and "no room for a stop under the price" in j["holds"]
+
+
+def test_the_stretch_is_read_at_both_prices_and_the_push_price_decides():
+    """BB 18 Dec: the break of 11.81 reads 3.8 ranges over the EMA 50; the candle closed 12.09, 4.2: held, both numbers in the push."""
+    rows = _bars([("09:30", 11.42, 12.12, 11.25, 12.09, 3_300_000)])
+    e = {"ticker": "BB", "breaks": [{"name": "yesterday's high", "level": 11.81, "cite": "PB 658"}], "supports": [], "yc": 11.71, "range": 0.6,
+         "ema50": 9.55, "avg_vol": 10_000_000, "line": 11.79}
+    sig = TC.read(e, TC.bars_regular(rows, SES), SES)[0]
+    assert sig["stretch"]["at_signal"] == round((11.81 - 9.55) / 0.6, 2) and sig["stretch"]["now"] == round((12.09 - 9.55) / 0.6, 2)
+    j = TC.judge(sig, {"stages": []}, None)
+    assert not j["go"] and j["stopped_at"] == "trigger" and "stretch 3.8 at the break, 4.2 now" in j["text"] and len(j["text"]) < 200
+
+
+def test_the_night_stretch_no_buy_is_a_preview_not_a_set_up_hold():
+    rows = _bars([("09:30", 34.0, 34.9, 32.87, 34.68, 1_000_000)])
+    e = {"ticker": "NTSK", "breaks": [], "supports": [{"name": "yesterday's low", "level": 34.62, "cite": "PB 650"}], "yc": 35.0, "range": 2.57,
+         "ema50": 26.86, "avg_vol": 9_000_000, "line": 36.12}
+    sig = TC.read(e, TC.bars_regular(rows, SES), SES)[0]
+    f = {"stages": [{"stage": "setup", "ok": True, "line": "Set-up: MB WATCH"}],
+         "holds": [["setup", "blocked: 4.1 daily ranges stretched above its 50-day (limit 4)"]]}
+    j = TC.judge(sig, f, None)
+    assert j["go"] and j["preview"] == ["4.1 daily ranges stretched above its 50-day (limit 4)"] and "at the close, a preview" in j["line"]
+    f["holds"].append(["setup", "blocked: the market reads risk off"])   # any other no-buy still holds at Set-up (row 1: the PM's decision)
+    assert TC.judge(sig, f, None)["stopped_at"] == "setup"

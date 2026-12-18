@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import sys
 import threading
@@ -265,7 +266,8 @@ def signals_block(book: dict, ph: dict, now: datetime, prev_block: dict | None, 
     names = [e for e in nl["names"] if e["ticker"] not in held]
     got = _get_many({e["ticker"]: f"historical-chart/5min?symbol={urllib.parse.quote(e['ticker'])}&from={ses}&to={ses}" for e in names})
     seen = {x["id"] for x in keep}
-    funnels = {s_["ticker"]: s_.get("funnel") for s_ in book.get("stocks") or []}
+    funnels = {s_["ticker"]: (dict(s_["funnel"], preview=[re.sub(r"^Entry Scanner: |\.$", "", b["text"]) for b in s_.get("preview") or []])
+                              if s_.get("funnel") else None) for s_ in book.get("stocks") or []}   # the night stretch: a preview (PB 986)
     new, missing = [], []
     for e in names:
         rows = got.get(e["ticker"])

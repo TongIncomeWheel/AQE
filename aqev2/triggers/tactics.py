@@ -134,6 +134,16 @@ def night_entry(tk: str, rows: list, es_row: dict | None, on_list: bool) -> dict
             "no_buy": list(r.get("no_buy") or [])}
 
 
+def stretch_ref(rows: list, es_row: dict | None) -> dict | None:
+    """{ema50, range} for the stretch at a cross (PB 979, 986: read at the entry, on the EMA 50 of his charts, PB 387): the same range the
+    night list uses (the Momentum Breakout's daily range, else the Wilder ATR 14)."""
+    if not rows or len(rows) < 50:
+        return None
+    e = ema([r["c"] for r in rows], 50)
+    rng = _f(((es_row or {}).get("momentum_breakout") or {}).get("atr")) or atr(rows)
+    return {"ema50": round(e, 4), "range": round(rng, 4), "session": rows[-1]["d"], "limit": STRETCH_RANGES} if e and rng else None
+
+
 def wanted(r: dict) -> bool:
     """Is an Entry Scanner row on the night list (besides the Execution List)?"""
     mb = r.get("momentum_breakout") or {}
@@ -229,8 +239,19 @@ def _vol_line(vol: float, avg: float | None, mins: int) -> dict:
         " (his gate is read by 10:00, PB 345: reported only)")}
 
 
+PREVIEW_RE = re.compile(r"daily ranges stretched above its 50-day|% past the buy point \d")
+
+
+def is_preview(text: str) -> bool:
+    """The Entry Scanner's night stretch and "past the buy point" no-buys: read at the close, they are a PREVIEW for a tactic signal and a
+    level cross (coordinator 19 Dec, PB 986: the stretch is run "before the order exists, not after the fill"); the check at the entry decides."""
+    return bool(PREVIEW_RE.search(str(text or "")))
+
+
 def read(entry: dict, bars: list, session: str, seen: set | None = None) -> list:
-    """The signals a night-list name gives on the session's finished regular bars, oldest first. `seen` = ids already pushed (not repeated)."""
+    """The signals a night-list name gives on the session's finished regular bars, oldest first. `seen` = ids already pushed (not repeated).
+    The push price is the close of the LAST finished bar (what the PM can get when the push goes out); the stop is the day's low through it.
+    A break whose candle closed back under the level is pushed held ("closed back under"), and a later re-cross is a new signal (id ...-2)."""
     seen = set(seen or ())
     out = []
     if not bars:
@@ -240,56 +261,60 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None) -> list
     sup = list(entry.get("supports") or [])
     if bars[0]["o"] > (entry.get("yc") or 1e18):   # today's opening gap: its lower edge is yesterday's close (PB 519 "a gap"; the edge: ours)
         sup.append({"name": "today's opening gap (yesterday's close)", "level": entry["yc"], "cite": "PB 519; the gap's edge: ours"})
+    now = bars[-1]["c"]                         # the push price
+    stop = min(x["l"] for x in bars)            # the day's low so far, at the push
     pv = vv = 0.0
-    low = math.inf
     undercut = set()
-    fired = set()
+    fired = set()                               # reclaims: once per level
+    armed = {lv["level"]: 1 for lv in lvl_b}    # breaks: the attempt number that is armed (0 = done: a break that held its level)
     for i, b in enumerate(bars):
         pv += (b["h"] + b["l"] + b["c"]) / 3 * b["v"]
         vv += b["v"]
         vwap = pv / vv if vv else b["c"]
-        low = min(low, b["l"])
         vol_day = vv
         mins = int((b["t"] + timedelta(minutes=5) - b["t"].replace(hour=9, minute=30)).total_seconds() // 60)
         hits = []
         for lv in lvl_b:
-            key = ("break", lv["level"])
-            if key in fired:
+            n = armed.get(lv["level"]) or 0
+            if n and b["h"] > lv["level"]:
+                opened = b["o"] > lv["level"] and (i == 0 or bars[i - 1]["c"] <= lv["level"])
+                hits.append(("break", lv, b["o"] if opened else lv["level"], ("opened above it" if opened else None), n))
+                armed[lv["level"]] = n + 1 if b["c"] < lv["level"] else 0   # closed back under: a later re-cross is a new signal
+        for s_ in sup:
+            if b["l"] < s_["level"]:
+                undercut.add(s_["level"])
+            key = ("reclaim", s_["level"])
+            if key in fired or s_["level"] not in undercut:
                 continue
-            if b["h"] > lv["level"] and (i == 0 or max(x["h"] for x in bars[:i]) <= lv["level"]):
-                opened = i == 0 and b["o"] > lv["level"]
-                hits.append(("break", lv, b["o"] if opened else lv["level"], ("opened above it" if opened else None)))
+            if b["c"] > s_["level"] and b["c"] > vwap:
+                hits.append(("undercut-reclaim", s_, b["c"], None, 1))
                 fired.add(key)
-        for s in sup:
-            if b["l"] < s["level"]:
-                undercut.add(s["level"])
-            key = ("reclaim", s["level"])
-            if key in fired or s["level"] not in undercut:
-                continue
-            if b["c"] > s["level"] and b["c"] > vwap:
-                hits.append(("undercut-reclaim", s, b["c"], None))
-                fired.add(key)
-        for tactic, lv, px, note in hits:
-            sid = f"sig-{tk}-{session}-{tactic}-{lv['level']:.2f}"
+        for tactic, lv, px, note, n in hits:
+            sid = f"sig-{tk}-{session}-{tactic}-{lv['level']:.2f}" + (f"-{n}" if n > 1 else "")
             if sid in seen:
                 continue
-            stop = low
-            now = b["c"]   # the price when the candle closes, which is when the push can go out: what the PM could pay
             pct = (now - stop) / now * 100 if now else None
             rr = (now - stop) / rng if rng else None   # PB 388 reads the price against the day's low: measured at the push price
             flags, holds = [], []
             if rr is not None and rr > STOP_RANGES:
                 flags.append(f"stop {rr:.1f} ranges away: wider than his one-range rule (PB 985; at 100% of a range above the day's low he skips, PB 388)")
-            hi = max(px, now)   # the limits are read at the higher of the tactic's price and the push price
-            if entry.get("ema50") and rng:
-                st = (hi - entry["ema50"]) / rng
-                if st >= STRETCH_RANGES:
-                    holds.append(f"stretched {st:.1f} daily ranges above the EMA 50 (at {hi:.2f}; limit 4, PB 979; the EMA 50 is our reading of his chart)")
-            if entry.get("line") and hi > entry["line"] * (1 + PAST_LINE_PCT / 100):
-                holds.append(f"{(hi / entry['line'] - 1) * 100:.1f}% past the buy line {entry['line']:.2f} (at {hi:.2f}; limit 5%, PB 979)")
+            if now < lv["level"]:   # a break (or a take-back) the price is back under at the push is not a break (bug fix, 19 Dec)
+                holds.append(f"closed back under {lv['level']:.2f}")
+            if stop >= now:
+                holds.append("no room for a stop under the price")
+            word = "the break" if tactic == "break" else "the take-back"
+            st = None
+            if entry.get("ema50") and rng:   # the stretch at the signal's own price and at the push price; the push price decides (PB 979, 986)
+                st = {"at_signal": round((px - entry["ema50"]) / rng, 2), "now": round((now - entry["ema50"]) / rng, 2), "word": word}
+                if st["now"] >= STRETCH_RANGES:
+                    holds.append(f"stretched {st['now']:.1f} daily ranges above the EMA 50 now ({st['at_signal']:.1f} at {word}; at {now:.2f}; limit 4, "
+                                 "PB 979; the EMA 50 is our reading of his chart)")
+            if entry.get("line") and now > entry["line"] * (1 + PAST_LINE_PCT / 100):
+                holds.append(f"{(now / entry['line'] - 1) * 100:.1f}% past the buy line {entry['line']:.2f} (at {now:.2f}; limit 5%, PB 979)")
             bar_end = b["t"] + timedelta(minutes=5)
             out.append({"id": sid, "kind": "signal", "ticker": tk, "tactic": tactic, "level": lv["level"], "level_name": lv["name"],
-                        "level_cite": lv.get("cite"), "price": round(px, 2), "price_now": round(now, 2), "stop": round(stop, 2), "stop_pct": _r(pct, 1), "stop_ranges": _r(rr),
+                        "level_cite": lv.get("cite"), "attempt": n, "price": round(px, 2), "price_now": round(now, 2), "stop": round(stop, 2),
+                        "stop_pct": _r(pct, 1), "stop_ranges": _r(rr), "stretch": st,
                         "bar": b["t"].strftime("%H:%M"), "bar_end_iso": bar_end.isoformat(timespec="minutes"), "vwap": round(vwap, 2),
                         "note": note, "flags": flags, "holds": holds, "volume": _vol_line(vol_day, entry.get("avg_vol"), mins),
                         "setup": entry.get("setup"), "on_execution_list": entry.get("on_execution_list")})
@@ -305,11 +330,18 @@ def text(sig: dict) -> str:
     stop = f", stop {sig['stop']:.2f}" + (f" ({sig['stop_pct']:.1f}%, {sig['stop_ranges']:.2f} ranges)" if sig.get("stop_ranges") is not None
                                            else f" ({sig['stop_pct']:.1f}%)" if sig.get("stop_pct") is not None else "")
     wide = "; wider than 1 range" if sig.get("flags") else ""
-    tail = ". " + ("GO" if sig.get("go") else f"Held: {sig.get('held_word') or 'see the line'}")
-    t = head + stop + wide + tail
-    if len(t) >= 200:
-        t = (head + stop + tail)[:199]
-    return t
+    st = sig.get("stretch") or {}
+    two = (st.get("at_signal") is not None and st.get("now") is not None
+           and (st["at_signal"] >= STRETCH_RANGES) != (st["now"] >= STRETCH_RANGES))   # the two prices disagree on the 4-range limit
+    stx = f"; stretch {st['at_signal']:.1f} at {'the break' if sig['tactic'] == 'break' else 'the take-back'}, {st['now']:.1f} now" if two else ""
+    hw = sig.get("held_word") or "see the line"
+    if two and hw.startswith("trigger (stretched"):
+        hw = "trigger (stretched)"   # the two numbers are already in the line
+    tail = ". " + ("GO" if sig.get("go") else f"Held: {hw}")
+    for t in (head + stop + wide + stx + tail, head + stop + stx + tail, head + stop + wide + tail, head + stop + tail):
+        if len(t) < 200:
+            return t
+    return (head + stop + tail)[:199]
 
 
 STAGE_WORD = {"data": "Data", "weather": "Weather", "money": "Money", "setup": "Set-up", "committee": "Committee", "trigger": "Trigger"}
@@ -321,8 +353,13 @@ def judge(sig: dict, funnel: dict | None, weather_line: str | None = None) -> di
     tactic replaces. -> sig with go, stopped_at, held_word, line, text."""
     rows = []
     hd: dict = {}
+    preview = []
     for k, x in (funnel or {}).get("holds") or []:
+        if k == "setup" and is_preview(x):   # the night stretch / past the buy point: a preview; the check at the Trigger stage decides
+            preview.append(re.sub(r"^blocked:\s*", "", str(x)))
+            continue
         hd.setdefault(k, []).append(x)
+    preview += [x for x in (funnel or {}).get("preview") or [] if x not in preview]
     st = {x["stage"]: x for x in (funnel or {}).get("stages") or []}
     if not funnel:
         rows.append(("data", False, "Data: the name is not in the trigger book, so its funnel was not read"))
@@ -333,11 +370,15 @@ def judge(sig: dict, funnel: dict | None, weather_line: str | None = None) -> di
     for k in ("money", "setup", "committee"):
         if k in st:
             rows.append((k, bool(st[k]["ok"]) and k not in hd, st[k]["line"] + ("; held: " + "; ".join(hd[k]) if k in hd else "")))
+    stl = sig.get("stretch") or {}
     trig = (f"Trigger: {sig['tactic'].replace('-', ' and ')} on {sig['level_name']} {sig['level']:.2f} ({sig.get('level_cite')}) in the "
             f"{sig['bar']} candle: {sig['price']:.2f}" + (f", {sig['price_now']:.2f} at the candle's close (the push)" if sig.get("price_now") is not None
             and abs(sig["price_now"] - sig["price"]) >= 0.005 else "") + f"; stop {sig['stop']:.2f}, the day's low ({sig['stop_pct']}%, "
             f"{sig['stop_ranges']} daily ranges from the push price)"
             + (f"; {sig['note']}" if sig.get("note") else "") + (f"; flag: {'; '.join(sig['flags'])}" if sig["flags"] else "")
+            + (f"; stretch above the EMA 50: {stl['at_signal']:.1f} daily ranges at {stl.get('word') or 'the signal'}, {stl['now']:.1f} at the push "
+               "(the push price decides; limit 4, PB 979)" if stl.get("now") is not None else "")
+            + (f"; at the close, a preview: {'; '.join(preview)}" if preview else "")
             + f"; {sig['volume']['text']}" + (f"; held: {'; '.join(sig['holds'])}" if sig["holds"] else ""))
     rows.append(("trigger", not sig["holds"], trig))
     stop = next((k for k, ok, _ in rows if not ok), None)
@@ -355,7 +396,7 @@ def judge(sig: dict, funnel: dict | None, weather_line: str | None = None) -> di
             hw += f" ({_short(hd[stop][0])})"
         if stop == "money" and "gate" in why:
             hw = "money (RS gate)"
-    out = dict(sig, go=stop is None, stopped_at=stop, held_word=hw, line=head + " " + " · ".join(keep), also=also)
+    out = dict(sig, go=stop is None, stopped_at=stop, held_word=hw, line=head + " " + " · ".join(keep), also=also, preview=preview)
     out["text"] = text(out)
     return out
 

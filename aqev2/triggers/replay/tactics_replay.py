@@ -61,7 +61,7 @@ def layers_funnel(row: dict, aic: dict | None, drop_weather: bool = False) -> di
     st = [{"stage": "money", "ok": bool(g.get("ok")) and bool(ld.get("ok")),
            "line": "Money: " + ("in a strong group" if g.get("ok") else "not in a strong group") + "; " + (ld.get("why") or "")[:160] + note}]
     nob = [x for x in row.get("no_buy") or [] if not (drop_weather and x == WEATHER_NOBUY)]
-    holds = [["setup", "blocked: " + nob[0]]] if nob else []
+    holds = [["setup", "blocked: " + x] for x in nob]   # every no-buy (tactics.judge moves the night stretch / past-the-buy-point ones to a preview)
     mb = row.get("momentum_breakout") or {}
     st.append({"stage": "setup", "ok": True, "line": f"Set-up: {row.get('setup')} {row.get('setup_status') or ''}".strip()
                + (f"; Momentum Breakout {mb.get('status')} line {mb.get('pivot')}" if mb.get("status") else "")})

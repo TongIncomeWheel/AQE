@@ -168,6 +168,12 @@ def build(write: bool = True) -> dict:
             tag = _src_tag(src)
             if tag not in s["sources"]:
                 s["sources"].append(tag)
+    try:   # the EMA 50 and daily range for the stretch at a cross, for every name the Entry Scanner read (its night stretch was read)
+        _sb = TC.panel_bars([t for t in es_rows], cand["session"])
+        sref = {t: TC.stretch_ref(_sb.get(t), es_rows.get(t)) for t in _sb}
+    except Exception:  # noqa: BLE001  (no price file on this machine: no stretch at the cross, said so on the check)
+        sref = {}
+
     def _fill(tk, s):
         c = ctx_aic.get(tk, {})
         d = scan_ctx.get(tk, {})
@@ -189,7 +195,11 @@ def build(write: bool = True) -> dict:
         s["entry"] = {"setup": e.get("plain", "").split(":")[0], "triggered": e.get("scanner_triggered"), "status": e.get("scanner_status"),
                       "stop_atr": e.get("stop_atr"), "stop_limit": e.get("stop_limit"),
                       "stop_ok": (e.get("stop_limit") is None or e.get("stop_atr") is None or e["stop_atr"] <= e["stop_limit"])} if e else None
-        s["blocked_by"] = blocked.get(tk, [])
+        # the scanner's night stretch and "past the buy point" are a PREVIEW (coordinator 19 Dec, PB 986: "before the order exists, not
+        # after the fill"): shown on the card, never a Set-up hold; the stretch is read at the cross on the EMA 50 (tier.stock_state)
+        s["blocked_by"] = [b for b in blocked.get(tk, []) if not TC.is_preview(b["text"])]
+        s["preview"] = [b for b in blocked.get(tk, []) if TC.is_preview(b["text"])]
+        s["stretch_ref"] = sref.get(tk)
         s["shortlisted"] = tk in sl_set
         s["shortlist_why"] = (sl_set.get(tk) or {}).get("why")
         s["has_chart"] = tk in charts

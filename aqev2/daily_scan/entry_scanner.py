@@ -462,10 +462,10 @@ def run(day: str | None = None) -> dict:
             nob.append("below its 200-day line")
         ext = (close - s50) / a if a and s50 else None
         if ext is not None and ext >= STRETCH_ATR:
-            nob.append(f"{ext:.1f} daily ranges stretched above its 50-day (limit {STRETCH_ATR:g})")
+            nob.append(f"{ext:.1f} daily ranges stretched above its 50-day (limit {STRETCH_ATR:g}; at the close, a preview)")   # the Triggers check at the entry decides (PB 986)
         past = (close / float(best["pivot"]) - 1) * 100 if best and best.get("pivot") else None
         if past is not None and past > PAST_BUY_PCT:
-            nob.append(f"{past:.1f}% past the buy point {float(best['pivot']):.2f} (limit {PAST_BUY_PCT:g}%)")
+            nob.append(f"{past:.1f}% past the buy point {float(best['pivot']):.2f} (limit {PAST_BUY_PCT:g}%; at the close, a preview)")
         # THE base counter (setups.count_bases, 19 Dec): the graded base's own number when a grader read one (the Momentum Breakout's
         # first, else the best set-up's), else the base price is in now; counted from the start of the advance
         base_no = next((g.get("base_number") for g in ([mbg] if mbg and mbg.get("status") in SETUP_LIVE else []) + ([best] if best else [])

@@ -19,6 +19,7 @@ import stages as SG
 
 # FUNNEL.md row 16: there is NO cap on the stop's distance. The 8% limit that stood here carried a PM label, but the PM never set it
 # (18 Dec 22:56: "I never recalled 8% rule"; 14 Dec: "I don't agree to hard caps"). The trigger reports the stop and its distance instead.
+STRETCH_LIMIT = 4.0     # PB 979 (his rule): 4+ daily ranges above the EMA 50, read at the entry (coordinator 19 Dec)
 EXTENDED_PCT = 3.0      # FUNNEL.md row 17: desk default, no PM ruling (kept by "keep the holds", 18 Dec): percent past the buy level = extended
 BEARISH_CALLS = ("MILDLY BEARISH", "BEARISH")   # FUNNEL.md row 20: kept by "keep the holds" (18 Dec): a pullback buy is not GO while the Market read calls one of these
 DEFAULT_ON = {"Daily Scan", "TrendScan", "Entry Scanner", "AIC", "Weather", "Market read", "Desk standard levels"}
@@ -158,6 +159,12 @@ def static_holds(s: dict, trs: list, call: str | None = None, book_ids=frozenset
     ent = s.get("entry")
     if ent and ent.get("stop_ok") is False:
         out.append(["trigger", f"stop is {jsn(ent.get('stop_atr'))} daily ranges away, over the {jsn(ent.get('stop_limit'))} limit"])
+    sr = s.get("stretch_ref") or {}
+    lv_ = [t["level"] for t in sut if t.get("role") == "acts" and t.get("level") and not t["kind"].endswith("below")]
+    if sr.get("range") and lv_:   # a cross can come no lower than its buy level: stretched there, every cross is held (PB 979, read at the entry)
+        st_ = (min(lv_) - sr["ema50"]) / sr["range"]
+        if st_ >= STRETCH_LIMIT:
+            out.append(["trigger", f"a cross at {num(min(lv_))} would be {st_:.1f} daily ranges above the EMA 50 (limit 4, PB 979)"])
     lb = lane_block(s)
     if lb:
         out.append(["trigger", "; ".join(lb)])
@@ -390,6 +397,11 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
         extended = best_ext is not None and best_ext > EXTENDED_PCT   # FUNNEL.md row 17: desk default, no PM ruling
         if extended:
             tw.append(("trigger", f"already {best_ext:.1f}% above {num(best_t['level'])}: extended"))
+        sr = s.get("stretch_ref") or {}
+        if px and sr.get("range"):   # PB 979, 986: the stretch is read at the entry (the live price), on the EMA 50; the scanner's night value is a preview
+            st_ = (px - sr["ema50"]) / sr["range"]
+            if st_ >= STRETCH_LIMIT:
+                tw.append(("trigger", f"stretched {st_:.1f} daily ranges above the EMA 50 at {num(px)} (limit 4, PB 979)"))
         checks["extension"] = {"ok": not extended, "text": (f"{best_ext:.1f}% past the level" + (": extended" if extended else "")) if best_ext is not None
                                else "a pullback level: at or under it is the buy zone, so no extension test" if best_t["kind"] == "price_below" else "no price to measure"}
         blocked = s.get("blocked_by") or []
