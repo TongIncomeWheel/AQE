@@ -5,14 +5,18 @@ on one line whether it is worth his time:
 
   grade      ACTION-READY when every check passes; REVIEW otherwise (it goes to review, it is never called an entry)
   checks     conviction (the committee or the scan's own odds), market (weather or the desk's call), volume (prorated pace),
-             book (not held already, sector and total open risk inside the caps), source (desk standard levels alone never qualify)
+             book (not held already; the sector's and the book's open risk are reported, never graded), source (desk standard levels alone never qualify)
   market     weather signals good of all, the desk call, the S&P against its 50- and 200-day, the nearest market line
   sector     short-term leadership (PM, 17 Dec): the sector fund's rank TODAY among the 11 (live, from the monitor) and the Where the money is
              short-term read (dist/leadership.json: 1-, 3- and 5-day ranks, rising / fading, the rotation flag)
   book       held already?, the sector's open paper risk now and after a half-R entry, the whole book's open risk now and after
   history    how many times the name went GO in the last 3 sessions, and repeat flips today (one signal, not several)
 
-Readings and arithmetic only: AQE makes no decision and sets no size. The caps below are the desk's defaults for the PM to change.
+Readings and arithmetic only: AQE makes no decision and sets no size.
+
+FUNNEL.md row 28: the numbers below are desk defaults, no PM ruling. The sector's and the book's open risk are REPORTED, never graded on
+(PM, 14 Dec: "I don't agree to hard caps"): SECTOR_CAP_R and BOOK_CAP_R are gone. Each review carries the name's one funnel line
+(names[tk].funnel_read, stages.funnel_read), the same line the page and the alerts show.
 """
 from __future__ import annotations
 
@@ -25,16 +29,15 @@ SECTOR_FILE = HERE.parents[0] / "dist" / "sector_query.json"
 LEADERSHIP_FILE = HERE.parents[0] / "dist" / "leadership.json"
 
 STANDARD = "Desk standard levels"
-CONVICTION_ADVANCE = 3      # a LIVE committee sitting on the GO, today: at least 3 of its 7 voices ADVANCE (or its verdict is ADVANCE)
-WEATHER_SHARE = 0.5         # the market: at least half the weather signals good, or a desk call that is not bearish
-VOLUME_PACE = 1.0           # volume at or above its normal pace for the time of day (the close asks 1.5x on most breakouts)
-SECTOR_CAP_R = 2.0          # open paper risk in one sector after the entry (PM may change)
-BOOK_CAP_R = 6.0            # open paper risk in the whole book after the entry (PM may change)
-ENTRY_R = 0.5               # the PM's entry size while volume has not confirmed: half R
+CONVICTION_ADVANCE = 3      # FUNNEL.md row 28: desk default, no PM ruling: a LIVE committee on the GO, today: at least 3 of its 7 voices ADVANCE
+WEATHER_SHARE = 0.5         # FUNNEL.md rows 1 and 28: the market: at least half the weather signals good, or a desk call that is not bearish
+VOLUME_PACE = 1.0           # FUNNEL.md row 28: desk default, no PM ruling: volume at or above its normal pace for the time of day
+# FUNNEL.md row 28: no sector cap and no book cap (PM, 14 Dec: "I don't agree to hard caps"). The open risk is reported, never graded on.
+ENTRY_R = 0.5               # the PM's entry size while volume has not confirmed: half R (arithmetic for the "after an entry" figure only)
 BEARISH = ("MILDLY BEARISH", "BEARISH")
 STOP_NEAR_PCT = 1.5         # a held name this close above its stop is flagged in the book
-SECTOR_LIVE_LOW = 3         # the sector check (PM, 17 Dec): the fund in the bottom 3 of the 11 by today's move ...
-SECTOR_LAG_PTS = 1.0        # ... and at least 1 point behind the S&P today = the money is elsewhere today
+SECTOR_LIVE_LOW = 3         # FUNNEL.md row 4 (PM merge of #226/#227; the number is a desk default, no PM ruling): the fund in the bottom 3 of the 11 today ...
+SECTOR_LAG_PTS = 1.0        # ... and at least 1 point behind the S&P today (row 4: desk default, no PM ruling) = the money is elsewhere today
 SECTOR_SHORT_LOW = 8        # ranked 8th of 11 or lower over 3 days, while the rotation flag is on = low on the short-term read
 SECTOR_WORD = {"Health Care": "Healthcare", "Consumer Staples": "Staples", "Consumer Discretionary": "Discretionary"}
 
@@ -263,12 +266,12 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
     sname = (sec or {}).get("sector") or "Unknown sector"
     sec_now = bk["by_sector"].get(sname, 0.0)
     held = bk["held"].get(tk)
-    book_txt = [f"{sname} carries {_fmt_r(sec_now)} of open paper risk ({_fmt_r(sec_now + ENTRY_R)} after a half-R entry; cap {_fmt_r(SECTOR_CAP_R)})",
-                f"the book {_fmt_r(bk['total'])} ({_fmt_r(bk['total'] + ENTRY_R)} after; cap {_fmt_r(BOOK_CAP_R)})"]
+    book_txt = [f"{sname} carries {_fmt_r(sec_now)} of open paper risk ({_fmt_r(sec_now + ENTRY_R)} after a half-R entry)",   # reported, never graded (row 28)
+                f"the book {_fmt_r(bk['total'])} ({_fmt_r(bk['total'] + ENTRY_R)} after)"]
     if held:
         book_txt.insert(0, f"already in the paper book ({len(held)} trade{'s' if len(held) > 1 else ''}"
                         + (f", {held[0]['pnl_r']:+.2f}R" if held[0].get("pnl_r") is not None else "") + "): an add, not a new entry")
-    book_ok = (not held) and sec_now + ENTRY_R <= SECTOR_CAP_R + 1e-9 and bk["total"] + ENTRY_R <= BOOK_CAP_R + 1e-9
+    book_ok = not held   # a held name is managed, never a new entry (FUNNEL.md row 29); the open risk is reported, never graded (row 28)
     checks["book"] = {"ok": book_ok, "text": "; ".join(book_txt)}
     checks["source"] = {"ok": not standard_only, "text": ("only desk standard levels behind it: no scan, committee or chart set-up" if standard_only
                                                           else "more than standard levels: named by " + ", ".join(x for x in sources if x != STANDARD))}
@@ -282,9 +285,7 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
              "market": "the market is against it (" + (f"{wm} of {wo} weather signals good" if wm is not None and wo else "weather not in hand")
                        + (f", called {mk.get('call_word', '').lower()}" if mk.get("call_word") else "") + ")",
              "volume": (f"volume is light ({pace:.1f}x normal for the time of day)" if pace is not None else "volume is not in hand"),
-             "book": "; ".join(([f"it is already in the paper book ({held[0]['pnl_r']:+.2f}R)" if held[0].get("pnl_r") is not None else "it is already in the paper book"] if held else [])
-                               + ([f"{sname} already carries {_fmt_r(sec_now)} of open risk against its {_fmt_r(SECTOR_CAP_R)} cap"] if sec_now + ENTRY_R > SECTOR_CAP_R + 1e-9 else [])
-                               + ([f"the book would be at {_fmt_r(bk['total'] + ENTRY_R)} against its {_fmt_r(BOOK_CAP_R)} cap"] if bk["total"] + ENTRY_R > BOOK_CAP_R + 1e-9 else [])),
+             "book": "; ".join([f"it is already in the paper book ({held[0]['pnl_r']:+.2f}R)" if held[0].get("pnl_r") is not None else "it is already in the paper book"] if held else []),
              "source": "only desk standard levels are behind it (no scan, committee or chart set-up)",
              "sector": sc.get("short") or "the sector check fails"}
     if grade == "ACTION-READY":
@@ -309,7 +310,10 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
             "book_r": bk["total"], "book_r_after": round(bk["total"] + ENTRY_R, 2), "history": hist,
             "stale": bool((rec or {}).get("stale")),
             # THE FUNNEL (PM, 18 Dec): one plain line per stage on every alert (weather, money, set-up, committee, trigger; volume reported, never a gate)
-            "funnel": (rec or {}).get("funnel"), "funnel_line": " · ".join((rec or {}).get("funnel") or []) or None, "setup": (rec or {}).get("setup")}
+            "funnel": (rec or {}).get("funnel"), "setup": (rec or {}).get("setup"),
+            # the ONE funnel line (FUNNEL.md: consistency): the same line the monitor writes per name and the page shows
+            "funnel_line": ((rec or {}).get("funnel_read") or {}).get("line") or (" · ".join((rec or {}).get("funnel") or []) or None),
+            "stopped_at": ((rec or {}).get("funnel_read") or {}).get("stopped_at")}
 
 
 def book_watch(paper: dict | None, live: dict | None, session_date: str) -> dict:
@@ -400,11 +404,11 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
                                "missing": sorted(t for t in gos if (rev[t].get("committee") or {}).get("read") != "live"),
                                "source": (live or {}).get("source") or "aic_live.json on triggers-data (absent: no live sitting yet)"},
             "rules": {"conviction_advance": CONVICTION_ADVANCE, "weather_share": WEATHER_SHARE, "volume_pace": VOLUME_PACE,
-                      "sector_cap_r": SECTOR_CAP_R, "book_cap_r": BOOK_CAP_R, "entry_r": ENTRY_R,
+                      "entry_r": ENTRY_R, "spec": "aqev2/triggers/FUNNEL.md (row 28: desk defaults, no PM ruling; no risk caps)",
                       "sector_live_low": SECTOR_LIVE_LOW, "sector_lag_pts": SECTOR_LAG_PTS, "sector_short_low": SECTOR_SHORT_LOW,
                       "text": ("ACTION-READY needs all six: a LIVE committee sitting today advances it (3 of 7 or more; the morning read is shown but never enough); weather half good "
-                               "or a desk call that is not bearish; volume at or above its normal pace for the time of day; not held already and the "
-                               "sector and book stay inside their caps after a half-R entry; more than desk standard levels behind it; and its sector is not behind "
+                               "or a desk call that is not bearish; volume at or above its normal pace for the time of day; not held already (the sector's and the "
+                               "book's open risk are reported, never graded: no caps); more than desk standard levels behind it; and its sector is not behind "
                                "today's money (not in the bottom 3 of the 11 sector funds today while 1 point or more behind the S&P, and, while the short-term read "
                                "flags a rotation, not fading and not 8th of 11 or lower over 3 days). "
                                "Sector rank: the desk's strength order of the 11 sector funds, with today's live move order beside it. "

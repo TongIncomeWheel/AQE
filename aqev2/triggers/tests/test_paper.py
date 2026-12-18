@@ -40,18 +40,19 @@ def test_risk_at_entry_is_shares_times_entry_minus_stop_and_reads_half_r():
     assert P.risk_label(1.02) == "1R" and P.risk_label(0.31) == "0.31R"
 
 
-def test_dis_stop_is_over_the_desks_8_percent_cap_and_the_row_says_so():
+def test_the_stop_distance_from_entry_is_reported_with_no_cap():
+    """FUNNEL.md row 16: the "desk's 8% cap" is gone; every trade reports how far under the entry its stop sits."""
     x = P.mark_trade(TR["DIS"], q(133.5), OPEN, r1=620)
-    assert x["over_cap"] and x["stop_from_entry_pct"] == 13.6 and x["cap_pct"] == 8.0
-    assert "13.6% under the entry, over the desk's 8% cap" in x["sentence"]
-    assert not P.mark_trade(TR["MGNI"], q(31.0), OPEN, r1=620)["over_cap"]
+    assert "over_cap" not in x and "cap_pct" not in x and x["stop_from_entry_pct"] == 13.6
+    assert "(the stop was 13.6% under the entry)" in x["sentence"] and "cap" not in x["sentence"]
+    assert "(the stop was 7.3% under the entry)" in P.mark_trade(TR["MGNI"], q(31.0), OPEN, r1=620)["sentence"]
 
 
 def test_pnl_in_dollars_and_r_and_the_plain_sentence():
     x = P.mark_trade(TR["MGNI"], q(31.50), OPEN, r1=620)
     assert x["state"] == "open" and x["pnl_usd"] == 89.7 and x["pnl_r"] == 0.14 and x["pnl_pct"] == 2.1 and x["basis"] == "live"
     assert x["stop_dist_pct"] == 9.2 and x["target_dist_pct"] == 10.4
-    assert x["sentence"] == "MGNI is 2.1% above entry, +0.14R (+$90); the stop at 28.61 is 9.2% below; the 34.79 target is 10.4% above."
+    assert x["sentence"] == "MGNI is 2.1% above entry, +0.14R (+$90); the stop at 28.61 is 9.2% below (the stop was 7.3% under the entry); the 34.79 target is 10.4% above."
     y = P.mark_trade(TR["MORN"], q(242.00), OPEN, r1=620)
     assert y["pnl_usd"] == -5.51 and y["sentence"].startswith("MORN is 0.1% below entry, -0.01R (-$6)") and "first overhead at 251.04 is 3.7% above" in y["sentence"]
     z = P.mark_trade(TR["DIS"], q(133.10), OPEN, r1=620)

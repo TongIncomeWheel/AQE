@@ -473,6 +473,14 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED", vols=vols,
                                          call=((mflag or {}).get("call") if (mflag or {}).get("status") == "OK" else (book.get("flag") or {}).get("call")),
                                          no_price=set(missing) | set(stale), phase=ph["phase"], gate=status["gate"], held=held_reads)
+    # ONE FUNNEL LINE PER NAME (FUNNEL.md: consistency): how many names each stage stopped at this check, and who is GO (names[tk].funnel_read)
+    fc: dict = {}
+    for tk_, v_ in (status.get("names") or {}).items():
+        fr = (v_ or {}).get("funnel_read")
+        if fr:
+            fc.setdefault(fr.get("stopped_at") or "go", []).append(tk_)
+    status["funnel_counts"] = {"at": checked, "spec": "aqev2/triggers/FUNNEL.md",
+                               "by_stage": {k: sorted(fc.get(k, [])) for k in ("go",) + SG.STAGE_ORDER + ("held",) if fc.get(k)}}
     status["vol"] = vols
     status["armed"] = {**armed_info, "set": aset}   # the set itself, so the page on any device shows and watches what the monitor watches
     # the headline leads with the same tiers the tiles show (a live cross or a reclaim is GO without a MET item)

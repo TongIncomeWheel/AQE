@@ -169,7 +169,7 @@ def test_the_pilot_list_holds_back_a_strong_sector_that_is_fading():
 
 
 # ------------------------------------------------------------------ 3. the trigger: chase line and stop limit; the committee; data
-def test_past_the_do_not_chase_line_or_a_stop_over_8_percent_reads_testing():
+def test_past_the_do_not_chase_line_reads_testing_and_a_wide_stop_is_reported_not_held():
     trs = _es("TECH") + [_t("TECH", "block", "price_above", 100.4, "Entry Scanner")]
     s = _funnel(_stock("TECH"), trs)
     items = _cross(trs)
@@ -178,8 +178,10 @@ def test_past_the_do_not_chase_line_or_a_stop_over_8_percent_reads_testing():
     assert r["word"] == "Testing" and "do-not-chase" in r["reason"]
     wide = _es("TECH", buy=100.0, stop=90.0)
     s = _funnel(_stock("TECH"), wide)
-    r = _state(s, wide, _cross(wide), _live())
-    assert r["word"] == "Testing" and "over the 8% cap" in r["reason"]
+    r = _state(s, wide, _cross(wide), _live())   # FUNNEL.md row 16: a stop 10% away is reported, never a gate
+    assert r["word"] == "ACT" and r["checks"]["stop"]["ok"] is True and "cap" not in r["checks"]["stop"]["text"]
+    assert "stop 90.00, " in r["checks"]["stop"]["text"] and "% away" in r["checks"]["stop"]["text"]
+    assert r["funnel_read"]["stopped_at"] is None and r["funnel_read"]["line"].startswith("GO: every stage passes.")
 
 
 def test_a_committee_skip_majority_is_watch():

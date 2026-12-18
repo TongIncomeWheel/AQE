@@ -20,7 +20,7 @@ from common import add_sessions, read_levels
 
 HORIZON = S.HORIZON
 AIC_ADVANCE_NEEDS = 3   # ADVANCE needs at least 3 of 7 voices (PM, 2 Dec; see aic.json rules)
-RS_TOP, OPEN_GAP_PCT = 0.80, 2.0
+RS_TOP, OPEN_GAP_PCT = 0.80, 2.0   # FUNNEL.md row 5 (RS cut-off 80) and row 26 (the +2% open skip): desk defaults, no PM ruling
 COMMITTEE_DOTS_MAX = 3
 OPEN_SETUPS = ("Flush", "Retrace")
 

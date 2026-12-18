@@ -101,7 +101,8 @@ Every name passes ONE funnel, in order (`aqev2/triggers/stages.py`, README "The 
    or a TrendScan triangle or wedge. The desk's standard levels and a committee voice's level alone are context only, never GO.
 4. **Committee**: no AIC skip majority (ADVANCE / HOLD said plainly).
 5. **Trigger** (intraday, as it happens; PM, 18 Dec: no close confirmation): the set-up's own buy point crossed, not past its do-not-chase line,
-   its own stop within 8%. Volume is reported on every GO, never a gate (PM: "Just report the volume").
+   its stop and the stop's distance reported, never a gate (FUNNEL.md row 16). Volume is reported on every GO, never a gate (PM: "Just report the volume").
+   Each name carries ONE funnel line (`names[tk].funnel_read.line`, answer first: "GO: every stage passes." or "Stopped at Money."); quote it as is.
 - A name whose last close on file is older than the book's session is STALE: never armed, listed with its date.
 
 A cross that fails a stage is **WATCH** (no set-up, committee skip, stale) or **TESTING** (a named set-up held by the live money read or a live
