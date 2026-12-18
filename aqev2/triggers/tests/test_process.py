@@ -127,9 +127,10 @@ def test_the_settle_run_scores_every_go_at_the_close(tmp_path, monkeypatch):
     st2, _ = _run(tmp_path, monkeypatch, SETTLE, prev=st)
     g = st2["go_record"]
     e = g["entries"][0]
-    assert [x["ticker"] for x in g["entries"]] == ["AAA"] and e["entry"] == 100.0 and e["stop"] == 98.9
-    assert e["close"] == {"status": "OK", "price": 100.9, "stop_hit": False, "r": round(0.9 / 1.1, 2)} and e["s5"] is None
-    assert g["line"].startswith("1 GO so far; at the close 0 of 1 hit the stop, 1 were up, average +0.82R") and st2["settled_session"] == "2026-12-18"
+    assert [x["ticker"] for x in g["entries"]] == ["AAA"] and e["entry"] == 100.6 and e["stop"] == 98.9
+    # tested at the level 100.00 (PROCESS.md section 3), scored from the candle close 100.60 where the PM could act
+    assert e["close"] == {"status": "OK", "price": 100.9, "stop_hit": False, "r": round(0.3 / 1.7, 2)} and e["s5"] is None
+    assert g["line"].startswith("1 GO so far; at the close 0 of 1 hit the stop, 1 were up, average +0.18R") and st2["settled_session"] == "2026-12-18"
 
 
 def test_the_record_scores_5_10_and_20_sessions_and_is_loud_when_it_cannot():

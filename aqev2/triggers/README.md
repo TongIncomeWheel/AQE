@@ -29,7 +29,8 @@ is `MISSING` with its `reason`; the monitor then pushes an alarm.
 `tactics.read(entry, bars, session, seen, weather)` on the session's finished regular 5-minute bars: a break is a candle CLOSING above a break
 level; a take-back is an undercut of a support, then a candle closing above it and above VWAP. Every signal runs the three tests at the level's
 own price (`tactics.tests`): stop (the day's low) within one daily range, under 4 ranges above the 50-day, no more than 5% past the buy point.
-All pass: GO (`pushed: true`). Any fails: held with its one `reason` (not pushed). Ids: `sig-<ticker>-<session>-<tactic>-<level>[-n]`.
+All pass: GO (`pushed: true`). Any fails: held with its one `reason` (not pushed). `price` is the level (the tests' price), `price_bar` the
+signal candle's close (the push; the record scores from it), `price_now` the last finished bar. Ids: `sig-<ticker>-<session>-<tactic>-<level>[-n]`.
 
 The status file has ONE push feed, `pushes`:
 `{session_date, items[{id, kind, at, text, ticker, new}], new[ids], by_kind, sent_ids}`. Kinds: `go`, `held_book` (`held.py` alert ids),
@@ -73,6 +74,8 @@ stale list is an alarm, late monitor and missing bars, push ids once ever, the r
 `test_tactics.py` (levels, break on a close, take-back over VWAP, the three tests at the level, no usable stop yet, re-cross), the list in
 `daily_scan/tests/test_valen_momentum_breakout.py`, `test_weather_never_blocks.py`.
 Replays (not part of the daily run): `replay/run_replay.py list | symbols | fetch | run` drives `monitor.run` itself over a past session from that
-close's list; `replay/timeline.py` lists every push.
+close's list; `replay/timeline.py` lists every push. `replay/2026-12-18/` holds the 16-18 Dec replay under this process
+(`TIMELINE.md`: the lists, the pushes by kind, the named cases, the record). Page tests (Playwright): `tests/ui_parity.js STATUS` needs a
+status file whose reference board was priced (a settle run, or `git show 56edb239^:aqev2/triggers/replay/2026-12-18/triggers_status.json`).
 
 The earlier README and the old funnel audit are in `FUNNEL_HISTORY.md`.

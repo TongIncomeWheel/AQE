@@ -59,7 +59,7 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 
 | # | Rule | Source |
 |---|---|---|
-| 32 | Every GO is scored at the close and at 5, 10 and 20 sessions: a low under the signal's stop is -1R; otherwise R = (close - entry) / (entry - stop) | PROCESS.md section 5 |
+| 32 | Every GO is scored at the close and at 5, 10 and 20 sessions: a low under the signal's stop is -1R; otherwise R = (close - entry) / (entry - stop). The entry is the close of the signal's candle (the price at the push), not the level: the tests run at the level, the score from where the PM could act | PROCESS.md section 5; the entry price: desk default |
 | 33 | A GO that cannot be scored is named with the reason | PM (LOUD) |
 
 ## Where his text and PROCESS.md differ (for the PM: the page changes first, then the code)

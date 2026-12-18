@@ -57,7 +57,7 @@ def test_panw_17_dec_the_take_back_above_the_opening_gap_and_vwap_fires_on_the_0
     e = _e("PANW", sups=[("the gap of 12-16", 455.27)], rng=24.3, ema50=392.4, line=464.84)
     tb = TC.read(e, bars, SES)
     assert len(tb) == 1 and tb[0]["tactic"] == "take-back" and tb[0]["bar"] == "09:40" and tb[0]["bar_end_iso"].endswith("09:45-05:00")
-    assert tb[0]["id"] == f"sig-PANW-{SES}-take-back-455.27" and tb[0]["price"] == 459.14 and tb[0]["stop"] == 451.88
+    assert tb[0]["id"] == f"sig-PANW-{SES}-take-back-455.27" and tb[0]["price"] == 455.27 and tb[0]["price_bar"] == 459.14 and tb[0]["stop"] == 451.88
     assert tb[0]["go"] and tb[0]["pushed"] and [t["ok"] for t in tb[0]["tests"]] == [True, True, True]
     assert TC.read(e, bars[:2], SES) == []                      # the 09:35 candle closed under VWAP: not yet
 

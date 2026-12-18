@@ -256,7 +256,7 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
             if b["l"] < L:
                 S["under"] = True
             if S["mode"] == "armed" and S["under"] and b["c"] > L and b["c"] > vwap:
-                hits.append((lv, "take-back", b["c"], S, False, False))
+                hits.append((lv, "take-back", L, S, False, False))   # tested at the level's own price too (PROCESS.md section 3)
             elif S["mode"] == "done" and b["c"] < L:
                 S["mode"], S["n"] = "armed", S["n"] + 1
         bar_end = b["t"] + timedelta(minutes=5)
@@ -279,7 +279,7 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
             notes = ([f"opened above {L:.2f}"] if opened else []) + (["the low came back under the level, so the stop is usable now"] if back else [])
             sig = {"id": sid, "ticker": tk, "session": session, "tactic": tactic, "level": L, "level_name": lv["name"], "level_cite": lv.get("cite"),
                    "attempt": n_now, "bar": b["t"].strftime("%H:%M"), "bar_end_iso": bar_end.isoformat(timespec="minutes"),
-                   "price": round(px, 2), "price_now": round(now, 2), "stop": round(low, 2), "stop_pct": _r((px - low) / px * 100, 1),
+                   "price": round(px, 2), "price_now": round(now, 2), "price_bar": round(b["c"], 2), "stop": round(low, 2), "stop_pct": _r((px - low) / px * 100, 1),
                    "stop_ranges": _r((px - low) / rng) if rng else None, "vwap": round(vwap, 2), "tests": t3,
                    "go": fail is None, "reason": None if fail is None else fail["text"],
                    "now_flag": (f"now {now:.2f}: " + now_flag["text"].split(" at ")[0] + ", past his limit at this price") if now_flag else None,
