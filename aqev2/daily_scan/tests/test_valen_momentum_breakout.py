@@ -114,61 +114,67 @@ def test_parabolic_needs_all_four_of_his_conditions():
     assert all("v1 proposal line 98" in x["rule"] for x in w["checks"])
 
 
+def _lv(tk, r, buy):
+    """Made-up levels: the buy point (or yesterday's high for an added name), one support, the range from the row."""
+    rng = (r.get("momentum_breakout") or {}).get("atr") or 1.0
+    return {"breaks": [{"name": "the flag line", "level": buy or 10.5}], "supports": [{"name": "yesterday's low", "level": 9.0}],
+            "range": rng, "ema50": 8.0, "yc": r.get("close"), "avg_vol": 1e6}
+
+
+def _money(r):
+    return {"ok": r["ticker"] != "CCC", "line": "Money: in a leading group" if r["ticker"] != "CCC" else "Money: not in a leading group"}
+
+
 def test_execution_list_and_premarket_confirm():
+    """THE ONE LIST (aqev2/PROCESS.md section 1): money (a leading group and a leader), his set-up complete and waiting or triggered inside the
+    buy range, nothing on his no-buy list; the PM's shortlist names are on it too, tagged "added by you"."""
     rows = [{"ticker": "AAA", "name": "A", "sector": "Tech", "close": 99.0, "dollar_vol_m": 1500.0, "no_buy": [], "warnings": [],
-             "layers": {"groups": {"ok": True}, "leader": {"ok": True}},
-             "momentum_breakout": {"status": "READY", "pivot": 100.0, "atr": 3.0, "swing_stop": 95.0, "lod_floor": 97.0,
-                                   "top_of_base": 104.0, "base_sessions": 8, "pole_pct": 45.0, "checks": []}},
-            {"ticker": "BBB", "close": 10.0, "momentum_breakout": {"status": "WATCH"}},
-            {"ticker": "CCC", "close": 49.0, "dollar_vol_m": 60.0, "no_buy": ["earnings in 2 sessions"], "warnings": [],
-             "layers": {"groups": {"ok": False}, "leader": {"ok": True}},
-             "momentum_breakout": {"status": "READY", "pivot": 50.0, "atr": 2.0, "swing_stop": 47.0, "lod_floor": 48.0, "checks": []}},
-            {"ticker": "DDD", "close": 80.0, "dollar_vol_m": 5000.0, "no_buy": [], "warnings": [],          # a long base, far under its line
-             "layers": {"groups": {"ok": True}, "leader": {"ok": True}},
-             "momentum_breakout": {"status": "READY", "pivot": 100.0, "atr": 3.0, "swing_stop": 75.0, "lod_floor": 97.0, "checks": []}}]
-    ex = EL.build(rows, "2026-12-17")
-    assert [x["ticker"] for x in ex["names"]] == ["AAA", "CCC", "DDD"] and ex["clean"] == 2 and ex["armed"] is False
-    # phase 4: "more than 2 ranges under its line" is the desk's default, not his: a flag, never a reason it is not clean
-    assert ex["names"][2]["clean"] and "desk default, not his" in ex["names"][2]["flags"][0]
-    assert ex["far_from_line"] == ["DDD"] and ex["names"][-1]["line_ranges_above_close"] == pytest.approx(6.67, abs=0.01)
+             "layers": {"leader": {"ok": True}},
+             "momentum_breakout": {"status": "READY", "pivot": 100.0, "atr": 3.0, "top_of_base": 104.0, "checks": []}},
+            {"ticker": "BBB", "close": 10.0, "layers": {"leader": {"ok": True}}, "momentum_breakout": {"status": "WATCH"}},
+            {"ticker": "CCC", "close": 49.0, "dollar_vol_m": 60.0, "no_buy": [], "layers": {"leader": {"ok": True}},
+             "momentum_breakout": {"status": "READY", "pivot": 50.0, "atr": 2.0, "checks": []}},
+            {"ticker": "DDD", "close": 104.0, "dollar_vol_m": 5000.0, "no_buy": ["earnings in 2 sessions"], "layers": {"leader": {"ok": True}},
+             "momentum_breakout": {"status": "PAST_PIVOT", "pivot": 100.0, "atr": 3.0, "checks": []}},
+            {"ticker": "EEE", "close": 108.0, "no_buy": [], "layers": {"leader": {"ok": True}},     # broke out, now 8% past: off
+             "momentum_breakout": {"status": "PAST_PIVOT", "pivot": 100.0, "atr": 3.0, "checks": []}},
+            {"ticker": "FFF", "close": 20.0, "no_buy": [], "layers": {"leader": {"ok": True}}, "setup": "VCP", "setup_status": "TRIGGERED", "pivot": 19.5}]
+    ex = EL.build(rows, "2026-12-17", _money, _lv, added=["ZZZ", "BBB"])
+    assert [x["ticker"] for x in ex["names"]] == ["AAA", "FFF", "BBB", "ZZZ"] and ex["his_count"] == 2 and ex["added_count"] == 2
     a = ex["names"][0]
-    assert a["trigger"] == 100.0 and a["skip_floor"] == 97.0 and a["swing_stop_ranges"] == pytest.approx(1.67, abs=0.01)
-    assert a["past_buy_limit"] == 105.0 and a["over_1bn"] is True
-    q = EL.premarket_confirm(ex, {"AAA": 101.0, "CCC": None})
-    assert q[0]["state"] == "confirmed" and q[-1]["state"] == "not read" and "check by hand" in q[-1]["line"]
-    assert EL.premarket_confirm(ex, {"AAA": 106.0, "CCC": 49.0})[0]["state"] == "not yet"   # CCC: under its line, above its floor
-    assert any(x["state"] == "gapped past 5%" for x in EL.premarket_confirm(ex, {"AAA": 106.0, "CCC": 49.0}))
+    assert a["on_his_rules"] and a["setup"]["status"] == "READY" and a["line"] == 100.0 and a["skip_floor"] == 97.0
+    assert a["reads"]["liquidity"] == "over his $1 billion a day" and "985" in a["stop_rule"]
+    assert ex["names"][1]["setup"]["status"] == "TRIGGERED" and ex["names"][3]["tag"] == "added by you" and not ex["names"][3]["on_his_rules"]
+    assert "no set-up of his complete and waiting" in ex["names"][2]["why_on"]
+    assert {n["ticker"]: n["why_not"] for n in ex["near"]} == {"CCC": "not in a leading group", "DDD": "earnings in 2 sessions"}
+    assert ex["funnel"] == {"entry_scanner_rows": 6, "with_a_set_up": 4, "and_money": 3, "and_no_no_buy": 2}
+    assert ex["headline"] == "2 names on tonight's Execution List by his rules: AAA, FFF, and 2 added by you (the 2026-12-17 close)."
+    q = EL.premarket_confirm(ex, {"AAA": 101.0, "FFF": None})
+    assert q[0]["state"] == "confirmed" and any(x["state"] == "not read" and "check by hand" in x["line"] for x in q)
+    assert any(x["state"] == "gapped past 5%" for x in EL.premarket_confirm(ex, {"AAA": 106.0}))
     assert any(x["state"] == "under the skip floor" for x in EL.premarket_confirm(ex, {"AAA": 96.0}))
-    assert [x["clean"] for x in ex["names"]] == [True, False, True] and "earnings in 2 sessions" in ex["names"][1]["why_not_clean"]
-    # the status file's block (19 Dec) and the premarket bar from FMP's extended-hours 5-minute rows
     bar = EL.premarket_bar([{"date": "2026-12-18 09:25:00", "close": 101.5}, {"date": "2026-12-18 09:30:00", "close": 103.0},
                             {"date": "2026-12-18 07:55:00", "close": 99.0}], "2026-12-18")
     assert bar == {"at": "2026-12-18T09:30-05:00", "price": 101.5}
-    blk = EL.status_block(ex, "2026-12-18", {"AAA": bar, "CCC": None, "DDD": None})
-    assert blk["status"] == "PARTIAL" and blk["names"][0]["premarket"]["state"] == "confirmed" and blk["names"][0]["line"] == 100.0
-    assert set(blk["names"][0]) >= {"ticker", "line", "top", "stop", "skip_floor", "ranges_under_line", "clean", "why_not_clean", "premarket"}
+    blk = EL.status_block(ex, "2026-12-18", {"AAA": bar})
+    assert blk["status"] == "PARTIAL" and blk["names"][0]["premarket"]["state"] == "confirmed" and blk["count"] == 4
     assert EL.status_block(None, "2026-12-18")["status"] == "MISSING"
-    # ONE FUNNEL (phase 4): given the trigger book's reads, clean is the book's funnel, the read the signals use
-    rd = {"AAA": {"ok": False, "why": ["Money: not leading"], "preview": []}, "CCC": {"ok": True, "why": [], "preview": []}}
-    blk = EL.status_block(ex, "2026-12-18", None, reads=rd)
-    assert [(n["ticker"], n["clean"]) for n in blk["names"]] == [("AAA", False), ("CCC", True), ("DDD", False)]
-    assert blk["names"][2]["why_not_clean"] == ["not in the trigger book, so its funnel was not read"] and blk["headline"].startswith("1 of the 3")
 
 
 def test_ready_but_for_the_night_stretch_is_on_the_list_labelled_and_the_weather_never_blocks():
     """BB 17 Dec: every check of his Momentum Breakout checklist passed but "Not stretched" (4.05 ranges on the 50-day at the close): on the
-    list, labelled (desk reading of PB 986, PM to confirm), its stretch a preview. The market reading risk off is never a reason (PM 19 Dec)."""
-    mb = {"status": "WATCH", "pivot": 11.79, "atr": 0.6, "swing_stop": 10.9, "lod_floor": 11.19, "top_of_base": 12.4,
+    list, labelled; the stretch is checked at the entry (PB 986, desk reading). The market reading risk off is never a reason (PM 19 Dec)."""
+    mb = {"status": "WATCH", "pivot": 11.79, "atr": 0.6, "top_of_base": 12.4,
           "checks": [{"rule": "Not stretched: under 4 daily ranges above the 50-day [PB 979]", "value": 4.05, "result": "FAIL"},
                      {"rule": "Pole linear", "value": 0.9, "result": "INFO"}]}
-    rows = [{"ticker": "BB", "close": 11.48, "dollar_vol_m": 140.0, "warnings": [], "layers": {"groups": {"ok": True}, "leader": {"ok": True}},
+    rows = [{"ticker": "BB", "close": 11.48, "dollar_vol_m": 140.0, "layers": {"leader": {"ok": True}},
              "no_buy": ["4.1 daily ranges stretched above its 50-day (limit 4; at the close, a preview)", "the market reads risk off"],
              "momentum_breakout": mb},
-            {"ticker": "VOL", "close": 10.0, "no_buy": [], "layers": {}, "momentum_breakout": {**mb, "checks": mb["checks"] + [
+            {"ticker": "VOL", "close": 10.0, "no_buy": [], "layers": {"leader": {"ok": True}}, "momentum_breakout": {**mb, "checks": mb["checks"] + [
                 {"rule": "Volume drying up in the base [MB 61]", "value": None, "result": "FAIL"}]}}]
-    ex = EL.build(rows, "2026-12-17")
-    assert [x["ticker"] for x in ex["names"]] == ["BB"] and ex["names"][0]["listed_as"].startswith("READY but for the stretch at the close")
-    assert ex["names"][0]["clean"] and ex["names"][0]["preview"] and ex["names"][0]["no_buy"] == [ex["names"][0]["preview"][0]]
+    ex = EL.build(rows, "2026-12-17", _money, _lv)
+    assert [x["ticker"] for x in ex["names"]] == ["BB"] and ex["names"][0]["setup"]["why"].endswith("checked at the entry (PB 986)")
+    assert ex["names"][0]["on_his_rules"] and ex["names"][0]["no_buy"] == [] and "liquidity" in ex["names"][0]["reads"]
 
 
 def test_momentum_breakout_is_a_best_setup_so_in_the_trigger_book():

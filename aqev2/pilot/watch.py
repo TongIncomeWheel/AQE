@@ -6,7 +6,7 @@ trigger modules"; "strong sectors = where the money is flowing, same logic and l
 areas, where the trend is in different stages and legs to run"; "special watch daily in Gaming and Ad Tech and Cyber".
 
     python3 aqev2/pilot/watch.py list          after build.py: writes aqev2/dist/pilot_watch.json (the day's pilot watch list)
-    python3 aqev2/pilot/watch.py arm OUT       after the final build: the armed set (shortlist + pilot list) -> OUT (armed.json shape)
+    python3 aqev2/pilot/watch.py arm           RETIRED 19 Dec (aqev2/PROCESS.md): says tonight's Execution List; arms nothing
     python3 aqev2/pilot/watch.py log STATUS    the day's pilot record -> aqev2/pilot/log/<session>.json (STATUS = triggers_status.json)
 
 The list (one rule, written out in `rule` on the file):
@@ -282,7 +282,12 @@ if __name__ == "__main__":
         o = build_list()
         print(f"pilot list {o['status']} · {o.get('counts')} · strong: {o.get('strong_sectors')}" + (f" · {o['reason']}" if o.get("reason") else ""))
         sys.exit(0 if o["status"] != "FAILED" else 1)
-    if cmd == "arm":
+    if cmd == "arm":   # RETIRED 19 Dec (aqev2/PROCESS.md: "the morning arm step" left the push path): the monitor watches the Execution List
+        el = json.loads((DIST / "execution_list.json").read_text(encoding="utf-8")) if (DIST / "execution_list.json").exists() else {}
+        print("the arm step is retired (aqev2/PROCESS.md): nothing is armed. The monitor watches tonight's Execution List: "
+              + (el.get("headline") or f"NOT BUILT ({el.get('reason') or 'dist/execution_list.json is missing'})"))
+        sys.exit(0 if el.get("status") in ("OK", "PARTIAL") else 1)
+    if cmd == "arm-old":   # the retired arm, kept to read only (to retire with armed.py)
         a = arm(sys.argv[2])
         c_ = a["counts"]
         print(f"watched {c_['names']} names, {c_['levels']} levels {c_['by_module']}; no level: {len(a['none'])} {sorted(a['none'])}")

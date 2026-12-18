@@ -56,42 +56,6 @@ def _run(tmp_path, monkeypatch, armed=None, book=BOOK):
     return monitor.run(bp, pp, op, False, now=NOW)
 
 
-def test_the_monitor_watches_exactly_the_armed_names_on_their_own_levels(tmp_path, monkeypatch):
-    a = _armed()
-    st = _run(tmp_path, monkeypatch, a)
-    ids = {t["id"] for t in a["names"]["TRI"]["triggers"]}
-    assert ids <= set(st["items"])                                         # every armed level is checked
-    assert set(st["items"]) - {"a1"} - {k for k in st["items"] if k.startswith("wx")} == ids   # and nothing else was invented
-    acts = next(t for t in a["names"]["TRI"]["triggers"] if t["role"] == "acts")
-    assert st["items"][acts["id"]]["state"] == "AWAITING_CLOSE"              # 60.60 is through the 60.00 upper line: GO is intraday (row 14)
-    assert "TRI" in st["names"] and st["names"]["TRI"]["tier"] == "go"        # armed names flow into the history the phone alerts read
-    assert st["armed"]["status"] == "OK" and st["armed"]["names"] == 1 and st["armed"]["levels"] == 2 and st["armed"]["no_level"] == ["NOPE"]
-    assert st["armed"]["set"]["armed_at_iso"] == a["armed_at_iso"]
-    assert st["quotes_wanted"] == 2   # one quote for AAA, one for the armed name
-
-
-def test_a_book_older_than_the_funnel_holds_every_cross_as_watch(tmp_path, monkeypatch):
-    # PM, 18 Dec: no GO without the funnel. A book built before the rule has no funnel: LOUD, and the cross reads WATCH, never GO
-    book = {k: v for k, v in BOOK.items() if k != "funnel_gate"}
-    st = _run(tmp_path, monkeypatch, _armed(), book)
-    assert st["gate"]["status"] == "MISSING" and "before the funnel rule" in st["gate"]["reason"]
-    assert st["names"]["TRI"]["tier"] == "ready" and st["names"]["TRI"]["word"] == "Watch"
-    assert "WATCH 1 (TRI)" in st["summary"]["headline"]
-
-
-def test_missing_armed_set_is_loud_and_changes_nothing(tmp_path, monkeypatch):
-    st = _run(tmp_path, monkeypatch, None)
-    assert st["armed"]["status"] == "MISSING" and "ARM ALERTS" in st["armed"]["reason"] and st["armed"]["set"] is None
-    assert set(st["names"]) == {"AAA"}
-
-
-def test_a_stale_armed_set_is_loud_but_still_watched(tmp_path, monkeypatch):
-    book = {**BOOK, "candidates": {"session": "2026-12-07"}}
-    st = _run(tmp_path, monkeypatch, _armed(session="2026-12-04"), book)
-    assert st["armed"]["status"] == "STALE" and "press ARM ALERTS again" in st["armed"]["reason"]
-    assert "TRI" in st["names"]
-
-
 def test_an_unreadable_armed_set_is_loud(tmp_path):
     p = tmp_path / "armed.json"
     p.write_text("{not json")

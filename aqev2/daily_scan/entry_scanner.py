@@ -69,7 +69,6 @@ import leader_ticks as LT  # noqa: E402  (the four yes/no readings, one definiti
 import weekend_scan as WS  # noqa: E402  (the daily routine's gates and buckets on this list, PM 7 Dec)
 import leadership as LP  # noqa: E402  (the leadership pass: short-term leading groups, PM 17 Dec)
 import growth as GR  # noqa: E402  (his growth and top-gainers scans, his earnings read; Valen conformance 18 Dec)
-import execution_list as EL  # noqa: E402  (Valen's night-before Execution List for his Momentum Breakout, PM 18 Dec)
 
 PANEL = AQ / "data" / "panel_daily.parquet"
 UNIVERSE = AQ / "data" / "universe.json"
@@ -667,12 +666,7 @@ def run(day: str | None = None) -> dict:
         doc["leadership_pass"] = {"status": "FAILED", "session": str(D.date()),
                                   "reason": f"The leadership pass could not be built: {type(e).__name__}: {e}"}
     doc["seconds"] = round(time.time() - t0, 1)
-    try:  # Valen's night-before Execution List for his Momentum Breakout (PM 18 Dec): research, not armed
-        ex = EL.build(rows, doc["session"])
-    except Exception as e:  # noqa: BLE001
-        ex = {"status": "FAILED", "session": doc["session"], "reason": f"Execution List not built: {type(e).__name__}: {e}", "names": []}
-    doc["execution_list"] = {k: ex.get(k) for k in ("status", "session", "count", "clean", "headline", "reason")}
-    EL.write(ex, AQ / "dist")
+    # (the Execution List is built from these rows by the Triggers step at the close: daily_scan/execution_list.py, aqev2/PROCESS.md)
     OUT.write_text(json.dumps(doc, separators=(",", ":"), default=str), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"), default=str)
     (AQ / "dist" / "entry_scanner.js").write_text("window.AQE_ES=" + body.replace("</", "<\\/") + ";\n", encoding="utf-8")

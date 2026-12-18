@@ -348,6 +348,7 @@ span.dsh-word.dsh-fgw-xf,span.dsh-word.dsh-fgw-f,span.dsh-word.dsh-fgw-n,span.ds
     <div class="lab">Triggers</div>
     <a href="#trig-control"><span class="ic">&#9881;</span>Control</a>
     <a href="#triggers"><span class="ic">&#9873;</span>Monitor <span class="chip c-n" id="trcount" style="margin-left:4px">–</span></a>
+    <a href="#trig-levels"><span class="ic">&#9776;</span>Levels (reference)</a>
     <div class="lab">EV Finder</div>
     <a href="#ev-finder"><span class="ic">&#8721;</span>EV Finder</a>
     <!-- Journal hidden by PM request (2026-11-30) until he asks for it back: restore these two lines and 'journal' in VIEWS.
@@ -380,6 +381,7 @@ span.dsh-word.dsh-fgw-xf,span.dsh-word.dsh-fgw-f,span.dsh-word.dsh-fgw-n,span.ds
 <section class="view" id="v-entry-scanner"></section>
 <section class="view" id="v-weekend-scan"></section>
 <section class="view" id="v-trig-control"></section>
+<section class="view" id="v-trig-levels"></section>
 <section class="view" id="v-triggers"></section>
 <section class="view" id="v-aic"></section>
 <section class="view" id="v-aic-verdicts"></section>
@@ -1912,7 +1914,7 @@ function trLoud(){const a=TRFAIL.status,b=TRFAIL.money,q=trSilent();
   if(!a&&!b&&q!=null)return`<div class="panel" style="padding:12px 14px;margin-bottom:12px;border:2px solid var(--red);background:rgba(200,40,40,.08)"><b style="color:var(--red)">The monitor has gone quiet: no price check for ${q} minutes</b> <span class="small">(last one ${E(TRS.checked_at)}). While the market is open a check should land every ${TR_CADENCE_MIN} to 10 minutes, so nothing on this board is current. Use Refresh now to price the board from this page; the job on GitHub needs restarting.</span></div>`;
   if(!a&&!b)return'';
   return`<div class="panel" style="padding:12px 14px;margin-bottom:12px;border:2px solid var(--red);background:rgba(200,40,40,.08)"><b style="color:var(--red)">The live price checks cannot be read on this page.</b> <span class="small">${a?'The board below shows the reading from the last data refresh, not today\'s checks: a stock may be GO on GitHub and show here as READY. ':''}${b?'The intraday money card is not live. ':''}Your phone alerts still come from the checks themselves. Reason: ${E(a||b)}. Use Refresh now, or open the desk in the Claude app with the GitHub connector on.</span></div>`}
-const TR_VIEWS=['trig-control','triggers'];
+const TR_VIEWS=['trig-control','triggers','trig-levels'];
 const TR_ROLE={acts:['Acts when','var(--g)'],wrong:['Wrong if','var(--red)'],block:['Do not chase above','var(--o)'],target:['Mark to watch','var(--gold)'],market:['Macro','var(--blue)']};
 const TR_KIND={close_above:'a close above',close_below:'a close below',price_above:'a trade above',price_below:'a trade below',open_gap:'an open under',relative_return:'big-cap beats equal-weight over 21 sessions, above',manual:'a judgement'};
 const TR_SRC=['Daily Scan','TrendScan','Entry Scanner','AIC','Weather','Market read','Adhoc insights'];
@@ -2334,7 +2336,7 @@ function trSw(id,on,why){return`<label class="trsw" ${why?'':''}><input type="ch
 document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('[data-trm]'))trSetOn(x.dataset.trm,x.checked)});
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-trstock]');if(b){const t=b.dataset.trstock,i=TRC.mutedStocks.indexOf(t);if(i>=0)TRC.mutedStocks.splice(i,1);else TRC.mutedStocks.push(t);trcSave()}});
 function trRedraw(){TR_VIEWS.forEach(v=>{drawn[v]=0});trChipCount();const h=(location.hash||'').slice(1);if(TR_VIEWS.includes(h)){const keep=document.activeElement&&document.activeElement.id;route();if(keep){const k=document.getElementById(keep);if(k&&k.focus)k.focus()}}}
-function trChipCount(){const c=document.getElementById('trcount');if(!c||!TRG())return;const A=trAll();c.textContent=A.green.length;c.className='chip '+(A.green.length?'c-g':'c-n')}
+function trChipCount(){const c=document.getElementById('trcount');if(!c)return;const n=((TRS&&TRS.signals&&TRS.signals.items)||[]).filter(x=>x.go).length;c.textContent=n;c.className='chip '+(n?'c-g':'c-n')}   /* today's GO signals (PROCESS.md) */
 const TRF=()=>Object.assign({state:'',src:'',sl:false,q:''},store.get('tr-f',{}));
 function trMonitoredHtml(A){const B=TRG(),wxW=trWxRows().filter(r=>trWxWatch(r).on);
   /* being monitored today: the exact data this page applies to the monitor's status, grouped by stock */
@@ -2524,7 +2526,7 @@ function trScore(s){const e=s.evidence||{},parts=[];let n=0;
   return{n,parts}}
 const trDots=s=>{const sc=trScore(s);return`<div class="tl-dots" title="${E(sc.parts.length?'Evidence: '+sc.parts.join('; '):'No evidence yet')}" aria-label="${sc.n} of 5 evidence dots">${'●'.repeat(sc.n)}<span class="o">${'●'.repeat(5-sc.n)}</span></div>`};
 const trDay=iso=>{try{return new Date(iso+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}catch(e){return iso||''}};
-const TR_TIERW={go:'GO',ready:'READY',broken:'BROKEN',waiting:'WAITING'};
+const TR_TIERW={go:'level crossed',ready:'near a level',broken:'under a wrong-if level',waiting:'not near'};   /* Levels (reference): no GO or tier words (PROCESS.md, 19 Dec) */
 function trVerdict(s,tier,main){const a=s.aic;if(!a||!trSrcOn('AIC')||a.verdict==='SKIP'||a.verdict==='PASS')return'';   /* the badge is for the committee's ADVANCE and HOLD names */const n=a.counts?a.counts.ADVANCE:null;
   return`<div><span class="tl-verd v-${E(String(a.verdict).toLowerCase())}">${E(a.verdict)}${n!=null?' '+n+'/'+(a.voters||7):''} · ${TR_TIERW[tier]} · ${E(main)}</span></div>`}
 function trTileMeta(s,tier,main){const tg=trTagsOn(s).map(k=>`<span class="tl-tag" title="${E(k)}">${TR_TAG[k]}</span>`).join(''),fl=trFlipText(s);
@@ -2681,14 +2683,14 @@ function trBoardHtml(A){const T=trTiers(A),chg=trChangedSet();['go','ready','bro
     tier=(k,name)=>n(k)?`<div class="tier tier-${k}"><div class="tier-h">${name} ${n(k)}</div><div class="tiles">${T[k].map(x=>trTileWrap(x,k)).join('')}</div></div>`:`<div class="tier-none"><b>${name}</b> none</div>`;
   if(!TRC.monitoring)return'<div class="tier-none"><b>Monitoring is switched off.</b> Nothing is being watched.</div>';
   if(!A.watched.some(t=>t.scope!=='market'))return`<div class="tier-none"><b>No stock is being watched.</b> ${trStockSrcOn()&&trModeEff()==='shortlist'?'Your shortlist is empty: choose Everything above, or send names to the shortlist.':'Switch a stock module on in Control.'}</div>`;
-  const NM={go:'GO',ready:'READY',broken:'BROKEN',waiting:'WAITING'},HN=T.held.length?`<div class="tier-none"><b>HELD ${T.held.length}</b> ${E(T.held.map(x=>x.s.ticker).join(', '))}: managed in the held book at the top of the Trigger terminal, never read as an entry.</div>`:'';
+  const NM={go:'Level crossed',ready:'Near a level',broken:'Under a wrong-if level',waiting:'Not near'},HN=T.held.length?`<div class="tier-none"><b>Held positions ${T.held.length}</b> ${E(T.held.map(x=>x.s.ticker).join(', '))}: managed in the held book on the Monitor.</div>`:'';
   return`<div class="tbd-head"><span class="tbd-sum">${show.map(k=>NM[k]+' '+n(k)).join(' · ')}</span>${trvActive()?'<span class="small mute">filtered: a view only, Control still decides what is watched</span>':''}</div>${show.map(k=>tier(k,NM[k])).join('')}${HN}`}
 function trWatchingMuted(A){const w=A.watched.filter(t=>t.scope!=='market'),names=new Set(w.map(t=>t.ticker)).size;return`Watching ${names} name${names===1?'':'s'} · ${w.length} level${w.length===1?'':'s'}`}
 /* redraw the strip and tiles in place (no page reload); a tile whose tier changed since the last draw flips */
-function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=document.getElementById('trb-board');if(!sEl||!bEl||!TRG())return;{const rv=document.getElementById('trb-review');if(rv){const o=document.getElementById('trb-rv-d'),op=o?o.open:true,h=trTerminalHtml();if(rv.dataset.h!==h){rv.dataset.h=h;rv.innerHTML=h;const d=document.getElementById('trb-rv-d');if(d)d.open=op}}}{const as=document.getElementById('tr-arm-st');if(as)as.innerHTML=trArmState()}
+function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=document.getElementById('trb-board');if(!bEl||!TRG())return;{const rv=document.getElementById('trb-review');if(rv){const o=document.getElementById('trb-rv-d'),op=o?o.open:true,h=trTerminalHtml();if(rv.dataset.h!==h){rv.dataset.h=h;rv.innerHTML=h;const d=document.getElementById('trb-rv-d');if(d)d.open=op}}}{const as=document.getElementById('tr-arm-st');if(as)as.innerHTML=trArmState()}
   const A=trAll(),prev=TR_TIER,now={};Object.values(A.st).forEach(x=>{const k=trTierOf(x);if(k)now[x.s.ticker]=k});
   {const fEl=document.getElementById('trb-funnel');if(fEl)fEl.innerHTML=trFunnelBanner(A)}
-  sEl.innerHTML=trTopStrip(A);bEl.innerHTML=trBoardHtml(A);
+  if(sEl)sEl.innerHTML=trTopStrip(A);bEl.innerHTML=trBoardHtml(A);
   const hl=document.getElementById('trb-hl');if(hl)hl.innerHTML=trHighlights(A);const mn=document.getElementById('trb-money');if(mn)mn.innerHTML=trMoneyHtml();
   trToolsUpdate();const ch=document.getElementById('trb-changes');if(ch)ch.innerHTML=trChangesHtml();
   const fc=document.getElementById('trv-chips');if(fc)fc.innerHTML=trFilterHtml(A);const fq=document.getElementById('trv-q');if(fq&&document.activeElement!==fq&&fq.value!==TRV.q)fq.value=TRV.q;
@@ -2696,7 +2698,7 @@ function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=docu
   const sr=document.getElementById('trb-src'),lg=document.getElementById('trb-log'),ld=document.getElementById('trb-loud');if(ld)ld.innerHTML=trLoud();if(sr)sr.innerHTML=trSource();if(lg)lg.innerHTML=trLogHtml();  /* the price check and the Log follow every re-read */
   const w=document.getElementById('trb-watch');if(w)w.textContent=trWatchedMutedText(A);ppPaint(false);  /* the paper book follows every re-read and refresh */
   if(Object.keys(prev).length||TR_TIER_SEEN)Object.keys(now).forEach(t=>{if(prev[t]!==now[t]){const el=bEl.querySelector(`.tile[data-tk="${CSS.escape(t)}"]`);if(el)el.classList.add('tl-flip')}});
-  TR_TIER=now;TR_TIER_SEEN=true}
+  trRefWords(document.getElementById('v-trig-levels'));TR_TIER=now;TR_TIER_SEEN=true}
 let TR_TIER_SEEN=false;
 const trWatchedMutedText=trWatchingMuted;
 /* the drawer: the stock's chart, every level and who asked for it */
@@ -2829,7 +2831,7 @@ function trToolsUpdate(){const el=document.getElementById('trb-tools');if(el)el.
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#trb-refresh');if(b)trRefreshTicked();const n=e.target&&e.target.closest&&e.target.closest('#trb-refreshnow');if(n)trRefreshNow()});
 document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('[data-trtick]')){const t=x.dataset.trtick;if(x.checked)TRTICK.add(t);else TRTICK.delete(t);store.set('tr-tick',[...TRTICK]);trToolsUpdate()}});
 /* ---------- what changed, when and why (kept by the monitor in the status file, per name) */
-const TR_TIERW2={go:'GO',ready:'READY',broken:'BROKEN',waiting:'WAITING',off:'NOT WATCHED'};
+const TR_TIERW2={go:'level crossed',ready:'near a level',broken:'under a wrong-if level',waiting:'not near',off:'not watched'};
 const trDayLabel=iso=>{try{return new Date(iso).toLocaleDateString('en-GB',{timeZone:'Asia/Singapore',day:'numeric',month:'short'})}catch(e){return''}};
 const trChangeLine=c=>`${TR_TIERW2[c.from]||c.from} → ${TR_TIERW2[c.to]||c.to} at ${trSgtDT(c.at_iso)} SGT: ${c.reason||c.word||''}`;
 const trNamesOf=()=>(TRS&&TRS.names)||{};
@@ -2861,7 +2863,7 @@ const TRV_DEF=()=>({status:[],source:[],verdict:[],strong:false,ticked:false,cha
 let TRV=Object.assign(TRV_DEF(),store.get('tr-view',{})),trvTimer=null;
 function trvSave(){store.set('tr-view',TRV);clearTimeout(trvTimer);trvTimer=setTimeout(async()=>{const db=await slDb();if(!db)return;try{await db.collection('triggers_control').doc('view').set(Object.assign({},TRV,{updated_at:new Date().toISOString()}))}catch(e){}},500)}
 async function trvPull(){const db=await slDb();if(!db)return;try{const d=await db.collection('triggers_control').doc('view').get();if(d.exists){TRV=Object.assign(TRV_DEF(),d.data());store.set('tr-view',TRV);trBoardUpdate()}}catch(e){}}
-const TRV_STATUS=[['go','GO'],['ready','READY'],['broken','BROKEN'],['waiting','Waiting']],TRV_SRC=['Daily Scan','Entry Scanner','TrendScan','AIC','Shortlist'],TRV_VERD=['ADVANCE','HOLD'];
+const TRV_STATUS=[['go','Level crossed'],['ready','Near a level'],['broken','Under a wrong-if level'],['waiting','Not near']],TRV_SRC=['Daily Scan','Entry Scanner','TrendScan','AIC','Shortlist'],TRV_VERD=['ADVANCE','HOLD'];
 function trStrongGroup(s){const sg=TRG().strong_group;return Array.isArray(sg)?sg.includes(s.ticker):!!(s.gate&&s.gate.group)}   /* the Entry Scanner's desk-wide list when it is published, else the gate's own flag */
 function trHasSource(s,k){if(k==='Shortlist')return slHas(s.ticker);if(k==='Daily Scan')return !!s.scan||!!(s.tags&&s.tags['Daily Scan']);if(k==='Entry Scanner')return !!s.entry||!!(s.tags&&s.tags['Entry Scanner']);
   if(k==='TrendScan')return !!((s.evidence||{}).ts||[]).length;if(k==='AIC')return !!(s.aic&&s.aic.verdict!=='SKIP'&&s.aic.verdict!=='PASS');return false}
@@ -3300,10 +3302,71 @@ document.addEventListener('change',e=>{const x=e.target;if(x&&x.id&&x.id.startsW
 window.AQE_PP={mark:ppMark,entrySes:ppEntrySes,summary:ppSummary,rows:ppRows,src:ppSrc,load:ppLoad,
   refreshExtra:()=>{const B=TRG(),A=trAll(),n=[...new Set(A.watched.filter(t=>t.scope!=='market').map(t=>t.ticker))].filter(x=>B.stocks.some(s=>s.ticker===x)),e=[...new Set([...trSymsOf('market',TR_MKT_DEF),...trSymsOf('sector',TR_SECT_DEF)])].filter(x=>!n.includes(x));return ppExtra(n,e)}};  /* read by the browser check */
 /* ---------- Monitor page (PM 4 Dec): everything you read. The flag, then green, then getting close, one watching line; all else behind ONE click */
-function triggersTab(){const el=$('v-triggers'),B=TRG();
-  if(!B){el.innerHTML='<h2>Monitor</h2><div class="warn"><b>The watch list could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
+/* ---------- THE DAILY PROCESS (aqev2/PROCESS.md, PM 19 Dec: one list, one check, one push). The Monitor leads with tonight's Execution List,
+   today's signals (GO first, then held with its reason), the held book and the GO record. The old trigger book is on "Levels (reference)". */
+function prList(){const B=TRG()||{},L=B.execution_list||null,S=TRS&&TRS.execution_list;return{L,S,pm:(S&&L&&S.list_session===L.session)?Object.fromEntries((S.names||[]).map(n=>[n.ticker,n.premarket])):{}}}
+const PR_DAY=d=>{if(!d)return'?';const x=new Date(d+'T12:00:00Z');return x.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})};
+const PR_ET=iso=>iso?String(iso).slice(11,16)+' New York':'–';
+const PR_SGT=iso=>{if(!iso)return'–';const d=new Date(iso);return isNaN(d)?E(iso):d.toLocaleString('en-GB',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Singapore'})+' SGT'};
+function prListHtml(){const{L,S,pm}=prList();
+  if(!L||!['OK','PARTIAL'].includes(L.status))return`<div class="warn" style="margin:6px 0"><b>No Execution List tonight.</b> ${E((L&&L.reason)||(S&&S.reason)||'The trigger book carries no Execution List: the build after the close did not write it.')} Nothing is watched until it is rebuilt; the monitor pushes an alarm.</div>`;
+  const N=L.names||[],his=N.filter(n=>n.on_his_rules),mine=N.filter(n=>!n.on_his_rules),lv=a=>(a||[]).map(x=>`${E(x.name)} <b>${trNum(x.level)}</b>`).join('<br>')||'<span class="mute">none</span>';
+  const pmc=n=>{const p=pm[n.ticker];if(!p)return'<span class="mute">read from 08:00 New York (21:00 SGT)</span>';const c=p.state==='confirmed'?'var(--green,#2e7d32)':p.state==='not yet'?'':p.state==='not read'?'var(--o,#e08a00)':'var(--red)';return`<b style="color:${c}">${E(p.state)}</b><div class="small">${E(p.line||'')}</div>`};
+  const rd=n=>{const r=n.reads||{};return[r.weather?'Weather: '+r.weather:'',r.committee?'Committee: '+r.committee:'',r.daily_scan,r.trendscan,r.liquidity?'Liquidity: '+r.liquidity:''].filter(Boolean).map(E).join('<br>')};
+  const row=n=>`<tr><td data-l=""><b>${E(n.ticker)}</b><div class="small mute">${E(n.name||'')}</div>${n.tag?`<div class="small" style="color:var(--gold)">${E(n.tag)}</div>`:''}</td>
+    <td data-l="set-up" class="small">${n.setup?`<b>${E(n.setup.name)} ${E(n.setup.status)}</b> at ${trNum(n.setup.buy)}<div>${E(n.setup.why)}</div>`:'<span class="mute">no set-up of his</span>'}${n.on_his_rules?'':`<div style="color:var(--o,#e08a00)">${E(n.why_on)}</div>`}</td>
+    <td data-l="break levels" class="small">${lv(n.breaks)}</td><td data-l="support levels" class="small">${lv(n.supports)}</td>
+    <td data-l="stop" class="small">${E(n.stop_rule)}${n.range?`<div>1 daily range = ${trNum(n.range)}${n.skip_floor!=null?`; skip floor ${trNum(n.skip_floor)}`:''}</div>`:''}</td>
+    <td data-l="premarket" class="small">${pmc(n)}</td><td data-l="reads (never a gate)" class="small">${rd(n)}</td></tr>`;
+  const head='<thead><tr><th>Stock</th><th>Set-up (why it is on)</th><th>Break levels</th><th>Support levels</th><th>Stop rule</th><th>Premarket</th><th>Reads beside it (none of them gates)</th></tr></thead>';
+  const F=L.funnel||{},near=L.near||[];
+  return`<h3 style="margin:10px 0 4px">Tonight's Execution List · from the ${E(PR_DAY(L.session))} close</h3>
+  <p style="margin:2px 0"><b>${E(L.headline||'')}</b></p>
+  <p class="small" style="margin:2px 0">How the list is made (his rules, aqev2/PROCESS.md section 1): of ${F.entry_scanner_rows??'–'} Entry Scanner names, ${F.with_a_set_up??'–'} have one of his set-ups complete and waiting (or triggered and still within 5% of the buy point), ${F.and_money??'–'} of those are leaders in a leading group, and ${F.and_no_no_buy??'–'} are also clear of his no-buy list. His word is "a handful".${L.added_count?` The ${L.added_count} names added by you are your shortlist${L.added_count>mine.length?` (${L.added_count-mine.length} of them also pass his rules and sit in the first table)`:''}: same levels, same checks; untick a name on Today's shortlist to take it off.`:''}</p>
+  ${L.status==='PARTIAL'?`<p class="small" style="color:var(--o,#e08a00);margin:2px 0"><b>${E(L.reason||'')}</b></p>`:''}
+  ${S&&S.list_session===L.session&&S.reason?`<p class="small" style="color:var(--o,#e08a00);margin:2px 0">Premarket: ${E(S.reason)}</p>`:''}
+  <div class="panel"><div class="scroll"><table class="tt-tbl">${head}<tbody>${his.map(row).join('')||'<tr><td colspan="7"><b>No name passes his rules at this close.</b></td></tr>'}</tbody></table></div></div>
+  ${mine.length?`<details class="panel" style="margin-top:6px"><summary><b>Added by you, not on his rules: ${mine.length} names</b> <span class="small mute">(your shortlist; the full list, with what his rules read for each)</span></summary><div class="scroll"><table class="tt-tbl">${head}<tbody>${mine.map(row).join('')}</tbody></table></div></details>`:''}
+  ${near.length?`<p class="small" style="margin:4px 0">One rule short (not on the list): ${near.map(x=>`<b>${E(x.ticker)}</b> ${E(x.why_not)}`).join('; ')}.</p>`:''}`}
+function prSignalsHtml(){const G=(TRS&&TRS.signals)||null;
+  if(!G)return'<h3 style="margin:14px 0 4px">Today\'s signals</h3><p class="small" style="color:var(--red)"><b>The latest check is not loaded</b>, so today\'s signals cannot be shown.</p>';
+  const it=G.items||[],go=it.filter(x=>x.go),hd=it.filter(x=>!x.go),pt={};((TRS.pushes||{}).items||[]).forEach(p=>pt[p.id]=p.at);
+  const tst=x=>(x.tests||[]).map(t=>`<span style="color:${t.ok?'var(--green,#2e7d32)':'var(--red)'}">${t.ok?'pass':'fail'}</span> ${E(t.text)}`).join('<br>');
+  const row=x=>`<tr><td data-l=""><b>${E(x.ticker)}</b>${x.tag?`<div class="small" style="color:var(--gold)">${E(x.tag)}</div>`:''}</td><td data-l="candle">${E(PR_ET(x.bar_end_iso))}</td>
+    <td data-l="signal" class="small">${E(x.tactic==='break'?'break of':'take-back of')} ${E(x.level_name)} <b>${trNum(x.level)}</b>${x.attempt>1?` <span class="mute">(re-cross ${x.attempt})</span>`:''}</td>
+    <td data-l="at the level">${trNum(x.price)}</td><td data-l="now">${trNum(x.price_now)}</td><td data-l="stop">${trNum(x.stop)} <span class="mute">${x.stop_pct!=null?x.stop_pct.toFixed(1)+'%':''}${x.stop_ranges!=null?', '+x.stop_ranges.toFixed(2)+' ranges':''}</span></td>
+    <td data-l="the three tests" class="small">${tst(x)}${x.now_flag?`<div style="color:var(--o,#e08a00)">${E(x.now_flag)}</div>`:''}<div class="mute">${E((x.volume||{}).text||'')}</div></td>
+    <td data-l="push" class="small">${x.go?(pt[x.id]?'pushed '+E(PR_SGT(pt[x.id])):'pushed'):'<span class="mute">not pushed (held)</span>'}<div class="mute">${E(x.text)}</div></td></tr>`;
+  const head='<thead><tr><th>Stock</th><th>Candle closed</th><th>Signal</th><th>At the level</th><th>Now</th><th>Stop (day\'s low)</th><th>The three tests, at the level</th><th>Push</th></tr></thead>';
+  return`<h3 style="margin:14px 0 4px">Today's signals · ${E(PR_DAY(G.session_date))}</h3>
+  <p style="margin:2px 0"><b>${go.length} GO${go.length===1?'':'s'} pushed and ${hd.length} held so far${G.watching!=null?`, watching ${G.watching} list name${G.watching===1?'':'s'}`:''}.</b> ${G.status!=='OK'?`<span style="color:var(--red)">${E(G.reason||G.status)}</span>`:`<span class="small mute">${E(G.reason||'')}</span>`}</p>
+  ${G.held_skipped&&G.held_skipped.length?`<p class="small mute" style="margin:2px 0">Held positions on the list are managed, never entered again: ${E(G.held_skipped.join(', '))}.</p>`:''}
+  ${go.length?`<div class="panel"><div class="scroll"><table class="tt-tbl">${head}<tbody>${go.slice().reverse().map(row).join('')}</tbody></table></div></div>`:'<p class="small mute">No GO yet this session.</p>'}
+  ${hd.length?`<details class="panel" style="margin-top:6px"><summary><b>Held: ${hd.length}</b> <span class="small mute">(a level traded but a test failed at the level: not pushed; each with its one reason)</span></summary><div class="scroll"><table class="tt-tbl">${head}<tbody>${hd.slice().reverse().map(row).join('')}</tbody></table></div></details>`:''}`}
+function prRecordHtml(){const R=(TRS&&TRS.go_record)||null;
+  if(!R)return'<h3 style="margin:14px 0 4px">The GO record</h3><p class="small mute">No record in the latest check yet: it is written at the settle run after the close.</p>';
+  const c=v=>v?(v.status==='OK'?`<span style="${ttCol(v.r)}">${ttR(v.r)}</span>${v.stop_hit?' <b style="color:var(--red)">stop hit</b>':''}`:`<span style="color:var(--red)">${E(v.reason||v.status)}</span>`):'<span class="mute">not yet</span>';
+  const E2=(R.entries||[]).slice().reverse();
+  return`<h3 style="margin:14px 0 4px">The GO record</h3><p style="margin:2px 0"><b>${E(R.line||'')}</b></p>
+  ${R.status!=='OK'?`<p class="small" style="color:var(--red);margin:2px 0"><b>${E(R.reason||R.status)}</b></p>`:''}<p class="small mute" style="margin:2px 0">${E(R.rule||'')}</p>
+  ${E2.length?`<details class="panel"><summary><b>Every GO: ${E2.length}</b></summary><div class="scroll"><table class="tt-tbl"><thead><tr><th>Session</th><th>Stock</th><th>Signal</th><th>Entry</th><th>Stop</th><th>At the close</th><th>5 sessions</th><th>10 sessions</th><th>20 sessions</th></tr></thead><tbody>${E2.map(e=>`<tr><td data-l="">${E(e.session)}</td><td data-l="stock"><b>${E(e.ticker)}</b></td><td data-l="signal" class="small">${E(e.tactic)} ${E(e.level_name||'')} ${trNum(e.level)}</td><td data-l="entry">${trNum(e.entry)}</td><td data-l="stop">${trNum(e.stop)}</td><td data-l="close">${c(e.close)}</td><td data-l="5">${c(e.s5)}</td><td data-l="10">${c(e.s10)}</td><td data-l="20">${c(e.s20)}</td></tr>`).join('')}</tbody></table></div></details>`:''}`}
+function prPushesHtml(){const P=(TRS&&TRS.pushes)||null;if(!P)return'';const it=(P.items||[]).slice().reverse(),K={go:'GO',held_book:'held book',premarket:'premarket',alarm:'ALARM'};
+  return`<details class="panel" style="margin-top:10px"><summary><b>Pushes this session: ${it.length}</b> <span class="small mute">${E(Object.entries(P.by_kind||{}).map(([k,v])=>v+' '+(K[k]||k)).join(', '))}</span></summary><div class="scroll"><table class="tt-tbl"><thead><tr><th>Sent (Singapore)</th><th>Kind</th><th>Text, as pushed</th></tr></thead><tbody>${it.map(p=>`<tr><td data-l="" class="small">${E(PR_SGT(p.at))}</td><td data-l="kind"${p.kind==='alarm'?' style="color:var(--red);font-weight:700"':''}>${E(K[p.kind]||p.kind)}</td><td data-l="text" class="small">${E(p.text)}</td></tr>`).join('')||'<tr><td colspan="3" class="mute">Nothing pushed yet this session.</td></tr>'}</tbody></table></div></details>`}
+function prHealthHtml(){if(!TRS)return`<p class="small" style="color:var(--red);margin:6px 0"><b>${E(TRNOTE||'The latest check could not be read.')}</b></p>`;const H=TRS.health||{},bad=Object.entries(H).filter(([k,v])=>v&&v.status&&!['OK','NOT_OPEN'].includes(v.status));
+  return`<p class="small" style="margin:4px 0">${E(TRS.health_line||'')} Last check ${E(TRS.checked_at||'')} (${E(TRS.phase||'')}).${TRS.calls?` ${TRS.calls.total} data calls at that check.`:''}</p>${bad.length?`<p class="small" style="color:var(--red);margin:2px 0"><b>${bad.map(([k,v])=>E(k.replace('_',' '))+': '+E(v.reason||v.status)).join(' · ')}</b></p>`:''}`}
+function prMonitorHtml(){const{L}=prList(),G=(TRS&&TRS.signals)||{},it=G.items||[],go=it.filter(x=>x.go).length,hb=hbBlock()||{},al=(hb.alerts||[]).length;
+  const lead=L&&['OK','PARTIAL'].includes(L.status)?`Tonight's Execution List has ${L.his_count} name${L.his_count===1?'':'s'} by his rules${L.added_count?` and ${L.added_count} added by you`:''}. Today: ${go} GO${go===1?'':'s'} pushed, ${it.length-go} held. Held book: ${(hb.names||[]).length} open${al?`, ${al} alert${al===1?'':'s'}`:''}.`:'No Execution List tonight: the monitor watches nothing until it is rebuilt.';
+  return`<p class="lede" style="margin:6px 0"><b>${E(lead)}</b></p>${prHealthHtml()}<p class="small mute" style="margin:2px 0">The process (aqev2/PROCESS.md): one list at the close, one check every 5 minutes on its levels, one push per GO. AQE makes no decision and sets no size: the levels are his, the entry is yours.</p>
+  ${prListHtml()}${prSignalsHtml()}<h3 style="margin:14px 0 4px">The held book</h3>${ttHeldHtml()}${prRecordHtml()}${prPushesHtml()}`}
+function triggersTab(){const el=$('v-triggers');el.innerHTML=`<h2>Monitor</h2><div id="trb-loud">${trLoud()}</div><div id="pr-body">${prMonitorHtml()}</div><div id="trb-paper"></div><p class="small mute" style="margin-top:10px">The old trigger book (six sources, every level) is on <a href="#trig-levels">Levels (reference)</a>: for reading only, never pushed.</p>`;ppPaint(true)}
+
+/* Levels (reference) carries no GO or tier words (PROCESS.md, 19 Dec): the old book's tile words are said as plain level words on this tab */
+const TR_REFW=[[/\bACTION-READY\b/g,'clean'],[/\bGO\b/g,'crossed'],[/\bREADY\b/g,'near'],[/\bBROKEN\b/g,'broken'],[/\bWAITING\b/g,'waiting'],[/\bTESTING\b/g,'testing']];
+function trRefWords(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){let t=n.nodeValue,o=t;TR_REFW.forEach(([re,r])=>{t=t.replace(re,r)});if(t!==o)n.nodeValue=t}}
+function trLevelsTab(){const el=$('v-trig-levels'),B=TRG();
+  if(!B){el.innerHTML='<h2>Levels (reference)</h2><div class="warn"><b>The trigger book could not be loaded.</b> Ask Claude to refresh the desk.</div>';return}
   const A=trAll(),F=TRF();
-  el.innerHTML=`<h2>Monitor</h2><div id="trb-loud">${trLoud()}</div><div id="trb-funnel"></div><div id="trb-review"></div><div id="trb-hl"></div><div id="trb-strip"></div>${trArmCard()}${trMiniControl()}<p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-tools"></div><div id="trb-money"></div><div id="trb-paper"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
+  el.innerHTML=`<h2>Levels (reference)</h2><p class="lede"><b>The old trigger book: every level the six sources wrote, priced once a day after the close${TRS&&TRS.reference?' (last priced '+E(TRS.reference.at||'')+')':''}. For reading only: nothing here is a signal and nothing here is pushed.</b> The signals are on the <a href="#triggers">Monitor</a>, from tonight's Execution List.</p><div id="trb-loud">${trLoud()}</div><p class="small mute" id="trb-watch" style="margin:2px 0 6px"></p><div id="trb-money"></div><div class="trfilters"><div id="trv-chips"></div><input id="trv-q" type="search" placeholder="Find a ticker or name" aria-label="Find a ticker or name"></div><div id="trb-board"></div>
   <details class="panel" id="tr-more" style="margin-top:12px"><summary><b>Details</b> <span class="small mute"> · the price check, the log, and every stock. What is watched is on the Control page.</span></summary><div style="margin-top:10px">
    <div id="trb-src">${trSource()}</div><div id="trb-log" style="margin-top:16px">${trLogHtml()}</div>
    <h3 style="margin-top:16px">Every stock, with its chart and levels</h3>
@@ -3311,14 +3374,14 @@ function triggersTab(){const el=$('v-triggers'),B=TRG();
     <label>Show <select id="trf-state"><option value="">every stock</option><option value="green">green: act</option><option value="amber">amber: met but not clean, or waiting</option><option value="near">near</option><option value="grey">not yet</option><option value="red">invalidated</option><option value="off">not watched</option></select></label>
     <label>Source <select id="trf-src"><option value="">any</option>${['Entry Scanner','Daily Scan','AIC','TrendScan'].map(x=>`<option>${x}</option>`).join('')}</select></label>
     <label><input type="checkbox" id="trf-sl"> On my shortlist only</label><input id="trf-q" placeholder="Search ticker or name" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink)"><span id="trf-n" class="mute"></span></div><div id="tr-list"></div></div></details><div id="trb-changes" style="margin-top:12px"></div>`;
-  trcNote();trMiniWire(el);{const ab=document.getElementById('tr-arm-btn');if(ab)ab.onclick=trArmPress}ppPaint(true);trBoardUpdate();
+  trcNote();trBoardUpdate();
   $('trf-state').value=F.state;$('trf-src').value=F.src;$('trf-sl').checked=F.sl;$('trf-q').value=F.q;
   const draw=()=>{const f={state:$('trf-state').value,src:$('trf-src').value,sl:$('trf-sl').checked,q:$('trf-q').value.trim().toLowerCase()};store.set('tr-f',f);
     let L=Object.values(A.st).filter(x=>(x.rows.length||x.s.no_levels)&&(!f.state||x.res.cls===f.state)&&(!f.src||x.s.sources.includes(f.src))&&(!f.sl||slHas(x.s.ticker))&&(!f.q||(x.s.ticker+' '+(x.s.name||'')).toLowerCase().includes(f.q)));
     L.sort((a,b)=>(slHas(b.s.ticker)-slHas(a.s.ticker))||(a.res.rank-b.res.rank)||a.s.ticker.localeCompare(b.s.ticker));
     $('trf-n').textContent=`${L.length} of ${B.stocks.length} stocks`;const CQ=[];CATQ=CQ;
     $('tr-list').innerHTML=L.map(x=>`<details class="trrow trr-${x.res.cls}"${x.res.cls==='green'||L.length===1?' open':''}><summary><b class="trt">${E(x.s.ticker)}</b><span class="small mute trn">${E(x.s.name||'')}</span>${slHas(x.s.ticker)?'<span class="small" style="color:var(--gold)">★</span>':''}<span class="trp trp-${x.res.cls==='near'?'amber':x.res.cls==='grey'||x.res.cls==='off'?'mute':x.res.cls}">${E(x.res.word)}</span><span class="small trw">${E(x.res.reason)}</span></summary>${trCard(x,CQ)}</details>`).join('')||'<p class="small mute">No stock matches the filters.</p>';
-    document.querySelectorAll('#tr-list details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)catDraw(d)}));if($('tr-more')&&$('tr-more').open)catDraw($('tr-list'))};
+    trRefWords($('tr-list'));    document.querySelectorAll('#tr-list details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)catDraw(d)}));if($('tr-more')&&$('tr-more').open)catDraw($('tr-list'))};
   ['trf-state','trf-src','trf-sl'].forEach(i=>$(i).onchange=draw);$('trf-q').oninput=draw;draw();
   $('tr-more').addEventListener('toggle',()=>{if($('tr-more').open)catDraw($('tr-list'))});
   if(F.q||F.state){$('tr-more').open=true}}
@@ -3336,15 +3399,15 @@ function trLogHtml(){const B=TRG();if(!B)return'';
   <div class="panel"><div class="scroll"><table><thead><tr><th>Checked (Singapore)</th><th>Stock</th><th>What changed</th><th class="num">Level</th><th class="num">Price</th><th>In words</th></tr></thead><tbody>${L.slice().reverse().map(e=>`<tr><td class="small">${E(e.at)}</td><td><b>${E(e.ticker==='^GSPC'||e.ticker==='SPY/RSP'?'Macro':e.ticker)}</b></td><td class="small">${E((TR_ROLE[e.role]||[e.role])[0])}: ${E(e.from)} → ${E(e.label)}</td><td class="num">${e.level!=null?trNum(e.level):'–'}</td><td class="num">${e.price!=null?trNum(e.price):'–'}</td><td class="small">${E(e.plain)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Nothing has changed state yet this session.</td></tr>'}</tbody></table></div></div>
   <div class="panel" style="margin-top:12px"><b>How it runs</b><ul class="small"><li>The list of watches is rebuilt once a day with the data refresh. A job on GitHub then checks them every ${TR_CADENCE_MIN} minutes while the US market is open (22:30 to 05:00 Singapore in winter) and once more just after the close. It only reads prices and compares them with the levels: it decides nothing. This page applies your switches and decides what is green.</li><li>Prices are FMP quotes, one per stock; after the close the official end-of-day bar settles every close-based level. Volume tests compare the day's volume so far with a typical day's pattern, so they are approximate until the close.</li><li>A level met earlier in the session stays marked MET with the time it was first met; a close-based level met on a close stays met until it expires.</li>${(B.rules||[]).map(r=>`<li>${E(r)}</li>`).join('')}</ul></div>`}
 async function trLoad(quiet){trMoneyLoad();const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);let ok=false;
-  try{const j=await trGhRead(TR_URL,'triggers_status.json','status');if(!j||!j.items){TRFAIL.status='the status file has no items';throw new Error(TRFAIL.status)}TRS=j;TRNOTE='';ok=true}
+  try{const j=await trGhRead(TR_URL,'triggers_status.json','status');if(!j||!(j.items||j.pushes)){TRFAIL.status='the status file has no check in it';throw new Error(TRFAIL.status)}TRS=j;TRNOTE='';ok=true}
   catch(e){if(!quiet||!TRS){TRS=null;TRNOTE='The latest price check could not be read: '+(e.message||'unknown reason')+'.'}}
   finally{clearTimeout(tm)}
-  if(quiet&&ok){TR_DRAWN_OTHER();trChipCount();if((location.hash||'').slice(1)==='triggers')trBoardUpdate()}else if(!quiet)trRedraw()}
+  if(quiet&&ok){TR_DRAWN_OTHER();trChipCount();const h=(location.hash||'').slice(1);if(h==='triggers'){const b=document.getElementById('pr-body');if(b)b.innerHTML=prMonitorHtml()}else if(h==='trig-levels')trBoardUpdate()}else if(!quiet)trRedraw()}
 /* the other Trigger page redraws on its next visit; the Monitor board updates in place */
 function TR_DRAWN_OTHER(){drawn['trig-control']=0}
 window.AQE_TR={pmPrice:trPmPrice,pmRec:trPmRec,pmLine:tk=>trPmLine({ticker:tk}),watchedNames:()=>new Set(trAll().watched.filter(t=>t.scope!=='market').map(t=>t.ticker)).size,next:trNext,load:trLoad,phase:trPhaseNow,evaluate:trEvaluate,stock:tk=>{const x=trAll().st[tk];return x.lv||x.res},mcp:()=>TRMCP};  /* read by the browser check */
 setInterval(()=>{if(!document.hidden)trLoad(true)},60000);
-setInterval(()=>{if(!document.hidden&&(location.hash||'').slice(1)==='triggers'&&TRS)trBoardUpdate()},30000);
+setInterval(()=>{if(!document.hidden&&(location.hash||'').slice(1)==='trig-levels'&&TRS)trBoardUpdate()},30000);
 /* the shortlist is mirrored to the artifact database (collection "shortlist") so the cloud can read it; the browser copy stays the fallback */
 let SLDB=null,SLSYNC='checking';
 const slId=t=>String(t).replace(/[\/\s]/g,'_');
@@ -3823,7 +3886,7 @@ function dshFGCard(){const F=window.AQE_FG;
 let DSHFIRST=true,DSHCOMFY=!!store.get('dsh-comfy',false);
 function dashTab(){dshDraw();if(DSHFIRST){DSHFIRST=false;dshRefresh(true)}}
 
-const VIEWS={dashboard:dashTab,'trig-control':trControl,triggers:triggersTab,aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,leadership:lpTab,'entry-scanner':entryScannerTab,'weekend-scan':wsTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
+const VIEWS={dashboard:dashTab,'trig-control':trControl,triggers:triggersTab,'trig-levels':trLevelsTab,aic:aicWrite,'aic-verdicts':aicVerdicts,'aic-voices':aicVoicesTab,summary,weekly,daily,action,insights,money,sectors,themes,industry,'ev-finder':evFinder,scan:dailyScan,'chart-scans':chartScans,leadership:lpTab,'entry-scanner':entryScannerTab,'weekend-scan':wsTab,shortlist:shortlistTab,'sector-q':sectorQuery,stages:stageWeather};  /* journal hidden (PM 2026-11-30) */
 const drawn={};
 function route(){let h=(location.hash||'#dashboard').slice(1);if(h==='brief')h='weekly';if(h==='weather')h='daily';const v=VIEWS[h]?h:'dashboard';
   document.body.classList.toggle('dsh-on',v==='dashboard');if(v==='dashboard')drawn[v]=0;

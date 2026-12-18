@@ -33,6 +33,50 @@ from common import SGT, sgt_stamp  # noqa: E402
 DIST = S.DIST
 
 
+def build_execution_list(book: dict, fctx: dict, wx_close: dict, sl_set: dict) -> dict:
+    """The Execution List (daily_scan/execution_list.build) from the Entry Scanner's rows, the money rule (stages.money_for), the levels
+    (tactics.levels_for) and the PM's shortlist; written to dist/execution_list.json. -> the list itself (the book carries it whole). LOUD when it fails."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "daily_scan"))
+    import execution_list as EL  # noqa: PLC0415
+    try:
+        es_doc, why = S._load("entry_scanner.json")
+        if not es_doc or es_doc.get("status") not in ("OK", "PARTIAL"):
+            raise RuntimeError(why or f"the Entry Scanner is {(es_doc or {}).get('status')}")
+        rows = es_doc.get("rows") or []
+        ses = es_doc["session"]
+        by = {r["ticker"]: r for r in rows}
+        stocks = {s_["ticker"]: s_ for s_ in book.get("stocks") or []}
+        for tk, v in ((book.get("candidates") or {}).get("names") or {}).items():
+            stocks.setdefault(tk, v.get("stock") or {})
+        want = sorted(set(by) | set(sl_set))
+        bars = TC.panel_bars(want, ses)
+
+        def money_of(r):
+            sec = fctx["sector_of"].get(r["ticker"]) or {}
+            return SG.money_for(sec.get("etf"), fctx["themes_of"].get(r["ticker"]) or [], fctx["money"])
+
+        def levels_of(tk, r, buy):
+            return TC.levels_for(tk, bars.get(tk) or [], r, buy)
+
+        word = re.match(r"Weather: ([a-z -]+?),", wx_close.get("line") or "")
+
+        def reads_of(tk):
+            s_ = stocks.get(tk) or {}
+            a = s_.get("aic") or {}
+            src = " ".join(s_.get("sources") or [])
+            return {"weather": word.group(1).replace("-", " ") if word else "not read",
+                    "committee": (f"{a.get('verdict')} ({(a.get('counts') or {}).get('ADVANCE', 0)} of {a.get('voters') or 7} advance)" if a.get("verdict")
+                                  else "not reviewed"),
+                    "daily_scan": "on the Daily Scan" if "Daily Scan" in src else "not on the Daily Scan",
+                    "trendscan": "on TrendScan" if "TrendScan" in src else "not on TrendScan"}
+        doc = EL.build(rows, ses, money_of, levels_of, added=sorted(sl_set), reads_of=reads_of)
+    except Exception as exc:  # noqa: BLE001  (LOUD: the monitor's premarket check pushes an alarm on a list that is not built)
+        doc = {"status": "MISSING", "reason": f"the Execution List could not be built ({type(exc).__name__}: {exc})", "session": book.get("session"),
+               "names": [], "count": 0}
+    EL.write(doc, DIST)
+    return doc   # the whole list rides in the book too (triggers.js is in the desk's bundle): the Monitor reads it from there
+
+
 def _ref_charts() -> dict:
     """One chart per stock: the one with the newest last bar (an AIC-only name's chart can be a session older than the scan's).
     TrendScan's daily charts ("TICKER|D") fill in for names no other module charts (a ticked TrendScan name, PM 7 Dec)."""
@@ -444,18 +488,9 @@ def build(write: bool = True) -> dict:
                            "spec": "aqev2/triggers/FUNNEL.md",
                            "stale": {tk: (book["candidates"]["names"][tk]["stock"].get("ref") or {}).get("close_date") for tk in stale_c}}
     book["gate_close"] = SG.close_ctx(book)
-    # THE EXECUTION LIST (his name, PB 22, 220, 658; tactics.py): ONE list, two parts: his Momentum Breakout READY names, and also every name
-    # this book reads able to GO at the close. The monitor reads his 5-minute tactics on it from the first bar to the close. Built after the
-    # close read, so every name able to GO is on it
-    try:
-        es_doc, _ = S._load("entry_scanner.json")
-        ex_doc, _ = S._load("execution_list.json")
-        ex_extra = book["funnel_gate"]["armed_names"]
-        ex_want, _ = TC.feed_tickers(es_doc, ex_doc, ex_extra)
-        ex_bars = TC.panel_bars(ex_want, (es_doc or {}).get("session") or book["session"])
-        book["execution_list"] = TC.execution_feed(es_doc, ex_doc, ex_bars.get, ex_extra)
-    except Exception as exc:  # noqa: BLE001
-        book["execution_list"] = {"status": "MISSING", "reason": f"the Execution List could not be built ({type(exc).__name__}: {exc})", "names": [], "rule": TC.RULE}
+    # THE EXECUTION LIST (aqev2/PROCESS.md section 1): the only list, written here at the close (the Triggers step has every input) to
+    # dist/execution_list.json. The trigger book above stays on the desk as reference levels; it feeds no push.
+    book["execution_list"] = build_execution_list(book, fctx, wx_close, sl_set)
     old_ref = sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
     book["at_build"] = {"note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here."
                         + (f" STALE DATA: {len(old_ref)} stock{'s' if len(old_ref) != 1 else ''} have no {book['session']} close in the price file or the desk's files "

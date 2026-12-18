@@ -1,16 +1,13 @@
 """Every push the PM would have been sent, from a replay's 5-minute status files (run_replay.py -> WORK/steps/*.json), in Singapore time.
 
-One push per id, the first time the id appears. The ids:
-  premarket-<session>                         triggers_status.premarket_confirm.push_id (the ONE premarket push; held.py)
-  <held alert id>                             triggers_status.held_book.alerts[].id (giveback-<trade>, ma21-<trade>-<first session under>,
-                                              stop-<trade>-<stop>; held.py), at = alerts[].at (ISO SGT, the check it first fired)
-  stop-<trade id>-<stop>                      the same id from triggers_status.paper.marks[<trade>].stop_state HIT / HIT_CLOSE (paper.py) when the held
-                                              book did not carry it; the monitor flags, never closes
-  go-<ticker>-<session>                       triggers_status.names[<ticker>].changes[] -> to "go" at this check (tier.py), with names[<ticker>].funnel_read.line
-  sig-<ticker>-<session>-<tactic>-<level>     triggers_status.signals.items[].id (tactics.py: his 5-minute tactics on the Execution List; a GO is pushed, a held one is in the hourly held digest)
-The GO, stop and held-book ids above are the ones this replay uses to de-duplicate; the alerts session's dispatcher keys on the same fields.
+The status file has ONE push feed (aqev2/PROCESS.md section 4; monitor.push_feed): `pushes.items[]`, each {id, kind, at, text}, kind one of
+  go          a GO signal (tactics.read: id sig-<ticker>-<session>-<tactic>-<level>[-n])
+  held_book   a held-book alert (held.py: stop-<trade>-<stop>, giveback-<trade>, ma21-<trade>-<first session under>)
+  premarket   the ONE premarket push (premarket-<session>): the list for tonight, the held stops to confirm, one health clause
+  alarm       something broke (alarm-list-, alarm-bars-, alarm-held-, alarm-late-)
+A push is listed the first check its id appears (`pushes.new`). Held signals are not pushed: they are in signals.items[] with pushed false.
 
-    python3 aqev2/triggers/replay/timeline.py WORK SESSION TICKERS(comma) > TIMELINE.md
+    python3 aqev2/triggers/replay/timeline.py WORK SESSION [TICKERS(comma)]      -> WORK/timeline.json and a printed list
 """
 from __future__ import annotations
 
@@ -28,83 +25,33 @@ def t_of(iso):
     return f"{d.astimezone(SGT):%a %d %b %H:%M} SGT ({d.astimezone(NY):%H:%M} ET)"
 
 
-def pushes(steps: list) -> list:
-    seen, out = set(), []
+def pushes(steps: list, session: str) -> list:
+    out, seen = [], set()
     for st in steps:
-        at = st["checked_at_iso"]
-        pc = st.get("premarket_confirm")
-        if pc and pc.get("push_id") and pc["push_id"] not in seen:
-            seen.add(pc["push_id"])
-            out.append({"at": at, "id": pc["push_id"], "kind": "premarket", "field": "premarket_confirm.push_id",
-                        "push_text": pc.get("push_text"),
-                        "text": pc.get("headline") + " " + " | ".join(c["text"] for c in pc.get("cards") or [])
-                        + ("" if not pc.get("not_carded") else " | NOT CARDED: " + "; ".join(f"{n['ticker']} ({n['reason']})" for n in pc["not_carded"]))})
-        for a in (st.get("held_book") or {}).get("alerts") or []:
-            if a["id"] not in seen:
-                seen.add(a["id"])
-                out.append({"at": a.get("at") or at, "id": a["id"], "kind": "held " + a["kind"], "field": "held_book.alerts[]", "text": a["text"]})
-        for tid, m in ((st.get("paper") or {}).get("marks") or {}).items():
-            if m.get("stop_state") in ("HIT", "HIT_CLOSE"):
-                pid = f"stop-{tid}-{m['stop']:.2f}" if m.get("stop") is not None else f"stop-{tid}"
-                if pid not in seen:
-                    seen.add(pid)
-                    h = m.get("stop_hit") or {}
-                    out.append({"at": at, "id": pid, "kind": "stop " + m["stop_state"], "field": f"paper.marks[{tid}].stop_state",
-                                "text": f"{m['ticker']} stop {m['stop']:.2f} {'hit' if m['stop_state'] == 'HIT' else 'hit on a close'}: traded {h.get('price')} "
-                                        f"({h.get('on')}); price now {m.get('price')}. {m.get('sentence') or ''}"})
-        for sg in (st.get("signals") or {}).get("items") or []:   # his 5-minute tactics on the Execution List: a GO is pushed (phase 4)
-            if sg["id"] not in seen and sg.get("pushed", True):    # (held signals go in the hourly held digest, not here: PM 19 Dec "Same as alerts!")
-                seen.add(sg["id"])
-                out.append({"at": at, "id": sg["id"], "kind": "signal " + ("GO" if sg.get("go") else "held"), "field": "signals.items[]",
-                            "text": sg["text"], "line": sg.get("line"), "bar_end": sg.get("bar_end_iso")})
-        hd = (st.get("signals") or {}).get("held_digest") or {}
-        if hd.get("items"):   # the hourly held digest: listed once per hour (whether it is pushed is the PM's call)
-            pid = f"held-digest-{hd['hour']}"
-            if pid not in seen:
-                seen.add(pid)
-                out.append({"at": at, "id": pid, "kind": "held digest (not pushed: the PM's call)", "field": "signals.held_digest", "text": hd["text"]})
-            else:
-                for o in out:
-                    if o["id"] == pid:
-                        o["text"] = hd["text"]   # the hour's digest as it stands at its last check
-        for tk, n in (st.get("names") or {}).items():
-            for c in (n or {}).get("changes") or []:
-                if c.get("to") == "go" and c.get("at_iso") == at:
-                    pid = f"go-{tk}-{st['session_date']}"
-                    if pid not in seen:
-                        seen.add(pid)
-                        rv = ((st.get("review") or {}).get("names") or {}).get(tk) or {}
-                        fr = (n.get("funnel_read") or {}).get("line") or c.get("reason")
-                        out.append({"at": at, "id": pid, "kind": "GO", "field": f"names[{tk}].changes[] -> go; names[{tk}].funnel_read.line",
-                                    "text": f"GO {tk} at {c.get('price')} (level {c.get('level')}): {fr}"
-                                            + (f" Review: {rv.get('grade') or rv.get('status')}." if rv else "")})
+        if st.get("session_date") != session:
+            continue
+        for p in (st.get("pushes") or {}).get("items") or []:
+            if p["id"] not in seen:
+                seen.add(p["id"])
+                out.append({**p, "check": st["checked_at_iso"]})
     return out
 
 
-def trace(steps: list, tk: str) -> list:
-    rows, last = [], None
-    for st in steps:
-        n = (st.get("names") or {}).get(tk) or {}
-        vol = (st.get("vol") or {}).get(tk) or {}
-        hb = next((x for x in (st.get("held_book") or {}).get("names") or [] if x["ticker"] == tk), None)
-        pm = next((m for m in ((st.get("paper") or {}).get("marks") or {}).values() if m.get("ticker") == tk and m.get("state") == "open"), None)
-        px = (pm or {}).get("price") or vol.get("price") or (hb or {}).get("price")
-        key = (n.get("tier"), n.get("word"), (n.get("funnel_read") or {}).get("stopped_at"), (hb or {}).get("state"), (pm or {}).get("stop_state"))
-        if key != last:
-            rows.append({"at": st["checked_at_iso"], "phase": st["phase"], "price": px, "tier": n.get("tier"), "word": n.get("word"),
-                         "stopped_at": (n.get("funnel_read") or {}).get("stopped_at"), "held_state": (hb or {}).get("state"),
-                         "stop_state": (pm or {}).get("stop_state"), "line": (n.get("funnel_read") or {}).get("line") or n.get("reason")
-                         or (hb or {}).get("sentence")})
-            last = key
-    return rows
+def trace(steps: list, tk: str, session: str) -> list:
+    """Every signal of one name in the session, in order, with its tests and whether it was pushed."""
+    st = next((s for s in reversed(steps) if s.get("session_date") == session), {})
+    return [x for x in (st.get("signals") or {}).get("items") or [] if x["ticker"] == tk]
 
 
 if __name__ == "__main__":
     work, session = Path(sys.argv[1]), sys.argv[2]
     tks = sys.argv[3].split(",") if len(sys.argv) > 3 else []
     steps = [json.loads(p.read_text()) for p in sorted((work / "steps").glob("*.json"))]
-    ps = pushes(steps)
-    json.dump({"pushes": ps, "traces": {tk: trace(steps, tk) for tk in tks}}, open(work / "timeline.json", "w"), indent=1)
-    print(len(steps), "checks;", len(ps), "pushes")
+    ps = pushes(steps, session)
+    json.dump({"pushes": ps, "traces": {tk: trace(steps, tk, session) for tk in tks}}, open(work / "timeline.json", "w"), indent=1)
+    by = {}
     for p in ps:
-        print(f"- {t_of(p['at'])} · `{p['id']}` · {p['kind']} · {p['field']}\n  {p['text']}" + (f"\n  push: {p['push_text']}" if p.get("push_text") else ""))
+        by[p["kind"]] = by.get(p["kind"], 0) + 1
+    print(len(steps), "checks;", len(ps), "pushes", by)
+    for p in ps:
+        print(f"- {t_of(p['check'])} · `{p['id']}` · {p['kind']}\n  {p['text']}")

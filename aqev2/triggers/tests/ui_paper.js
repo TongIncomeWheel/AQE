@@ -81,8 +81,8 @@ async function page(b, mode, status) {
     const gsum = await p.evaluate((x) => AQE_PP.summary(x.trades, x.marks), sm);
     ok(diff(gsum, sm.expect).length === 0, `the one-line summary agrees: "${sm.expect.headline}"`);
     /* the panel */
-    const order = await p.evaluate(() => { const a = document.getElementById('trb-paper'), bd = document.getElementById('trb-board'); return !!(a && bd && (a.compareDocumentPosition(bd) & Node.DOCUMENT_POSITION_FOLLOWING)); });
-    ok(order, 'the Paper book is on the Monitor, above the board');
+    const order = await p.evaluate(() => { const a = document.getElementById('trb-paper'), pr = document.getElementById('pr-body'); return !!(a && pr && (pr.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+    ok(order, 'the Paper book is on the Monitor, after the Execution List, the signals, the held book and the GO record (19 Dec)');
     const txt = await p.textContent('#tr-paper');
     ok(/Paper book/.test(txt) && /PAPER · no orders/.test(txt) && /Nothing here places or suggests an order/.test(txt), 'labelled PAPER, no orders');
     const lede = (await p.textContent('#pp-main .lede')).trim();

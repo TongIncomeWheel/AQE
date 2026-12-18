@@ -135,51 +135,14 @@ def test_a_wrong_if_level_above_the_last_close_holds_the_close_read():
     assert f["stopped_at"] == "trigger" and not f["can_go"] and "above the last close 100.00" in f["holds"][-1][1]
 
 
-def test_the_signals_and_the_execution_list_read_the_same_funnel_as_the_book_for_every_name():
-    """ONE FUNNEL (phase 4, CVLT 18 Dec: GO on a signal while the Execution List said "not in a strong group"). The signal's money, set-up and
-    committee read (tactics.judge via tactics.close_read) and the Execution List's clean read (execution_list.status_block with the book's reads)
-    are the book's own stopping stage for every name in the committed book."""
-    import tactics as TC
-    sys.path.insert(0, str(HERE.parents[0] / "daily_scan"))
-    import execution_list as EL
-    b = _book()
-    if not b or not any((s.get("funnel") or {}).get("holds") is not None for s in b.get("stocks") or []):
-        import pytest
-        pytest.skip("the committed book predates the one-stop read")
-    sig = {"ticker": "X", "tactic": "break", "levels": [{"tactic": "break", "level": 10.0, "name": "yesterday's high", "cite": "PB 658", "price": 10.0}],
-           "level": 10.0, "level_name": "yesterday's high", "price": 10.0, "price_now": 10.1, "stop": 9.8, "stop_pct": 2.0, "stop_ranges": 0.4,
-           "bar": "09:30", "bar_end_iso": "2026-12-18T09:35-05:00", "flags": [], "holds": [], "volume": {"text": "volume x"}, "stretch": {},
-           "pushable": True}
-    reads = {}
-    for s in b["stocks"]:
-        f = s.get("funnel")
-        if not f or "stopped_at" not in f:
-            continue
-        k = SG.stopped_at(f)
-        cr = TC.close_read(f)
-        reads[s["ticker"]] = cr
-        assert cr["ok"] == (k in (None, "trigger")), (s["ticker"], k, cr["why"])
-        j = TC.judge(dict(sig, ticker=s["ticker"]), f, None)
-        assert j["stopped_at"] == (k if k not in (None, "trigger") else None), (s["ticker"], k, j["stopped_at"])
-    el = json.loads((HERE.parents[0] / "dist" / "execution_list.json").read_text())
-    blk = EL.status_block(el, "2099-01-01", None, reads=reads)
-    for n in blk["names"]:
-        if n["ticker"] in reads:
-            assert n["clean"] == reads[n["ticker"]]["ok"], n["ticker"]
-        else:
-            assert n["clean"] is False and "not in the trigger book" in n["why_not_clean"][0]
-    assert EL.PREVIEW_RE.pattern == TC.PREVIEW_RE.pattern and EL.WEATHER_RE.pattern == SG.WEATHER_HOLD_RE.pattern
-
-
-def test_the_committed_book_carries_the_execution_list_with_both_parts():
-    """ONE list under his name (PM 19 Dec: "wtf is a night list"): book["execution_list"], his Momentum Breakout READY names and also every
-    name able to GO in the trigger book; every able-to-GO name is on it."""
-    import tactics as TC
+def test_the_committed_book_carries_the_summary_of_the_one_execution_list():
+    """ONE list (aqev2/PROCESS.md section 1): dist/execution_list.json, built by the Triggers step at the close; the book carries its summary."""
     b = _book()
     if not b or "execution_list" not in b:
         import pytest
         pytest.skip("the committed book predates the one list")
     el = b["execution_list"]
-    assert el["status"] in ("OK", "PARTIAL") and el["names"], el.get("reason")
-    assert "night_list" not in b and set(el["parts"]) == {TC.PART_MB, TC.PART_GO}
-    assert set(b["funnel_gate"]["armed_names"]) <= {e["ticker"] for e in el["names"]}
+    doc = json.loads((HERE.parents[0] / "dist" / "execution_list.json").read_text())
+    assert el["status"] == doc["status"] and el["count"] == doc["count"] == len(doc["names"]) and "parts" not in doc and "night_list" not in b
+    assert doc["his_count"] == sum(1 for n in doc["names"] if n["on_his_rules"])
+    assert all(n["on_his_rules"] or n["tag"] == "added by you" for n in doc["names"])

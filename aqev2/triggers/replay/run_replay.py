@@ -1,4 +1,5 @@
-"""Replay the 5-minute monitor over one past session (end-to-end proof, 19 Dec 2026; not part of the daily run).
+"""Replay the daily process (aqev2/PROCESS.md) over one past session, end to end, with the monitor's own code (19 Dec 2026; not part of the
+daily run). The night before: the Execution List is built with the list builder itself (`list`); the session: monitor.run at every 5-minute step.
 
 The monitor's own code (monitor.run) is called at each 5-minute step, exactly as the GitHub job calls it (*/5 cron). Only its data calls are
 answered from files instead of FMP:
@@ -11,11 +12,15 @@ answered from files instead of FMP:
   holidays-by-exchange              FMP's own answer, saved once
 Nothing is invented: a call with no data behind it answers None, which the monitor treats as a missing price.
 
+    python3 aqev2/triggers/replay/run_replay.py list WORK CLOSE ES DATA SHORTLIST   # the Execution List of that close -> WORK/execution_list.json
+    python3 aqev2/triggers/replay/run_replay.py symbols WORK SESSION    # every symbol the monitor asks for (the list names, the held names)
     python3 aqev2/triggers/replay/run_replay.py fetch WORK SESSION      # 5-minute bars (extended hours) + daily bars for every symbol asked
-    python3 aqev2/triggers/replay/run_replay.py run WORK SESSION        # the settle of the day before, then every 5 minutes 08:00 ET -> last bar
+    python3 aqev2/triggers/replay/run_replay.py run WORK SESSION        # the settle of the day before, every 5 minutes 08:00 ET -> the close, the settle
 
-WORK holds book.json (the trigger book at the day-before close), td/ (paper.json, armed.json, aic_live.json as at that close) and is where
-bars/, daily/, steps/ and the final triggers_status.json go. The FMP key is read from the environment (or the proxy injects it); never printed.
+`list`: execution_list.build on that close's Entry Scanner file (ES), the money rule (stages.money_for on leadership.build of the price file cut
+to that close with that night's data.json: the same function the book uses), the levels (tactics.levels_for on the price file cut to that
+close) and the PM's shortlist (SHORTLIST, "added by you"). WORK holds book.json (any trigger book: the monitor reads only its held-book block),
+td/paper.json, and is where bars/, daily/, steps/ and the final triggers_status.json go. The old book's reference board is not priced. The FMP key is read from the environment (or the proxy injects it); never printed.
 """
 from __future__ import annotations
 
@@ -58,6 +63,47 @@ def _fmp(path: str):
 def _q(path):
     ep, _, qs = path.partition("?")
     return ep, {k: v[0] for k, v in urllib.parse.parse_qs(qs).items()}
+
+
+def money_close(session: str, data_path: str):
+    """THE funnel's money stage at that night's close (stages.money_for on leadership.build of the price file cut to the close)."""
+    import pandas as pd
+    sys.path.insert(0, str(ROOT / "aqev2"))
+    import leadership as LD
+    import stages as SG
+    data = json.loads(Path(data_path).read_text())
+    panel = pd.read_parquet(LD.PANEL)
+    panel = panel[panel["date"] <= pd.Timestamp(session)]
+    L = LD.build(panel, data)
+    strong = ((data.get("brief") or {}).get("sectors") or {}).get("strong_etfs") or []
+    mt = SG.money_table(L, strong)
+    by_name = {str(r.get("name") or "").lower().replace(" ", ""): e for e, r in (mt.get("etfs") or {}).items()}
+    alias = {"healthcare": "healthcare", "informationtechnology": "technology", "communicationservices": "communication"}
+    themes_of = SG.theme_members()
+
+    def money_of(row):
+        nm = str(row.get("sector") or "").lower().replace(" ", "")
+        return SG.money_for(by_name.get(nm) or by_name.get(alias.get(nm, nm)), themes_of.get(row["ticker"]) or [], mt)
+    return money_of
+
+
+def build_list(work: Path, close: str, es_path: str, data_path: str, sl_path: str) -> dict:
+    """The Execution List of one past close, with the list builder itself (daily_scan/execution_list.build)."""
+    sys.path.insert(0, str(ROOT / "aqev2" / "daily_scan"))
+    import execution_list as EL
+    import tactics as TC
+    es = json.loads(Path(es_path).read_text())
+    assert es["session"] == close, (es["session"], close)
+    sl = json.loads(Path(sl_path).read_text())
+    added = sorted({x.get("t") or (x.get("data") or {}).get("t") for x in (sl.get("items") if isinstance(sl, dict) else sl)} - {None})   # (the desk file, or the artifact database rows)
+    rows = es["rows"]
+    bars = TC.panel_bars(sorted({r["ticker"] for r in rows} | set(added)), close)
+    word = str((es.get("weather") or {}).get("word") or "not read").lower()
+    doc = EL.build(rows, close, money_close(close, data_path), lambda tk, r, buy: TC.levels_for(tk, bars.get(tk) or [], r, buy), added=added,
+                   reads_of=lambda tk: {"weather": word})
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "execution_list.json").write_text(json.dumps(doc, indent=1, default=str))
+    return doc
 
 
 class Data:
@@ -211,10 +257,12 @@ def steps(session: str, until: datetime):
         prev -= timedelta(days=1)
     yield datetime(prev.year, prev.month, prev.day, 16, 5, tzinfo=NY).astimezone(timezone.utc)   # the settle of the day before
     t = datetime(d.year, d.month, d.day, 8, 0, tzinfo=NY)
-    while t <= until:
+    while t <= until and t.hour < 16:
         if not (t.hour == 9 and t.minute == 30):   # 09:30 sharp: no 5-minute bar is complete yet; the first open check reads 09:30-09:35
-            yield t.astimezone(timezone.utc)
+            yield (t + timedelta(minutes=1)).astimezone(timezone.utc)   # one minute after the bar (GitHub often starts later: said in the report)
         t += timedelta(minutes=5)
+    if until.astimezone(NY).hour >= 16:
+        yield datetime(d.year, d.month, d.day, 16, 10, tzinfo=NY).astimezone(timezone.utc)   # the settle: the GO record at the close
 
 
 def run(work: Path, session: str, until: datetime | None = None):
@@ -230,22 +278,29 @@ def run(work: Path, session: str, until: datetime | None = None):
         last = max((r["t"] for f in (work / "bars").glob("*.json") for r in data.bars_of(f.stem)
                     if r["t"].date().isoformat() == session and r["t"].hour < 16), default=None)
         until = (last + timedelta(minutes=5)) if last else datetime.fromisoformat(session).replace(hour=8, tzinfo=NY)
+        if last and last.hour == 15 and last.minute == 55:
+            until = datetime.fromisoformat(session).replace(hour=16, minute=10, tzinfo=NY)   # the whole session is in hand: settle too
     n = 0
     for now in steps(session, until):
         NOW[0] = now
-        s = M.run(work / "book.json", st, st, force=False, now=now, armed_path=td / "armed.json", paper_path=td / "paper.json")
+        s = M.run(work / "book.json", st, st, force=False, now=now, paper_path=td / "paper.json", list_path=work / "execution_list.json", reference=False)
         if s is None:
             continue
         n += 1
         stamp = now.astimezone(NY).strftime("%Y%m%d-%H%M")
         (out / f"{stamp}.json").write_text(st.read_text())
-        print(f"{now.astimezone(NY):%a %d %b %H:%M} ET · {s['phase']} · quotes {s['quotes_ok']}/{s['quotes_wanted']} · {s['summary']['headline'][:160]}", flush=True)
+        sg = s.get("signals") or {}
+        print(f"{now.astimezone(NY):%a %d %b %H:%M} ET · {s['phase']} · list {s['execution_list'].get('status')} · {sg.get('go', 0)} GO "
+              f"{sg.get('held', 0)} held · new pushes {len(s['pushes']['new'])} {s['pushes']['by_kind']} · calls {s['calls']['total']}", flush=True)
     return n, until
 
 
 if __name__ == "__main__":
     cmd, work, session = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
-    if cmd == "symbols":   # a dry pass that records every symbol the monitor asks for (no data yet: every price answers None)
+    if cmd == "list":
+        d = build_list(work, session, sys.argv[4], sys.argv[5], sys.argv[6])
+        print(d["headline"], d["funnel"], "near:", len(d["near"]))
+    elif cmd == "symbols":   # a dry pass that records every symbol the monitor asks for (no data yet: every price answers None)
         data = Data(work, session)
         install(data)
         for now in list(steps(session, datetime.fromisoformat(session).replace(hour=10, tzinfo=NY)))[:1] + \
@@ -253,7 +308,8 @@ if __name__ == "__main__":
                  datetime.fromisoformat(session).replace(hour=10, tzinfo=NY).astimezone(timezone.utc)]:
             NOW[0] = now
             tmp = work / "_dry.json"
-            M.run(work / "book.json", tmp, tmp, force=False, now=now, armed_path=work / "td" / "armed.json", paper_path=work / "td" / "paper.json")
+            M.run(work / "book.json", tmp, tmp, force=False, now=now, paper_path=work / "td" / "paper.json", list_path=work / "execution_list.json",
+                  reference=False)
             tmp.unlink(missing_ok=True)
         syms = sorted({s for _, s in ASKED if s})
         (work / "symbols.json").write_text(json.dumps(syms))

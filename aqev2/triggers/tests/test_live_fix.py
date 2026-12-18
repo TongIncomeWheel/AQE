@@ -180,7 +180,7 @@ def test_the_monitor_writes_the_pace_for_every_name_and_reads_the_rebound_price_
     bp.write_text(json.dumps(book))
     prev = {"names": {"CAKE": {"tier": "go", "word": "ACT", "changes": []}}, "items": {"gCAKE": {"state": "MET", "decided_on": "2026-12-04", "open": 108.06, "gap_pct": 1.1}}, "log": []}
     pp.write_text(json.dumps(prev))
-    st = monitor.run(bp, pp, op, False, now=datetime(2026, 12, 4, 15, 26, tzinfo=timezone.utc))
+    st = monitor.run(bp, pp, op, False, now=datetime(2026, 12, 4, 15, 26, tzinfo=timezone.utc), reference=True)
     assert st["items"]["gCAKE"]["state"] == "OPEN_OK" and st["items"]["gCAKE"]["price"] == 107.67 and st["items"]["gCAKE"]["vs_open_pct"] == -0.36
     v = st["vol"]["CAKE"]
     assert v["phase"] == "open" and v["avg30"] == 1_300_000 and v["pace"] is not None and 0 < v["frac"] < 0.3

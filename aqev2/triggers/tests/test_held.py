@@ -236,7 +236,7 @@ def _run(tmp_path, monkeypatch, now, book_extra=None):
     bp, pp, op, paper = tmp_path / "book.json", tmp_path / "prev.json", tmp_path / "out.json", tmp_path / "paper.json"
     bp.write_text(json.dumps(book))
     paper.write_text(json.dumps({"version": 1, "trades": [HAS]}))
-    st = monitor.run(bp, pp, op, False, now=now, paper_path=paper)
+    st = monitor.run(bp, pp, op, False, now=now, paper_path=paper, reference=False, list_path=tmp_path / "no_list.json")
     return st, calls
 
 
@@ -246,11 +246,8 @@ def test_the_monitor_reads_the_held_book_live_and_never_scores_has_as_an_entry(t
     assert hb["status"] == "OK" and hb["tickers"] == ["HAS"]
     x = hb["names"][0]
     assert x["price_basis"] == "live" and x["price"] == 112.3 and x["ma21"] == 114.56 and x["last_close"] == 115.15 and x["under_ma21_now"]
-    assert st["names"]["HAS"]["tier"] == "held" and st["names"]["HAS"]["word"] == "Held"
-    assert st["names"]["HAS"]["funnel_read"]["stopped_at"] == "held"   # the one funnel line (FUNNEL.md row 29) ...
-    assert st["funnel_counts"]["by_stage"]["held"] == ["HAS"] and st["funnel_counts"]["spec"] == "aqev2/triggers/FUNNEL.md"   # ... counted per stage
     assert [a["id"] for a in hb["alerts"]] == ["giveback-HAS-20261209-0324"]
-    assert "Held, read for management only: HAS" in st["summary"]["headline"]
+    assert [p["id"] for p in st["pushes"]["items"] if p["kind"] == "held_book"] == ["giveback-HAS-20261209-0324"]   # pushed once (PROCESS.md 4)
     # one history call per held name while open, ~60 days back
     hist = [c for c in calls if c.startswith("historical-price-eod/full?symbol=HAS")]
     assert len(hist) == 1 and "from=2026-10-19" in hist[0]
@@ -270,7 +267,7 @@ def test_the_premarket_check_writes_one_confirm_card_per_open_trade(tmp_path, mo
     assert len(eod) == 1 and "from=2026-10-19" in eod[0]
     # the next check of the same day keeps the cards (same ids), so a dispatcher sends one push
     (tmp_path / "prev.json").write_text(json.dumps(st))
-    st2 = monitor.run(tmp_path / "book.json", tmp_path / "prev.json", tmp_path / "out.json", False, now=NOW_OPEN, paper_path=tmp_path / "paper.json")
+    st2 = monitor.run(tmp_path / "book.json", tmp_path / "prev.json", tmp_path / "out.json", False, now=NOW_OPEN, paper_path=tmp_path / "paper.json", reference=False, list_path=tmp_path / "no_list.json")
     assert st2["premarket_confirm"]["cards"][0]["id"] == c["id"]
 
 

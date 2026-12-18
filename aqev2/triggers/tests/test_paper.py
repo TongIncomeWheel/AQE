@@ -199,7 +199,7 @@ def test_the_monitor_marks_every_open_paper_trade_and_keeps_its_own_tally(tmp_pa
     assert p["marks"][TR["MORN"]["id"]]["confirm"]["state"] == "no"
     assert p["headline"].startswith("4 paper trades open, together ") and "open risk 2.48R ($1,537)" in p["headline"]
     assert sum(1 for c in calls if c.startswith("quote?symbol=MGNI")) == 1                 # one quote per paper name
-    assert st["quotes_wanted"] == 1 and st["quotes_missing"] == [] and st["status"] == "OK"  # paper names never count in the trigger checks
+    assert st["quotes_wanted"] == 1 and st["quotes_missing"] == [] and st["health"]["paper"]["status"] == "OK"  # paper names never count in the reference board
     assert json.loads(json.dumps(st))                                                       # the status file stays plain JSON
 
 
@@ -212,7 +212,7 @@ def test_the_first_run_creates_the_paper_book_from_the_seed(tmp_path, monkeypatc
 
 def test_a_missing_or_broken_paper_book_is_loud_in_the_status_file(tmp_path, monkeypatch):
     st, _ = _run(tmp_path, monkeypatch, None)
-    assert st["paper"]["status"] == "MISSING" and st["paper"]["reason"] and st["status"] == "OK"
+    assert st["paper"]["status"] == "MISSING" and st["paper"]["reason"] and st["health"]["paper"]["status"] == "MISSING"
     st, _ = _run(tmp_path, monkeypatch, "{broken")
     assert st["paper"]["status"] == "MISSING" and "could not be read" in st["paper"]["reason"] and st["paper"]["marks"] == {}
 
