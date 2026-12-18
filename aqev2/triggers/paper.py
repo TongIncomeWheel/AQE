@@ -41,7 +41,7 @@ FILE = "paper.json"
 RAW_URL = "https://raw.githubusercontent.com/tongincomewheel/aqe/triggers-data/paper.json"
 FUND = ROOT / "aegis" / "plugin" / "aegis-core" / "config" / "aegis_fund.md"
 ONE_R_FALLBACK = 620.0
-STOP_CAP_PCT = T.GO_STOP_CAP   # the desk's 8% cap on the stop's distance (tier.GO_STOP_CAP): a paper stop further away is said, never blocked
+# FUNNEL.md row 16: there is no cap on the stop's distance (the 8% figure was never the PM's): the stop's distance from the entry is REPORTED on every trade.
 # The trail rule (PM, 11 Dec 2026: agreed). Once a trade CLOSES at +1R or better (R = its own risk a share, entry minus the first stop), the
 # stop goes to breakeven with the fees of both sides; from a close at +2R it trails under the 21-day average, acting on a close under it.
 # Raise only. A SUGGESTION on the row: the PM decides, nothing here or in the routine moves a stop.
@@ -237,7 +237,6 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
     sfe = (en - stop) / en * 100 if None not in (en, stop) and en else None
     m = {"id": t.get("id"), "ticker": tk, "one_r": r1, "stop": stop, "stop_on": on, "buy_point": bp, "entry_session": es,
          "risk_usd": rnd(risk), "risk_r": rnd(rr), "risk_label": risk_label(rr), "stop_from_entry_pct": rnd(sfe, 1),
-         "over_cap": bool(sfe is not None and sfe > STOP_CAP_PCT), "cap_pct": STOP_CAP_PCT,
          "marked_at": ctx.get("at"), "marked_at_iso": ctx.get("at_iso"), "phase": ctx.get("phase")}
     if t.get("status") == "closed":
         ex = _f(t.get("exit"))
@@ -405,8 +404,8 @@ def sentence(tk: str, m: dict, stop, on, tg, fo) -> str:
         s += f"; it is under the {stop:.2f} stop now ({abs(d):.1f}% under), which acts only on the close"
     else:
         s += f"; the stop at {stop:.2f} is {d:.1f}% below" + (", and acts only on a close under it" if on == "close" else "")
-    if m.get("over_cap"):
-        s += f" (the stop was {m['stop_from_entry_pct']:.1f}% under the entry, over the desk's {m['cap_pct']:.0f}% cap)"
+    if m.get("stop_from_entry_pct") is not None:   # the distance, reported (FUNNEL.md row 16: no cap)
+        s += f" (the stop was {m['stop_from_entry_pct']:.1f}% under the entry)"
     if tg is not None:
         if m.get("target_hit"):
             s += f"; the {tg:.2f} target was reached (high {m['target_hit']['price']:.2f})"
