@@ -70,6 +70,13 @@ The fix is the stop, not the cap:
 
 Proposed wording: "Trigger: the stop is the set-up's own structure stop; its distance is reported (e.g. 'stop 451.73, 3.1% away'); no percentage cap."
 
+## Proposed additions: detection, not gates (nothing built or armed until the PM sees the research results)
+
+| # | Proposal | PM's words (date) | State |
+|---|---|---|---|
+| P1 | **Premarket plan at 08:00 ET (21:00 SGT in winter)**, read off the prior close. It lists the leaders coiled within about 2% of their pivot (the flag high) after a technical thrust: higher lows, range tightening, volume on up days, strength line at a new high ahead of price, all 8 trend-template checks, leading theme. Each name carries its pivot, an anticipation-buy stop under the latest higher low, and an add stop under the pivot day's low. | "how this was detected before the breakout. Look he bought and added since premarket" (18 Dec, 23:00); "It's nothing to do with news, Valen doesn't use news" (23:02); "I'm more focused on premarket, I typically don't trade in first 30mins anyway" (23:05) | Research running (Daily Scan agent, branch `claude/leader-breakout`, draft PR): purely technical, both entries measured separately on the panel's full history |
+| P2 | **Premarket confirm cards for held names**: last close, current stop, the stop the existing trail rule proposes, flags (giveback, close under the 21-day, stalled breakout, stop within 1.5%), "Confirm stop X for <ticker>?" | "make sure it's implemented on our daily process and we have premarket alerts for me to confirm" (18 Dec, 22:41) | In the held-book build (draft PR); nothing changes a stop without the PM's confirmation |
+
 ## Signature
 
 PM ruling per row (Keep / Remove / number): ____________________ Date: ________
