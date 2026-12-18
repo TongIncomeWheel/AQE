@@ -2251,7 +2251,7 @@ function trArmCard(){return`<div class="panel" id="tr-arm" style="padding:12px 1
   <div id="tr-arm-st" style="flex:1;min-width:16em">${trArmState()}</div></div><div id="tr-arm-msg">${TRARMMSG}</div></div>`}
 function trArmPaint(){const el=document.getElementById('tr-arm');if(!el)return;el.outerHTML=trArmCard();const b=document.getElementById('tr-arm-btn');if(b)b.onclick=trArmPress}
 function trAll(){trArmApply();const B=TRG(),by={};B.triggers.forEach(t=>{if(t.scope!=='market')(by[t.ticker]=by[t.ticker]||[]).push(t)});
-  const st={};B.stocks.forEach(s=>{const rows=by[s.ticker]||[];st[s.ticker]={s,rows,res:trStock(s,rows)}});
+  const st={},HS=hbSet();B.stocks.forEach(s=>{const rows=by[s.ticker]||[],lv=trStock(s,rows);st[s.ticker]=HS.has(s.ticker)?{s,rows,res:hbRes(s.ticker,lv),lv}:{s,rows,res:lv}});   /* a held name is managed, never entered (PM, 18 Dec) */
   const mac=B.triggers.filter(t=>t.scope==='market'),watched=B.triggers.filter(t=>trWatch(t).on),
     met=watched.filter(t=>{const it=trItem(t);return it.state==='MET'&&t.role!=='wrong'&&t.role!=='block'&&t.role!=='target'&&t.cls!=='macro'});
   return{by,st,mac,watched,met,green:Object.values(st).filter(x=>x.res.cls==='green')}}
@@ -2419,9 +2419,60 @@ function trSgtHM(iso){try{return new Date(iso).toLocaleTimeString('en-GB',{timeZ
 function trSgtDay(d){return new Date(d).toLocaleDateString('en-GB',{timeZone:'Asia/Singapore'})}
 const trSgtDT=d=>{try{return new Date(d).toLocaleDateString('en-GB',{timeZone:'Asia/Singapore',day:'numeric',month:'short'})+' '+trSgtHM(d)}catch(e){return''}};   /* 4 Dec 22:33 */
 const trSgtStamp=trSgtDT;
-function trTierOf(x){const r=x.res;if(r.cls==='green')return'go';if(r.cls==='red')return'broken';
+/* THE HELD BOOK (PM, 18 Dec 2026; mirrors what aqev2/triggers/held.py writes): a held name is NEVER read as an entry. Held = every open paper trade
+   plus the journal's real stock positions. Its read comes from the monitor's held_book (every check) or, before the first check, the trigger book's
+   (the last close). The tile layer below (trAll) swaps a held name's entry read for this management read; the levels rule itself (trStock) is untouched. */
+function hbBlock(){const s=TRS&&TRS.held_book,b=(TRG()||{}).held_book;if(s&&s.names)return Object.assign({},s,{src:'monitor'});if(b&&b.names)return Object.assign({},b,{src:'book'});return null}
+function hbSet(){const S=new Set(),H=hbBlock();((H&&H.tickers)||[]).forEach(t=>S.add(t));try{ppTickers().forEach(t=>S.add(t))}catch(e){}
+  try{((D&&D.journal&&D.journal.open_positions)||[]).forEach(p=>{const t=String(p.ticker||p.symbol||'').toUpperCase();if(t)S.add(t)})}catch(e){}return S}
+function hbRead(tk){const H=hbBlock();return H?(H.names||[]).find(x=>x.ticker===tk)||null:null}
+function hbRes(tk,lv){const x=hbRead(tk);return{cls:'held',rank:0,word:'Held',reason:x?x.sentence:`${tk}: held; its management read is not in this check yet (it comes with the next price check or the nightly data refresh), and it is never read as an entry.`,
+  d:null,lvl:null,kind:null,px:lv&&lv.px!=null?lv.px:null,until:null,acts:[],held:x,levels_read:lv?{word:lv.word,reason:lv.reason}:null}}
+const HB_COL={'stop hit':'var(--red)','failing':'var(--red)','near the stop':'var(--red)','losing its trend':'var(--o,#e08a00)','stalled':'var(--o,#e08a00)','softening':'var(--o,#e08a00)','under water':'var(--o,#e08a00)','working':'var(--green,#2e7d32)'};
+const HB_FLAG={giveback:'gave back its gain',ma21:'closed under its 21-day',ma10:'closed under its 10-day',stalled:'gone nowhere',near_stop:'stop within 1.5%',stop_hit:'stop hit',no_stop:'no stop on file'};
+function hbLegend(lv){const sw=(col,dash)=>`<svg width="22" height="8" style="vertical-align:middle"><line x1="0" y1="4" x2="22" y2="4" stroke="${col}" stroke-width="1.6"${dash?` stroke-dasharray="${dash}"`:''}/></svg>`,it=[];
+  const add=(s,t)=>it.push(`<span style="white-space:nowrap;margin-right:12px">${s} ${E(t)}</span>`);
+  add(`<svg width="14" height="10" style="vertical-align:middle"><rect x="1" y="1" width="5" height="8" fill="var(--in)"/><rect x="8" y="3" width="5" height="6" fill="var(--out)"/></svg>`,'Price, one bar per day (green up, red down)');
+  add(sw('var(--o)','3 2'),'10-day average');add(sw('var(--goldb)'),'21-day average');
+  const nm={'Entry':'entry price','Stop':'the stop now','Best close':'best close since the entry','Trail rule':'the stop the trail rule proposes (your call)'};
+  (lv||[]).forEach(L=>add(sw(L.col,L.dash||'4 3'),nm[L.t]||L.t));add('<b style="font-size:10px">Close</b>','the last close (label on the right)');
+  add(`<svg width="14" height="10" style="vertical-align:middle"><rect x="2" y="3" width="4" height="7" fill="var(--in)" opacity=".4"/><rect x="8" y="5" width="4" height="5" fill="var(--out)" opacity=".4"/></svg>`,'volume');
+  return`<div class="small mute" style="margin:4px 0 0;line-height:1.7">${it.join('')}</div>`}
+function hbChart(x){const c=(((TRG()||{}).held_book||{}).charts||{})[x.ticker];
+  if(!c||!(c.d||[]).length)return`<p class="small" style="color:var(--red);margin:4px 0">No chart for ${E(x.ticker)} yet: it was not held at the last nightly data refresh, so its chart comes with the next refresh.</p>`;
+  const nul=c.d.map(()=>null),cc={d:c.d,o:c.o,h:c.h,l:c.l,c:c.c,v:c.v,s10:c.s10,s20:c.s21,s50:nul,s200:nul},tr=x.trail||{};
+  const lv=[{t:'Entry',p:x.entry,col:'var(--ink)',dash:'2 2'},x.stop!=null?{t:'Stop',p:x.stop,col:'var(--red)'}:null,x.best_close!=null&&x.best_close>x.entry?{t:'Best close',p:x.best_close,col:'var(--green,#2e7d32)',dash:'1 3'}:null,
+    tr.suggest!=null?{t:'Trail rule',p:tr.suggest,col:'var(--purple)'}:null].filter(Boolean);
+  return`<div style="max-width:640px">${candleSVG(cc,lv,560,220)}${hbLegend(lv)}</div>`}
+function ttHeldHtml(){const H=hbBlock(),S=hbSet(),am='var(--o,#e08a00)',red='var(--red)';
+  if(!H)return S.size?`<h4>Held book</h4><p class="small" style="color:${red};font-weight:600;margin:2px 0">The held book is not read: ${S.size} held name${S.size===1?'':'s'} (${E([...S].sort().join(', '))}), but neither the latest price check nor the nightly data refresh carries the held-book read yet (both ran before it existed). They are kept off the GO and READY lists; their management read comes with the next price check or refresh.</p>`
+    :`<h4>Held book</h4><p class="small mute" style="margin:2px 0">No held position: no open paper trade and no real stock position in the journal.</p>`;
+  const N=H.names||[],AL=H.alerts||[],PC=TRS&&TRS.premarket_confirm,src=H.src==='monitor'?(H.phase==='open'?`read live at ${H.read_at||''}`:`read at ${H.read_at||''} on the last close`):`read on the last close at the nightly data refresh (${H.read_at||''}); it is read live from the next price check`;
+  const sw=v=>v==null?'–':v;
+  const rows=N.map(x=>{const st=x.state||'not read',col=HB_COL[st]||'var(--mute)',fl=(x.flags||[]).filter(f=>f!=='ma10'||!(x.flags||[]).includes('ma21')).map(f=>HB_FLAG[f]||f),tr=x.trail||{};
+    const best=x.best_close!=null&&x.best_close<=x.entry?`${trNum(x.best_close)} <span class="mute">never closed above the entry</span>`:x.best_close!=null?`${trNum(x.best_close)} <span class="mute">${x.best_r_own!=null?ttR(x.best_r_own)+' own · ':''}${ttR(x.best_r_book)} book</span>`:'–';
+    const ma=x.ma21!=null?`<span style="${x.close_vs_ma10==='below'?'color:'+am:''}">${x.close_vs_ma10==='below'?'under':'over'} ${trNum(x.ma10)}</span> · <span style="${x.close_vs_ma21==='below'?'color:'+red+';font-weight:600':''}">${x.close_vs_ma21==='below'?'under':'over'} ${trNum(x.ma21)}</span>`:'<span style="color:'+am+'">not in hand</span>';
+    const nxt=tr.suggest!=null?`<b>proposes ${trNum(tr.suggest)}</b>${tr.acts_on==='close'?' on a close':''}`:tr.next_level!=null?`next at a close of ${trNum(tr.next_level)}`:tr.step==='trail21'?(tr.ma21!=null&&x.stop!=null&&tr.ma21<=x.stop?`stays until the 21-day (${trNum(tr.ma21)}) rises above ${trNum(x.stop)}`:'trails the 21-day'):'–';
+    return`<tr class="tt-has${fl.length?' tt-flag':''}"><td data-l=""><b>${E(x.ticker)}</b> <span class="mute small">${E(x.book||'')}</span></td><td data-l="read"><span class="tt-chip" style="background:${col}">${E(st)}</span></td>
+      <td data-l="last">${trNum(x.price)} <span class="mute">${x.price_basis==='live'?'live':'close'}</span></td><td data-l="now" style="${ttCol(x.pnl_r_book)}">${ttR(x.pnl_r_book)}${x.pnl_r_own!=null?` <span class="mute">${ttR(x.pnl_r_own)} own</span>`:''}</td>
+      <td data-l="best close">${best}</td><td data-l="given back">${x.given_back_r_book?ttR(-x.given_back_r_book)+' book':'–'}</td><td data-l="10-day · 21-day">${ma}</td><td data-l="sessions">${sw(x.sessions_held)}${x.in_session?' + today':''}</td>
+      <td data-l="stop">${x.stop!=null?trNum(x.stop):'<span style="color:'+red+'">none</span>'} <span class="${x.near_stop?'':'mute'}" style="${x.near_stop?'color:'+red+';font-weight:700':''}">${x.stop_dist_pct!=null?x.stop_dist_pct.toFixed(1)+'%':''}</span></td><td data-l="trail rule">${nxt}</td></tr>
+      <tr class="tt-sub${fl.length?' tt-flag':''}"><td colspan="10"><span style="color:var(--ink)">${E(x.sentence||'')}</span>${fl.length?` <b style="color:${am}">Flags: ${E(fl.join(', '))}.</b>`:''}
+        <details style="margin:2px 0 4px"><summary class="small" style="min-height:28px;display:block;padding:4px 0">Chart of ${E(x.ticker)}: entry, stop, best close and its 10-day and 21-day averages</summary>${hbChart(x)}</details></td></tr>`}).join('');
+  const today=(()=>{try{return trCtxNow().session_date}catch(e){return null}})(),pcOk=PC&&(!today||PC.session_date===today);
+  const cards=pcOk?(PC.cards||[]).map(c=>`<li style="margin:3px 0"><b>${E(c.ticker)}</b> <span class="mute">(${E(c.book)})</span>: ${E(c.reason)}.${(c.flags||[]).length?` <span style="color:${am}">${E(c.flags.map(f=>f.text).join(' '))}</span>`:''} <b>${E(c.ask)}</b></li>`).join(''):'';
+  const pcH=pcOk?`<p style="margin:6px 0 2px"><b>Premarket confirm (${E(PC.written_at||'')}): ${E(PC.headline||'')}</b></p>${PC.status!=='OK'?`<p class="small" style="color:${red};margin:2px 0">${E(PC.reason||'')}</p>`:''}${cards?`<ul style="margin:2px 0 4px 18px;padding:0">${cards}</ul>`:''}<p class="small mute" style="margin:2px 0">${E(PC.note||'')}</p>`
+    :`<p class="small mute" style="margin:6px 0 2px">Premarket confirm cards: one per open trade, written by the monitor's first check after 08:00 New York (21:00 SGT in winter, 20:00 SGT in summer; GitHub can start a scheduled run 5 to 30 minutes late), for you to confirm the stop before the open. None for this session yet.</p>`;
+  return`<h4>Held book · ${N.length} held · managed, never read as an entry</h4>
+  <p style="margin:4px 0 2px;font-size:15px"><b>${E(H.headline||'')}</b></p>
+  ${H.status!=='OK'?`<p class="small" style="color:${red};font-weight:600;margin:2px 0">${E(H.reason||'')}</p>`:''}
+  ${AL.length?`<p class="small" style="margin:2px 0;color:${red};font-weight:600">Alerts: ${E(AL.map(a=>a.text).join(' '))}</p>`:''}
+  ${rows?`<table class="tt-tbl hb-tbl"><thead><tr><th>Symbol</th><th>Read</th><th>Last</th><th>Now</th><th>Best close</th><th>Given back</th><th>Close vs 10-day · 21-day</th><th>Sessions</th><th>Stop</th><th>Trail rule</th></tr></thead><tbody>${rows}</tbody></table>`:''}
+  ${pcH}
+  <p class="small mute" style="margin:4px 0 0">Held book ${E(src)}. ${E((H.rules||{}).text||'')} R "own" is on the trade's own risk (entry minus its first stop); "book" is dollars over 1R ($${E(String(H.one_r||620))}).</p>`}
+function trTierOf(x){const r=x.res;if(r.cls==='held')return'held';if(r.cls==='green')return'go';if(r.cls==='red')return'broken';
   if(r.cls==='near'||['Entry test not met','Testing','Watch'].includes(r.word))return'ready';return null}   /* a cross the funnel holds stays on the board (PM, 18 Dec) */  /* 'Met, not clean' names are not READY: they stay in Details > every stock */
-function trTiers(A){const T={go:[],ready:[],broken:[],waiting:[]};Object.values(A.st).forEach(x=>{if(x.res.cls==='off')return;const k=trTierOf(x)||'waiting';T[k].push(x)});
+function trTiers(A){const T={go:[],ready:[],broken:[],waiting:[],held:[]};Object.values(A.st).forEach(x=>{if(x.res.cls==='off')return;const k=trTierOf(x)||'waiting';T[k].push(x)});
   const sl=x=>slHas(x.s.ticker)?0:1,tk=(a,b)=>a.s.ticker.localeCompare(b.s.ticker),adv=x=>x.s.aic&&x.s.aic.verdict==='ADVANCE'&&trSrcOn('AIC')?0:1,sc=x=>-trScore(x.s).n;   /* ADVANCE names first, then the most evidence */
   T.go.sort((a,b)=>adv(a)-adv(b)||sc(a)-sc(b)||sl(a)-sl(b)||tk(a,b));T.broken.sort((a,b)=>adv(a)-adv(b)||sc(a)-sc(b)||sl(a)-sl(b)||tk(a,b));
   T.ready.sort((a,b)=>adv(a)-adv(b)||sc(a)-sc(b)||(a.res.d??99)-(b.res.d??99)||sl(a)-sl(b)||tk(a,b));T.waiting.sort((a,b)=>adv(a)-adv(b)||sc(a)-sc(b)||(a.res.d??99)-(b.res.d??99)||tk(a,b));return T}
@@ -2459,6 +2510,7 @@ const TT_CSS=`.tt{font-variant-numeric:tabular-nums}.tt .k{font-size:10.5px;text
 .tt-tbl td{padding:5px 8px 5px 0;border-bottom:1px solid var(--border);vertical-align:top;white-space:nowrap}.tt-tbl td.w{white-space:normal;min-width:180px}
 .tt-tbl tr.tt-has td{border-bottom:0}.tt-tbl tr.tt-sub td{white-space:normal;color:var(--mute);font-size:12px;padding-top:0}
 .tt-tbl tr.tt-flag td:first-child{box-shadow:inset 3px 0 0 var(--o,#e08a00);padding-left:7px}.tt-tbl tr.tt-now td{font-weight:700;color:var(--ink)}
+.hb-tbl td{white-space:normal}.hb-tbl td:first-child,.hb-tbl td:nth-child(2){white-space:nowrap}@media(max-width:760px){.hb-tbl tr.tt-sub td{display:block;max-width:100%;box-sizing:border-box}}
 .tt-chip{display:inline-block;padding:0 6px;border-radius:8px;font-size:10.5px;font-weight:700;color:#fff}
 @media(max-width:760px){.tt-tbl thead{display:none}.tt-tbl,.tt-tbl tbody,.tt-tbl tr{display:block}.tt-tbl tr{border-bottom:1px solid var(--border);padding:6px 0}.tt-tbl tr.tt-has{border-bottom:0;padding-bottom:0}
 .tt-tbl td{display:inline-block;border:0;padding:1px 12px 1px 0;white-space:normal}.tt-tbl td.w{display:block;min-width:0}.tt-tbl td[data-l]:before{content:attr(data-l)' ';color:var(--mute);font-size:11px}
@@ -2489,7 +2541,8 @@ function ttLiveHtml(R){const L=TRS.live_market,w=TRS.weather||{},am='var(--o,#e0
     <p class="small mute" style="margin:2px 0">${E(S.line||'')} Green = up on the day or ahead of the S&amp;P; red = down or behind.</p>`:(S.reason&&!notOpen?`<p class="small" style="color:var(--red)">${E(S.reason)}</p>`:'')}
   ${sr?`<p class="small" style="margin:4px 0;${srBad?'color:'+(sr.live_status!=='OK'?'var(--red)':am)+';font-weight:600':''}">${E(sr.line)}</p>`:''}`}
 function ttStopSp(px,stop,b,sp){if(!(px&&stop&&b&&sp)||b<0.2||stop>=px)return null;const f=(stop/px-1)/b;return-f*100<=10?sp*(1+f):null}   /* mirrors radius.stop_in_sp */
-function trTerminalHtml(){if(!TRS)return'';
+function trTerminalHtml(){if(!TRS)return`<style>${TT_CSS}</style><details class="panel tt" id="trb-rv-d" open><summary style="flex-wrap:wrap;gap:2px 10px"><b>Trigger terminal</b><span class="small mute" style="font-weight:400">held book · the latest price check is not loaded</span></summary>
+  <p class="small" style="color:var(--red);margin:6px 0">${E(TRNOTE||'The latest price check is not loaded.')} The held book below is the last close's, from the nightly data refresh; triggers, review and radius come with the price check.</p>${ttHeldHtml()}</details>`;
   const R=trRv(),RD=TRS.radius&&TRS.radius.status==='OK'?TRS.radius:null,P=TRS.paper||{},M=P.marks||{},S=P.summary||{},F=(TRS.flag||{}),ok='var(--green,#2e7d32)',am='var(--o,#e08a00)';
   const A=trAll(),T=trTiers(A),sp=RD?RD.sp:F.sp_now,dn=RD&&RD.down,up=RD&&RD.up,NB=(RD&&RD.names)||{},W=((R||{}).book||{}).watch||{},WF=W.flags||{};
   const miss=[];if(!R)miss.push(TRS.review&&TRS.review.reason?'GO review: '+TRS.review.reason:'GO review not in this check');if(!RD)miss.push('Impact radius: '+((TRS.radius||{}).reason||'not in this check (the monitor adds it from its next run)'));
@@ -2541,6 +2594,7 @@ function trTerminalHtml(){if(!TRS)return'';
       +(f||(m.trail||{}).suggest!=null?`<tr class="tt-sub${f?' tt-flag':''}"><td colspan="10">${f?`<b style="color:${am}">Look: ${E(f.join('; '))}</b>`:''}${(m.trail||{}).suggest!=null?`${f?' · ':''}<b>trail rule: raise the stop to ${trNum(m.trail.suggest)}</b>`:''}</td></tr>`:'')}).join('');
   const hl=[R?R.headline:null,RD?RD.headline:null].filter(Boolean);
   return`<style>${TT_CSS}</style><details class="panel tt" id="trb-rv-d" open><summary style="flex-wrap:wrap;gap:2px 10px"><b>Trigger terminal</b><span class="small mute" style="font-weight:400">triggers · execution review · levels · impact radius · checked ${E(TRS.checked_at||'')}</span></summary>
+  ${ttHeldHtml()}
   ${miss.length?`<p class="small" style="color:var(--red);margin:6px 0">${E(miss.join(' '))}</p>`:''}
   ${hl.length?`<p style="margin:8px 0 2px;font-size:15px"><b>${E(hl[0])}</b></p>${hl[1]?`<p style="margin:2px 0">${E(hl[1])}</p>`:''}`:''}
   ${R&&R.quotes_note?`<p class="small" style="margin:2px 0;color:${am}">${E(R.quotes_note)}</p>`:''}
@@ -2592,8 +2646,8 @@ function trBoardHtml(A){const T=trTiers(A),chg=trChangedSet();['go','ready','bro
     tier=(k,name)=>n(k)?`<div class="tier tier-${k}"><div class="tier-h">${name} ${n(k)}</div><div class="tiles">${T[k].map(x=>trTileWrap(x,k)).join('')}</div></div>`:`<div class="tier-none"><b>${name}</b> none</div>`;
   if(!TRC.monitoring)return'<div class="tier-none"><b>Monitoring is switched off.</b> Nothing is being watched.</div>';
   if(!A.watched.some(t=>t.scope!=='market'))return`<div class="tier-none"><b>No stock is being watched.</b> ${trStockSrcOn()&&trModeEff()==='shortlist'?'Your shortlist is empty: choose Everything above, or send names to the shortlist.':'Switch a stock module on in Control.'}</div>`;
-  const NM={go:'GO',ready:'READY',broken:'BROKEN',waiting:'WAITING'};
-  return`<div class="tbd-head"><span class="tbd-sum">${show.map(k=>NM[k]+' '+n(k)).join(' · ')}</span>${trvActive()?'<span class="small mute">filtered: a view only, Control still decides what is watched</span>':''}</div>${show.map(k=>tier(k,NM[k])).join('')}`}
+  const NM={go:'GO',ready:'READY',broken:'BROKEN',waiting:'WAITING'},HN=T.held.length?`<div class="tier-none"><b>HELD ${T.held.length}</b> ${E(T.held.map(x=>x.s.ticker).join(', '))}: managed in the held book at the top of the Trigger terminal, never read as an entry.</div>`:'';
+  return`<div class="tbd-head"><span class="tbd-sum">${show.map(k=>NM[k]+' '+n(k)).join(' · ')}</span>${trvActive()?'<span class="small mute">filtered: a view only, Control still decides what is watched</span>':''}</div>${show.map(k=>tier(k,NM[k])).join('')}${HN}`}
 function trWatchingMuted(A){const w=A.watched.filter(t=>t.scope!=='market'),names=new Set(w.map(t=>t.ticker)).size;return`Watching ${names} name${names===1?'':'s'} · ${w.length} level${w.length===1?'':'s'}`}
 /* redraw the strip and tiles in place (no page reload); a tile whose tier changed since the last draw flips */
 function trBoardUpdate(){const sEl=document.getElementById('trb-strip'),bEl=document.getElementById('trb-board');if(!sEl||!bEl||!TRG())return;{const rv=document.getElementById('trb-review');if(rv){const o=document.getElementById('trb-rv-d'),op=o?o.open:true,h=trTerminalHtml();if(rv.dataset.h!==h){rv.dataset.h=h;rv.innerHTML=h;const d=document.getElementById('trb-rv-d');if(d)d.open=op}}}{const as=document.getElementById('tr-arm-st');if(as)as.innerHTML=trArmState()}
@@ -2973,6 +3027,12 @@ function ppEntrySes(iso){if(!iso)return null;const t=new Date(iso);if(isNaN(t))r
   let d=`${p.year}-${p.month}-${p.day}`;if((+p.hour%24)*60+(+p.minute)>=960||!ppIsSes(d)){do{d=ppNextDay(d)}while(!ppIsSes(d))}return d}
 function ppRiskLabel(r){if(r==null)return null;if(Math.abs(r-.5)<=.06)return'½R';if(Math.abs(r-1)<=.08)return'1R';return ppRnd(r,2).toFixed(2)+'R'}
 function ppPrior(P,f){for(const p of P||[])if(p&&f(p))return p;return null}
+/* the first session the CURRENT stop applies to (mirrors paper.stop_session, PM 18 Dec): a raised stop is never 'hit' by bars from before the raise */
+const PP_MONS={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+function ppStopSes(t,es){const st=ppF(t.stop),ist=ppF(t.initial_stop);if(ist==null||st==null||st<=ist+0.005)return es;if(t.stop_set_at_iso)return ppEntrySes(t.stop_set_at_iso);
+  const rx=/stop raised from [0-9.]+ to ([0-9.]+)[^;]*?(\w{3} \d{1,2} \w{3} \d{2}:\d{2}) SGT/g;let h=null,m;const lf=String(t.levels_from||'');while((m=rx.exec(lf)))if(Math.abs(parseFloat(m[1].replace(/\.$/,''))-st)<0.005)h=m;if(!h)return null;
+  const[,dd,mon,hm]=h[2].split(' '),mi=PP_MONS[mon];if(!mi)return null;let y=+(String(t.entered_at_iso||'').slice(0,4))||new Date().getFullYear();if(t.entered_at_iso&&mi<+String(t.entered_at_iso).slice(5,7))y+=1;
+  return ppEntrySes(`${String(y).padStart(4,'0')}-${String(mi).padStart(2,'0')}-${String(+dd).padStart(2,'0')}T${hm}:00+08:00`)}
 function ppMark(t,q,ctx,priors,r1){r1=+(r1||PP_R1);ctx=ctx||{};
   const tk=String(t.ticker||'').toUpperCase(),sh=ppF(t.shares),en=ppF(t.entry),stop=ppF(t.stop),bp=ppF(t.buy_point),tg=ppF(t.target),fo=ppF(t.first_overhead),on=t.stop_on==='close'?'close':'trade',es=ppEntrySes(t.entered_at_iso);
   const risk=(en!=null&&stop!=null&&sh!=null)?(en-stop)*sh:null,rr=risk!=null?risk/r1:null,sfe=(en!=null&&stop!=null&&en)?(en-stop)/en*100:null;
@@ -2985,13 +3045,13 @@ function ppMark(t,q,ctx,priors,r1){r1=+(r1||PP_R1);ctx=ctx||{};
   if(px==null){const p=ppPrior(priors,p=>same(p)&&p.state==='open');if(p)return Object.assign({},p,{stale:true,note:`no price at this check; this is the mark of ${p.marked_at}`});
     m.state='no_price';m.sentence=`${tk}: no price at this check, so it is not marked.`;return m}
   if(es&&qd&&qd<es){m.state='before_entry';m.price_date=qd;m.sentence=`${tk} was entered in the ${ppDay(es)} session; the last price in hand is from ${ppDay(qd)}, so it is not marked yet.`;return m}
-  const hi=ppF(q.high),lo=ppF(q.low),pc=ppF(q.prev_close),bars=(q.bars||[]).filter(b=>!es||b.d>=es),pnl=(px-en)*sh;
+  const hi=ppF(q.high),lo=ppF(q.low),pc=ppF(q.prev_close),bars=(q.bars||[]).filter(b=>!es||b.d>=es),pnl=(px-en)*sh,ss=ppStopSes(t,es)||qd,sbars=bars.filter(b=>!ss||b.d>=ss),okOn=h=>!ss||typeof h.on!=='string'||h.on.slice(0,2)!=='20'||h.on>=ss;
   Object.assign(m,{state:'open',price:ppRnd(px),price_date:qd,basis:({open:'live',premarket:'last close'})[ctx.phase]||'close',pnl_usd:ppRnd(pnl),pnl_r:ppRnd(pnl/r1),pnl_pct:ppRnd((px/en-1)*100,1),stop_dist_pct:ppRnd((px-stop)/px*100,1)});
   let hit=null;
-  if(on==='trade'){const b=bars.find(b=>b.l!=null&&b.l<stop);if(b)hit={state:'HIT',on:b.d,price:b.l};else if(lo!=null&&lo<stop)hit={state:'HIT',on:qd,price:lo};else if(px<stop)hit={state:'HIT',on:qd,price:px}}
-  else{const b=bars.find(b=>b.c!=null&&b.c<stop);if(b)hit={state:'HIT_CLOSE',on:b.d,price:b.c};else if((ctx.phase==='closed'||ctx.phase==='premarket')&&px<stop)hit={state:'HIT_CLOSE',on:qd,price:px};
+  if(on==='trade'){const b=sbars.find(b=>b.l!=null&&b.l<stop);if(b)hit={state:'HIT',on:b.d,price:b.l};else if(lo!=null&&lo<stop)hit={state:'HIT',on:qd,price:lo};else if(px<stop)hit={state:'HIT',on:qd,price:px}}
+  else{const b=sbars.find(b=>b.c!=null&&b.c<stop);if(b)hit={state:'HIT_CLOSE',on:b.d,price:b.c};else if((ctx.phase==='closed'||ctx.phase==='premarket')&&px<stop)hit={state:'HIT_CLOSE',on:qd,price:px};
     else if(ctx.phase==='open'&&pc!=null&&qd&&es&&qd>es&&pc<stop)hit={state:'HIT_CLOSE',on:'the previous session',price:pc}}
-  if(!hit){const p=ppPrior(priors,p=>same(p)&&(p.stop_state==='HIT'||p.stop_state==='HIT_CLOSE'));if(p){hit=Object.assign({},p.stop_hit||{});hit.state=p.stop_state}}
+  if(!hit){const p=ppPrior(priors,p=>same(p)&&(p.stop_state==='HIT'||p.stop_state==='HIT_CLOSE')&&okOn(p.stop_hit||{}));if(p){hit=Object.assign({},p.stop_hit||{});hit.state=p.stop_state}}
   if(hit){const p=ppPrior(priors,p=>same(p)&&p.stop_state===hit.state&&p.stop_hit);m.stop_state=hit.state;m.stop_hit={on:hit.on??null,price:ppRnd(ppF(hit.price)),at:(p&&p.stop_hit.at)||ctx.at||null}}
   else if(on==='close'&&ctx.phase==='open'&&px<stop)m.stop_state='UNDER';else m.stop_state='OK';
   let conf=bp==null?{state:'none'}:{state:'unknown',session:es};
@@ -3005,8 +3065,9 @@ function ppMark(t,q,ctx,priors,r1){r1=+(r1||PP_R1);ctx=ctx||{};
     if(bh||(hi!=null&&hi>=tg)||px>=tg)m.target_hit={on:bh?bh.d:qd,price:ppRnd(bh?bh.h:Math.max(hi??px,px))};
     else{const p=ppPrior(priors,p=>p.target===tg&&p.target_hit);if(p)m.target_hit=p.target_hit}}
   if(fo!=null){m.first_overhead=fo;m.overhead_dist_pct=ppRnd((fo/px-1)*100,1)}
-  const closes=bars.map(b=>b.c);if((ctx.phase==='closed'||ctx.phase==='premarket')&&qd&&(!es||qd>=es)&&!bars.some(b=>b.d===qd))closes.push(px);
-  const ac=(q.bars||[]).map(b=>b.c).filter(c=>c!=null),ma21=ac.length>=PP_MA_DAYS?ac.slice(-PP_MA_DAYS).reduce((a,c)=>a+c,0)/PP_MA_DAYS:null;
+  let closes=bars.map(b=>b.c);const H=q.hist||null;if(H){const have=new Set(bars.map(b=>b.d));closes=[...H.filter(b=>b.c!=null&&(!es||b.d>=es)&&!have.has(b.d)).map(b=>[b.d,b.c]),...bars.map(b=>[b.d,b.c])].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(x=>x[1])}
+  if((ctx.phase==='closed'||ctx.phase==='premarket')&&qd&&(!es||qd>=es)&&![...bars,...(H||[])].some(b=>b.d===qd))closes.push(px);
+  const ac=(H||q.bars||[]).map(b=>b.c).filter(c=>c!=null),ma21=ac.length>=PP_MA_DAYS?ac.slice(-PP_MA_DAYS).reduce((a,c)=>a+c,0)/PP_MA_DAYS:null;
   m.trail=ppTrail(t,m,closes,ma21,priors);
   m.sentence=ppSentence(tk,m,stop,on,tg,fo);return m}
 function ppSentence(tk,m,stop,on,tg,fo){const pct=m.pnl_pct,isd=x=>!!x&&String(x).slice(0,2)==='20';
@@ -3246,7 +3307,7 @@ async function trLoad(quiet){trMoneyLoad();const ctl=new AbortController(),tm=se
   if(quiet&&ok){TR_DRAWN_OTHER();trChipCount();if((location.hash||'').slice(1)==='triggers')trBoardUpdate()}else if(!quiet)trRedraw()}
 /* the other Trigger page redraws on its next visit; the Monitor board updates in place */
 function TR_DRAWN_OTHER(){drawn['trig-control']=0}
-window.AQE_TR={pmPrice:trPmPrice,pmRec:trPmRec,pmLine:tk=>trPmLine({ticker:tk}),watchedNames:()=>new Set(trAll().watched.filter(t=>t.scope!=='market').map(t=>t.ticker)).size,next:trNext,load:trLoad,phase:trPhaseNow,evaluate:trEvaluate,stock:tk=>trAll().st[tk].res,mcp:()=>TRMCP};  /* read by the browser check */
+window.AQE_TR={pmPrice:trPmPrice,pmRec:trPmRec,pmLine:tk=>trPmLine({ticker:tk}),watchedNames:()=>new Set(trAll().watched.filter(t=>t.scope!=='market').map(t=>t.ticker)).size,next:trNext,load:trLoad,phase:trPhaseNow,evaluate:trEvaluate,stock:tk=>{const x=trAll().st[tk];return x.lv||x.res},mcp:()=>TRMCP};  /* read by the browser check */
 setInterval(()=>{if(!document.hidden)trLoad(true)},60000);
 setInterval(()=>{if(!document.hidden&&(location.hash||'').slice(1)==='triggers'&&TRS)trBoardUpdate()},30000);
 /* the shortlist is mirrored to the artifact database (collection "shortlist") so the cloud can read it; the browser copy stays the fallback */
@@ -3580,13 +3641,15 @@ function dshHeldCard(){const B=dshBook(),f=DSHHELD,rows=B.filter(b=>f==='all'||b
   const btn=(k,l)=>`<button type="button" class="dsh-seg${f===k?' on':''}" data-dshheld="${k}">${l}</button>`;
   const head=`<div class="dsh-segs">${btn('paper','Paper')}${btn('real','Real')}${btn('all','All')}</div>`;
   const tot=rows.filter(b=>b.pnl!=null).reduce((a,b)=>a+b.pnl,0),hit=rows.filter(b=>b.stopState==='HIT'||b.stopState==='HIT_CLOSE').map(b=>b.tk);
+  const HB=hbBlock();
   let h=`<p class="dsh-call"><b>${rows.length} position${rows.length===1?'':'s'} held${f==='all'?'':' ('+f+')'}, together ${dshR(tot/r1,1)} (${dshUsd(tot,1)}).</b>${hit.length?` <span class="dsh-dn"><b>Stop hit: ${E(hit.join(', '))}.</b></span>`:' No stop is hit.'}</p>`;
+  if(rows.length)h+=HB?`<p class="small" style="margin:2px 0 6px"><b>Held book:</b> ${E(HB.headline||'')}${HB.status!=='OK'?` <span class="dsh-dn">${E(HB.reason||'')}</span>`:''}</p>`:`<div class="dsh-loud">The held book (the management read of each held name) is not in the latest price check or the nightly data refresh yet: it comes with the next one.</div>`;
   if(rows.length)h+=`<div class="dsh-scroll"><table class="dsh-t"><thead><tr><th>Book</th><th>Ticker</th><th class="num">Shares</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Price</th><th class="num">P&amp;L</th><th class="num">R</th><th class="num">To stop</th><th class="num">Risk</th><th>Confirmed on the close</th><th>Sector · industry</th></tr></thead><tbody>${rows.map(b=>{const sc=dshSec(b.tk),c=b.conf||{},st=b.stopState;
     const cf=c.state==='yes'?`<span class="dsh-up"><b>Yes</b></span> <span class="mute">${dshPx(c.close)} on ${E(ppDay(c.session))}</span>`:c.state==='no'?`<span style="color:var(--o)"><b>No</b></span> <span class="mute">${dshPx(c.close)} under ${dshPx(b.m&&b.m.buy_point)}</span>`:c.state==='pending'?'<span class="mute">the close decides</span>':c.state==='none'?'<span class="mute">no buy point</span>':'<span class="mute">–</span>';
     const flag=st==='HIT'||st==='HIT_CLOSE'?' <b class="dsh-dn">STOP HIT</b>':st==='UNDER'?' <b style="color:var(--o)">under</b>':'';
     return`<tr${flag?' class="dsh-hit"':''}><td><span class="chip ${b.book==='Paper'?'c-n':'c-y'}" style="font-size:11px;padding:1px 7px">${b.book}</span></td><td>${dshLk(b.book==='Paper'?'#triggers':'#stages','<b class="dsh-tkr">'+E(b.tk)+'</b>',b.book==='Paper'?'Paper book on the Monitor':'Held book on Stage weather')}${dshErn(b.tk)}</td><td class="num">${E(b.sh)}</td><td class="num">${dshPx(b.entry)}</td><td class="num">${b.stop!=null?dshPx(b.stop):'<span class="dsh-dn">none</span>'}${flag}</td>
       <td class="num">${dshK('hp-'+b.book+b.tk,b.price,b.price!=null?dshPx(b.price):'–')}<div class="dsh-sub">${E(b.by==='page'||b.by==='live'?'live':b.by==='monitor'?'monitor':b.by==='journal'?'journal mark':'last close')}</div></td><td class="num">${dshK('hl-'+b.book+b.tk,b.pnl,b.pnl!=null?dshCol(b.pnl,dshUsd(b.pnl,1)):'–')}</td><td class="num">${b.pr!=null?dshCol(b.pr,dshR(b.pr,1)):'–'}</td>
-      <td class="num">${b.dist!=null?`${b.dist.toFixed(1)}%`:'–'}</td><td class="num">${b.risk!=null?`${dshUsd(b.risk)} <span class="mute">${ppRiskLabel(b.riskR)||''}</span>`:'–'}</td><td class="small">${cf}</td><td class="small">${E(sc.sector||'–')}<div class="dsh-sub">${E(sc.industry||'')}</div></td></tr>`}).join('')}</tbody></table></div>`;
+      <td class="num">${b.dist!=null?`${b.dist.toFixed(1)}%`:'–'}</td><td class="num">${b.risk!=null?`${dshUsd(b.risk)} <span class="mute">${ppRiskLabel(b.riskR)||''}</span>`:'–'}</td><td class="small">${cf}</td><td class="small">${E(sc.sector||'–')}<div class="dsh-sub">${E(sc.industry||'')}</div></td></tr>`+(()=>{const x=hbRead(b.tk);return`<tr class="dsh-hbrow"><td></td><td colspan="11" class="small" style="padding-top:0;white-space:normal;${x&&['failing','stop hit','near the stop'].includes(x.state)?'color:var(--red)':''}">${x?E(x.sentence):'<span class="mute">Management read not in hand yet (next price check or nightly refresh).</span>'}</td></tr>`})()}).join('')}</tbody></table></div>`;
   if(f!=='real'&&!P)h+=`<div class="dsh-loud">The paper book could not be read: ${E(TRFAIL.status||'no paper file on GitHub and none in triggers.js')}.</div>`;
   if(f!=='paper'){const age=J.latest_date?Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(J.latest_date))/864e5):null;
     if(J.status!=='OK')h+=`<div class="dsh-loud">The trade journal did not load: ${E(J.reason||'not in data.json')}.</div>`;

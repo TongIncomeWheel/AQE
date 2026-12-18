@@ -25,6 +25,7 @@ import tier as T  # noqa: E402
 import candidates as CD  # noqa: E402
 import armed as AR  # noqa: E402
 import paper as P  # noqa: E402
+import held as HB  # noqa: E402
 import stages as SG  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
@@ -383,10 +384,18 @@ def build(write: bool = True) -> dict:
     except Exception as exc:  # noqa: BLE001
         book["flag"] = {"status": "MISSING", "reason": f"the market card could not be built: {type(exc).__name__}: {exc}"}
     # the PM's paper book (PM, 8 Dec), marked on the last close the same way the monitor marks it on every check (paper.py: one function)
+    pdoc_info = P.read_remote()
     try:
-        book["paper"] = P.book_block(charts, stocks, book["built_at"], book["built_at_iso"])
+        book["paper"] = P.book_block(charts, stocks, book["built_at"], book["built_at_iso"], doc_info=pdoc_info)
     except Exception as exc:  # noqa: BLE001
         book["paper"] = {"status": "MISSING", "reason": f"The paper book could not be marked at the data refresh ({type(exc).__name__}: {exc}).", "trades": None, "marks": {}}
+    # THE HELD BOOK (PM, 18 Dec): the management read of every held name on the last close; the monitor reads it live at every check
+    try:
+        book["held_book"] = HB.book_block(charts, book["paper"], pdoc_info[0], pdoc_info[1], HB.read_journal(), book["session"], book["built_at"],
+                                          book["built_at_iso"], panel_charts=CD.panel_charts)
+    except Exception as exc:  # noqa: BLE001
+        book["held_book"] = {"status": "MISSING", "reason": f"The held book could not be read at the data refresh ({type(exc).__name__}: {exc}).",
+                             "names": [], "alerts": [], "real_positions": None}
     status = {"items": items_at_build}
     # the funnel's book-level read (PM, 18 Dec): the money table at the close, the close's weather, the rule in words, and who passes it
     cs = [v["stock"] for v in book["candidates"]["names"].values() if "std" not in v]
