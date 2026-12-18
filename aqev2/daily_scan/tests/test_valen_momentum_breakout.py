@@ -1,0 +1,156 @@
+"""Valen's Momentum Breakout as written (setups.grade_momentum_breakout), his four-condition parabolic warning, and the
+night-before Execution List (execution_list.py)."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+HERE = Path(__file__).resolve()
+sys.path.insert(0, str(HERE.parents[1]))
+sys.path.insert(0, str(HERE.parents[2]))
+import execution_list as EL  # noqa: E402
+import setups as SU  # noqa: E402
+
+PANEL = HERE.parents[2] / "data" / "panel_daily.parquet"
+
+
+def frame(o, h, l_, c, v):
+    n = len(c)
+    return pd.DataFrame({"date": pd.bdate_range("2025-01-01", periods=n), "open": o, "high": h, "low": l_, "close": c, "volume": v})
+
+
+def base_chart(base_vol=0.6e6, base_lows=None):
+    """Slow riser, a 45% pole over 35 sessions on volume, then an 8-session base: highs easing, lows and closes rising,
+    narrow quiet days, the last day down (MB 56-67)."""
+    c = list(40 * np.cumprod(np.full(200, 1.001)))
+    o, h, l_, v = [x * 0.999 for x in c], [x * 1.02 for x in c], [x * 0.98 for x in c], [1e6] * 200
+    for _ in range(35):
+        p = c[-1]
+        o.append(p * 1.001); c.append(p * 1.011); h.append(p * 1.045); l_.append(p * 0.975); v.append(1.5e6)
+    top = max(h)
+    hs = [top * x for x in (0.995, 0.993, 0.991, 0.988, 0.985, 0.982, 0.979, 0.971)]
+    ls = base_lows or [top * x for x in (0.950, 0.952, 0.954, 0.956, 0.958, 0.960, 0.962, 0.964)]
+    cs = [top * x for x in (0.962, 0.964, 0.966, 0.968, 0.970, 0.972, 0.975, 0.974)]
+    for a, b_, cc in zip(hs, ls, cs):
+        o.append((a + b_) / 2); h.append(a); l_.append(b_); c.append(cc); v.append(base_vol)
+    return frame(o, h, l_, c, v)
+
+
+def test_ready_base_reads_his_checklist_with_the_line_as_trigger():
+    g = SU.grade_momentum_breakout(SU.Bars(base_chart()))
+    assert g is not None and g["setup"] == "Momentum breakout"
+    assert g["status"] == "READY", g["fails"]
+    assert g["pole_pct"] >= SU.MB_POLE_MIN_PCT
+    assert g["pivot"] < g["top_of_base"]                 # the line across falling base highs sits under the top (PB 478)
+    assert g["lod_floor"] == pytest.approx(g["pivot"] - g["atr"], abs=0.02)
+    rules = " ".join(x["rule"] for x in g["checks"])
+    for cite in ("MB 56", "MB 60", "MB 61", "MB 63", "MB 64", "MB 67", "PB 979"):
+        assert cite in rules
+
+
+def test_no_pole_no_setup():
+    df = base_chart()
+    flat = frame(*(np.full(len(df), 50.0) for _ in range(4)), np.full(len(df), 1e6))
+    assert SU.grade_momentum_breakout(SU.Bars(flat)) is None
+
+
+def test_loud_volume_in_the_base_fails_dry_up():
+    g = SU.grade_momentum_breakout(SU.Bars(base_chart(base_vol=3e6)))
+    assert g["status"] == "WATCH"
+    assert any("Volume drying up" in f for f in g["fails"])
+
+
+def test_lower_lows_fail_higher_lows():
+    df = base_chart()
+    top = float(df["high"].max())
+    lows = [top * x for x in (0.950, 0.952, 0.954, 0.956, 0.958, 0.960, 0.962, 0.959)]
+    g = SU.grade_momentum_breakout(SU.Bars(base_chart(base_lows=lows)))
+    assert any("Higher lows" in f for f in g["fails"])
+
+
+def test_trigger_day_grades_with_low_of_day_stop():
+    df = base_chart()
+    g0 = SU.grade_momentum_breakout(SU.Bars(df))
+    line, last = g0["pivot"], df.iloc[-1]
+    day = {"date": df["date"].iloc[-1] + pd.offsets.BDay(1), "open": line * 0.995, "high": line * 1.06,
+           "low": line * 0.99, "close": line * 1.055, "volume": 3e6}
+    g = SU.grade_momentum_breakout(SU.Bars(pd.concat([df, pd.DataFrame([day])], ignore_index=True)))
+    assert g["status"] == "TRIGGERED", g["fails"]
+    assert g["stop"] == pytest.approx(line * 0.99 - 0.01, abs=0.01)
+    assert any(x["rule"].startswith("Trigger day: Volume above the day before") for x in g["checks"])
+    assert last["close"] < line * 1.06
+
+
+def test_trendline_is_flat_when_highs_do_not_fall():
+    h = np.array([10.0, 9.5, 10.0, 9.8])
+    assert SU.mb_trendline(h, 0, 3) == (0.0, 10.0)
+    slope, nxt = SU.mb_trendline(np.array([10.0, 9.8, 9.7]), 0, 2)
+    assert slope == pytest.approx(-0.15) and nxt == pytest.approx(9.55)
+
+
+def parabolic_chart(crack: bool):
+    c = [20.0 + 0.01 * i for i in range(80)]
+    for _ in range(18):
+        c.append(c[-1] * 1.045)          # a vertical run, the last 18 sessions all up
+    h = [x * 1.01 for x in c]
+    l_ = [x * 0.99 for x in c]
+    o = [x * 0.995 for x in c]
+    v = [1e6] * len(c)
+    if crack:                            # a big red bar: opens high, closes under the prior close, range over a daily range
+        p = c[-1]
+        o.append(p * 1.005); h.append(p * 1.008); l_.append(p * 0.90); c.append(p * 0.92); v.append(3e6)
+    return frame(o, h, l_, c, v)
+
+
+def test_parabolic_needs_all_four_of_his_conditions():
+    assert SU.warn_parabolic(SU.Bars(parabolic_chart(crack=False))) is None      # run, streak, stretch, but no crack
+    w = SU.warn_parabolic(SU.Bars(parabolic_chart(crack=True)))
+    assert w is not None and w["status"] == SU.CRACKED
+    assert all(x["result"] == SU.PASS for x in w["checks"])
+    assert all("v1 proposal line 98" in x["rule"] for x in w["checks"])
+
+
+def test_execution_list_and_premarket_confirm():
+    rows = [{"ticker": "AAA", "name": "A", "sector": "Tech", "close": 99.0, "dollar_vol_m": 1500.0, "no_buy": [], "warnings": [],
+             "layers": {"groups": {"ok": True}, "leader": {"ok": True}},
+             "momentum_breakout": {"status": "READY", "pivot": 100.0, "atr": 3.0, "swing_stop": 95.0, "lod_floor": 97.0,
+                                   "top_of_base": 104.0, "base_sessions": 8, "pole_pct": 45.0, "checks": []}},
+            {"ticker": "BBB", "close": 10.0, "momentum_breakout": {"status": "WATCH"}},
+            {"ticker": "CCC", "close": 49.0, "dollar_vol_m": 60.0, "no_buy": ["earnings in 2 sessions"], "warnings": [],
+             "layers": {"groups": {"ok": False}, "leader": {"ok": True}},
+             "momentum_breakout": {"status": "READY", "pivot": 50.0, "atr": 2.0, "swing_stop": 47.0, "lod_floor": 48.0, "checks": []}}]
+    ex = EL.build(rows, "2026-12-17")
+    assert [x["ticker"] for x in ex["names"]] == ["AAA", "CCC"] and ex["clean"] == 1 and ex["armed"] is False
+    a = ex["names"][0]
+    assert a["trigger"] == 100.0 and a["skip_floor"] == 97.0 and a["swing_stop_ranges"] == pytest.approx(1.67, abs=0.01)
+    assert a["past_buy_limit"] == 105.0 and a["over_1bn"] is True
+    q = EL.premarket_confirm(ex, {"AAA": 101.0, "CCC": None})
+    assert q[0]["state"] == "confirmed" and q[-1]["state"] == "not read" and "check by hand" in q[-1]["line"]
+    assert EL.premarket_confirm(ex, {"AAA": 106.0, "CCC": 49.0})[0]["state"] == "waiting"
+    assert any(x["state"] == "stretched" for x in EL.premarket_confirm(ex, {"AAA": 106.0, "CCC": 49.0}))
+
+
+def test_momentum_breakout_is_not_a_best_setup_so_not_in_the_trigger_book():
+    import entry_scanner as ES  # noqa: PLC0415
+    assert ES.MB_IN_BEST is False
+    assert ES.family("Momentum breakout") == "Momentum breakout"
+    assert ES.STOP_LIMITS["Momentum breakout"] == SU.MB_STOP_MAX_ATR == 1.0
+
+
+@pytest.mark.skipif(not PANEL.exists(), reason="AQEv2 price file not present (gitignored)")
+def test_real_file_three_names_on_17_dec():
+    p = pd.read_parquet(PANEL)
+    p["date"] = pd.to_datetime(p["date"])
+    if p["date"].max() < pd.Timestamp("2026-12-17"):
+        pytest.skip("price file older than 17 Dec 2026")
+    read = {}
+    for tk in ("BB", "PANW", "NTSK"):
+        df = p[(p["ticker"] == tk) & (p["date"] <= "2026-12-17")].sort_values("date").tail(400)
+        read[tk] = SU.grade_momentum_breakout(SU.Bars(df))
+    assert read["BB"] is None                                   # new highs every day: no base
+    assert read["PANW"]["status"] == "READY" and read["PANW"]["pivot"] == pytest.approx(464.84)
+    assert read["NTSK"]["status"] == "WATCH"

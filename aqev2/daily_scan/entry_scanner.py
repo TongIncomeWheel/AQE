@@ -68,6 +68,7 @@ import leader_ticks as LT  # noqa: E402  (the four yes/no readings, one definiti
 import weekend_scan as WS  # noqa: E402  (the daily routine's gates and buckets on this list, PM 7 Dec)
 import leadership as LP  # noqa: E402  (the leadership pass: short-term leading groups, PM 17 Dec)
 import growth as GR  # noqa: E402  (his growth and top-gainers scans, his earnings read; Valen conformance 18 Dec)
+import execution_list as EL  # noqa: E402  (Valen's night-before Execution List for his Momentum Breakout, PM 18 Dec)
 
 PANEL = AQ / "data" / "panel_daily.parquet"
 UNIVERSE = AQ / "data" / "universe.json"
@@ -86,10 +87,12 @@ CATALYST_GAP = 0.10             # a 10%+ gap (HB_EP_GAP_MIN_PCT)
 CATALYST_EARN_DAY = 0.04        # or a 4%+ day's RANGE on an earnings date (EP checklist: "earnings-day range expansion"; divisor ours)
 # Each set-up's stop limit, in daily ranges. His no-buy list: "The stop is more than one daily range away" (PB 985), for every
 # trade. The episodic pivot keeps its own checklist's 1.5 (EP png; handbook) until the PM rules on 1.0 vs 1.5.
-STOP_LIMITS = {"Undercut and rally": 1.0, "Episodic pivot": 1.5, "VCP": 1.0, "High tight flag": 1.0}
+STOP_LIMITS = {"Undercut and rally": 1.0, "Episodic pivot": 1.5, "VCP": 1.0, "High tight flag": 1.0,
+               "Momentum breakout": SU.MB_STOP_MAX_ATR}   # his: skip a stop more than one daily range away (PB 985)
 VOL_RULE = {   # the exact volume check each grader applies (rule text prefix in setups.py checklists)
     "VCP": "Stage 3: Volume above the day before", "High tight flag": "Trigger: break above the PATTERN HIGH",
-    "Undercut and rally": "Volume expansion on the reclaim day", "Episodic pivot": "Volume that proves it"}
+    "Undercut and rally": "Volume expansion on the reclaim day", "Episodic pivot": "Volume that proves it",
+    "Momentum breakout": "Trigger day: Volume above the day before"}
 ENTRY_RULES = {   # plain words for each set-up's trigger, volume test and stop, as its archived grader defines them
     "VCP": {"trigger": "a close through the last pullback's high on an expansion day (a 4%+ range, bigger than the last 5 bars, close in the top 30% of the range)",
             "volume": "volume above the day before, on the trigger day",
@@ -103,7 +106,14 @@ ENTRY_RULES = {   # plain words for each set-up's trigger, volume test and stop,
     "Episodic pivot": {"trigger": "the gap day itself, or a later close above the gap-day high (delayed)",
                        "volume": "gap-day volume at least 3 times normal",
                        "stop": "the gap day's low (delayed: the pause low)"},
+    "Momentum breakout": {"trigger": "a break of the line across the base highs (Valen: PB 407, 478)",
+                          "volume": "volume above the day before on the trigger day (MB 72)",
+                          "stop": "the low of the trigger day, or the swing low; skip if more than one daily range away (PB 477, 662, 985)"},
 }
+# Valen's Momentum Breakout (setups.grade_momentum_breakout, PM 18 Dec) is graded on every row and shown, but it is NOT a
+# candidate for a row's best set-up: the best set-up's pivot and stop feed the trigger book (triggers/sources.py), and
+# the PM has not put this set-up in the book or the funnel (frozen until he signs a funnel spec). Flip only on his word.
+MB_IN_BEST = False
 STRETCH_ATR = 4.0               # no-buy: 4+ daily ranges above the 50-day (PB 979, 650)
 PAST_BUY_PCT = 5.0              # no-buy: more than 5% past the buy point (PB 979)
 FOURTH_BASE = 4                 # no-buy: a fourth base or later (PB 980, 389); bases counted by setups.count_bases (10% swings: ours)
@@ -135,6 +145,9 @@ PATTERNS = {
                           "average, a trendline or a gap) and a close back above it. Buy point: the reclaim; stop: the dip's low.",
     "Episodic pivot": "Episodic pivot: the first big surprise after months of quiet: a gap of 10% or more (or a 4%+ day on "
                       "earnings) on three times normal volume that holds. Buy point: the gap day, or a later reclaim of the gap-day high.",
+    "Momentum breakout": "Momentum breakout (Valen, as written): after a move of 30% or more, a base of narrow, quiet days with "
+                         "higher lows, riding the rising 10/20/50-day lines. Buy point: a break of the line across the base highs; "
+                         "stop: the low of that day, skipped if more than one daily range away.",
 }
 
 
@@ -150,7 +163,7 @@ GATES = ("weather", "groups", "leader", "setup", "entry")   # the catalyst is a 
 
 
 def family(s: str) -> str:
-    for f in ("Undercut and rally", "Episodic pivot", "Lines bunched", "Crossing soon"):
+    for f in ("Undercut and rally", "Episodic pivot", "Lines bunched", "Crossing soon", "Momentum breakout"):
         if s.startswith(f):
             return f
     return "UnR on a weekly line" if s.startswith("UnR on the") else s
@@ -356,7 +369,9 @@ def run(day: str | None = None) -> dict:
         live = [g for g in grades if g.get("status") in SETUP_LIVE]
         order = {"TRIGGERED": 0, "READY": 1, "WATCH": 2}
         live.sort(key=lambda g: (order[g["status"]], -(g.get("pivot") or 0)))
-        best = live[0] if live else None
+        mbg = next((g for g in grades if g.get("setup") == "Momentum breakout"), None)
+        best_pool = live if MB_IN_BEST else [g for g in live if g.get("setup") != "Momentum breakout"]
+        best = best_pool[0] if best_pool else None
         warns = [g for g in grades if g.get("status") in WARN]
         G = {}
         # 1 weather (market-wide)
@@ -492,6 +507,9 @@ def run(day: str | None = None) -> dict:
             sent += ". " + "; ".join(b[0].upper() + b[1:] for b in badges)
         sent += "."
         rows.append({"setups_all": [{"setup": g["setup"], "family": family(g["setup"]), "status": g["status"]} for g in live],
+                     "momentum_breakout": None if not mbg else {k: mbg.get(k) for k in (
+                         "status", "pivot", "stop", "top_of_base", "base_sessions", "pole_pct", "swing_stop", "lod_floor", "atr",
+                         "lod_atr", "fails", "checks", "note")},
                      "ma": best.get("ma") if best else None, "badges": badges,
                      "strong_any": bool(strong) or info.get("industry") in strong_ind,
                      "ticker": tk, "name": info.get("name"), "sector": info.get("gics_sector_name"), "industry": info.get("industry"),
@@ -623,6 +641,12 @@ def run(day: str | None = None) -> dict:
         doc["leadership_pass"] = {"status": "FAILED", "session": str(D.date()),
                                   "reason": f"The leadership pass could not be built: {type(e).__name__}: {e}"}
     doc["seconds"] = round(time.time() - t0, 1)
+    try:  # Valen's night-before Execution List for his Momentum Breakout (PM 18 Dec): research, not armed
+        ex = EL.build(rows, doc["session"])
+    except Exception as e:  # noqa: BLE001
+        ex = {"status": "FAILED", "session": doc["session"], "reason": f"Execution List not built: {type(e).__name__}: {e}", "names": []}
+    doc["execution_list"] = {k: ex.get(k) for k in ("status", "session", "count", "clean", "headline", "reason")}
+    EL.write(ex, AQ / "dist")
     OUT.write_text(json.dumps(doc, separators=(",", ":"), default=str), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"), default=str)
     (AQ / "dist" / "entry_scanner.js").write_text("window.AQE_ES=" + body.replace("</", "<\\/") + ";\n", encoding="utf-8")
