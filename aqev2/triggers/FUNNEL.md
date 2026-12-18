@@ -60,6 +60,18 @@ A name that passes 1-4 is **armed (can GO)**. A name that passes all five is **G
 | 29 | Held | A held name is never scored as an entry; it gets a management read | Held-book build (in progress, draft PR) | "Yes send the held-book build" (18 Dec, 22:37) | **Keep** |
 | 30 | Held | Trail rule: stop to breakeven at +1R on the trade's own risk, then the 21-day average | `paper.py` | "Agree to trail stop rule and run time" (11 Dec). 18 Dec you asked whether a fixed 1R is the right yardstick: test proposed, not approved | **Keep** until you rule on the test |
 
+## What gets built now (PM, 18 Dec 23:10 SGT: "Chief please work on the changes, test and deploy the logic and consistency, ensure alerts are set up appropriately and not add noise")
+
+The PM did not rule on the "your call" rows one by one. The conductor applies one principle, stated here so no rule is ever badged as the PM's again:
+- **Change a rule only where the PM's own words reject it.** That is two rules:
+  - **Rule 16, the 8% stop limit**: "This 8% limit keeps coming up and is bullshit bingo. I never recalled 8% rule" (18 Dec, 22:56). It stops being a gate. The trigger reports the stop and its distance, as with volume.
+  - **Rule 28, the review's risk caps**: "I don't agree to hard caps" (14 Dec). The review reports the sector's and the book's open risk, and never grades on them.
+- **Every other "your call" row keeps its current behaviour.** Its code label changes to "desk default, no PM ruling" until the PM rules. That covers rows 4, 5 (the cut-off 80), 7, 8, 10, 12, 17, 19, 25 and 26. Changing them would add GOs (noise) without a ruling.
+- **Row 20 (pullback while bearish)** stays, labelled "kept by 'keep the holds' (18 Dec)", until its original words are found.
+- **Row 21 (firm source)** is removed: rule 6 covers it exactly.
+- **Consistency:** every name's line shows the five stages in one order and names the one stage that stopped it. The page, the monitor and the alerts read the same line.
+- **Tested before deploy:** the full test suite, a replay of 16 and 17 Dec through the new code (counts by stopping stage), node --check and a browser look. It merges on the PM's word.
+
 ## Rule 16 (the 8%), the conductor's recommendation
 
 The 8% figure is not yours and it should not stand as a hard cap. But dropping it alone would let pattern names GO with a stop 20-60% away. On 17 Dec, 50 of the 59 "can GO" names had a stop that far.
