@@ -283,7 +283,8 @@ def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, pre
     allx = keep + new
     out = {**base, "items": allx, "watching": len(names), "status": "OK" if not missing else "PARTIAL",
            "reason": None if not missing else f"no 5-minute bars for {', '.join(missing)} at this check", "missing": missing,
-           "go": sum(1 for x in allx if x.get("go")), "held": sum(1 for x in allx if not x.get("go")),
+           "go": sum(1 for x in allx if x.get("go")), "held": sum(1 for x in allx if not x.get("go") and not x.get("repeat")),
+           "repeats": sum(1 for x in allx if x.get("repeat")),
            "new": [x["id"] for x in new]}
     if held & {e["ticker"] for e in el.get("names") or []}:
         out["held_skipped"] = sorted(held & {e["ticker"] for e in el.get("names") or []})   # a held name is managed, never entered again

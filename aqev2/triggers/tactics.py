@@ -9,7 +9,8 @@ A signal is one of two things (PB 420-431, 517-536):
   break      a 5-minute candle closes above a break level (PROCESS.md section 2)
   take-back  the day's low went under a support level, then a 5-minute candle closes back above it AND above VWAP ("A close, not a
              touch", PB 527). VWAP = the regular session's 5-minute bars so far.
-A candle that closes back under its level is not a signal; a later re-cross is a new one (id -2, -3). One level, one tactic, one signal.
+A candle that closes back under its level is not a signal; a later cross can still be the level's first GO. Once a level has given its GO it is
+done for the session: a later re-cross (id -2, -3) is given with repeat true, not pushed (PROCESS.md section 3, 19 Dec). One level, one tactic, one push.
 THE THREE TESTS, at the level's own price (his check runs before the order, PB 986: desk reading, PM to confirm):
   1 stop      the day's low so far, no more than one daily range under the level (PB 477, 901, 985). If the day's low is not yet under
               the level (a gap open), "no usable stop yet": read again each bar; when a candle's low goes under the level and it closes
@@ -212,7 +213,7 @@ def tests(px: float, stop: float, low_under: bool, rng: float | None, ema50: flo
         out.append({"test": "chase", "ok": pp <= PAST_LINE_PCT, "value": round(pp, 2),
                     "text": f"{max(pp, 0):.1f}% past the buy point {line:.2f}" + ("" if pp <= PAST_LINE_PCT else " (more than 5%, PB 979)")})
     else:
-        out.append({"test": "chase", "ok": True, "text": "no buy point on the list for this name (added by you): nothing to chase"})
+        out.append({"test": "chase", "ok": True, "text": "no buy point on the list for this name (an Undercut and rally: its level is the support): nothing to chase"})
     return out
 
 
@@ -224,7 +225,7 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
     if not bars:
         return out
     tk, rng, ema50 = entry["ticker"], _f(entry.get("range")), _f(entry.get("ema50"))
-    line = _f(entry["buy"]) if "buy" in entry else _f(entry.get("line"))   # his buy point (the chase test); a list name added by you may have none
+    line = _f(entry["buy"]) if "buy" in entry else _f(entry.get("line"))   # his buy point (the chase test); an Undercut and rally waiting has none
     brk = list(entry.get("breaks") or [])
     sup = list(entry.get("supports") or [])
     now = bars[-1]["c"]                       # the price now: the close of the last finished bar
@@ -249,7 +250,7 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                     hits.append((lv, "break", L, S, False, True))
                 else:
                     S["mode"] = "armed"
-            elif S["mode"] == "done" and b["c"] < L:   # closed back under after a signal: a later re-cross is a new one
+            elif S["mode"] == "done" and b["c"] < L:   # closed back under after a signal: a later re-cross is the next attempt (pushed only if the level has not given its GO)
                 S["mode"], S["n"] = "armed", S["n"] + 1
         for lv in sup:
             L, S = lv["level"], st[("take-back", lv["level"])]
@@ -269,11 +270,14 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                 S["mode"], S["n"] = "wait", S["n"] + 1   # no usable stop yet: the wait is resolved as the next attempt
             else:
                 S["mode"] = "done"
+            t3 = tests(px, low, low_under, rng, ema50, line)
+            fail = next((x for x in t3 if not x["ok"]), None)
+            spent = S.get("go_at")                     # PROCESS.md section 3: once a level has given its GO, it is done for the session
+            if fail is None and not spent:
+                S["go_at"] = sgt_hm(bar_end)
             if sid in seen:
                 continue
             seen.add(sid)
-            t3 = tests(px, low, low_under, rng, ema50, line)
-            fail = next((x for x in t3 if not x["ok"]), None)
             now_t = tests(now, low, True, rng, ema50, line) if not fail else []
             now_flag = next((x for x in now_t[1:] if not x["ok"]), None)
             notes = ([f"opened above {L:.2f}"] if opened else []) + (["the low came back under the level, so the stop is usable now"] if back else [])
@@ -281,10 +285,11 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                    "attempt": n_now, "bar": b["t"].strftime("%H:%M"), "bar_end_iso": bar_end.isoformat(timespec="minutes"),
                    "price": round(px, 2), "price_now": round(now, 2), "price_bar": round(b["c"], 2), "stop": round(low, 2), "stop_pct": _r((px - low) / px * 100, 1),
                    "stop_ranges": _r((px - low) / rng) if rng else None, "vwap": round(vwap, 2), "tests": t3,
-                   "go": fail is None, "reason": None if fail is None else fail["text"],
+                   "go": fail is None and not spent,
+                   "reason": (fail["text"] if fail is not None else f"already signalled at {spent} SGT: this level gave its GO today" if spent else None),
                    "now_flag": (f"now {now:.2f}: " + now_flag["text"].split(" at ")[0] + ", past his limit at this price") if now_flag else None,
-                   "note": "; ".join(notes) or None, "volume": _vol_line(vv, entry.get("avg_vol"), mins), "tag": entry.get("tag"),
-                   "weather": weather, "pushed": fail is None}
+                   "note": "; ".join(notes) or None, "volume": _vol_line(vv, entry.get("avg_vol"), mins),
+                   "weather": weather, "pushed": fail is None and not spent, "repeat": bool(spent)}
             sig["text"] = text(sig)
             out.append(sig)
     return out
@@ -306,6 +311,10 @@ def text(sig: dict) -> str:
         if len(t) < 200:
             return t
     return t[:199]
+
+
+def sgt_hm(t: datetime) -> str:
+    return t.astimezone(SGT).strftime("%H:%M")
 
 
 def sgt_iso(now: datetime) -> str:

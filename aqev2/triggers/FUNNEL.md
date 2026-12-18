@@ -17,7 +17,8 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 | 7 | Not on his no-buy list (PB 976-987) as the Entry Scanner writes it | his, PB 976-987 | `no_buys` |
 | 8 | ...except the Weather (never a block) | PM 19 Dec ("Drop weather as block") | `WEATHER_RE` |
 | 9 | ...and except the stretch and past-the-buy-point lines: checked at the entry (section 3) | desk reading of PB 986 | `PREVIEW_RE` |
-| 10 | The PM's own shortlist is on the list, tagged "added by you": same levels, same checks | PM (PROCESS.md section 1) | `added` |
+| 10 | Set-up: his Undercut and rally WAITING FOR THE UNDERCUT: a leader in a leading group, clear of the no-buy list, with no other set-up of his, and one of his supports under the close (a gap, the previous swing low, the 9- or 21-day line). He marks that level the night before the undercut: "Mark it the night before" (PB 583), "That line is the level I am watching" (PB 570, INTC on 11 Sep, before its 14 Sep undercut), "confirmation, never anticipation: I wait for the take-back" (PB 520), "I find it the night before" (PB 394). No distance to the level: his text gives none (INTC closed 6.5% over its 21-day line the night before). The Entry Scanner's grader reads the set-up only after a daily undercut, a day late for his intraday take-back | his, PB 394, 411, 519-520, 569-586 | `unr_waiting` |
+| 10b | The PM's own shortlist is a desk read, not a source of the list | PROCESS.md section 1 (19 Dec) | none |
 | 11 | Levels written at the close. Break: his buy point (the flag line for the Momentum Breakout), the base top, yesterday's high. Support: yesterday's low, the latest unfilled gap's edge, the swing low, the 9- and 21-day lines | his, PB 407, 411, 478, 519, 548, 585, 650, 658; the gap's edge and the 2-bar swing low: desk | `tactics.levels_for` |
 | 12 | Reads beside each name, never gates: the Weather, the committee, the Daily Scan, TrendScan, the day's dollar volume, his $1 billion line (a flag) | PM 18-19 Dec (report only); his "ideally more than $1 billion", PB 220 | `reads_of` |
 | 13 | Never capped; a long list is said with its count and why | PM 14 Dec (no caps) | the headline and `funnel` counts |
@@ -29,7 +30,7 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 |---|---|---|---|
 | 15 | A break: a 5-minute candle CLOSES above a break level | PROCESS.md section 2 (his tactics, PB 420-431); see the note on PB 421 below | `read` |
 | 16 | A take-back: the day's low undercuts a support, then a 5-minute candle closes back above it and above VWAP ("A close, not a touch") | his, PB 517-536, 527 | `read` |
-| 17 | A candle that closes back under its level is not a signal; a later re-cross is a new one (id -2, -3) | PROCESS.md section 3 | `read` |
+| 17 | A candle that closes back under its level is not a signal; a later cross can still be the level's first GO. Once a level has given its GO it is done for the session: later re-crosses (id -2, -3) are on the desk ("already signalled at 22:35 SGT"), not pushed | PROCESS.md section 3 (19 Dec) | `read` (`go_at`, `repeat`) |
 | 18 | One level, one tactic, one signal; every level is its own push | PM 19 Dec | the signal id |
 | 19 | No time-of-day filter: every finished candle from 09:30 to the close | PM 19 Dec (notify on every signal) | `bars_regular` |
 | 20 | A held position is managed, never entered again | PM 18 Dec | `held_skipped` |
@@ -41,7 +42,7 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 | 21 | The tests run at the level's own price, also when the candle opened above it | desk reading of PB 986, PM to confirm |
 | 22 | Stop: the day's low so far, no more than one daily range under the level; a day's low not yet under the level is "no usable stop yet" (read again each bar) | his, PB 477, 901, 985 |
 | 23 | Stretch: under 4 daily ranges above the 50-day line (the EMA 50 of his charts) | his, PB 979; EMA: his charts, PB 387 (our reading) |
-| 24 | Not chased: no more than 5% past his buy point (a name added by you with no set-up has no buy point: nothing to chase) | his, PB 979 |
+| 24 | Not chased: no more than 5% past his buy point (an Undercut and rally waiting has no buy point but its support: a take-back is tested at the support, a break has nothing to chase) | his, PB 979 |
 | 25 | All pass: GO. Any fails: held with the one reason | PROCESS.md section 3 |
 | 26 | Volume is reported on every signal, never a test | PM 18 Dec ("Just report the volume") |
 
@@ -72,3 +73,11 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 - **PB 982** (no-buy): "The breakout has no volume behind it." PM ruled 18 Dec: volume is reported, never a gate.
 - **PB 983, 984** (earnings, open-risk limit): ruled out by the PM (19 Dec no news or earnings; 14 Dec no caps).
 - **"Triggered and still inside his buy range"**: his text gives no window; the desk uses 10 sessions (row 6).
+- **PB 182-184** (his group rule): "I hunt inside the top 10 industry groups. In-theme = top 5 on the 1-week or 1-month list, the day before
+  entry." The desk's money rule (row 2) reads 11 sector funds (one of the 3 leading over 5 sessions), a leading theme, or strong on the long
+  test and not fading. On 16 Dec it passed 14 of the 105 set-up names; the Entry Scanner's groups layer (strong sector, leading theme or
+  strong industry) passed 54. His leader checks (row 3) follow his text: strength on 1, 3 and 6 months at 80+ ("Top 20% of the market at
+  minimum ... Three periods", PB 227-228), above the 50- and 150-day lines (PB 267), above the EMA 50 (PB 217); "near its highs" (PB 276)
+  has no number in his text, the desk uses his growth scan's 15% (PB 238).
+- **PB 431** ("The setup picks the stock and the level ... The undercut and rally usually goes in on the take-back"): PROCESS.md gives every
+  list name both its break and its support levels, so an Undercut and rally waiting also pushes a break of yesterday's high.

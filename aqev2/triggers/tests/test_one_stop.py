@@ -145,4 +145,4 @@ def test_the_committed_book_carries_the_summary_of_the_one_execution_list():
     doc = json.loads((HERE.parents[0] / "dist" / "execution_list.json").read_text())
     assert el["status"] == doc["status"] and el["count"] == doc["count"] == len(doc["names"]) and "parts" not in doc and "night_list" not in b
     assert doc["his_count"] == sum(1 for n in doc["names"] if n["on_his_rules"])
-    assert all(n["on_his_rules"] or n["tag"] == "added by you" for n in doc["names"])
+    assert all(n["on_his_rules"] and "tag" not in n for n in doc["names"])   # his rules only: the shortlist is a read, not a source (19 Dec)

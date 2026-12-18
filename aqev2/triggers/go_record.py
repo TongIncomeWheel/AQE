@@ -19,7 +19,7 @@ def entry_of(sig: dict) -> dict:
     """A new record entry from a GO signal (tactics.read). The tests ran at the level; the record is scored from the price the PM could act
     on: the close of the signal's candle (the push), so a candle that closed well past the level is not scored from the level."""
     return {"id": sig["id"], "ticker": sig["ticker"], "session": sig["session"], "bar_end_iso": sig.get("bar_end_iso"), "tactic": sig["tactic"],
-            "level_name": sig.get("level_name"), "level": sig["level"], "entry": sig.get("price_bar", sig["price"]), "stop": sig["stop"], "tag": sig.get("tag"),
+            "level_name": sig.get("level_name"), "level": sig["level"], "entry": sig.get("price_bar", sig["price"]), "stop": sig["stop"],
             "close": None, **{f"s{n}": None for n in HORIZONS}}
 
 

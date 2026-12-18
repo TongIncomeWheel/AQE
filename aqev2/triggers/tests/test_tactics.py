@@ -110,9 +110,9 @@ def test_more_than_five_percent_past_the_buy_point_is_held():
     assert not sig["go"] and sig["reason"].startswith("5.5% past the buy point 100.00 (more than 5%, PB 979)")
 
 
-def test_a_candle_that_closes_back_under_its_level_is_not_a_signal_and_a_re_cross_is_a_new_one():
-    """PAY 18 Dec 09:30: opened 35.79 over the flag line 35.65 and closed 35.64: not a break. The 09:40 close 35.90 is the signal; after it
-    closes under again, the next close above is attempt 2."""
+def test_a_candle_that_closes_back_under_its_level_is_not_a_signal_and_a_level_gives_one_go_a_session():
+    """PAY 18 Dec 09:30: opened 35.79 over the flag line 35.65 and closed 35.64: not a break. The 09:40 close 35.90 is the GO; after it
+    closes under again, the next close above is attempt 2, shown on the desk and NOT pushed (PROCESS.md section 3, 19 Dec)."""
     rows = _bars([("09:30", 35.79, 35.85, 35.64, 35.64, 500_000), ("09:35", 35.64, 35.62, 35.55, 35.60, 300_000),
                   ("09:40", 35.60, 35.95, 35.58, 35.90, 300_000), ("09:45", 35.90, 35.92, 35.50, 35.60, 300_000),
                   ("09:50", 35.60, 35.99, 35.58, 35.95, 300_000)])
@@ -120,14 +120,25 @@ def test_a_candle_that_closes_back_under_its_level_is_not_a_signal_and_a_re_cros
     bars = TC.bars_regular(rows, SES)
     assert TC.read(e, bars[:1], SES) == []
     sig = TC.read(e, bars, SES)
-    assert [(s["bar"], s["attempt"], s["price"], s["go"]) for s in sig] == [("09:40", 1, 35.65, True), ("09:50", 2, 35.65, True)]
+    assert [(s["bar"], s["attempt"], s["price"], s["go"], s["pushed"], s["repeat"]) for s in sig] == \
+        [("09:40", 1, 35.65, True, True, False), ("09:50", 2, 35.65, False, False, True)]
+    assert sig[1]["reason"] == "already signalled at 22:45 SGT: this level gave its GO today" and sig[1]["text"].endswith("Held: already signalled at 22:45 SGT: this level gave its GO today.")
     assert sig[1]["id"].endswith("-break-35.65-2") and TC.read(e, bars, SES, {s["id"] for s in sig}) == []
 
 
-def test_an_added_name_with_no_buy_point_has_nothing_to_chase():
+def test_a_cross_held_by_a_test_leaves_the_level_free_for_its_first_go():
+    """The first cross fails the stop test (no usable stop yet: the day's low over the level); a later cross with the low under it is the
+    level's first GO and is pushed."""
+    rows = _bars([("09:30", 50.6, 51.0, 50.55, 50.9, 1000), ("09:35", 50.9, 50.95, 50.2, 50.3, 1000), ("09:40", 50.3, 50.9, 50.25, 50.8, 1000)])
+    sig = TC.read(_e("ABC", breaks=[("yesterday's high", 50.5)], rng=2.0, ema50=48.0, line=50.5), TC.bars_regular(rows, SES), SES)
+    assert [(s["bar"], s["go"], s["pushed"], s["repeat"]) for s in sig] == [("09:30", False, False, False), ("09:40", True, True, False)]
+    assert sig[0]["reason"].startswith("no usable stop yet")
+
+
+def test_a_name_with_no_buy_point_has_nothing_to_chase():
     rows = _bars([("09:30", 50.0, 51.2, 49.8, 51.0, 1000)])
-    sig = TC.read(_e("ADD", breaks=[("yesterday's high", 50.5)], rng=2.0, ema50=48.0, line=None, tag="added by you"), TC.bars_regular(rows, SES), SES)[0]
-    assert sig["go"] and sig["tests"][2]["text"].startswith("no buy point on the list") and sig["tag"] == "added by you"
+    sig = TC.read(_e("UNR", breaks=[("yesterday's high", 50.5)], rng=2.0, ema50=48.0, buy=None), TC.bars_regular(rows, SES), SES)[0]
+    assert sig["go"] and sig["tests"][2]["text"].startswith("no buy point on the list") and "tag" not in sig
 
 
 def test_no_signal_before_the_first_finished_bar():

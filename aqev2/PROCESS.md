@@ -33,7 +33,8 @@ A name is on tonight's list when all of this is true at the close:
    it triggered in the last few sessions and is still inside his buy range (desk reading, labelled as ours).
 3. **Not on his no-buy list** (PB 976-987), with two exceptions that are checked at the entry instead (section 3).
 
-Also on the list, tagged "added by you": any name the PM puts on the shortlist himself. Same levels, same checks.
+The PM's own shortlist is a desk read, not a push source (19 Dec: its 74 ticks from 3-9 Dec were never cleared and
+flooded the first proof with pushes). If the PM wants his own picks watched, that is his word to give.
 
 Each name carries its levels, written the night before: the base top or trendline, yesterday's high (break levels);
 yesterday's low, the gap edge, the swing low, the 9 and 21-day lines (support levels).
@@ -59,7 +60,8 @@ Run at the level's own price, because his check runs before the order (PB 986; d
 3. **Not chased**: no more than 5% past the buy point (PB 979).
 
 All three pass: **GO**. Any fails: held, with the one reason.
-A candle that closes back under its level is not a signal. A later re-cross is a new one.
+A candle that closes back under its level is not a signal; a later cross can still be the first GO.
+Once a level has given its GO, that level is done for the session: later re-crosses show on the desk and are not pushed.
 
 ## 4. The push
 

@@ -15,10 +15,13 @@ are in `FUNNEL.md`. If a rule is not there, it does not block and it does not pu
 
 ## The Execution List (the only list)
 
-`daily_scan/execution_list.build(rows, session, money_of, levels_of, added, reads_of)` on the Entry Scanner's rows at the close. A name is on it
+`daily_scan/execution_list.build(rows, session, money_of, levels_of, reads_of)` on the Entry Scanner's rows at the close. A name is on it
 when it is a leader in a leading group (`stages.money_for` + the leader layer), one of his set-ups reads complete and waiting (or triggered in
 the last 10 sessions and still within 5% of the buy point), and nothing on his no-buy list applies but the Weather (never) and the stretch /
-chase (checked at the entry). The PM's shortlist (`dist/shortlist.json`, copied by `shortlist_sync.py`) is on it too, tagged "added by you".
+chase (checked at the entry). His Undercut and rally waiting for the undercut is on it too (`unr_waiting`: a leader in a leading group
+with no other set-up, clear of the no-buy list, with a gap, swing low or 9/21-day line under the close; PB 394, 520, 570, 583). The PM's
+shortlist is a desk read, not a source (PROCESS.md section 1, 19 Dec). A level gives one GO a session: later re-crosses carry
+`repeat: true` and the reason "already signalled at HH:MM SGT", shown on the desk and not pushed.
 Each name carries `breaks`, `supports`, `range`, `ema50`, `buy` (his buy point, the chase test), `line` (the premarket read's line),
 `stop_rule`, `skip_floor` and `reads` (Weather, committee, Daily Scan, TrendScan, dollar volume, his $1 billion line). The file also carries
 `headline`, `funnel` (how many names passed each rule) and `near` (one rule short, with the rule). Never capped. A list that could not be built
@@ -62,7 +65,7 @@ then held with reasons), the held book and the GO record, then the pushes of the
 ## Modules
 
 In the process: `tactics.py` (the check), `go_record.py` (the record), `monitor.py` (the job), `book.py` (the build step), `held.py` and
-`paper.py` (the held book), `stages.py` (`money_for`), `shortlist_sync.py` (the "added by you" input), `common.py`.
+`paper.py` (the held book), `stages.py` (`money_for`), `shortlist_sync.py` (the shortlist, a desk read), `common.py`.
 To retire (the old book's board, still priced once a day for Levels (reference), or still used by the build): `sources.py`, `candidates.py`,
 `check.py`, `tier.py`, `funnel.py`, `review.py`, `radius.py`, `weather.py`, `flag.py`, `live_market.py`, `armed.py` (the arm step is retired:
 `pilot/watch.py arm` only prints the list).

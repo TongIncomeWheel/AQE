@@ -15,7 +15,11 @@ every input). A name is on the list when, at the close:
               and the close is still inside his buy range (no more than 5% past the buy point, PB 979)
   3 No-buy    nothing on his no-buy list (PB 976-987) as the Entry Scanner reads it, except the Weather (never: PM ruled 19 Dec) and the
               stretch and past-the-buy-point lines (checked at the entry, the three tests: PB 979, 986)
-Also on the list, tagged "added by you": every name on the PM's own shortlist (dist/shortlist.json). Same levels, same checks.
+  Undercut and rally, waiting: a leader in a leading group with no other set-up of his, clear of the no-buy list, with one of his supports
+              under the close (a gap, the previous swing low, the 9- or 21-day line: PB 411, 519). His text marks that level the night
+              BEFORE the undercut and waits for the take-back (PB 394, 520, 583-584; INTC 11-14 Sep 2026, PB 569-586), so the state is
+              read at the close, not after the reclaim (the Entry Scanner's grader reads it only after a daily undercut: late by design).
+The PM's own shortlist is a desk read, not a list source (PROCESS.md section 1, 19 Dec).
 Each name carries its levels written at the close (break: his set-up's buy point, the flag line, the base top, yesterday's high; support:
 yesterday's low, the gap edge, the swing low, the 9- and 21-day lines) and, beside it as READS that never gate: the Weather, the committee,
 the Daily Scan, TrendScan, the day's dollar volume and his $1 billion line. The list is never capped.
@@ -35,7 +39,8 @@ PAST_BUY_PCT = SU.MB_PAST_BUY_PCT   # PB 979: more than 5% past the buy point is
 PREVIEW_RE = re.compile(r"daily ranges stretched above its 50-day|% past the buy point \d")   # checked at the entry (PB 979, 986)
 WEATHER_RE = re.compile(r"(the )?market (reads )?risk[- ]off", re.I)                     # never a block (PM ruled 19 Dec)
 STRETCH_CHECK = "Not stretched"   # his MB checklist's PB 979 line (read at the close on the 50-day: checked at the entry instead)
-ADDED = "added by you"
+UNR_KINDS = ("the gap of", "the swing low of", "the 9-day line", "the 21-day line")   # his meaningful supports (PB 411, 519; the lines: PB 548, 585)
+UNR_CITE = "PB 394, 411, 519-520, 569-586"
 
 
 def _f(x):
@@ -70,68 +75,85 @@ def setup_read(r: dict) -> dict | None:
     return None
 
 
+def unr_waiting(lv: dict | None, close) -> dict | None:
+    """His Undercut and rally the night before the undercut (PB 583: "Mark it the night before"; PB 570: "That line is the level I am
+    watching"; PB 520: "confirmation, never anticipation: I wait for the take-back"). -> {name, status, buy None, why, levels} when one of his
+    supports is under the close; None otherwise. No distance to the level: his text gives none (INTC closed 6.5% over its 21-day line the
+    night before its 14 Sep undercut, PB 569, 578)."""
+    c = _f(close)
+    sup = [x for x in (lv or {}).get("supports") or [] if str(x.get("name", "")).startswith(UNR_KINDS) and c and x["level"] < c]
+    if not sup:
+        return None
+    return {"name": "Undercut and rally", "status": "WAITING FOR THE UNDERCUT", "buy": None, "cite": UNR_CITE,
+            "levels": [x["level"] for x in sup],
+            "why": "his Undercut and rally, waiting: a leader in a leading group with his supports marked under the close ("
+                   + "; ".join(f"{x['name']} {x['level']:.2f}" for x in sup[:4]) + "); the take-back of one is the trigger (PB 520, 583)"}
+
+
 def no_buys(r: dict) -> list:
     """His no-buy lines the Entry Scanner wrote for the row, less the Weather (never) and the stretch / past-the-buy-point (at the entry)."""
     return [b for b in r.get("no_buy") or [] if not WEATHER_RE.search(str(b)) and not PREVIEW_RE.search(str(b))]
 
 
-def build(rows: list[dict], session: str, money_of, levels_of, added=(), reads_of=None) -> dict:
+def build(rows: list[dict], session: str, money_of, levels_of, reads_of=None) -> dict:
     """rows: the Entry Scanner rows. money_of(row) -> {ok, line} (the money rule); levels_of(ticker, row, buy) -> {breaks, supports, range,
-    ema50, ...} or None (no daily bars); added: the PM's shortlisted tickers; reads_of(ticker) -> {weather, committee, daily_scan, trendscan}."""
-    by = {r["ticker"]: r for r in rows}
+    ema50, ...} or None (no daily bars); reads_of(ticker) -> {weather, committee, daily_scan, trendscan}."""
     out, near, nolevels = [], [], []
-    count = {"rows": len(rows), "setup": 0, "money": 0, "no_buy_clear": 0}
-    for tk in list(dict.fromkeys([r["ticker"] for r in rows] + list(added))):
-        r = by.get(tk) or {"ticker": tk}
-        su = setup_read(r) if r.get("close") is not None else None
-        m = money_of(r) if r.get("close") is not None else {"ok": False, "line": "Money: not read (not in the Entry Scanner's rows)"}
+    count = {"rows": len(rows), "setup": 0, "money": 0, "no_buy_clear": 0, "unr_waiting": 0}
+    for r in rows:
+        tk = r["ticker"]
+        if r.get("close") is None:
+            continue
+        su = setup_read(r)
+        m = money_of(r)
         lead = bool(((r.get("layers") or {}).get("leader") or {}).get("ok"))
         nb = no_buys(r)
+        lv = None
         if su:
             count["setup"] += 1
             if m.get("ok") and lead:
                 count["money"] += 1
                 if not nb:
                     count["no_buy_clear"] += 1
+        elif m.get("ok") and lead and not nb:
+            lv = levels_of(tk, r, None)
+            su = unr_waiting(lv, r.get("close"))
+            if su:
+                count["unr_waiting"] += 1
         fails = ([] if su else ["no set-up of his complete and waiting"]) + ([] if m.get("ok") else ["not in a leading group"]) + \
                 ([] if lead else ["not a leader"]) + nb
-        on = not fails
-        mine = tk in set(added)
-        if not on and not mine:
+        if fails:
             if su and len(fails) == 1:
                 near.append({"ticker": tk, "setup": su["name"], "why_not": fails[0]})
             continue
-        lv = levels_of(tk, r, (su or {}).get("buy"))
+        lv = levels_of(tk, r, su.get("buy")) if su.get("buy") is not None or lv is None else lv
         if lv is None:
             nolevels.append(tk)
             continue
         dv = _f(r.get("dollar_vol_m"))
         rd = (reads_of(tk) if reads_of else None) or {}
-        out.append({"ticker": tk, "name": r.get("name"), "sector": r.get("sector"), "close": r.get("close"),
-                    "on_his_rules": on, "tag": ADDED if mine else None,
-                    "why_on": ("; ".join(x for x in ((su or {}).get("why"), (m.get("line") or "").replace("Money: ", "money: ")) if x) if on
-                               else "added by you (your shortlist); his rules read: " + "; ".join(fails)),
+        out.append({"ticker": tk, "name": r.get("name"), "sector": r.get("sector"), "close": r.get("close"), "on_his_rules": True,
+                    "why_on": "; ".join(x for x in (su.get("why"), (m.get("line") or "").replace("Money: ", "money: ")) if x),
                     "setup": su, "money": m.get("line"), "leader": lead, "no_buy": nb,
-                    "buy": (su or {}).get("buy"),   # his buy point (the chase test, PB 979); None for a name added by you with no set-up of his
-                    "line": (su or {}).get("buy") or next((b["level"] for b in lv["breaks"]), None),   # the premarket read's line
+                    "buy": su.get("buy"),   # his buy point (the chase test, PB 979); None for an Undercut and rally waiting (its level is the support)
+                    "line": su.get("buy") or next((b["level"] for b in lv["breaks"]), None),   # the premarket read's line
                     "breaks": lv["breaks"], "supports": lv["supports"], "range": lv.get("range"), "ema50": lv.get("ema50"),
                     "yc": lv.get("yc"), "avg_vol": lv.get("avg_vol"),
                     "stop_rule": "the day's low so far, no more than one daily range under the level (PB 477, 901, 985)",
-                    "skip_floor": round((su or {}).get("buy") - lv["range"], 2) if (su and lv.get("range")) else None,
+                    "skip_floor": round(su["buy"] - lv["range"], 2) if (su.get("buy") and lv.get("range")) else None,
                     "reads": {"weather": rd.get("weather"), "committee": rd.get("committee"), "daily_scan": rd.get("daily_scan"),
                               "trendscan": rd.get("trendscan"), "dollar_vol_m": dv,
                               "liquidity": (None if dv is None else "over his $1 billion a day" if dv >= 1000 else
                                             f"${dv:,.0f}M a day, under his $1 billion line (ideally more, PB 220: a flag)")}})
-    out.sort(key=lambda x: (not x["on_his_rules"], x["ticker"]))
-    his = [x for x in out if x["on_his_rules"]]
-    yours = [x for x in out if x["tag"] == ADDED]
-    head = (f"{len(his)} name{'s' if len(his) != 1 else ''} on tonight's Execution List by his rules"
-            + (f": {', '.join(x['ticker'] for x in his)}" if his and len(his) <= 25 else "")
-            + (f", and {len(yours)} added by you" if yours else "") + f" (the {session} close).")
+    out.sort(key=lambda x: (x["setup"]["name"] == "Undercut and rally", x["ticker"]))
+    nu = sum(1 for x in out if x["setup"]["name"] == "Undercut and rally")
+    head = (f"{len(out)} name{'s' if len(out) != 1 else ''} on tonight's Execution List by his rules"
+            + (f": {', '.join(x['ticker'] for x in out)}" if out else "")
+            + (f" ({nu} of them an Undercut and rally waiting for the undercut)" if nu else "") + f" (the {session} close).")
     return {"status": "OK" if not nolevels else "PARTIAL", "reason": (f"no daily bars to write levels for {', '.join(nolevels)}" if nolevels else None),
-            "session": session, "source": SOURCE, "headline": head, "count": len(out), "his_count": len(his), "added_count": len(yours),
+            "session": session, "source": SOURCE, "headline": head, "count": len(out), "his_count": len(out), "unr_waiting_count": nu,
             "funnel": {"entry_scanner_rows": count["rows"], "with_a_set_up": count["setup"], "and_money": count["money"],
-                       "and_no_no_buy": count["no_buy_clear"]},
+                       "and_no_no_buy": count["no_buy_clear"], "unr_waiting": count["unr_waiting"]},
             "near": near, "names": out}
 
 

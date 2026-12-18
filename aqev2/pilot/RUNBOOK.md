@@ -92,12 +92,13 @@ If `held_book` is MISSING or PARTIAL, say so with its `reason` (LOUD). A held na
 **How a GO is made (aqev2/PROCESS.md, PM 19 Dec: "Why are you creating so many layers for a relatively simple and straightforward
 funnel process").** One list, one check, one push:
 1. **The list** (at the close): money (a leading group and a leader), one of his set-ups complete and waiting (or triggered and still within 5%
-   of the buy point), nothing on his no-buy list but the Weather (never) and the stretch / chase (checked at the entry); plus the PM's shortlist,
-   tagged "added by you". The Weather, the committee, the Daily Scan, TrendScan, volume and liquidity are reads beside each name, never gates.
+   of the buy point) or his Undercut and rally waiting for the undercut (a support of his marked under the close, PB 583), nothing on his
+   no-buy list but the Weather (never) and the stretch / chase (checked at the entry). The PM's shortlist is a read, not a source. The Weather, the committee, the Daily Scan, TrendScan, volume and liquidity are reads beside each name, never gates.
 2. **The check** (every 5 minutes, list names only): a 5-minute candle closes above a break level, or takes back a support (closes above it and
    above VWAP after undercutting it).
 3. **The three tests at the level**: the stop (the day's low) within one daily range; under 4 daily ranges above the 50-day; no more than 5%
-   past the buy point. All pass: GO, pushed at once (one level, one push). Any fails: held with its one reason, not pushed.
+   past the buy point. All pass: GO, pushed at once (one level, one push; a level gives one GO a session, later re-crosses are on the
+   desk, not pushed). Any fails: held with its one reason, not pushed.
 The status file's ONE push feed is `pushes.items[]` (GO, held-book alerts, the premarket push, alarms); quote each `text` as is.
 
 **Acting on it is the PM's.** AQE makes no decision and sets no size. The tile gives the level, the stop and the stop distance. The only size
@@ -143,8 +144,7 @@ Commit, PR, merge, notify the PM with the headline. Then disable this scheduled 
 ## 10. Follow-up in the conductor's session (11:07 SGT, scheduled task "AQEv2 pilot publish and shortlist re-arm")
 Runs where the artifact tools are. `git fetch origin main` and work on a clean checkout of it. If the pilot log for the newest
 closed session `D` is not on main yet, the routine is still running or failed: say which, and check once more an hour later.
-Otherwise: shortlist sync (section 2); if the shortlist changed, `python3 aqev2/triggers/book.py` rebuilds the trigger book and tonight's
-Execution List with the new "added by you" names, and the change merges like a data update; `python3 aqev2/pilot/watch.py arm` (prints the
+Otherwise: shortlist sync (section 2; the shortlist is a desk read and does not change tonight's Execution List); `python3 aqev2/pilot/watch.py arm` (prints the
 list), `python3 aqev2/bundle.py`, the checks of section 6, and publish to the desk artifact. Push one line to the PM.
 Then refresh Mission control (separate artifact, slug `d183b804-e29d-4ba6-aed3-01170188fe99`): `python3 aqev2/mission/build.py`,
 `node --check` its script, and `publish_files` (`index.html` and `data.json` from `aqev2/dist/mission/`) onto that slug.
