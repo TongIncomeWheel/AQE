@@ -35,6 +35,10 @@ STRETCH_RANGES = 4.0     # PB 979: 4 or more daily ranges above the 50-day (test
 PAST_LINE_PCT = 5.0      # PB 979: more than 5% past the buy point (test 3)
 VOL_GATE = ((5, 20.0), (30, 40.0))   # PB 345, 654: 20% of a normal day by 09:35, 40% by 10:00 (minutes after 09:30): reported only
 GAP_LOOKBACK = 20        # ours: the gap is the latest unfilled up-gap in the last 20 sessions
+CLOSE_STOP_RANGES = 0.25 # desk default, WORDING ONLY (never a gate): a stop under a quarter of a day's range is said in words; his text gives
+                         # no minimum stop distance (PB 871-886 favour a tight stop: "A tight stop comes at a price: it gets hit more often")
+OFF_SETUP = "not his entry for this set-up (PB 431)"
+GAP_EDGE = "the opening gap's edge (yesterday's close)"
 RULE = ("The check (aqev2/PROCESS.md): for each Execution List name, every 5 minutes from 09:35 New York to the close. A break: a 5-minute "
         "candle closes above a break level (his buy point, the base top, yesterday's high). A take-back: the day's low undercuts a support "
         "(yesterday's low, the gap, the swing low, the 9- and 21-day lines) and a candle closes back above it and above VWAP (PB 517-536). "
@@ -131,7 +135,11 @@ def levels_for(tk: str, rows: list, es_row: dict | None, buy: float | None = Non
     if all(abs(lv["yh"] - b["level"]) > 0.005 for b in brk):
         brk.append({"name": "yesterday's high", "level": lv["yh"], "cite": "PB 658"})
     rng = _f(mb.get("atr")) or lv["atr"]
-    return {"session": lv["session"], "close": lv["close"], "breaks": brk, "supports": lv["supports"], "yc": lv["yc"],
+    sup = list(lv["supports"])
+    if all(abs(lv["yc"] - x["level"]) > 0.005 for x in sup):
+        # a gap open's edge is yesterday's close, known the night before (PB 411: "a gap"); it is a support only on a day that opens above it
+        sup.insert(1, {"name": GAP_EDGE, "level": lv["yc"], "cite": "PB 411, 519 (a gap); the edge at yesterday's close: ours", "if_opens_above": True})
+    return {"session": lv["session"], "close": lv["close"], "breaks": brk, "supports": sup, "yc": lv["yc"],
             "range": _r(rng), "ema50": lv["ema50"], "avg_vol": lv["avg_vol"]}
 
 
@@ -228,7 +236,8 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
     tk, rng, ema50 = entry["ticker"], _f(entry.get("range")), _f(entry.get("ema50"))
     line = _f(entry["buy"]) if "buy" in entry else _f(entry.get("line"))   # his buy point (the chase test); an Undercut and rally waiting has none
     brk = list(entry.get("breaks") or [])
-    sup = list(entry.get("supports") or [])
+    sup = [x for x in entry.get("supports") or [] if not x.get("if_opens_above") or bars[0]["o"] > x["level"]]
+    allowed = set(entry.get("tactics") or ("break", "take-back"))   # PB 431: the tactic follows the set-up
     now = bars[-1]["c"]                       # the price now: the close of the last finished bar
     st = {("break", b["level"]): {"n": 1, "mode": "armed"} for b in brk}
     st.update({("take-back", s["level"]): {"n": 1, "mode": "armed", "under": False} for s in sup})
@@ -273,8 +282,9 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                 S["mode"] = "done"
             t3 = tests(px, low, low_under, rng, ema50, line)
             fail = next((x for x in t3 if not x["ok"]), None)
+            off = tactic not in allowed                # PB 431: a tactic his set-up does not go in on is shown, never pushed
             spent = S.get("go_at")                     # PROCESS.md section 3: once a level has given its GO, it is done for the session
-            if fail is None and not spent:
+            if fail is None and not spent and not off:
                 S["go_at"] = sgt_hm(bar_end)
             if sid in seen:
                 continue
@@ -282,33 +292,45 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
             now_t = tests(now, low, True, rng, ema50, line) if not fail else []
             now_flag = next((x for x in now_t[1:] if not x["ok"]), None)
             notes = ([f"opened above {L:.2f}"] if opened else []) + (["the low came back under the level, so the stop is usable now"] if back else [])
+            go = fail is None and not spent and not off
+            sr = _r((px - low) / rng) if rng else None
             sig = {"id": sid, "ticker": tk, "session": session, "tactic": tactic, "level": L, "level_name": lv["name"], "level_cite": lv.get("cite"),
                    "attempt": n_now, "bar": b["t"].strftime("%H:%M"), "bar_end_iso": bar_end.isoformat(timespec="minutes"),
                    "price": round(px, 2), "price_now": round(now, 2), "price_bar": round(b["c"], 2), "stop": round(low, 2), "stop_pct": _r((px - low) / px * 100, 1),
-                   "stop_ranges": _r((px - low) / rng) if rng else None, "vwap": round(vwap, 2), "tests": t3,
-                   "go": fail is None and not spent,
-                   "reason": (fail["text"] if fail is not None else f"already signalled at {spent} SGT: this level gave its GO today" if spent else None),
+                   "stop_ranges": sr, "close_stop": bool(sr is not None and 0 <= sr < CLOSE_STOP_RANGES), "vwap": round(vwap, 2), "tests": t3,
+                   "go": go,
+                   "reason": (f"a {tactic}, {OFF_SETUP}" if off else fail["text"] if fail is not None
+                              else f"already signalled at {spent} SGT: this level gave its GO today" if spent else None),
+                   "now_limit": now_flag["test"] if now_flag else None,
                    "now_flag": (f"now {now:.2f}: " + now_flag["text"].split(" at ")[0] + ", past his limit at this price") if now_flag else None,
                    "note": "; ".join(notes) or None, "volume": _vol_line(vv, entry.get("avg_vol"), mins),
-                   "weather": weather, "pushed": fail is None and not spent, "repeat": bool(spent)}
+                   "weather": weather, "pushed": go, "repeat": bool(spent) and not off and fail is None, "off_setup": off}
             sig["text"] = text(sig)
             out.append(sig)
     return out
 
 
 def text(sig: dict) -> str:
-    """The push, under 200 characters: ticker, tactic, level, price now, stop, stop distance, the Weather in two words; a limit passed
-    only at the price now is said. A held signal's line has the same shape with its one reason (it is not pushed)."""
+    """The push, under 200 characters, for the phone: the ticker and the level first, the candle's time, GO at the entry price, the stop with
+    its distance (one decimal of a day's range), a very close stop said in words, where it is now when that differs (and a limit passed only
+    there), the Weather. No advice: AQE makes no decision. A signal that is not pushed has the same head and its one reason."""
     nm = SHORT_NAME.get(sig["level_name"], sig["level_name"])
-    what = f"{sig['ticker']} {'break of' if sig['tactic'] == 'break' else 'take-back of'} {nm} {sig['level']:.2f} at {sig['bar_end_iso'][11:16]} ET."
-    stop = f"stop {sig['stop']:.2f}" + (f" ({sig['stop_pct']:.1f}%, {sig['stop_ranges']:.2f} ranges)" if sig.get("stop_ranges") is not None else "")
+    head = f"{sig['ticker']} {'through' if sig['tactic'] == 'break' else 'back above'} {nm} {sig['level']:.2f} ({sig['bar_end_iso'][11:16]} ET)."
     if sig["go"]:
-        body = f" GO at {sig['price']:.2f}, now {sig['price_now']:.2f}, {stop}."
+        dist = f" ({sig['stop_pct']:.1f}%, {sig['stop_ranges']:.1f} of a day's range)" if sig.get("stop_ranges") is not None else ""
+        body = f" GO at {sig['price']:.2f}, stop {sig['stop']:.2f}{dist}." + (f" Stop only {sig['stop_pct']:.1f}% away." if sig.get("close_stop") else "")
+        moved = abs(sig["price_now"] - sig["price"]) >= 0.005
+        lims = {"stretch": ("already past his stretch limit at this price", "past his stretch limit"),
+                "chase": ("already more than 5% past his buy point at this price", "over 5% past his buy point")}.get(sig.get("now_limit"), ("", ""))
+        now, now2 = ((f" Now {sig['price_now']:.2f}" + (f", {x}" if x else "") + ".") if moved else "" for x in lims)
     else:
-        body = f" Held: {sig['reason'].split(' (')[0]}."
-    flag = f" {sig['now_flag'][0].upper()}{sig['now_flag'][1:]}." if sig.get("now_flag") else ""
-    wx = f" Weather {sig['weather']}." if sig.get("weather") else ""
-    for t in (what + body + flag + wx, what + body + flag, what + body, (what + body)[:199]):
+        why = sig["reason"] if sig.get("off_setup") else sig["reason"].split(" (")[0]
+        body, now = (f" Not pushed: {why}." if sig.get("off_setup") or sig.get("repeat") else f" Held: {why}."), ""
+        now2 = now
+    w = sig.get("weather")
+    wx = f" Weather {w}." if w else ""
+    wx2 = (f" Weather {str(w).split(' at the ')[0]} at the close." if " at the " in str(w) else wx) if w else ""   # the date drops first, never the word
+    for t in (head + body + now + wx, head + body + now2 + wx, head + body + now2 + wx2, head + body + now2, head + body, (head + body)[:199]):
         if len(t) < 200:
             return t
     return t[:199]

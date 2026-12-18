@@ -97,7 +97,9 @@ def build_list(work: Path, close: str, es_path: str, data_path: str) -> dict:
     rows = es["rows"]
     bars = TC.panel_bars(sorted({r["ticker"] for r in rows}), close)
     word = str((es.get("weather") or {}).get("word") or "not read").lower()
-    doc = EL.build(rows, close, money_close(close, data_path), lambda tk, r, buy: TC.levels_for(tk, bars.get(tk) or [], r, buy),
+    bk = work / "book.json"
+    held = {n["ticker"] for n in ((json.loads(bk.read_text()).get("held_book") or {}).get("names") or [])} if bk.exists() else set()
+    doc = EL.build(rows, close, money_close(close, data_path), lambda tk, r, buy: TC.levels_for(tk, bars.get(tk) or [], r, buy), held=held,
                    reads_of=lambda tk: {"weather": word})
     work.mkdir(parents=True, exist_ok=True)
     (work / "execution_list.json").write_text(json.dumps(doc, indent=1, default=str))

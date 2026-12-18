@@ -40,11 +40,40 @@ The status file has ONE push feed, `pushes`:
 `premarket` (`premarket-<session>`), `alarm` (`alarm-list-`, `alarm-bars-`, `alarm-held-`, `alarm-late-`). Every `text` is under 200 characters.
 An id is pushed once, ever. The alerts session sends `pushes.new`.
 
+The three id lists and what each holds (they are meant to differ):
+- `items`: every push of THIS session so far (each with `new` true if this check added it). Cleared when the session changes.
+- `new`: the ids THIS check added. Empty at a check that found nothing to push (the settle run usually), not a fault.
+- `sent_ids`: every id ever pushed, across sessions (the last 3,000), so a held-book alert or a GO id is never sent twice. It is longer than
+  `items` from the second session on: in the 18 Dec replay 12 ids against 10 items, the 2 extra being earlier sessions' held-book alerts (DIS under its 21-day line on 16 Dec, HAS giving back its gain on 9 Dec).
+The dispatcher keeps its own sent file and sends what is in `new` and not in it.
+
+One sample alarm item (no list at the open, `test_an_alarm_item_is_built_when_the_list_was_not_built` builds it):
+
+```json
+{"id": "alarm-list-2026-12-18", "kind": "alarm", "at": "2026-12-18T22:46+08:00", "ticker": null, "new": true,
+ "text": "ALARM: no Execution List for 2026-12-18: dist/execution_list.json is not on the desk: the list was not built at the close. Nothing is watched until it is rebuilt."}
+```
+
+Push wording, for the phone (ticker and level first, one decimal on ranges, the Weather LIVE while open, else the close read with its date):
+- Break: "BB through the flag line 11.79 (09:35 ET). GO at 11.79, stop 11.25 (4.6%, 0.9 of a day's range). Now 12.09, already past his stretch limit at this price. Weather neutral."
+- Take-back: "NTSK back above yesterday's low 34.62 (09:35 ET). GO at 34.68, stop 32.87 (5.2%, 0.7 of a day's range). Weather risk off."
+- A stop under 0.25 of a daily range adds "Stop only 0.3% away." (`tactics.CLOSE_STOP_RANGES`, a desk default for the wording only, never a
+  gate: his text gives no minimum stop distance; PB 871-886 favour tight stops).
+- The premarket push names a stock not read ("CHEF not read premarket"; "3 of 9 not read premarket: A, B, C" past 4).
+
+The tactic follows the set-up (PB 431): a name's `tactics` on the list says what GOes. A break on an Undercut and rally waiting, or a take-back
+on a breakout set-up, is shown on the desk ("a break, not his entry for this set-up (PB 431)", `off_setup: true`), never pushed. A name with
+both set-ups keeps both. The opening gap's edge (yesterday's close, known the night before, PB 411) is a support on a day that opens above it.
+
 ## The status file (`triggers_status.json` on branch `triggers-data`)
 
 `status`, `reason`, `process`, `checked_at(_iso)`, `phase`, `session_date`, `execution_list`, `signals`, `pushes`, `go_record`, `held_book`,
 `paper`, `premarket_confirm` (the held stops to confirm), `health` (one `{status, reason}` per stage: list, check, held_book, paper, go_record,
 reference, monitor) and `health_line` ("Health: list from the 17 Dec close, 79 names, data OK."), `calls` (FMP calls per stage at this check).
+`quotes_wanted`, `quotes_ok`, `quotes_missing` and `checked_at`: what THIS check asked for and got (the list names' 5-minute bars while open,
+their premarket bars before it, and the held symbols' quotes) and when it ran; the dispatcher's dead-man bell reads them. `weather_now`:
+`{word, met, of, live, at, push, line}`, the Weather word at this check (live while open, by the desk's one rule in `weather_one.py`; otherwise
+the close read with its date) and the word a push carries. Context only: it never blocks.
 The old book's board (`items`, `log`, `names`, `summary`, `gate`, `weather`, `flag`, `live_market`, `vol`, `radius`, `reference`) is priced
 once a day at the settle run (or `--force`) and carried through the day for the desk's **Levels (reference)** tab: no GO, never pushed.
 

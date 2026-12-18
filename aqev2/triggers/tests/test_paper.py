@@ -199,7 +199,8 @@ def test_the_monitor_marks_every_open_paper_trade_and_keeps_its_own_tally(tmp_pa
     assert p["marks"][TR["MORN"]["id"]]["confirm"]["state"] == "no"
     assert p["headline"].startswith("4 paper trades open, together ") and "open risk 2.48R ($1,537)" in p["headline"]
     assert sum(1 for c in calls if c.startswith("quote?symbol=MGNI")) == 1                 # one quote per paper name
-    assert st["quotes_wanted"] == 1 and st["quotes_missing"] == [] and st["health"]["paper"]["status"] == "OK"  # paper names never count in the reference board
+    assert st["quotes_wanted"] == 4 and st["quotes_ok"] == 4 and st["quotes_missing"] == []   # what THIS check asked for: the 4 paper names
+    assert st["health"]["paper"]["status"] == "OK" and st["checked_at"]
     assert json.loads(json.dumps(st))                                                       # the status file stays plain JSON
 
 

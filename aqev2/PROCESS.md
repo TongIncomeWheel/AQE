@@ -53,6 +53,12 @@ A signal is one of two things (his tactics, PB 420-431, 517-536):
 - **Break**: a 5-minute candle closes above a break level.
 - **Take-back**: price undercuts a support level, then a candle closes back above it and above VWAP.
 
+The tactic follows the set-up: "Breakouts, VCPs and episodic pivots usually go in on the 5-minute opening range
+break. The undercut and rally usually goes in on the take-back" (PB 431). So a breakout name gives its GO on a
+break, and an Undercut and rally name gives its GO on a take-back. The other kind shows on the desk and is not pushed.
+
+A name the PM already holds is not an entry. It shows on the list as held and is managed in the held book.
+
 ## 3. The three tests, at the level
 
 Run at the price an order would fill, because his check runs before the order (PB 986; desk reading, PM to confirm).

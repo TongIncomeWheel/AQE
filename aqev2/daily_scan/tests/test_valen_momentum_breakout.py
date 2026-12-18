@@ -260,3 +260,24 @@ def test_flag_on_top_of_a_long_base_names_both():
     assert g["outer_bases"] and g["outer_bases"][0]["top_high"] == pytest.approx(top, abs=0.01)
     base = next(x for x in g["checks"] if x["rule"].startswith("Base: length"))
     assert "on top of a 98-session base" in base["value"]
+
+
+def test_a_held_name_is_on_the_list_for_the_read_never_an_entry_and_the_tactic_follows_the_set_up():
+    """DIS and MGNI are open paper trades: on the list, marked "held: managed in the held book, not an entry", sorted last and out of the
+    count ("1 name ..., plus 1 you hold"). The tactic follows the set-up (PB 431): a breakout GOes on the break, the Undercut and rally waiting
+    on the take-back; a row with a second set-up of his READY keeps both."""
+    rows = [{"ticker": "AAA", "close": 99.0, "no_buy": [], "layers": {"leader": {"ok": True}},
+             "momentum_breakout": {"status": "READY", "pivot": 100.0, "atr": 3.0, "checks": []},
+             "setups_all": [{"setup": "Undercut and rally", "status": "READY"}]},
+            {"ticker": "DIS", "close": 20.0, "no_buy": [], "layers": {"leader": {"ok": True}}, "momentum_breakout": {"status": "WATCH"}},
+            {"ticker": "GGG", "close": 20.0, "no_buy": [], "layers": {"leader": {"ok": True}}, "momentum_breakout": {"status": "WATCH"}}]
+    lv = lambda tk, r, buy: {**_lv(tk, r, buy), "supports": [{"name": "the 21-day line", "level": 18.0}]}   # noqa: E731
+    ex = EL.build(rows, "2026-12-17", _money, lv, held={"DIS"})
+    assert [x["ticker"] for x in ex["names"]] == ["AAA", "GGG", "DIS"] and ex["count"] == ex["his_count"] == 2 and ex["held_on_list"] == ["DIS"]
+    d = {x["ticker"]: x for x in ex["names"]}
+    assert d["DIS"]["held"] and d["DIS"]["held_why"] == "held: managed in the held book, not an entry" and not d["AAA"]["held"]
+    assert ex["headline"].endswith(", plus 1 you hold (DIS: managed in the held book, not entries) (the 2026-12-17 close).")
+    assert d["AAA"]["tactics"] == ["break", "take-back"] and d["GGG"]["tactics"] == ["take-back"] and "PB 431" in d["GGG"]["tactics_why"]
+    assert EL.tactic_of("VCP") == EL.tactic_of("Momentum breakout") == "break" and EL.tactic_of("Undercut and rally") == "take-back"
+    blk = EL.status_block(ex, "2026-12-18", {})
+    assert blk["held_on_list"] == ["DIS"] and [n["ticker"] for n in blk["names"]] == ["AAA", "GGG"]   # no premarket read for a held name

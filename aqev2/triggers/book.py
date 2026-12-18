@@ -58,18 +58,21 @@ def build_execution_list(book: dict, fctx: dict, wx_close: dict) -> dict:
         def levels_of(tk, r, buy):
             return TC.levels_for(tk, bars.get(tk) or [], r, buy)
 
-        word = re.match(r"Weather: ([a-z -]+?),", wx_close.get("line") or "")
+        # the desk's ONE Weather word (weather_one.py: RISK ON at 65%+, RISK OFF at 35% or fewer, NEUTRAL between), the book's own word
+        bw = str((book.get("weather") or {}).get("word") or "").lower().replace("_", " ")
+        word = bw or (lambda m: m.group(1).replace("-", " ") if m else "")(re.match(r"Weather: ([a-z -]+?),", wx_close.get("line") or ""))
 
         def reads_of(tk):
             s_ = stocks.get(tk) or {}
             a = s_.get("aic") or {}
             src = " ".join(s_.get("sources") or [])
-            return {"weather": word.group(1).replace("-", " ") if word else "not read",
+            return {"weather": word or "not read",
                     "committee": (f"{a.get('verdict')} ({(a.get('counts') or {}).get('ADVANCE', 0)} of {a.get('voters') or 7} advance)" if a.get("verdict")
                                   else "not reviewed"),
                     "daily_scan": "on the Daily Scan" if "Daily Scan" in src else "not on the Daily Scan",
                     "trendscan": "on TrendScan" if "TrendScan" in src else "not on TrendScan"}
-        doc = EL.build(rows, ses, money_of, levels_of, reads_of=reads_of)
+        held = {n["ticker"] for n in (book.get("held_book") or {}).get("names") or [] if n.get("ticker")}
+        doc = EL.build(rows, ses, money_of, levels_of, reads_of=reads_of, held=held)
     except Exception as exc:  # noqa: BLE001  (LOUD: the monitor's premarket check pushes an alarm on a list that is not built)
         doc = {"status": "MISSING", "reason": f"the Execution List could not be built ({type(exc).__name__}: {exc})", "session": book.get("session"),
                "names": [], "count": 0}

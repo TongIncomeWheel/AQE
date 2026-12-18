@@ -70,7 +70,7 @@ def test_the_premarket_check_reads_every_list_name_and_sends_one_push_with_its_h
     ps = st["pushes"]["items"]
     assert [p["kind"] for p in ps] == ["premarket"] and ps[0]["id"] == "premarket-2026-12-18" and len(ps[0]["text"]) < 200
     assert ps[0]["text"].startswith("Tonight's Execution List: 2 names (1 through the line premarket).")
-    assert "Health: list from the 17 Dec close, data PARTIAL (1 of 2 not read premarket" in ps[0]["text"]
+    assert "Health: list from the 17 Dec close, data PARTIAL (BBB not read premarket" in ps[0]["text"]
     assert not any(c.startswith("historical-chart/5min") and "extended=true" not in c for c in calls)   # no regular bars before the open
     st2, calls2 = _run(tmp_path, monkeypatch, PRE.replace(minute=10), prev=st)
     assert st2["pushes"]["new"] == [] and not any("extended=true" in c for c in calls2)   # one push; re-read at most every 30 minutes
@@ -84,7 +84,7 @@ def test_a_go_is_pushed_at_once_and_a_held_signal_is_not(tmp_path, monkeypatch):
     assert not by["BBB"]["go"] and by["BBB"]["reason"].startswith("stop 48.00, 4.00 daily ranges under 50.00")
     ps = st["pushes"]["items"]
     assert [(p["kind"], p["ticker"]) for p in ps] == [("go", "AAA")] and ps[0]["id"] == "sig-AAA-2026-12-18-break-100.00"
-    assert ps[0]["text"] == by["AAA"]["text"] and len(ps[0]["text"]) < 200 and ps[0]["text"].endswith("Weather risk off.")
+    assert ps[0]["text"] == by["AAA"]["text"] and len(ps[0]["text"]) < 200 and ps[0]["text"].endswith("Weather risk off at the 17 Dec close.")   # not read live here: the close read, dated
     st2, _ = _run(tmp_path, monkeypatch, OPEN.replace(minute=51), prev=st)
     assert st2["pushes"]["new"] == [] and len(st2["signals"]["items"]) == 2                # each id once
 
@@ -145,3 +145,28 @@ def test_the_record_scores_5_10_and_20_sessions_and_is_loud_when_it_cannot():
     assert "after 10 sessions 1 of 1 hit the stop" in out["line"]
     out2 = GR.update({"entries": [dict(e)]}, [], {}, {}, "2026-12-31", "t", settled=True)
     assert out2["status"] == "PARTIAL" and "AAA (s1): no daily bars read at this check" in out2["reason"]
+
+
+def test_a_held_name_never_produces_a_go_or_a_held_signal(tmp_path, monkeypatch):
+    """DIS and MGNI are open paper trades: on the list for the read ("held: managed in the held book, not an entry"), never checked for an
+    entry, so never a GO, a held signal or a push. Both routes: the list's own `held` flag and the monitor's held set."""
+    flagged = {**LIST, "names": [dict(LIST["names"][0], held=True, held_why="held: managed in the held book, not an entry"), LIST["names"][1]]}
+    st, calls = _run(tmp_path, monkeypatch, OPEN, lst=flagged)
+    sg = st["signals"]
+    assert {x["ticker"] for x in sg["items"]} == {"BBB"} and sg["held_skipped"] == ["AAA"] and sg["watching"] == 1
+    assert not any("symbol=AAA" in c and c.startswith("historical-chart/5min") and "extended" not in c for c in calls)
+    assert all(p.get("ticker") != "AAA" for p in st["pushes"]["items"])
+    ph = {"phase": "open", "session_date": "2026-12-18"}
+    monkeypatch.setattr(monitor, "_get_many", lambda m: {k: _rows("2026-12-18", REG[k]) for k in m})
+    blk, _ = monitor.signals_block(LIST, None, ph, OPEN, None, {"AAA", "BBB"})
+    assert blk["items"] == [] and blk["go"] == 0 and blk["held"] == 0 and blk["held_skipped"] == ["AAA", "BBB"]
+
+
+def test_an_alarm_item_is_built_when_the_list_was_not_built(tmp_path, monkeypatch):
+    """The README's sample alarm item, built: no list at the open is one ALARM push with its id, kind, time and text, never an empty list."""
+    st, _ = _run(tmp_path, monkeypatch, OPEN, lst=None)
+    a = st["pushes"]["items"][0]
+    assert set(a) >= {"id", "kind", "at", "text"} and a["id"] == "alarm-list-2026-12-18" and a["kind"] == "alarm" and len(a["text"]) < 200
+    assert st["pushes"]["new"] == ["alarm-list-2026-12-18"] and "alarm-list-2026-12-18" in st["pushes"]["sent_ids"]
+    assert st["quotes_wanted"] == 0 and st["checked_at"]
+

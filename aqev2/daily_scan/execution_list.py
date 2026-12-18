@@ -41,6 +41,25 @@ WEATHER_RE = re.compile(r"(the )?market (reads )?risk[- ]off", re.I)            
 STRETCH_CHECK = "Not stretched"   # his MB checklist's PB 979 line (read at the close on the 50-day: checked at the entry instead)
 UNR_KINDS = ("the gap of", "the swing low of", "the 9-day line", "the 21-day line")   # his meaningful supports (PB 411, 519; the lines: PB 548, 585)
 UNR_CITE = "PB 394, 411, 519-520, 569-586"
+TACTIC_CITE = ("PB 431: \"Breakouts, VCPs and episodic pivots usually go in on the 5-minute opening range break. The undercut and rally "
+               "usually goes in on the take-back\"")
+HELD_WHY = "held: managed in the held book, not an entry"
+
+
+def tactic_of(setup_name: str | None) -> str:
+    """The entry tactic his set-up goes in on (PB 431): the take-back for an Undercut and rally, the break for every breakout set-up."""
+    n = str(setup_name or "")
+    return "take-back" if n.startswith(("Undercut and rally", "UnR")) else "break"
+
+
+def tactics_for(su: dict, r: dict) -> list:
+    """The tactics a list name GOes on: its set-up's (PB 431), plus the other's when a second set-up of his on the same row reads READY or
+    TRIGGERED on its grader (a name with both keeps both)."""
+    t = {tactic_of(su.get("name"))}
+    for g in r.get("setups_all") or []:
+        if g.get("status") in ("READY", "TRIGGERED") and g.get("setup") != su.get("name"):
+            t.add(tactic_of(g.get("setup")))
+    return [x for x in ("break", "take-back") if x in t]
 
 
 def _f(x):
@@ -95,9 +114,11 @@ def no_buys(r: dict) -> list:
     return [b for b in r.get("no_buy") or [] if not WEATHER_RE.search(str(b)) and not PREVIEW_RE.search(str(b))]
 
 
-def build(rows: list[dict], session: str, money_of, levels_of, reads_of=None) -> dict:
+def build(rows: list[dict], session: str, money_of, levels_of, reads_of=None, held=()) -> dict:
     """rows: the Entry Scanner rows. money_of(row) -> {ok, line} (the money rule); levels_of(ticker, row, buy) -> {breaks, supports, range,
-    ema50, ...} or None (no daily bars); reads_of(ticker) -> {weather, committee, daily_scan, trendscan}."""
+    ema50, ...} or None (no daily bars); reads_of(ticker) -> {weather, committee, daily_scan, trendscan}; held: the tickers held in the held
+    book (on the list for the read, never an entry: `held` true, out of the count)."""
+    held = set(held or ())
     out, near, nolevels = [], [], []
     count = {"rows": len(rows), "setup": 0, "money": 0, "no_buy_clear": 0, "unr_waiting": 0}
     for r in rows:
@@ -132,7 +153,10 @@ def build(rows: list[dict], session: str, money_of, levels_of, reads_of=None) ->
             continue
         dv = _f(r.get("dollar_vol_m"))
         rd = (reads_of(tk) if reads_of else None) or {}
+        tac = tactics_for(su, r)
         out.append({"ticker": tk, "name": r.get("name"), "sector": r.get("sector"), "close": r.get("close"), "on_his_rules": True,
+                    "held": tk in held, "held_why": HELD_WHY if tk in held else None,
+                    "tactics": tac, "tactics_why": f"GO on {' and '.join({'break': 'a break', 'take-back': 'a take-back'}[x] for x in tac)} ({TACTIC_CITE.split(':')[0]})",
                     "why_on": "; ".join(x for x in (su.get("why"), (m.get("line") or "").replace("Money: ", "money: ")) if x),
                     "setup": su, "money": m.get("line"), "leader": lead, "no_buy": nb,
                     "buy": su.get("buy"),   # his buy point (the chase test, PB 979); None for an Undercut and rally waiting (its level is the support)
@@ -145,13 +169,16 @@ def build(rows: list[dict], session: str, money_of, levels_of, reads_of=None) ->
                               "trendscan": rd.get("trendscan"), "dollar_vol_m": dv,
                               "liquidity": (None if dv is None else "over his $1 billion a day" if dv >= 1000 else
                                             f"${dv:,.0f}M a day, under his $1 billion line (ideally more, PB 220: a flag)")}})
-    out.sort(key=lambda x: (x["setup"]["name"] == "Undercut and rally", x["ticker"]))
-    nu = sum(1 for x in out if x["setup"]["name"] == "Undercut and rally")
-    head = (f"{len(out)} name{'s' if len(out) != 1 else ''} on tonight's Execution List by his rules"
-            + (f": {', '.join(x['ticker'] for x in out)}" if out else "")
-            + (f" ({nu} of them an Undercut and rally waiting for the undercut)" if nu else "") + f" (the {session} close).")
+    out.sort(key=lambda x: (x["held"], x["setup"]["name"] == "Undercut and rally", x["ticker"]))
+    ent = [x for x in out if not x["held"]]
+    hold = [x["ticker"] for x in out if x["held"]]
+    nu = sum(1 for x in ent if x["setup"]["name"] == "Undercut and rally")
+    head = (f"{len(ent)} name{'s' if len(ent) != 1 else ''} on tonight's Execution List by his rules"
+            + (f": {', '.join(x['ticker'] for x in ent)}" if ent else "")
+            + (f" ({nu} of them an Undercut and rally waiting for the undercut)" if nu else "")
+            + (f", plus {len(hold)} you hold ({', '.join(hold)}: managed in the held book, not entries)" if hold else "") + f" (the {session} close).")
     return {"status": "OK" if not nolevels else "PARTIAL", "reason": (f"no daily bars to write levels for {', '.join(nolevels)}" if nolevels else None),
-            "session": session, "source": SOURCE, "headline": head, "count": len(out), "his_count": len(out), "unr_waiting_count": nu,
+            "session": session, "source": SOURCE, "headline": head, "count": len(ent), "his_count": len(ent), "held_on_list": hold, "unr_waiting_count": nu,
             "funnel": {"entry_scanner_rows": count["rows"], "with_a_set_up": count["setup"], "and_money": count["money"],
                        "and_no_no_buy": count["no_buy_clear"], "unr_waiting": count["unr_waiting"]},
             "near": near, "names": out}
@@ -213,15 +240,17 @@ def status_block(exec_list: dict | None, session_date: str, premarket: dict | No
                 "session_date": session_date, "names": []}
     names = []
     for x in exec_list.get("names") or []:
+        if x.get("held"):
+            continue   # a held name is managed in the held book (its stop is confirmed there), never an entry: no premarket line read
         pm = (premarket or {}).get(x["ticker"]) if premarket is not None else None
         st, line = premarket_state(x, (pm or {}).get("price")) if premarket is not None else ("not read", "the premarket is read from 08:00 ET")
-        names.append({"ticker": x["ticker"], "tag": x.get("tag"), "on_his_rules": x.get("on_his_rules"), "line": x.get("line"),
+        names.append({"ticker": x["ticker"], "on_his_rules": x.get("on_his_rules"), "line": x.get("line"), "tactics": x.get("tactics"),
                       "setup": (x.get("setup") or {}).get("name"), "stop_rule": x.get("stop_rule"), "skip_floor": x.get("skip_floor"),
                       "reads": x.get("reads"), "premarket": {"at": (pm or {}).get("at"), "price": (pm or {}).get("price"), "state": st, "line": line}})
     miss = [n["ticker"] for n in names if premarket is not None and n["premarket"]["state"] == "not read"]
     return {"status": "PARTIAL" if miss else "OK", "reason": (f"no premarket price for {', '.join(miss)}" if miss else None),
             "session_date": session_date, "list_session": exec_list.get("session"), "headline": exec_list.get("headline"),
-            "count": len(names), "his_count": exec_list.get("his_count"), "names": names}
+            "count": len(names), "his_count": exec_list.get("his_count"), "held_on_list": exec_list.get("held_on_list") or [], "names": names}
 
 
 def write(doc: dict, dist: Path) -> None:

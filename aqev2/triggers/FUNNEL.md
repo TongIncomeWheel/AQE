@@ -19,7 +19,7 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 | 9 | ...and except the stretch and past-the-buy-point lines: checked at the entry (section 3) | desk reading of PB 986 | `PREVIEW_RE` |
 | 10 | Set-up: his Undercut and rally WAITING FOR THE UNDERCUT: a leader in a leading group, clear of the no-buy list, with no other set-up of his, and one of his supports under the close (a gap, the previous swing low, the 9- or 21-day line). He marks that level the night before the undercut: "Mark it the night before" (PB 583), "That line is the level I am watching" (PB 570, INTC on 11 Sep, before its 14 Sep undercut), "confirmation, never anticipation: I wait for the take-back" (PB 520), "I find it the night before" (PB 394). No distance to the level: his text gives none (INTC closed 6.5% over its 21-day line the night before). The Entry Scanner's grader reads the set-up only after a daily undercut, a day late for his intraday take-back | his, PB 394, 411, 519-520, 569-586 | `unr_waiting` |
 | 10b | The PM's own shortlist is a desk read, not a source of the list | PROCESS.md section 1 (19 Dec) | none |
-| 11 | Levels written at the close. Break: his buy point (the flag line for the Momentum Breakout), the base top, yesterday's high. Support: yesterday's low, the latest unfilled gap's edge, the swing low, the 9- and 21-day lines | his, PB 407, 411, 478, 519, 548, 585, 650, 658; the gap's edge and the 2-bar swing low: desk | `tactics.levels_for` |
+| 11 | Levels written at the close. Break: his buy point (the flag line for the Momentum Breakout), the base top, yesterday's high. Support: yesterday's low, the latest unfilled gap's edge, the swing low, the 9- and 21-day lines; on a day that opens above yesterday's close, the opening gap's edge (yesterday's close, known the night before) | his, PB 407, 411, 478, 519, 548, 585, 650, 658; the gap's edge, the opening gap's edge at yesterday's close and the 2-bar swing low: desk | `tactics.levels_for` (`if_opens_above`) |
 | 12 | Reads beside each name, never gates: the Weather, the committee, the Daily Scan, TrendScan, the day's dollar volume, his $1 billion line (a flag) | PM 18-19 Dec (report only); his "ideally more than $1 billion", PB 220 | `reads_of` |
 | 13 | Never capped; a long list is said with its count and why | PM 14 Dec (no caps) | the headline and `funnel` counts |
 | 14 | A list that could not be built is MISSING with its reason, never an empty list | PM (a missing source is LOUD) | `book.build_execution_list`; the monitor's alarm |
@@ -33,7 +33,8 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 | 17 | A candle that closes back under its level is not a signal; a later cross can still be the level's first GO. Once a level has given its GO it is done for the session: later re-crosses (id -2, -3) are on the desk ("already signalled at 22:35 SGT"), not pushed | PROCESS.md section 3 (19 Dec) | `read` (`go_at`, `repeat`) |
 | 18 | One level, one tactic, one signal; every level is its own push | PM 19 Dec | the signal id |
 | 19 | No time-of-day filter: every finished candle from 09:30 to the close | PM 19 Dec (notify on every signal) | `bars_regular` |
-| 20 | A held position is managed, never entered again | PM 18 Dec | `held_skipped` |
+| 20 | A held position is not an entry: on the list as "held: managed in the held book, not an entry", out of the count ("15 names, plus 2 you hold"), never checked for a GO or a held signal | PROCESS.md section 2 (19 Dec) | `execution_list.build(held=)`, `held_skipped` |
+| 20b | The tactic follows the set-up: a breakout set-up (Momentum Breakout, VCP, tight coil, HTF, EP) GOes on a break; an Undercut and rally waiting GOes on a take-back; a row with a second set-up of his READY or TRIGGERED keeps both. The other kind is on the desk ("not his entry for this set-up"), never pushed | his, PB 431 ("Breakouts, VCPs and episodic pivots usually go in on the 5-minute opening range break. The undercut and rally usually goes in on the take-back"); PROCESS.md section 2 | `tactics_for`, `off_setup` |
 
 ## 3. The three tests, at the price an order would fill (`tactics.tests`)
 
@@ -50,7 +51,8 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 
 | # | Rule | Source |
 |---|---|---|
-| 27 | A GO is pushed at once: ticker, tactic, level, time, price at the level and now, stop, stop distance, the Weather in two words; a limit passed only at the price now is said. Under 200 characters | PROCESS.md section 4 |
+| 27 | A GO is pushed at once, for the phone: ticker and level first, the candle's time, GO at the fill, the stop with its distance (one decimal of a day's range), where it is now when that differs (a limit passed only there is said), the Weather (the LIVE read while open; the close read with its date otherwise). No advice words. Under 200 characters | PROCESS.md section 4; wording: conductor 19 Dec |
+| 27b | A stop under 0.25 of a daily range adds "Stop only 0.3% away". Wording only, never a gate: his text gives no minimum stop distance (PB 871-886 favour tight stops: "A tight stop comes at a price: it gets hit more often") | **desk default** (0.25) | `tactics.CLOSE_STOP_RANGES` |
 | 28 | A held signal is not pushed; it is on the desk with its reason | PM 19 Dec |
 | 29 | Held-book alerts (stop hit, giveback, 21-day line) are pushed once each, ever | PM 18 Dec |
 | 30 | One premarket push: the list for tonight, the held stops to confirm, one health clause | PROCESS.md (the day) |
@@ -79,5 +81,5 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
   strong industry) passed 54. His leader checks (row 3) follow his text: strength on 1, 3 and 6 months at 80+ ("Top 20% of the market at
   minimum ... Three periods", PB 227-228), above the 50- and 150-day lines (PB 267), above the EMA 50 (PB 217); "near its highs" (PB 276)
   has no number in his text, the desk uses his growth scan's 15% (PB 238).
-- **PB 431** ("The setup picks the stock and the level ... The undercut and rally usually goes in on the take-back"): PROCESS.md gives every
-  list name both its break and its support levels, so an Undercut and rally waiting also pushes a break of yesterday's high.
+- **PB 431** ("The setup picks the stock and the level ... The undercut and rally usually goes in on the take-back"): resolved 19 Dec.
+  PROCESS.md section 2 now says the tactic follows the set-up (row 20b); a break on an Undercut and rally waiting is shown, not pushed.

@@ -72,8 +72,9 @@ def test_each_level_is_its_own_signal_decided_at_its_own_price_and_a_limit_passe
     s1 = sig[1]
     assert s1["stop_ranges"] == round((11.81 - 11.25) / 0.6, 2) and s1["tests"][1]["value"] == round((11.81 - 9.55) / 0.6, 2)
     assert "past his limit at this price" in s1["now_flag"] and len(s1["text"]) < 200
-    assert s1["text"].startswith("BB break of yesterday's high 11.81 at 09:35 ET. GO at 11.81, now 12.09, stop 11.25")
-    assert s1["text"].endswith("Weather risk off.")
+    assert s1["text"] == ("BB through yesterday's high 11.81 (09:35 ET). GO at 11.81, stop 11.25 (4.7%, 0.9 of a day's range). "
+                          "Now 12.09, already past his stretch limit at this price. Weather risk off.")
+    assert sig[0]["text"].startswith("BB through the flag line 11.79 (09:35 ET). GO at 11.79, stop 11.25 (4.6%, 0.9 of a day's range). Now 12.09")
 
 
 def test_a_take_back_is_tested_at_the_close_of_its_candle_where_his_order_fills():
@@ -91,7 +92,7 @@ def test_a_stop_more_than_one_range_under_the_level_is_held_with_that_reason():
     rows = _bars([("09:30", 11.42, 11.95, 11.25, 11.90, 3_300_000)])
     sig = TC.read(_e("BB", breaks=[("yesterday's high", 11.81)], rng=0.3, ema50=10.9), TC.bars_regular(rows, SES), SES)[0]
     assert not sig["go"] and not sig["pushed"] and sig["reason"].startswith("stop 11.25, 1.87 daily ranges under 11.81 (more than one, PB 985)")
-    assert sig["text"].startswith("BB break of yesterday's high 11.81 at 09:35 ET. Held: stop 11.25, 1.87 daily ranges under 11.81.")
+    assert sig["text"].startswith("BB through yesterday's high 11.81 (09:35 ET). Held: stop 11.25, 1.87 daily ranges under 11.81.")
 
 
 def test_a_gap_open_over_the_line_has_no_usable_stop_until_the_low_comes_under_it():
@@ -133,7 +134,7 @@ def test_a_candle_that_closes_back_under_its_level_is_not_a_signal_and_a_level_g
     sig = TC.read(e, bars, SES)
     assert [(s["bar"], s["attempt"], s["price"], s["go"], s["pushed"], s["repeat"]) for s in sig] == \
         [("09:40", 1, 35.65, True, True, False), ("09:50", 2, 35.65, False, False, True)]
-    assert sig[1]["reason"] == "already signalled at 22:45 SGT: this level gave its GO today" and sig[1]["text"].endswith("Held: already signalled at 22:45 SGT: this level gave its GO today.")
+    assert sig[1]["reason"] == "already signalled at 22:45 SGT: this level gave its GO today" and sig[1]["text"].endswith("Not pushed: already signalled at 22:45 SGT: this level gave its GO today.")
     assert sig[1]["id"].endswith("-break-35.65-2") and TC.read(e, bars, SES, {s["id"] for s in sig}) == []
 
 
@@ -150,6 +151,55 @@ def test_a_name_with_no_buy_point_has_nothing_to_chase():
     rows = _bars([("09:30", 50.0, 51.2, 49.8, 51.0, 1000)])
     sig = TC.read(_e("UNR", breaks=[("yesterday's high", 50.5)], rng=2.0, ema50=48.0, buy=None), TC.bars_regular(rows, SES), SES)[0]
     assert sig["go"] and sig["tests"][2]["text"].startswith("no buy point on the list") and "tag" not in sig
+
+
+def test_the_tactic_follows_the_set_up_pb_431():
+    """An Undercut and rally waiting GOes on a take-back only; its break of yesterday's high is shown, not pushed. A breakout name GOes on the
+    break; its take-back is shown, not pushed. A name with both keeps both."""
+    rows = _bars([("09:30", 50.2, 50.4, 49.7, 50.3, 1000), ("09:35", 50.3, 51.0, 50.2, 50.9, 1000)])
+    bars = TC.bars_regular(rows, SES)
+    kw = dict(breaks=[("yesterday's high", 50.5)], sups=[("yesterday's low", 50.0)], rng=2.0, ema50=48.0, buy=None)
+    unr = TC.read(_e("U", tactics=["take-back"], **kw), bars, SES)
+    assert [(x["tactic"], x["go"], x["pushed"], x["off_setup"]) for x in unr] == [("take-back", True, True, False), ("break", False, False, True)]
+    assert unr[1]["reason"] == "a break, not his entry for this set-up (PB 431)"
+    assert unr[1]["text"] == "U through yesterday's high 50.50 (09:40 ET). Not pushed: a break, not his entry for this set-up (PB 431)."
+    brk = TC.read(_e("B", tactics=["break"], **kw), bars, SES)
+    assert [(x["tactic"], x["go"], x["off_setup"]) for x in brk] == [("take-back", False, True), ("break", True, False)]
+    both = TC.read(_e("X", tactics=["break", "take-back"], **kw), bars, SES)
+    assert [x["go"] for x in both] == [True, True]
+
+
+def test_panw_17_dec_takes_back_the_opening_gaps_edge_on_the_first_candle():
+    """PANW 17 Dec, the real first candle: opened 461.57 over the 16 Dec close 455.27 (the gap's edge, known the night before, PB 411), traded
+    451.88 and closed 459.97 over the edge and over VWAP (458.48): his take-back, tested at 459.97, stop 451.88 (0.3 of a day's range)."""
+    lv = TC.levels_for("PANW", _daily(), {}, None)
+    edge = next(x for x in lv["supports"] if x["name"] == TC.GAP_EDGE)
+    assert edge["level"] == lv["yc"] and edge["if_opens_above"]
+    rows = _bars([("09:30", 461.57, 463.59, 451.88, 459.97, 424_152)])
+    e = _e("PANW", breaks=[("yesterday's high", 459.26)], sups=[], rng=24.3, ema50=389.41, buy=None, tactics=["take-back"])
+    e["supports"] = [{"name": TC.GAP_EDGE, "level": 455.27, "cite": "c", "if_opens_above": True}]
+    sig = TC.read(e, TC.bars_regular(rows, SES), SES, weather="risk off")
+    tb = next(x for x in sig if x["tactic"] == "take-back")
+    assert tb["go"] and tb["price"] == 459.97 and tb["stop"] == 451.88 and tb["bar"] == "09:30"
+    assert tb["text"] == ("PANW back above the opening gap's edge (yesterday's close) 455.27 (09:35 ET). GO at 459.97, stop 451.88 (1.8%, 0.3 of a "
+                          "day's range). Weather risk off.")
+    assert next(x for x in sig if x["tactic"] == "break")["off_setup"]
+    rows2 = _bars([("09:30", 454.0, 458.0, 451.0, 457.0, 1000)])                  # opened UNDER yesterday's close: no gap, no gap support
+    assert [x for x in TC.read(e, TC.bars_regular(rows2, SES), SES) if x["tactic"] == "take-back"] == []
+
+
+def test_a_very_close_stop_is_said_in_words_and_never_holds():
+    rows = _bars([("09:30", 100.0, 100.6, 99.95, 100.5, 1000)])
+    sig = TC.read(_e("C", breaks=[("yesterday's high", 100.2)], rng=4.0, ema50=95.0, buy=100.2), TC.bars_regular(rows, SES), SES)[0]
+    assert sig["go"] and sig["close_stop"] and sig["stop_ranges"] < TC.CLOSE_STOP_RANGES
+    assert "GO at 100.20, stop 99.95 (0.2%, 0.1 of a day's range). Stop only 0.2% away." in sig["text"]
+
+
+def test_ntsk_take_back_push_reads_for_the_phone():
+    rows = _bars([("09:30", 34.0, 34.9, 32.87, 34.68, 1_000_000)])
+    sig = TC.read(_e("NTSK", sups=[("yesterday's low", 34.62)], rng=2.47, ema50=26.5, buy=None, tactics=["take-back"]),
+                  TC.bars_regular(rows, SES), SES, weather="risk off")[0]
+    assert sig["text"] == "NTSK back above yesterday's low 34.62 (09:35 ET). GO at 34.68, stop 32.87 (5.2%, 0.7 of a day's range). Weather risk off."
 
 
 def test_no_signal_before_the_first_finished_bar():
