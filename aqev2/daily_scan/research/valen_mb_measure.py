@@ -47,7 +47,7 @@ sys.path.insert(0, str(AQ / "daily_scan"))
 import setups as SU  # noqa: E402
 
 SGT = ZoneInfo("Asia/Singapore")
-CASES, CASE_DAYS = ("BB", "PANW", "NTSK"), ("2026-12-15", "2026-12-16", "2026-12-17")
+CASES, CASE_DAYS = ("BB", "PANW", "NTSK"), ("2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17")
 FWD, HOLD_MAX = 20, 60
 PRICE_MIN, DOLLAR_VOL_MIN, ADR_MIN, STRENGTH_MIN = 3.0, 50e6, 3.5, 90.0   # PB 245-250
 STRENGTH_WINDOWS = (21, 63, 126, 189)                                    # 1, 3, 6, 9 months (PB 245-250)
@@ -65,6 +65,9 @@ def load(panel_path: str, deep_path: str | None) -> tuple[pd.DataFrame, dict]:
         d = d[d["date"] < d["ticker"].map(first).fillna(pd.Timestamp("1900-01-01"))]
         info["deep"] = {"first": str(d["date"].min().date()), "bars": int(len(d)), "tickers": int(d["ticker"].nunique())}
         p = pd.concat([d, p], ignore_index=True)
+    elif deep_path:
+        info["deep"] = f"MISSING: {deep_path} (only the desk's price file is measured; run research/deep_history.py)"
+        print(f"WARNING: the older bars are missing ({deep_path}); measuring the desk's price file only", flush=True)
     p = p[p["date"].dt.dayofweek < 5].drop_duplicates(["ticker", "date"], keep="last").sort_values(["ticker", "date"])
     return p.reset_index(drop=True), info
 
@@ -245,7 +248,11 @@ def walk_one(o, h, l, c, v, uni_a: np.ndarray) -> list[dict]:
         if r is None:
             continue
         r_h = SU.mb_read(*args, t, hl_measure="halves")
-        rec = {"i": t, "ready": r["ready"], "ready_halves": bool(r_h and r_h["ready"]),
+        r_3 = SU.mb_read(*args, t, hl_measure="last3")
+        rec = {"i": t, "ready": r["ready"], "ready_halves": bool(r_h and r_h["ready"]), "ready_last3": bool(r_3 and r_3["ready"]),
+               "read": {"line": r["trigger_next"], "top": r["top_high"], "base_sessions": r["base_len"], "depth_pct": r["depth_pct"],
+                        "pole_pct": r["pole_pct"], "atr": r["atr"], "swing_stop": r["stop_swing"],
+                        "on_top_of": [{"top": x["top_high"], "sessions": x["sessions"]} for x in r["outer"]]},
                "fails": [x["rule"].split(" [")[0] for x in r["checks"] if x["result"] in (SU.FAIL, SU.NOT_YET)]}
         b = t + 1
         a = r["atr"]
@@ -283,6 +290,8 @@ ROWS = [  # key, label, filter on the record, pivot, stop, extra
     ("V4", "Same as V1, stop = the swing low (within one daily range)", "ready", "line", "swing", ("one_range", "vol")),
     ("V5", "Same as V1, WITHOUT the one-daily-range skip (shows what the skip removes)", "ready", "line", "lod", ("vol",)),
     ("V6", "Same as V1, higher lows measured as the base's second half over its first half", "ready_halves", "line", "lod", ("one_range", "vol")),
+    ("V6b", "Same as V1, higher lows measured the OLD way (each of the last 3 lows higher), as in the first run", "ready_last3", "line", "lod", ("one_range", "vol")),
+    ("V0b", "V0 (no hindsight) with the OLD higher-lows reading (last 3 lows)", "ready_last3", "line", "floor", ()),
     ("V7", "V1 and the trigger day's own checklist met at its close (range 4%+, bigger bar, close top 30%, <=2 up days)", "ready", "line", "lod", ("one_range", "vol", "tdc")),
 ]
 
@@ -309,6 +318,24 @@ def pick(recs: list[dict], spec, theme=None) -> list[dict]:
     return out
 
 
+def write_ready_list(ready: list[dict], path: str) -> dict:
+    """Every READY night (not stretched) the grader on this branch produces, one row per night: the night-before read,
+    and whether the next session traded through the line. The intraday (5-minute) test runs on this list. CSV; the
+    `on_top_of` column lists the older bases the read sits on as top/sessions (newest first)."""
+    rows = []
+    for r in sorted(ready, key=lambda x: (x["date"], x["ticker"])):
+        x = r.get("line") or {}
+        rd = dict(r["read"], on_top_of=" ".join(f"{y['top']:g}/{y['sessions']}" for y in r["read"]["on_top_of"]))
+        rows.append({"ticker": r["ticker"], "date": r["date"], **rd, "theme": r["theme"],
+                     "next_day_traded_through_line": bool(x), "daily_entry": x.get("entry"), "past_buy_pct": x.get("past_buy_pct"),
+                     "vol_up": x.get("vol_up"), "ready_last3": r["ready_last3"], "ready_halves": r["ready_halves"]})
+    pd.DataFrame(rows).to_csv(path, index=False)
+    print(f"wrote {path}: {len(rows)} READY nights", flush=True)
+    return {"file": str(Path(path).relative_to(ROOT)) if Path(path).is_relative_to(ROOT) else path, "nights": len(rows),
+            "names": len({x["ticker"] for x in rows}), "traded_next_day": sum(1 for x in rows if x["next_day_traded_through_line"]),
+            "what": "date = the night of the read (READY, not stretched, in his universe); the trade is the next session through `line`"}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--panel", default=str(ROOT / "aqev2/data/panel_daily.parquet"))
@@ -316,6 +343,7 @@ def main() -> int:
     ap.add_argument("--universe", default=str(ROOT / "aqev2/data/universe.json"))
     ap.add_argument("--out", default=str(AQ / "daily_scan/pack/valen_mb_odds.json"))
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--ready-out", default=str(AQ / "daily_scan/pack/valen_mb_ready_nights.csv"))
     ap.add_argument("--skip-mh", action="store_true")
     a = ap.parse_args()
     t0 = time.time()
@@ -360,7 +388,7 @@ def main() -> int:
                 case_read.setdefault(tk, []).append({
                     "date": day, "in_his_universe": bool(ua[hit[0]]) if len(hit) else None, "leading_theme": bool(th[hit[0]]) if len(hit) else None,
                     "grade": None if not g else {k: g.get(k) for k in ("status", "pivot", "stop", "top_of_base", "base_sessions", "pole_pct",
-                                                                       "swing_stop", "lod_floor", "atr", "fails")}})
+                                                                       "swing_stop", "lod_floor", "atr", "depth_pct", "outer_bases", "fails", "note")}})
         if n_ % 500 == 0:
             print(f"  {n_} of {len(S)} ({time.time() - t0:.0f}s)", flush=True)
     print(f"walked in {time.time() - t0:.0f}s: {len(recs)} base reads", flush=True)
@@ -368,7 +396,16 @@ def main() -> int:
     for spec in ROWS:
         res["rows"][spec[0]] = summarise(pick(recs, spec), spec[1])
         res["with_leading_theme"][spec[0]] = summarise(pick(recs, spec, theme=True), spec[1] + ", in a leading theme")
+    # V0 split by the kind of base (18 Dec fix): a short base (5-25 sessions, the old window), a long base (26+), and a
+    # base that sits on top of an older one (the flag on a long base, BB's shape)
+    v0 = ROWS[0]
+    res["V0_by_base"] = {
+        lab: summarise(pick([r for r in recs if f(r["read"])], v0), "V0, " + lab)
+        for lab, f in (("short base, 5 to 25 sessions", lambda x: x["base_sessions"] <= 25),
+                       ("long base, 26 sessions or more", lambda x: x["base_sessions"] > 25),
+                       ("on top of an older base", lambda x: bool(x["on_top_of"])))}
     ready = [r for r in recs if r["ready"] and not r["stretched"]]
+    ready_file = write_ready_list(ready, a.ready_out)
     res["counts"] = {"base_reads_in_universe": len(recs), "ready_nights": len(ready),
                      "ready_names": len({r["ticker"] for r in ready}),
                      "next_day_traded_through_line": sum(1 for r in ready if r.get("line")),
@@ -403,7 +440,7 @@ def main() -> int:
            "history": info, "sessions": len(dates), "first_session": str(dates[0].date()), "last_session": str(dates[-1].date()),
            "measured_from": str(first.date()), "stocks": len(S),
            "constants": {k: getattr(SU, k) for k in dir(SU) if k.startswith("MB_") and not k.startswith("MB_SOURCES")},
-           "sources": SU.MB_SOURCES, "rows": [list(x[:5]) for x in ROWS], "results": res, "cases": case_read,
+           "sources": SU.MB_SOURCES, "rows": [list(x[:5]) for x in ROWS], "results": res, "cases": case_read, "ready_list": ready_file,
            "execution_list_17_dec": [{k: x.get(k) for k in ("ticker", "name", "close", "trigger", "top_of_base", "skip_floor", "swing_stop",
                                                            "swing_stop_ranges", "dollar_vol_m")} for x in ex.get("names") or []],
            "limits": ["HINDSIGHT in V1 to V7: they use the entry day's final low as the stop (his stop is the low at the time of entry, "
