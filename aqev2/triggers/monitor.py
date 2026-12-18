@@ -225,7 +225,7 @@ def expired_log(triggers: list, pitems: dict, items: dict, session_date: str, ch
     return out
 
 
-def execution_block(session_date: str, pre: bool, now: datetime, prev_block: dict | None) -> dict:
+def execution_block(session_date: str, pre: bool, now: datetime, prev_block: dict | None, book: dict | None = None) -> dict:
     """The `execution_list` block: {status, reason, session_date, names[{ticker, line, top, stop, skip_floor, ranges_under_line, clean,
     why_not_clean, premarket {at, price, state}}]}. A missing list is LOUD."""
     p = DIST / "execution_list.json"
@@ -246,21 +246,26 @@ def execution_block(session_date: str, pre: bool, now: datetime, prev_block: dic
     elif (prev_block or {}).get("session_date") == session_date:
         pm = {n["ticker"]: ({"at": n["premarket"].get("at"), "price": n["premarket"].get("price")} if (n.get("premarket") or {}).get("price") is not None else None)
               for n in prev_block.get("names") or []}
-    return EXL.status_block(el, session_date, pm)
+    reads = None
+    if book is not None:   # ONE FUNNEL (phase 4): clean = the trigger book's funnel, the read the signals use (tactics.close_read)
+        reads = {s_["ticker"]: TC.close_read(s_["funnel"]) for s_ in book.get("stocks") or [] if s_.get("funnel")}
+    also = [e for e in ((book or {}).get("execution_list") or {}).get("names") or [] if e.get("part") == TC.PART_GO]
+    return EXL.status_block(el, session_date, pm, reads=reads, also=also)
 
 
 def signals_block(book: dict, ph: dict, now: datetime, prev_block: dict | None, held: set, weather_line: str | None) -> dict:
-    """HIS 5-MINUTE TACTICS on the night list (tactics.py; PM 19 Dec: notify on every signal, no time-of-day filter). One
-    historical-chart/5min call per night-list name per check while the market is open (and at the settle, for the last bars). Signals already
-    fired today are carried (their ids are pushed once). -> {status, reason, session_date, night_session, rule, watching, items[]}."""
-    nl = book.get("night_list") or {}
+    """HIS 5-MINUTE TACTICS on the Execution List (tactics.py; PM 19 Dec: notify on every signal, no time-of-day filter). One
+    historical-chart/5min call per listed name per check while the market is open (and at the settle, for the last bars). Signals already
+    fired today are carried (their ids are given once). A GO is pushed; a held signal goes in the hourly held digest.
+    -> {status, reason, session_date, list_session, rule, watching, items[], pushed, digest, logged, held_digest}."""
+    nl = book.get("execution_list") or {}
     ses = ph["session_date"]
     keep = [x for x in ((prev_block or {}).get("items") or []) if (prev_block or {}).get("session_date") == ses]
-    base = {"session_date": ses, "night_session": nl.get("session"), "rule": nl.get("rule") or TC.RULE, "items": keep}
+    base = {"session_date": ses, "list_session": nl.get("session"), "rule": nl.get("rule") or TC.RULE, "items": keep}
     if nl.get("status") not in ("OK", "PARTIAL") or not nl.get("names"):
-        return {**base, "status": "MISSING", "reason": nl.get("reason") or "the trigger book carries no night list", "watching": 0}
+        return {**base, "status": "MISSING", "reason": nl.get("reason") or "the trigger book carries no Execution List", "watching": 0}
     if nl.get("session") and nl["session"] >= ses:
-        return {**base, "status": "STALE", "reason": f"the night list is for the {nl['session']} close, not a night before {ses}", "watching": 0}
+        return {**base, "status": "STALE", "reason": f"the Execution List is for the {nl['session']} close, not a night before {ses}", "watching": 0}
     if ph["phase"] not in ("open", "settle"):
         return {**base, "status": "OK", "reason": "read from the first 5-minute bar after the open", "watching": len(nl["names"])}
     names = [e for e in nl["names"] if e["ticker"] not in held]
@@ -279,8 +284,13 @@ def signals_block(book: dict, ph: dict, now: datetime, prev_block: dict | None, 
             sig["at"] = TC.sgt_iso(now)
             new.append(sig)
             seen.add(sig["id"])
-    out = {**base, "items": keep + new, "watching": len(names), "status": "OK" if not missing else "PARTIAL",
-           "reason": None if not missing else f"no 5-minute bars for {', '.join(missing)} at this check"}
+    allx = keep + new
+    out = {**base, "items": allx, "watching": len(names), "status": "OK" if not missing else "PARTIAL",
+           "reason": None if not missing else f"no 5-minute bars for {', '.join(missing)} at this check",
+           # PUSHED or LOGGED (phase 4): a push only for the Execution List and the names able to GO at the close, never one held at Money
+           "pushed": sum(1 for x in allx if x.get("pushed")), "digest": sum(1 for x in allx if x.get("digest")),
+           "logged": sum(1 for x in allx if not x.get("pushed") and not x.get("digest"))}
+    out["held_digest"] = TC.held_digest(allx, now, [x["id"] for x in new])   # (PM 19 Dec "Same as alerts!": pushed or not is the PM's call)
     if held & {e["ticker"] for e in nl["names"]}:
         out["held_skipped"] = sorted(held & {e["ticker"] for e in nl["names"]})
     return out
@@ -533,7 +543,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         status["premarket_confirm"] = prev["premarket_confirm"]
     # THE EXECUTION LIST (19 Dec): the night-before list with its premarket read, from FMP's extended-hours 5-minute bars (one call per listed
     # name at each premarket check, about 10; the last premarket read is kept through the day)
-    status["execution_list"] = execution_block(ph["session_date"], pre, now, prev.get("execution_list"))
+    status["execution_list"] = execution_block(ph["session_date"], pre, now, prev.get("execution_list"), book)
     try:
         status["signals"] = signals_block(book, ph, now, prev.get("signals"), set(htk), ((status.get("gate") or {}).get("weather") or {}).get("line"))
     except Exception as exc:  # noqa: BLE001

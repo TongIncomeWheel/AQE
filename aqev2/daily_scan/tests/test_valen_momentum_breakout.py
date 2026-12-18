@@ -127,7 +127,9 @@ def test_execution_list_and_premarket_confirm():
              "layers": {"groups": {"ok": True}, "leader": {"ok": True}},
              "momentum_breakout": {"status": "READY", "pivot": 100.0, "atr": 3.0, "swing_stop": 75.0, "lod_floor": 97.0, "checks": []}}]
     ex = EL.build(rows, "2026-12-17")
-    assert [x["ticker"] for x in ex["names"]] == ["AAA", "CCC", "DDD"] and ex["clean"] == 1 and ex["armed"] is False
+    assert [x["ticker"] for x in ex["names"]] == ["AAA", "CCC", "DDD"] and ex["clean"] == 2 and ex["armed"] is False
+    # phase 4: "more than 2 ranges under its line" is the desk's default, not his: a flag, never a reason it is not clean
+    assert ex["names"][2]["clean"] and "desk default, not his" in ex["names"][2]["flags"][0]
     assert ex["far_from_line"] == ["DDD"] and ex["names"][-1]["line_ranges_above_close"] == pytest.approx(6.67, abs=0.01)
     a = ex["names"][0]
     assert a["trigger"] == 100.0 and a["skip_floor"] == 97.0 and a["swing_stop_ranges"] == pytest.approx(1.67, abs=0.01)
@@ -137,7 +139,7 @@ def test_execution_list_and_premarket_confirm():
     assert EL.premarket_confirm(ex, {"AAA": 106.0, "CCC": 49.0})[0]["state"] == "not yet"   # CCC: under its line, above its floor
     assert any(x["state"] == "gapped past 5%" for x in EL.premarket_confirm(ex, {"AAA": 106.0, "CCC": 49.0}))
     assert any(x["state"] == "under the skip floor" for x in EL.premarket_confirm(ex, {"AAA": 96.0}))
-    assert [x["clean"] for x in ex["names"]] == [True, False, False] and "earnings in 2 sessions" in ex["names"][1]["why_not_clean"]
+    assert [x["clean"] for x in ex["names"]] == [True, False, True] and "earnings in 2 sessions" in ex["names"][1]["why_not_clean"]
     # the status file's block (19 Dec) and the premarket bar from FMP's extended-hours 5-minute rows
     bar = EL.premarket_bar([{"date": "2026-12-18 09:25:00", "close": 101.5}, {"date": "2026-12-18 09:30:00", "close": 103.0},
                             {"date": "2026-12-18 07:55:00", "close": 99.0}], "2026-12-18")
@@ -146,6 +148,27 @@ def test_execution_list_and_premarket_confirm():
     assert blk["status"] == "PARTIAL" and blk["names"][0]["premarket"]["state"] == "confirmed" and blk["names"][0]["line"] == 100.0
     assert set(blk["names"][0]) >= {"ticker", "line", "top", "stop", "skip_floor", "ranges_under_line", "clean", "why_not_clean", "premarket"}
     assert EL.status_block(None, "2026-12-18")["status"] == "MISSING"
+    # ONE FUNNEL (phase 4): given the trigger book's reads, clean is the book's funnel, the read the signals use
+    rd = {"AAA": {"ok": False, "why": ["Money: not leading"], "preview": []}, "CCC": {"ok": True, "why": [], "preview": []}}
+    blk = EL.status_block(ex, "2026-12-18", None, reads=rd)
+    assert [(n["ticker"], n["clean"]) for n in blk["names"]] == [("AAA", False), ("CCC", True), ("DDD", False)]
+    assert blk["names"][2]["why_not_clean"] == ["not in the trigger book, so its funnel was not read"] and blk["headline"].startswith("1 of the 3")
+
+
+def test_ready_but_for_the_night_stretch_is_on_the_list_labelled_and_the_weather_never_blocks():
+    """BB 17 Dec: every check of his Momentum Breakout checklist passed but "Not stretched" (4.05 ranges on the 50-day at the close): on the
+    list, labelled (desk reading of PB 986, PM to confirm), its stretch a preview. The market reading risk off is never a reason (PM 19 Dec)."""
+    mb = {"status": "WATCH", "pivot": 11.79, "atr": 0.6, "swing_stop": 10.9, "lod_floor": 11.19, "top_of_base": 12.4,
+          "checks": [{"rule": "Not stretched: under 4 daily ranges above the 50-day [PB 979]", "value": 4.05, "result": "FAIL"},
+                     {"rule": "Pole linear", "value": 0.9, "result": "INFO"}]}
+    rows = [{"ticker": "BB", "close": 11.48, "dollar_vol_m": 140.0, "warnings": [], "layers": {"groups": {"ok": True}, "leader": {"ok": True}},
+             "no_buy": ["4.1 daily ranges stretched above its 50-day (limit 4; at the close, a preview)", "the market reads risk off"],
+             "momentum_breakout": mb},
+            {"ticker": "VOL", "close": 10.0, "no_buy": [], "layers": {}, "momentum_breakout": {**mb, "checks": mb["checks"] + [
+                {"rule": "Volume drying up in the base [MB 61]", "value": None, "result": "FAIL"}]}}]
+    ex = EL.build(rows, "2026-12-17")
+    assert [x["ticker"] for x in ex["names"]] == ["BB"] and ex["names"][0]["listed_as"].startswith("READY but for the stretch at the close")
+    assert ex["names"][0]["clean"] and ex["names"][0]["preview"] and ex["names"][0]["no_buy"] == [ex["names"][0]["preview"][0]]
 
 
 def test_momentum_breakout_is_a_best_setup_so_in_the_trigger_book():

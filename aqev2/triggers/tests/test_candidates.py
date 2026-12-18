@@ -182,11 +182,12 @@ def test_the_bounce_off_the_pullback_level_is_go_on_a_ticked_name_that_passes_th
     assert r["word"] == "Met, not clean" and r["reason"].startswith("the gate holds GO")
 
 
-def test_a_pullback_bounce_is_not_go_while_the_market_is_called_bearish():
+def test_a_pullback_bounce_is_not_held_by_a_bearish_call_it_is_said_as_context():
     items = {"b": {"state": "NOT_YET", "price": 100.6, "dist_pct": 9.3}, "p": {"state": "AWAITING_CLOSE", "price": 100.6, "dist_pct": -0.6, "undercut": "today", "low": 99.7},
              "w": {"state": "NOT_YET", "price": 100.6, "dist_pct": 4.6}}
     r = tier.stock_state(_stock(True), _std_rows(), items, False, True, None, call="MILDLY BEARISH")
-    assert r["word"] == "Met, not clean" and r["reason"] == "the market is called mildly bearish: a pullback buy is not GO until the call improves"
+    # PM ruled 19 Dec ("Drop weather as block"): the call is said on the check, never a hold (FUNNEL.md row 20)
+    assert r["word"] == "ACT" and r["checks"]["pullback_market"]["ok"] and "context only" in r["checks"]["pullback_market"]["text"]
     assert tier.stock_state(_stock(True), _std_rows(), items, False, True, None, call="NEUTRAL")["word"] == "ACT"
     # a breakout is not held by the call
     brk = {**items, "b": {"state": "AWAITING_CLOSE", "price": 110.5, "dist_pct": -0.45}, "p": {"state": "NOT_YET", "price": 110.5, "dist_pct": 9.5}}

@@ -92,8 +92,8 @@ If `held_book` is MISSING or PARTIAL, say so with its `reason` (LOUD). A held na
 ## 8b. The GO list, acting on it, the held book (PM, 11 Dec: "how we get the GO list, how we act on it, what we do about the held book and its stops")
 **How the GO list is made (PM, 18 Dec 2026: "No setup, no funnel process from weather to money to triggers, stale data. All wtf. Fix it!").**
 Every name passes ONE funnel, in order (`aqev2/triggers/stages.py`, README "The funnel"):
-1. **Weather** (live while the market is open): in a risk-off market (fewer than half the signals good) only a group leading on the short-term
-   read gets through the money stage.
+1. **Weather** (live while the market is open): context only. The PM ruled 19 Dec: "Drop weather as block, that's always been the original
+   ask". It is said on every line and push and holds nothing (the Entry Scanner's "the market reads risk off" no-buy is gone).
 2. **Money**: the name's sector or theme leads on the short-term read (`dist/leadership.json`), or passes the long strong-sector test while not
    fading in a rotation. Live: bottom 3 of 11 today and 1 point behind the S&P fails; top 3 today and ahead of the S&P counts. (On 17 Dec Health
    Care was 10th of 11 and fading: it fails.)

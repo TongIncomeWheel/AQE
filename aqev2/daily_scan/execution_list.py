@@ -21,13 +21,19 @@ writes the `execution_list` block of triggers_status.json (19 Dec).
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import setups as SU
 
-REACH_ATR = 2.0   # ours (18 Dec): his text is silent on how far under the line a READY name may close. A long base can read
-                  # READY with the close far under its line (OC on 17 Dec: 23% under); such a name cannot trigger in a normal
-                  # session, so it is shown, labelled, and kept out of the clean count. A reading, not his rule.
+REACH_ATR = 2.0   # desk default, not his (18 Dec): his text is silent on how far under the line a READY name may close. A long base can
+                  # read READY with the close far under its line (OC on 17 Dec: 23% under). Phase 4 (19 Dec): a FLAG, never a reason
+                  # the name is not clean (his PB 985 skip floor is read premarket and at the trigger, which is his).
+# the night stretch and "past the buy point" no-buys: read at the close they are a PREVIEW; the check at the entry decides (PB 979, 986).
+# The same pattern as triggers/tactics.PREVIEW_RE (tests/test_one_stop.py checks the two agree).
+PREVIEW_RE = re.compile(r"daily ranges stretched above its 50-day|% past the buy point \d")
+WEATHER_RE = re.compile(r"(the )?market (reads )?risk[- ]off", re.I)   # PM ruled 19 Dec: the Weather never blocks (triggers/stages.WEATHER_HOLD_RE)
+STRETCH_CHECK = "Not stretched"   # his MB checklist's PB 979 line, read on the 50-day at the close (setups.grade_momentum_breakout)
 
 SOURCE = ("Valen's Momentum Breakout checklist (his Model Book, MB 55-73) and Execution List (playbook PB 22, PB 220); "
           "stops PB 477, PB 662; skip rules PB 979, PB 985")
@@ -38,7 +44,14 @@ def build(rows: list[dict], session: str) -> dict:
     out = []
     for r in rows:
         mb = r.get("momentum_breakout")
-        if not mb or mb.get("status") != "READY":
+        if not mb:
+            continue
+        open_checks = [c for c in mb.get("checks") or [] if c.get("result") in ("FAIL", "NOT_YET")]
+        # READY, or READY but for the night stretch (PB 979 read at the close is a preview: the check at the entry decides, PB 986). Ours:
+        # the desk reading of PB 986 (PM to confirm). BB on 17 Dec: every check passed but "Not stretched" (4.05 ranges on the 50-day).
+        stretch_only = (mb.get("status") == "WATCH" and bool(open_checks)
+                        and all(str(c.get("rule", "")).startswith(STRETCH_CHECK) for c in open_checks))
+        if mb.get("status") != "READY" and not stretch_only:
             continue
         L = r.get("layers") or {}
         trig, atr = mb.get("pivot"), mb.get("atr")
@@ -58,28 +71,32 @@ def build(rows: list[dict], session: str) -> dict:
             "past_buy_limit": None if not trig else round(trig * (1 + SU.MB_PAST_BUY_PCT / 100), 2),
             "dollar_vol_m": dv, "over_1bn": None if dv is None else dv >= SU.MB_EXEC_DOLLAR_VOL / 1e6,
             "groups_ok": (L.get("groups") or {}).get("ok"), "leader_ok": (L.get("leader") or {}).get("ok"),
-            "no_buy": r.get("no_buy") or [], "warnings": r.get("warnings") or [],
+            "no_buy": [b for b in r.get("no_buy") or [] if not WEATHER_RE.search(str(b))], "warnings": r.get("warnings") or [],
+            "listed_as": ("READY but for the stretch at the close: a preview (desk reading of PB 986, PM to confirm)" if stretch_only
+                          else "READY on his Momentum Breakout checklist"),
             "checks": [{"rule": c["rule"], "value": c["value"], "result": c["result"]} for c in mb.get("checks") or []],
         })
     out.sort(key=lambda x: (x["in_reach"] is False, bool(x["no_buy"]), not (x["groups_ok"] and x["leader_ok"]), -(x["dollar_vol_m"] or 0)))
-    for x in out:   # clean, and why not, in words (the status file's execution_list block reads these)
-        why = list(x["no_buy"])
+    for x in out:   # the NIGHT read, clean and why not, in words. The monitor's execution_list block replaces it with the trigger book's funnel
+        why = [b for b in x["no_buy"] if not PREVIEW_RE.search(str(b))]   # (ONE FUNNEL: tactics.close_read), the read the signals use
+        x["preview"] = [b for b in x["no_buy"] if PREVIEW_RE.search(str(b))]
         if not x["groups_ok"]:
-            why.append("not in a strong group")
+            why.append("not in a strong group (the Entry Scanner's layer)")
         if not x["leader_ok"]:
-            why.append("not a leader")
-        if x["in_reach"] is False:
-            why.append(f"closed {x['line_ranges_above_close']} daily ranges under the line (more than {REACH_ATR:g}: ours)")
+            why.append("not a leader (the Entry Scanner's layer)")
+        x["flags"] = ([f"closed {x['line_ranges_above_close']} daily ranges under the line (more than {REACH_ATR:g}: desk default, not his)"]
+                      if x["in_reach"] is False else [])
         x["clean"], x["why_not_clean"] = not why, why
     clean = [x for x in out if x["clean"]]
     far = [x["ticker"] for x in out if x["in_reach"] is False]
     return {"status": "OK", "session": session, "source": SOURCE, "armed": False,
             "note": "Research list: not armed, not in the trigger book or the funnel. Waits for the PM.",
             "count": len(out), "clean": len(clean), "far_from_line": far,
-            "headline": (f"{len(out)} names read READY on his Momentum Breakout checklist at the {session} close; "
-                         f"{len(clean)} of them are in a strong group, a leader, clear of the no-buy list, and within "
-                         f"{REACH_ATR:g} daily ranges of the line"
-                         + (f"; {len(far)} closed more than {REACH_ATR:g} ranges under the line ({', '.join(far)})." if far else ".")),
+            "headline": (f"{len(out)} names read READY on his Momentum Breakout checklist at the {session} close"
+                         + (f" ({sum(1 for x in out if x['listed_as'].startswith('READY but'))} of them READY but for the stretch at the close, a preview)"
+                            if any(x["listed_as"].startswith("READY but") for x in out) else "")
+                         + f"; {len(clean)} of them are in a strong group, a leader and clear of the no-buy list on the Entry Scanner's night read"
+                         + (f"; flag: {len(far)} closed more than {REACH_ATR:g} ranges under the line ({', '.join(far)}; desk default, not his)." if far else ".")),
             "names": out}
 
 
@@ -130,8 +147,16 @@ def premarket_bar(rows, session: str, now_ts: float | None = None) -> dict | Non
     return None if best is None else {"at": (best[0] + timedelta(minutes=5)).isoformat(timespec="minutes"), "price": round(best[1], 2)}
 
 
-def status_block(exec_list: dict | None, session_date: str, premarket: dict | None = None, why_missing: str | None = None) -> dict:
-    """The `execution_list` block of triggers_status.json. premarket = {ticker: {at, price} | None} (None = not read: LOUD)."""
+PART_MB = "his Momentum Breakout READY"            # the same words as triggers/tactics.PART_MB / PART_GO (one list, two parts)
+PART_GO = "also able to GO in the trigger book"
+
+
+def status_block(exec_list: dict | None, session_date: str, premarket: dict | None = None, why_missing: str | None = None,
+                 reads: dict | None = None, also: list | None = None) -> dict:
+    """The `execution_list` block of triggers_status.json. premarket = {ticker: {at, price} | None} (None = not read: LOUD).
+    reads = {ticker: triggers/tactics.close_read(the book's funnel)}: ONE FUNNEL (phase 4). When given, a name is clean when the trigger book's
+    data, money, set-up and committee pass with no hold (the same read the signals use); a name not in the book is not clean, said.
+    also = the list's second part (the trigger book's `execution_list` names with part PART_GO): ONE list, his name (PM 19 Dec)."""
     if not exec_list or exec_list.get("status") not in ("OK", "PARTIAL"):
         return {"status": "MISSING", "reason": why_missing or (exec_list or {}).get("reason") or "dist/execution_list.json is not on the desk",
                 "session_date": session_date, "names": []}
@@ -139,13 +164,41 @@ def status_block(exec_list: dict | None, session_date: str, premarket: dict | No
     for x in exec_list.get("names") or []:
         pm = (premarket or {}).get(x["ticker"]) if premarket is not None else None
         st, line = premarket_state(x, (pm or {}).get("price")) if premarket is not None else ("not read", "the premarket is read from 08:00 ET")
-        names.append({"ticker": x["ticker"], "line": x.get("trigger"), "top": x.get("top_of_base"), "stop": x.get("swing_stop"),
+        names.append({"ticker": x["ticker"], "part": PART_MB, "line": x.get("trigger"), "top": x.get("top_of_base"), "stop": x.get("swing_stop"),
                       "stop_rule": x.get("stop_rule"), "skip_floor": x.get("skip_floor"), "ranges_under_line": x.get("line_ranges_above_close"),
-                      "clean": x.get("clean"), "why_not_clean": x.get("why_not_clean") or [],
+                      "clean": x.get("clean"), "why_not_clean": x.get("why_not_clean") or [], "flags": x.get("flags") or [],
+                      "listed_as": x.get("listed_as"), "preview": x.get("preview") or [],
                       "premarket": {"at": (pm or {}).get("at"), "price": (pm or {}).get("price"), "state": st, "line": line}})
-    miss = [n["ticker"] for n in names if premarket is not None and n["premarket"]["state"] == "not read"]
+    mine = {n["ticker"] for n in names}
+    for e in also or []:
+        if e["ticker"] in mine:
+            continue
+        lv = e.get("line") or next((b["level"] for b in e.get("breaks") or []), None)
+        names.append({"ticker": e["ticker"], "part": PART_GO, "line": lv, "top": None, "stop": None, "stop_rule": "the day's low at the signal (PB 901)",
+                      "skip_floor": None, "ranges_under_line": None, "clean": True, "why_not_clean": [], "flags": [], "listed_as": PART_GO,
+                      "preview": [], "premarket": {"at": None, "price": None, "state": "not read",
+                                                    "line": "his premarket read is for his Momentum Breakout line; this name's levels are read from the open"}})
+    if reads is not None:
+        for n in names:
+            cr = reads.get(n["ticker"])
+            night = n["why_not_clean"]
+            if cr is None:
+                n["clean"], n["why_not_clean"] = False, ["not in the trigger book, so its funnel was not read"]
+            else:
+                n["clean"], n["why_not_clean"] = bool(cr["ok"]), list(cr["why"])
+                n["preview"] = list(dict.fromkeys((n.get("preview") or []) + list(cr.get("preview") or [])))
+            n["read"] = "the trigger book's funnel (data, money, set-up, committee): the read the signals use"
+            n["night_read"] = night   # the Entry Scanner's night layers, kept as context
+    miss = [n["ticker"] for n in names if premarket is not None and n["part"] == PART_MB and n["premarket"]["state"] == "not read"]
     return {"status": "PARTIAL" if miss else "OK", "reason": (f"no premarket price for {', '.join(miss)}" if miss else None),
-            "session_date": session_date, "list_session": exec_list.get("session"), "headline": exec_list.get("headline"),
+            "session_date": session_date, "list_session": exec_list.get("session"),
+            "headline": (exec_list.get("headline") if reads is None else
+                         f"{sum(1 for n in names if n['clean'])} of the {len(names)} names on the Execution List pass the trigger book's funnel "
+                         f"(data, money, set-up, committee: the read the signals use)"
+                         + (": " + ", ".join(n["ticker"] for n in names if n["clean"]) if any(n["clean"] for n in names) else "")
+                         + f". {sum(1 for n in names if n['part'] == PART_MB)} are {PART_MB}; {sum(1 for n in names if n['part'] == PART_GO)} are {PART_GO}."),
+            "parts": {PART_MB: [n["ticker"] for n in names if n["part"] == PART_MB], PART_GO: [n["ticker"] for n in names if n["part"] == PART_GO]},
+            "night_headline": exec_list.get("headline"),
             "clean": sum(1 for n in names if n["clean"]), "count": len(names), "names": names}
 
 

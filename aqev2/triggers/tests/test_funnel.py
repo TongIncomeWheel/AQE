@@ -142,7 +142,7 @@ def test_a_name_in_a_fading_sector_fails_the_money_stage_at_the_close_and_reads_
 def test_money_stage_rules():
     assert SG.money_for("XLK", [], MT, True)["ok"] is True                     # leading short-term: passes even in a risk-off market
     assert SG.money_for("XLI", [], MT, False)["ok"] is True                    # strong on the long test, not fading, risk-on
-    assert SG.money_for("XLI", [], MT, True)["ok"] is False                    # ... but not while the weather is risk-off
+    assert SG.money_for("XLI", [], MT, True)["ok"] is True                     # ... and in a risk-off market too (PM ruled 19 Dec: the Weather never blocks)
     assert SG.money_for("XLV", [], MT, False)["ok"] is False                   # strong but fading while the money rotates
     assert SG.money_for("XLV", ["Semis AI"], MT, True)["ok"] is True           # a leading theme counts
     miss = SG.money_table(None, ["XLV"])
@@ -151,11 +151,13 @@ def test_money_stage_rules():
 
 
 def test_a_sector_leading_today_opens_the_money_stage_live_and_lagging_today_closes_it():
-    trs = _es("INDU")
-    s = _funnel(_stock("INDU"), trs, wx=RISK_OFF)              # risk-off at the close: Industrials (long test only) fails
+    trs = _es("HLTH")
+    s = _funnel(_stock("HLTH"), trs, wx=RISK_OFF)              # Health Care at the close: strong on the long test but fading: fails
     assert s["funnel"]["failed"] == "money"
-    now = {"XLI": {"rank": 2, "of": 11, "text": "2nd of 11 sector funds today (+1.1%)", "leading_now": True, "lagging": False}}
+    now = {"XLV": {"rank": 2, "of": 11, "text": "2nd of 11 sector funds today (+1.1%)", "leading_now": True, "lagging": False}}
     assert _state(s, trs, _cross(trs), _live(now, wx=RISK_OFF))["cls"] == "green"
+    trs = _es("INDU")
+    assert _funnel(_stock("INDU"), trs, wx=RISK_OFF)["funnel"]["failed"] is None   # risk-off holds nothing (PM ruled 19 Dec)
     s2 = _funnel(_stock("INDU"), trs, wx=RISK_ON)
     lag = {"XLI": {"rank": 11, "of": 11, "leading_now": False, "lagging": True, "fail": "Industrials is 11th of 11 sector funds today"}}
     assert _state(s2, trs, _cross(trs), _live(lag))["word"] == "Testing"

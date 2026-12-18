@@ -255,9 +255,9 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
     checks["conviction"] = {"ok": conv_ok, "text": "; ".join(conv_txt)}
     # market
     wm, wo, call = mk.get("weather_met"), mk.get("weather_of"), (mk.get("call") or "").upper()
-    mk_ok = bool((wm is not None and wo and wm / wo >= WEATHER_SHARE) or (call and call not in BEARISH))
+    mk_ok = True   # PM ruled 19 Dec ("Drop weather as block"): the weather and the desk call are context on the review, never a failed check
     checks["market"] = {"ok": mk_ok, "text": (f"weather {wm} of {wo} good" if wm is not None and wo else "weather not in hand") +
-                        (f", the desk call {mk.get('call_word', '').lower()}" if mk.get("call_word") else "")}
+                        (f", the desk call {mk.get('call_word', '').lower()}" if mk.get("call_word") else "") + " (context only)"}
     # volume
     pace = (vol or {}).get("pace")
     checks["volume"] = {"ok": pace is not None and pace >= VOLUME_PACE,
@@ -406,8 +406,8 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
             "rules": {"conviction_advance": CONVICTION_ADVANCE, "weather_share": WEATHER_SHARE, "volume_pace": VOLUME_PACE,
                       "entry_r": ENTRY_R, "spec": "aqev2/triggers/FUNNEL.md (row 28: desk defaults, no PM ruling; no risk caps)",
                       "sector_live_low": SECTOR_LIVE_LOW, "sector_lag_pts": SECTOR_LAG_PTS, "sector_short_low": SECTOR_SHORT_LOW,
-                      "text": ("ACTION-READY needs all six: a LIVE committee sitting today advances it (3 of 7 or more; the morning read is shown but never enough); weather half good "
-                               "or a desk call that is not bearish; volume at or above its normal pace for the time of day; not held already (the sector's and the "
+                      "text": ("ACTION-READY needs all six: a LIVE committee sitting today advances it (3 of 7 or more; the morning read is shown but never enough); the weather and the desk call are said as context, never "
+                               "graded (PM ruled 19 Dec); volume at or above its normal pace for the time of day; not held already (the sector's and the "
                                "book's open risk are reported, never graded: no caps); more than desk standard levels behind it; and its sector is not behind "
                                "today's money (not in the bottom 3 of the 11 sector funds today while 1 point or more behind the S&P, and, while the short-term read "
                                "flags a rotation, not fading and not 8th of 11 or lower over 3 days). "

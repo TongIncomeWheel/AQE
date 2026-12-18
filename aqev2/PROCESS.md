@@ -1,0 +1,96 @@
+# The daily process (one list, one check, one push)
+
+PM, 19 Dec 2026: "Why are you creating so many layers for a relatively simple and straightforward funnel process"
+and "We need a good design functioning daily process". This page is the whole process. If a rule is not on this
+page, it does not block and it does not push.
+
+AQE makes no decision and sets no size. It builds the list, watches the levels, and tells the PM when one trades.
+The PM chooses the entry.
+
+## The funnel, in one line
+
+A leading group, a leader in it, one of his set-ups complete and waiting, then a break or take-back of a level
+he would have written the night before, with his stop. That is a GO. Everything else on the desk is reading matter.
+
+## The day (Singapore time)
+
+| When | What happens | What the PM gets |
+|---|---|---|
+| After the US close (07:07, automatic) | Prices in, desk rebuilt, **tonight's Execution List** written | The desk, updated. No push unless something failed |
+| Before the open (21:00) | Each list name read premarket; each held stop read | One push: the list for tonight and the held stops to confirm |
+| The session (09:35 New York to the close, every 5 minutes) | One check per list name per level | One push per GO signal. Held-book alerts (stop hit, giveback, 21-day line) |
+| After the close (with the 07:07 build) | Every GO scored against what price did next | The GO record on the desk: how many, how they did |
+
+## 1. The Execution List (the only list)
+
+His words: "The Execution List: a handful. The setup is complete and waiting for a trigger. I write the trigger and
+the stop the night before." (PB 220, PB 22).
+
+A name is on tonight's list when all of this is true at the close:
+
+1. **Money**: it is in a leading group and it is a leader (the desk's merged strength rule).
+2. **Set-up**: one of his set-ups reads complete and waiting on the Entry Scanner's graders (built on his text), or
+   it triggered in the last few sessions and is still inside his buy range (desk reading, labelled as ours).
+3. **Not on his no-buy list** (PB 976-987), with two exceptions that are checked at the entry instead (section 3).
+
+Also on the list, tagged "added by you": any name the PM puts on the shortlist himself. Same levels, same checks.
+
+Each name carries its levels, written the night before: the base top or trendline, yesterday's high (break levels);
+yesterday's low, the gap edge, the swing low, the 9 and 21-day lines (support levels).
+
+Not gates, shown beside each name as a read: the Weather, the committee (AIC), the Daily Scan, TrendScan, volume,
+liquidity ("ideally more than $1 billion a day" is his word, so it is a flag). No news, no earnings, anywhere.
+The list is never capped; if it is long, the page says so.
+
+## 2. The check (every 5 minutes, list names only)
+
+A signal is one of two things (his tactics, PB 420-431, 517-536):
+
+- **Break**: a 5-minute candle closes above a break level.
+- **Take-back**: price undercuts a support level, then a candle closes back above it and above VWAP.
+
+## 3. The three tests, at the level
+
+Run at the level's own price, because his check runs before the order (PB 986; desk reading, PM to confirm):
+
+1. **Stop**: the day's low so far, and no more than one daily range under the level (PB 477, 901, 985).
+   If the day's low is not yet under the level, the push waits: "no usable stop yet".
+2. **Stretch**: under 4 daily ranges above the 50-day line (PB 979).
+3. **Not chased**: no more than 5% past the buy point (PB 979).
+
+All three pass: **GO**. Any fails: held, with the one reason.
+A candle that closes back under its level is not a signal. A later re-cross is a new one.
+
+## 4. The push
+
+- **GO**: pushed at once. One level, one tactic, one push. Under 200 characters: ticker, tactic, level, price now,
+  stop, stop distance, and the Weather as two words of context. If the price now has run past a limit that passed
+  at the level, the push says so.
+- **Held**: not pushed. On the desk, with its reason.
+- **Held positions**: stop hit, giveback, 21-day line. Pushed, once each.
+- **Something broke**: pushed, loud. Late monitor, missing prices, list not built. Never a silent empty list.
+
+## 5. The record
+
+Every GO is scored after the close and again at 5, 10 and 20 sessions: did it hit the stop, where is it in R.
+The desk shows the running count and average. The tests so far found no measurable edge in the pattern, the entry
+or the selection alone, so this record is how the pilot is judged.
+
+## What is no longer in the push path
+
+The trigger book's six sources, the tiers, the morning arm step, the separate "able to GO" list, the committee stage,
+the Weather as a block, the held digest. They stay on the desk to read where useful, with no GO wording.
+
+## PM rulings this page rests on
+
+| Date | Ruling |
+|---|---|
+| 14 Dec | No hard caps |
+| 18 Dec | Follow his method as written; nothing invented |
+| 18 Dec | Paper pilot; no broker orders |
+| 19 Dec | No news, earnings or catalysts anywhere |
+| 19 Dec | Notify on every signal; no time-of-day filter |
+| 19 Dec | The Weather never blocks; context only |
+| 19 Dec | Every level is its own push |
+| 19 Dec | Held signals are not pushed one by one |
+| 19 Dec | Data updates merge on their own; code and rules merge on the PM's word |

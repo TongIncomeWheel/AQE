@@ -12,8 +12,8 @@ areas, where the trend is in different stages and legs to run"; "special watch d
 The list (one rule, written out in `rule` on the file):
   1. Sectors where the money is (PM, 18 Dec: the funnel's money stage, aqev2/triggers/stages.py, nothing re-decided here): a sector
      fund that is one of the 3 leading over the last 5 sessions on the short-term read (dist/leadership.json), or that passes the
-     desk's ONE strong-sector test (dist/data.json brief.sectors.strong_etfs) while it is not fading as the money rotates and the
-     close's weather is not risk-off. (17 Dec: Health Care passed the slow test while 10th of 11 on the day and fading over 5 days;
+     desk's ONE strong-sector test (dist/data.json brief.sectors.strong_etfs) while it is not fading as the money rotates (the weather
+     is context only and narrows nothing: PM ruled 19 Dec, "Drop weather as block"). (17 Dec: Health Care passed the slow test while 10th of 11 on the day and fading over 5 days;
      every GO that day was Health Care.) A missing short-term read is LOUD and no sector passes on it.
   2. In those sectors: every name a desk module gives a level (Daily Scan, Entry Scanner, TrendScan, AIC), and every RS leader:
      strength rank 80 or better, trend Rising or Basing (a trend with legs, or a base building), no more than 20% above its

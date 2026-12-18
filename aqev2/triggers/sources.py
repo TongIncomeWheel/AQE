@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 from common import add_sessions, read_levels
+from stages import WEATHER_HOLD_RE
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 AIC_ARCHIVE = Path(__file__).resolve().parents[1] / "aic" / "archive"
@@ -98,6 +99,8 @@ def entry_scanner(allowed: set | None = None, everything: bool = False):
         items.append({**base, "role": "wrong", "kind": "price_below", "level": r["stop"],
                       "plain": f"Wrong if it trades under the stop {r['stop']:.2f} ({r.get('risk_pct')}% under the buy point)."})
         for b in (r.get("no_buy") or []) + (r.get("warnings") or []):
+            if WEATHER_HOLD_RE.search(str(b)):   # PM ruled 19 Dec: the Weather never blocks (stages.is_weather_hold); it stays on the page as context
+                continue
             items.append({**base, "role": "block_text", "kind": "static", "level": None, "plain": f"Entry Scanner: {b}."})
     n = len({i["ticker"] for i in items})
     return {"status": "OK", "reason": None, "session": ses, "count": n}, items

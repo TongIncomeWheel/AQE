@@ -56,7 +56,7 @@ def test_bearish_market_and_held_names_go_to_review():
     bk = {"stocks": [{"ticker": "HHH", "sources": ["Daily Scan"], "scan": {"rise15": 50, "drop10": 30}}], "holidays": []}
     r = RV.block(bk, names, {"HHH": {"pace": 1.5}}, PAPER, {"met": 4, "of": 16}, {"call": "MILDLY BEARISH", "word": "Mildly bearish"}, "2026-12-11", SECT, live_market=LM_OK, leadership=NO_LEAD)
     v = r["names"]["HHH"]
-    assert set(v["fails"]) == {"conviction", "market", "book"} and "already in the paper book" in v["line"] and "no committee has reviewed it" in v["line"]
+    assert set(v["fails"]) == {"conviction", "book"} and v["checks"]["market"]["ok"] and "context only" in v["checks"]["market"]["text"] and "already in the paper book" in v["line"] and "no committee has reviewed it" in v["line"]
 
 
 def test_history_counts_go_days_and_repeat_flips():
@@ -87,8 +87,8 @@ def test_market_said_once_book_watch_and_price_note():
     live = {"reads": {"KKK": {"verdict": "PASS", "counts": {"ADVANCE": 0, "HOLD": 1, "PASS": 6}, "voters": 7, "session_date": "2026-12-11"}}}
     r = RV.block(bk, names, {"HHH": {"pace": 0.4}, "BBB": {"pace": 0.4}}, pap, {"met": 4, "of": 16}, {"call": "MILDLY BEARISH", "word": "Mildly bearish"},
                  "2026-12-11", SECT, live, quotes={"ok": 330, "wanted": 331, "missing": [], "stale": ["OGN"]})
-    assert "the market check fails for all of them" in r["headline"] and r["market"]["check"]["fails_for"] == 2
-    assert all("market" in v["fails"] and "market is against" not in v["line"] for v in r["names"].values())
+    assert "market check fails" not in r["headline"] and r["market"]["check"]["fails_for"] == 0   # the market is context only (PM ruled 19 Dec)
+    assert all("market" not in v["fails"] and "market is against" not in v["line"] for v in r["names"].values())
     assert r["book"]["watch"]["flags"] == {"H1": ["it is 0.9% above its stop 99.0"], "K1": ["the live committee skips it (6 of 7)"]}
     assert "Held names to look at: HHH: it is 0.9% above its stop 99.0; KKK:" in r["book"]["line"]
     assert r["quotes_note"].startswith("Prices: 330 of 331 live this check; OGN had only an earlier day's price")

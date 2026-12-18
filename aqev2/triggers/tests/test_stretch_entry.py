@@ -16,15 +16,16 @@ def test_the_night_stretch_and_past_the_buy_point_are_previews_and_other_no_buys
     assert not TC.is_preview("Entry Scanner: the market reads risk off.") and not TC.is_preview("late in the run: base #5 (a fourth base or later)")
 
 
-def test_a_cross_stretched_at_the_live_price_is_held_at_trigger_and_one_that_is_not_is_go():
+def test_the_stretch_at_a_cross_is_decided_at_the_level_and_the_live_price_is_only_a_flag():
+    """Phase 4 (desk reading of PB 986, PM to confirm): decided at the signal's own price, the level it crossed. Where the price is now is said."""
     trs = _es("TECH", buy=100.0, stop=97.0)
     s = _funnel(_stock("TECH"), trs)
-    s["stretch_ref"] = {"ema50": 90.0, "range": 2.5}          # at 100.5: (100.5 - 90) / 2.5 = 4.2 ranges
+    s["stretch_ref"] = {"ema50": 89.5, "range": 2.5}          # at the level 100: 4.2 ranges: held
     r = _state(s, trs, _cross(trs, px=100.5), _live())
-    assert r["funnel_read"]["stopped_at"] == "trigger" and "stretched 4.2 daily ranges above the EMA 50 at 100.50" in r["funnel_read"]["line"]
-    s["stretch_ref"] = {"ema50": 92.0, "range": 2.5}          # 3.4 ranges: no hold
+    assert r["funnel_read"]["stopped_at"] == "trigger" and "stretched 4.2 daily ranges above the EMA 50 at 100.00, the level it crossed" in r["funnel_read"]["line"]
+    s["stretch_ref"] = {"ema50": 90.5, "range": 2.5}          # 3.8 at the level, 4.0 at 100.5: GO, with the flag
     r = _state(s, trs, _cross(trs, px=100.5), _live())
-    assert r["word"] == "ACT" and r["funnel_read"]["stopped_at"] is None
+    assert r["word"] == "ACT" and r["funnel_read"]["stopped_at"] is None and "past his limit at this price" in r["checks"]["stretch_now"]["text"]
 
 
 def test_the_close_read_holds_a_name_whose_buy_level_itself_is_stretched():

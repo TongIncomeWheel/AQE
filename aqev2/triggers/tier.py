@@ -21,7 +21,7 @@ import stages as SG
 # (18 Dec 22:56: "I never recalled 8% rule"; 14 Dec: "I don't agree to hard caps"). The trigger reports the stop and its distance instead.
 STRETCH_LIMIT = 4.0     # PB 979 (his rule): 4+ daily ranges above the EMA 50, read at the entry (coordinator 19 Dec)
 EXTENDED_PCT = 3.0      # FUNNEL.md row 17: desk default, no PM ruling (kept by "keep the holds", 18 Dec): percent past the buy level = extended
-BEARISH_CALLS = ("MILDLY BEARISH", "BEARISH")   # FUNNEL.md row 20: kept by "keep the holds" (18 Dec): a pullback buy is not GO while the Market read calls one of these
+BEARISH_CALLS = ("MILDLY BEARISH", "BEARISH")   # FUNNEL.md row 20: said as context on a pullback buy; never a hold since the PM ruled 19 Dec ("Drop weather as block")
 DEFAULT_ON = {"Daily Scan", "TrendScan", "Entry Scanner", "AIC", "Weather", "Market read", "Desk standard levels"}
 STD = "Desk standard levels"   # the desk's three levels on a ticked name no module gives a level (PM, 7 Dec); on whenever the stock modules are
 STOP_PREF = ("Entry Scanner", "Daily Scan")   # which wrong-if level is the stop when the set-up names none (a choice of level, not a gate)
@@ -137,7 +137,7 @@ def static_holds(s: dict, trs: list, call: str | None = None, book_ids=frozenset
                Undercut and rally is held there unless it is in unr_strong (the Entry Scanner's strong-sector list; None = not read)
       set-up   the scanner's own block (blocked_by)
       trigger  the Entry Scanner's stop over its daily-range limit (row 22, his PB 985 rule, kept as it stands); the open-rebound lane's committee
-               and odds (row 26); a pullback buy while the Market read is called bearish (row 20), when every set-up level is a pullback level.
+               and odds (row 26). (Row 20, a pullback buy while the Market read is called bearish, is context only since 19 Dec.)
     The live checks (extended past the level, the do-not-chase line, the macro read, the live sector rank) are read only at the cross."""
     f = s.get("funnel") or {}
     su = f.get("setups") or {}
@@ -152,8 +152,9 @@ def static_holds(s: dict, trs: list, call: str | None = None, book_ids=frozenset
             out.append(["money", gh])
     if unr_strong is not None and sut and all(t.get("setup_family") == "unr" for t in sut) and s.get("ticker") not in unr_strong:
         out.append(["money", "Undercut and rally set-up not in a strong sector: not watched (FUNNEL.md row 27)"])
-    if s.get("blocked_by"):
-        txt = s["blocked_by"][0]["text"]
+    bl = [b for b in s.get("blocked_by") or [] if not SG.is_weather_hold(b.get("text"))]   # the Weather never blocks (PM ruled 19 Dec)
+    if bl:
+        txt = bl[0]["text"]
         txt = txt[len("Entry Scanner: "):] if txt.startswith("Entry Scanner: ") else txt
         out.append(["setup", "blocked: " + (txt[:-1] if txt.endswith(".") else txt)])
     ent = s.get("entry")
@@ -181,8 +182,7 @@ def static_holds(s: dict, trs: list, call: str | None = None, book_ids=frozenset
                                 "watched again only on a reclaim") if t["kind"] == "close_below" else
                     (f"its wrong-if level {num(t['level'])} ({tag(t['sources'][0])}) is above the last close {num(c0)}: "
                      "the first live check reads it broken unless it opens above that level")])
-    if sut and all(t.get("kind") == "price_below" for t in sut) and call in BEARISH_CALLS:
-        out.append(["trigger", f"the market is called {call.lower()}: a pullback buy is not GO until the call improves"])
+    # (row 20, the market called bearish holding a pullback buy, is context only since the PM ruled 19 Dec: "Drop weather as block")
     return out
 
 
@@ -204,7 +204,7 @@ def close_read(s: dict, trs: list, call: str | None = None, book_ids=frozenset()
 def stock_state(s: dict, rows: list, items: dict, mac: bool, live: bool = True, vol: dict | None = None, lane_gate: bool = True, call: str | None = None,
                 reclaim: dict | None = None, gate: dict | None = None) -> dict:
     """-> {cls, rank, word, reason, lvl, kind, stop, px, d, until, checks, pace, gate_hold}. Mirrors trStock line by line.
-    call = the Market read's current call (BEARISH ... BULLISH): a pullback buy is held while it is bearish (FUNNEL.md row 20: kept by "keep the holds", 18 Dec; desk default, no PM ruling of its own).
+    call = the Market read's current call (BEARISH ... BULLISH): said on a pullback buy as context, never a hold (FUNNEL.md row 20; PM ruled 19 Dec: "Drop weather as block").
     reclaim = the monitor's active reclaim for this name (names[tk].reclaim, today's session): a wrong-if level at or under the reclaimed level no
     longer marks the name broken, and a name with nothing else to show is READY "Reclaimed" with the reason (PM, 17 Dec).
     gate = the funnel's live read (stages.gate_ctx; the monitor's `gate` block): with it, a GO needs the whole funnel (PM, 18 Dec): a named set-up crossing
@@ -398,13 +398,17 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
         if extended:
             tw.append(("trigger", f"already {best_ext:.1f}% above {num(best_t['level'])}: extended"))
         sr = s.get("stretch_ref") or {}
-        if px and sr.get("range"):   # PB 979, 986: the stretch is read at the entry (the live price), on the EMA 50; the scanner's night value is a preview
-            st_ = (px - sr["ema50"]) / sr["range"]
+        lv_ = best_t.get("level")
+        if lv_ and sr.get("range"):   # PB 979, 986: the stretch is DECIDED at the signal's own price, the level it crossed (desk reading of PB 986, PM to
+            st_ = (lv_ - sr["ema50"]) / sr["range"]   # confirm: "orders wise it's the same"); the live price is said, a limit passed only there is a flag
+            st_now = (px - sr["ema50"]) / sr["range"] if px else None
             if st_ >= STRETCH_LIMIT:
-                tw.append(("trigger", f"stretched {st_:.1f} daily ranges above the EMA 50 at {num(px)} (limit 4, PB 979)"))
+                tw.append(("trigger", f"stretched {st_:.1f} daily ranges above the EMA 50 at {num(lv_)}, the level it crossed (limit 4, PB 979)"))
+            elif st_now is not None and st_now >= STRETCH_LIMIT:
+                checks["stretch_now"] = {"ok": True, "text": f"now {num(px)}: {st_now:.1f} stretched, past his limit at this price (a flag: decided at {num(lv_)})"}
         checks["extension"] = {"ok": not extended, "text": (f"{best_ext:.1f}% past the level" + (": extended" if extended else "")) if best_ext is not None
                                else "a pullback level: at or under it is the buy zone, so no extension test" if best_t["kind"] == "price_below" else "no price to measure"}
-        blocked = s.get("blocked_by") or []
+        blocked = [b for b in s.get("blocked_by") or [] if not SG.is_weather_hold(b.get("text"))]   # the Weather never blocks (PM ruled 19 Dec)
         if blocked:
             txt = blocked[0]["text"]
             txt = txt[len("Entry Scanner: "):] if txt.startswith("Entry Scanner: ") else txt
@@ -431,17 +435,12 @@ def _stock_state(s, rows, items, mac, live, vol, lane_gate, call=None, rc=None, 
             tw.append(("money", gh))
             clean.append(gh)
         checks["gate"] = {"ok": not gh, "text": gh or "passes the gate, or the level is not only from your tick"}
-        if best_t["kind"] == "price_below" and call in BEARISH_CALLS:   # FUNNEL.md row 20: kept by "keep the holds" (18 Dec); breakouts still count
-            mk = f"the market is called {call.lower()}: a pullback buy is not GO until the call improves"
-            tw.append(("trigger", mk))
-            clean.append(mk)
-            checks["pullback_market"] = {"ok": False, "text": mk}
-        elif best_t["kind"] == "price_below":
-            checks["pullback_market"] = {"ok": True, "text": "the market is not called bearish, so a pullback buy can be GO"}
-        mtxt = (mac if isinstance(mac, str) else "a met house-view line moves the macro read bearish: it contradicts a long entry (desk default, no PM ruling)") if mac else None
-        if mtxt:   # FUNNEL.md row 23: desk default, no PM ruling (kept; its direction fixed 19 Dec: only a bearish macro read holds a long)
-            tw.append(("trigger", mtxt))
-        checks["market"] = {"ok": not mtxt, "text": mtxt or "no met house-view line moves the macro read bearish"}
+        if best_t["kind"] == "price_below":   # FUNNEL.md row 20: context only since the PM ruled 19 Dec ("Drop weather as block"): said, never a hold
+            checks["pullback_market"] = {"ok": True, "text": (f"the market is called {call.lower()} (context only: the market read never holds a name, PM 19 Dec)"
+                                                              if call in BEARISH_CALLS else "the market is not called bearish")}
+        mtxt = (mac if isinstance(mac, str) else "a met house-view line moves the macro read bearish") if mac else None
+        # FUNNEL.md row 23: context only since the PM ruled 19 Dec (the macro read is the market's, like the Weather): said, never a hold
+        checks["market"] = {"ok": True, "text": (mtxt + " (context only, PM 19 Dec)") if mtxt else "no met house-view line moves the macro read bearish"}
         checks["live"] = {"ok": bool(live), "text": "read from a live price check" if live else "the last close only: no price check yet"}
         checks["clean"] = {"ok": not clean, "text": "; ".join(clean) if clean else "nothing blocks it"}
         base = {"acts": len(metA), "lvl": best_t["level"], "kind": best_t["kind"], "stop": stop, "px": px, "until": best_t.get("valid_until"), "checks": checks,

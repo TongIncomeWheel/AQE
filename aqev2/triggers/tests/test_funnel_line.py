@@ -104,6 +104,6 @@ def test_no_rule_is_badged_as_the_pms_where_he_never_ruled():
     for f, rows in {"tier.py": [16, 17, 20, 21, 25, 26], "stages.py": [1, 4, 7, 8, 10, 11, 12, 13], "review.py": [4, 28], "check.py": [19], "funnel.py": [5, 26]}.items():
         for r in rows:
             assert "FUNNEL.md" in src[f] and re.search(rf"[Rr]ows? (\d+ and )?{r}\b", src[f]), (f, r)
-    assert src["tier.py"].count("desk default, no PM ruling") >= 4 and "kept by \"keep the holds\" (18 Dec)" in src["tier.py"]
+    assert src["tier.py"].count("desk default, no PM ruling") >= 4 and "Drop weather as block" in src["tier.py"]
     page = (HERE.parents[0] / "dist" / "index.html").read_text(encoding="utf-8")
     assert "over the 8% cap" not in page and "PP_CAP" not in page and "over the desk's" not in page

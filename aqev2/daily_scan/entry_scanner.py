@@ -36,7 +36,8 @@ nothing to do with the AQEv2 scan or the backtest (no scan gate, no scan odds). 
                           then the no-buy list (PB 975-985): below the 200-day; stretched 4.0 daily ranges or more above
                           the 50-day, or more than 5% past the buy point (PB 979); a fourth base or later (PB 980);
                           earnings within 5 sessions; sector weak; theme weak (every theme basket it belongs to is
-                          trending down); market risk off.
+                          trending down). (The market reading risk off was on this list; the PM ruled 19 Dec: "Drop weather as
+                          block". The Weather is shown as context and holds nothing.)
                           Parabolic / failed-leader warnings (piece 12) and the AQEv2 possible-takeover check are shown
                           beside the no-buy list, not on it.
                           Shares at the PM's 1R ($620) are arithmetic, never a size.
@@ -382,9 +383,9 @@ def run(day: str | None = None) -> dict:
         warns = [g for g in grades if g.get("status") in WARN]
         G = {}
         # 1 weather (market-wide)
-        # Green and Yellow trade (Yellow at about half exposure); Amber, Orange and Red are risk off (PB 73, 86, 89)
-        G["weather"] = {"ok": word in ("RISK ON", "NEUTRAL"), "why": {"RISK ON": "Risk on", "NEUTRAL": "Neutral: be choosy (his Yellow: about half exposure)",
-                                                         "RISK OFF": "Risk off"}.get(word, "Weather not read")}
+        # his Green / Yellow / Amber (PB 73, 86, 89) is said as context: PM ruled 19 Dec, "Drop weather as block" (it never fails the layer)
+        G["weather"] = {"ok": True, "why": {"RISK ON": "Risk on", "NEUTRAL": "Neutral: be choosy (his Yellow: about half exposure, PB 86)",
+                                            "RISK OFF": "Risk off (context only: the Weather never blocks, PM 19 Dec)"}.get(word, "Weather not read")}
         # 2 groups: strong side clears it; weak side is shown, labelled, and does not clear it
         strong = [x for x in o if x["side"] == "strong"]
         G["groups"] = {"ok": bool(strong), "why": "in " + _origin_words(o)}
@@ -481,8 +482,7 @@ def run(day: str | None = None) -> dict:
             nob.append(f"its sector ({info.get('gics_sector_name')}) is weak")
         if tk in themes_down and tk not in themes_up:
             nob.append("its themes are all trending down")
-        if word == "RISK OFF":
-            nob.append("the market reads risk off")
+        # (the market reading risk off is no longer a no-buy: PM ruled 19 Dec, "Drop weather as block"; the Weather layer says it as context)
         # warnings shown beside the no-buy list, not on it (the archive keeps them separate: piece 12 + AQEv2's takeover check)
         warn_txt = [w["setup"].split(" — ")[0].lower() + " warning" for w in warns]
         for i in range(len(C) - 1, max(51, len(C) - 1 - CATALYST_WINDOW), -1):
@@ -598,8 +598,7 @@ def run(day: str | None = None) -> dict:
         alive = [r for r in alive if r["layers"][k]["ok"]]
         steps.append({"label": lbl, "count": len(alive), "catalyst": sum(1 for r in alive if r["catalyst"])})
     five = len(alive)
-    alive = [r for r in alive if r["layers"]["weather"]["ok"]]
-    steps.append({"label": f"...that the Weather allows ({(word or 'not read').title()})", "count": len(alive),
+    steps.append({"label": f"...the Weather reads {(word or 'not read').title()}: context only, it holds nothing (PM ruled 19 Dec)", "count": len(alive),
                   "catalyst": sum(1 for r in alive if r["catalyst"])})
     short = [r["ticker"] for r in rows if r["gates_cleared"] == len(GATES)]
     near = [r for r in rows if r["gates_cleared"] == len(GATES) - 1]
@@ -615,7 +614,7 @@ def run(day: str | None = None) -> dict:
              f"{setups_n} of the {len(rows):,} stocks in the strongest and weakest groups and his two scans show a set-up.")
     layers = [{"key": k, "name": lbl, "asks": ask, "gate": k in GATES,
                "answer": ({"RISK ON": "Risk on: the market is paying for buys", "NEUTRAL": "Neutral: be choosy; only the best set-ups",
-                           "RISK OFF": "Risk off: no new buys"}.get(word, "Weather not read") if k == "weather" else
+                           "RISK OFF": "Risk off: said as context, it never blocks (PM ruled 19 Dec)"}.get(word, "Weather not read") if k == "weather" else
                           f"{sum(1 for r in rows if r['layers'][k]['ok']):,} of {len(rows):,} stocks clear it")} for k, lbl, ask in LAYERS]
     missing = [(k, s) for k, s in (("earnings", earn_st), ("earnings growth (statements)", fund_st)) if s.get("status") != "OK"]
     if not word:
