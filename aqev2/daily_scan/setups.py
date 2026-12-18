@@ -35,7 +35,7 @@ HB_EP_VOLUME_MULT = 3.0
 HB_EXPANSION_BIGGER_THAN_BARS = 5
 HB_EXPANSION_CLOSE_TOP_FRAC = 0.30
 HB_EXPANSION_MIN_PCT = 4.0
-HB_FL_NO_RECOVERY_SESSIONS = 5
+IMPL_FL_NO_RECOVERY_SESSIONS = 5   # his text says "within a few sessions" (HSP 99): the 5 is ours, not his
 HB_FL_SUPPORT_TESTS = 3
 HB_HTF_FLAG_IDEAL_MAX_PCT = 20.0
 HB_HTF_FLAG_MAX_BARS = 40
@@ -80,7 +80,7 @@ IMPL_TREND_LOOKBACK = 60
 IMPL_TREND_MIN_SEPARATION = 5
 IMPL_UNR_MIN_UNDERCUT_ATR = 0.25
 IMPL_UNR_PIVOT_SIDE = 3
-IMPL_UNR_RS_RANK_MIN = 70.0
+IMPL_UNR_RS_RANK_MIN = 80.0   # "Top 20% of the market at minimum" (PB 227); was 70
 IMPL_UNR_SUPPORT_LOOKBACK = 40
 IMPL_UNR_WINDOW = 10
 IMPL_VCP_BASE_LOOKBACK = 120
@@ -90,6 +90,13 @@ IMPL_VCP_SHRINK_RATIO = 0.75
 IMPL_VCP_ZIGZAG_PCT = 2.5
 PM_UNR_DAILY_EMA_SPANS = (9, 21)
 PM_UNR_STOP_BUFFER_PCT = (1.25, 3.5)
+# ---- conformance to his text (18 Dec 2026). INFORMATION ONLY where his text gives no number ("ours" below) ----
+UNR_RECLAIM_CLOSE_TOP_FRAC = HB_EXPANSION_CLOSE_TOP_FRAC   # reclaim day closes in the top 30% of its range (U&R checklist)
+VCP_NARROW_MIN_DAYS = 3            # "three or more narrow days" (PB 436; MB 60)
+VCP_NARROW_LOOKBACK = 10           # ours: the sessions searched for them (his text gives none)
+VCP_NARROW_AVG_BARS = 20           # ours: narrow = range under its 20-day average range (his text gives none)
+VCP_HALVES_RATIO = 0.6             # ours: "depth roughly halves" (VCP checklist; PB 435) read as each pullback <= 0.6 of the one before
+EP_SHARES_MIN = 1_000_000          # ours: "millions of actual shares in one day" (PB 592) gives no floor
 
 PASS, FAIL, NOT_YET, INFO = "PASS", "FAIL", "NOT_YET", "INFO"
 
@@ -207,6 +214,7 @@ def expansion_day(o, h, l, c, v, i: int) -> dict:
     prev_c = c[i - 1]
     chg = (c[i] / prev_c - 1) * 100 if prev_c else None
     rng = h[i] - l[i]
+    rng_pct = rng / prev_c * 100 if prev_c else None    # his "range expands 4% or more" (PB 436, MB 69); the divisor is ours
     prior = h[i - HB_EXPANSION_BIGGER_THAN_BARS:i] - l[i - HB_EXPANSION_BIGGER_THAN_BARS:i]
     pos_in_range = (c[i] - l[i]) / rng if rng > 0 else 0.0
     ups = 0
@@ -215,8 +223,9 @@ def expansion_day(o, h, l, c, v, i: int) -> dict:
         ups += 1
         j -= 1
     checks = [
-        _check("Day expands ≥ 4%", _pct(chg),
-               PASS if chg is not None and chg >= HB_EXPANSION_MIN_PCT else FAIL),
+        _check("Day's range expands ≥ 4% (high to low, over the prior close; the divisor is ours)", _pct(rng_pct),
+               PASS if rng_pct is not None and rng_pct >= HB_EXPANSION_MIN_PCT else FAIL),
+        _check("Close change on the day (information)", _pct(chg), INFO),
         _check("Bar bigger than the last 5", _r(rng),
                PASS if len(prior) and rng > prior.max() else FAIL),
         _check("Closes in the top 30% of its range", f"{pos_in_range:.0%}",
@@ -325,6 +334,14 @@ def grade_vcp(b: Bars) -> dict | None:
     mas = [b.sma10[t], b.sma20[t], b.sma50[t]]
     converge = (max(mas) / min(mas) - 1) * 100 if min(mas) > 0 else None
     inside = any(b.h[i] <= b.h[i - 1] and b.l[i] >= b.l[i - 1] for i in range(t - 2, t + 1))
+    # his pre-trigger reads (PB 436; MB 60, 64): information only, the narrow-day measure is ours
+    rngs = b.h - b.l
+    avg_rng = pd.Series(rngs).rolling(VCP_NARROW_AVG_BARS).mean().shift(1).to_numpy()
+    end = t if (b.c[t] > pivot and b.c[t - 1] <= pivot) else t + 1   # the bars before the trigger (today's, or tomorrow's)
+    narrow_n = int(sum(1 for i in range(max(1, end - VCP_NARROW_LOOKBACK), end) if np.isfinite(avg_rng[i]) and rngs[i] < avg_rng[i]))
+    d1 = end - 1
+    day_before = bool((np.isfinite(avg_rng[d1]) and rngs[d1] < avg_rng[d1]) or b.c[d1] < b.c[d1 - 1])
+    halves = all(depths[k] <= depths[k - 1] * VCP_HALVES_RATIO for k in range(1, len(depths)))
 
     exp = expansion_day(b.o, b.h, b.l, b.c, b.v, t)
     broke_today = b.c[t] > pivot and b.c[t - 1] <= pivot
@@ -344,7 +361,13 @@ def grade_vcp(b: Bars) -> dict | None:
         _check("Stage 2: volume quietest in the final pullback", None, PASS if dry else FAIL),
         _check("Stage 2: higher lows into the buy point", None, PASS if higher_lows else FAIL),
         _check("Stage 2: riding rising 10/20/50-day lines", None, PASS if riding else FAIL),
-        _check("Extra: inside bar before the trigger", None, INFO if inside else INFO),
+        _check("Extra: inside bar before the trigger", "yes" if inside else "no", INFO),
+        _check("Info: 3 or more narrow days before the trigger (PB 436; MB 60; narrow = range under its 20-day average, "
+               "searched over the last 10 sessions: ours)", f"{narrow_n} narrow day{'s' if narrow_n != 1 else ''}"
+               + (" - yes" if narrow_n >= VCP_NARROW_MIN_DAYS else " - no"), INFO),
+        _check("Info: the day before the trigger narrow or down (PB 436; MB 64)", "yes" if day_before else "no", INFO),
+        _check("Info: depth roughly halves each pullback (VCP checklist; 'roughly' read as 0.6 or less of the one before: ours)",
+               " -> ".join(f"{d:.0f}%" for d in depths) + (" - yes" if halves else " - no"), INFO),
         _check("Extra: 10/20/50-day lines converging", _pct(converge), INFO),
     ]
     trig = [dict(x, rule="Stage 3: " + x["rule"]) for x in exp["checks"]]
@@ -450,6 +473,27 @@ def _swing_lows(low: np.ndarray, a: int, z: int, side: int) -> list[int]:
     return out
 
 
+def _reclaim_checks(b: Bars, r_i: int | None, u: int) -> list[dict]:
+    """His reclaim-day checks (U&R checklist; PB 347, 982): volume expansion on the reclaim day, a close in the top 30%
+    of its range, and higher lows after the undercut into the reclaim. NOT_YET until the reclaim happens. How a higher
+    low is read is ours: the reclaim day's low sits above the lowest low between the undercut and the reclaim."""
+    if r_i is None:
+        return [_check("Volume expansion on the reclaim day (above the day before)", None, NOT_YET),
+                _check("Reclaim day closes in the top 30% of its range", None, NOT_YET),
+                _check("Higher lows after the undercut, into the reclaim", None, NOT_YET)]
+    rng = b.h[r_i] - b.l[r_i]
+    pos = (b.c[r_i] - b.l[r_i]) / rng if rng > 0 else 0.0
+    lo_pos = u + int(np.argmin(b.l[u:r_i + 1]))
+    hl = lo_pos < r_i and b.l[r_i] > b.l[lo_pos]
+    vr = b.v[r_i] / b.v[r_i - 1] if b.v[r_i - 1] > 0 else None
+    return [_check("Volume expansion on the reclaim day (above the day before)", None if vr is None else f"{vr:.1f}x the day before",
+                   PASS if vr is not None and vr > 1 else FAIL),
+            _check("Reclaim day closes in the top 30% of its range", f"{pos:.0%}",
+                   PASS if pos >= 1 - UNR_RECLAIM_CLOSE_TOP_FRAC else FAIL),
+            _check("Higher lows after the undercut, into the reclaim", f"reclaim-day low {b.l[r_i]:.2f} vs undercut low {b.l[lo_pos]:.2f}",
+                   PASS if hl else FAIL)]
+
+
 def grade_unr(b: Bars, rs_rank: float | None = None, in_theme: bool | None = None) -> dict | None:
     t = b.n - 1
     if b.n < 80:
@@ -483,11 +527,12 @@ def grade_unr(b: Bars, rs_rank: float | None = None, in_theme: bool | None = Non
     dry = not np.isnan(b.vol50[top_pos]) and down_vol < b.vol50[top_pos]
     entry = max(level, b.c[t])
     stop_dist = entry - pull_low
-    mas_up = b.rising(b.sma20, t) and b.rising(b.sma50, t)
+    mas_up = b.rising(b.ema[9], t) and b.rising(b.ema[21], t)     # his lines: EMA 9 and 21 (U&R checklist; PB 387)
     rs_ok = None if rs_rank is None else rs_rank >= IMPL_UNR_RS_RANK_MIN
+    r_i = t if reclaim_today else (u_pos + int(np.flatnonzero(b.c[u_pos:t] > level)[0]) if reclaim_before else None)
 
     checks = [
-        _check("Moving averages still rising (20 and 50-day)", None, PASS if mas_up else FAIL),
+        _check("Short-term lines still rising (EMA9 and EMA21)", None, PASS if mas_up else FAIL),
         _check("Price still above the longer average (50-day)", _r(b.sma50[t]),
                PASS if b.c[t] > b.sma50[t] else FAIL, hard=True),
         _check("Young trend: 1st, 2nd or 3rd pullback", f"pullback #{pb_no}",
@@ -500,6 +545,7 @@ def grade_unr(b: Bars, rs_rank: float | None = None, in_theme: bool | None = Non
                f"{stop_dist:.2f} vs daily range {atr:.2f}" if not np.isnan(atr) else None,
                PASS if not np.isnan(atr) and stop_dist <= HB_UNR_STOP_MAX_ATR * atr else FAIL,
                hard=True),
+        *_reclaim_checks(b, r_i, u_pos),
         _check("Relative strength still holding", _r(rs_rank, 0),
                INFO if rs_ok is None else (PASS if rs_ok else FAIL)),
         _check("Group still being bought (in-theme)", None,
@@ -582,6 +628,7 @@ def _grade_level_unr(b: Bars, name: str, kind: str, ref: np.ndarray, win0: int, 
     dry = not np.isnan(b.vol50[top]) and b.v[top:low_pos + 1].mean() < b.vol50[top]
     stop_dist = max(level, b.c[t]) - pull_low
     rs_ok = None if rs_rank is None else rs_rank >= IMPL_UNR_RS_RANK_MIN
+    r_i = t if reclaim_today else (u + int(np.flatnonzero(b.c[u:t] > ref[u:t])[0]) if reclaim_before else None)
     lo_b, hi_b = PM_UNR_STOP_BUFFER_PCT
     checks = [
         _check("EMA21 still rising", _r(b.ema[21][t]), PASS if b.rising(b.ema[21], t) else FAIL,
@@ -595,6 +642,7 @@ def _grade_level_unr(b: Bars, name: str, kind: str, ref: np.ndarray, win0: int, 
         _check("Stop at the undercut low, under one daily range",
                f"{stop_dist:.2f} vs daily range {atr:.2f}",
                PASS if stop_dist <= HB_UNR_STOP_MAX_ATR * atr else FAIL, hard=True),
+        *_reclaim_checks(b, r_i, u),
         _check("Buffer-stop zone, 1.25%–3.5% under the level (reference only)",
                f"{level * (1 - hi_b / 100):.2f}–{level * (1 - lo_b / 100):.2f}", INFO),
         _check("Relative strength still holding", _r(rs_rank, 0),
@@ -664,13 +712,14 @@ def grade_ep(b: Bars, earnings_dates: set | None = None) -> dict | None:
     for i in range(t, t - IMPL_EP_WINDOW, -1):
         gap = (b.o[i] / b.c[i - 1] - 1) * 100
         chg = (b.c[i] / b.c[i - 1] - 1) * 100
+        rpct = (b.h[i] - b.l[i]) / b.c[i - 1] * 100     # "4%+ earnings-day range expansion" (EP checklist); divisor ours
         is_e = _is_earnings_day(b.dates[i], b.dates[i - 1], earn)
-        if gap >= HB_EP_GAP_MIN_PCT or (is_e and chg >= HB_EP_EARNINGS_EXPANSION_PCT):
-            g = (i, gap, chg, is_e)
+        if gap >= HB_EP_GAP_MIN_PCT or (is_e and rpct >= HB_EP_EARNINGS_EXPANSION_PCT):
+            g = (i, gap, chg, is_e, rpct)
             break
     if g is None:
         return None
-    gi, gap, chg, is_e = g
+    gi, gap, chg, is_e, rpct = g
     pre = gi - 1
     n0 = pre - IMPL_EP_NEGLECT_BARS
     ret_pre = (b.c[pre] / b.c[n0] - 1) * 100
@@ -682,7 +731,7 @@ def grade_ep(b: Bars, earnings_dates: set | None = None) -> dict | None:
     upper = rng > 0 and (b.c[gi] - b.l[gi]) / rng >= 0.5
     holds = upper and b.c[gi] > b.h[pre]
     atr_pre = b.atr[pre]
-    day_stop = b.c[gi] - b.l[gi]
+    day_stop = b.o[gi] - b.l[gi]     # from the gap-day open: the daily stand-in for his opening-range entry (PB 591)
     stop_fits = not np.isnan(atr_pre) and day_stop <= HB_EP_STOP_MAX_ATR * atr_pre
     y0 = max(0, pre - 252)
     prior_high = float(b.h[y0:gi].max())
@@ -696,8 +745,10 @@ def grade_ep(b: Bars, earnings_dates: set | None = None) -> dict | None:
                PASS if ret_pre >= IMPL_EP_FALLING_KNIFE_PCT else FAIL, hard=True),
         _check("The first surprise: no gap like it in 6 months", len(prior_gaps),
                PASS if not prior_gaps else FAIL, hard=True),
-        _check("The gap: ≥ 10%, or ≥ 4% expansion on an earnings day",
-               f"gap {gap:.1f}%, day {chg:.1f}%" + (" (earnings)" if is_e else ""), PASS),
+        _check("The gap: ≥ 10%, or a ≥ 4% day's range on an earnings day",
+               f"gap {gap:.1f}%, range {rpct:.1f}%, close {chg:+.1f}%" + (" (earnings)" if is_e else ""), PASS),
+        _check("Info: millions of actual shares on the gap day (PB 592; the 1 million floor is ours)",
+               f"{b.v[gi] / 1e6:.1f} million shares" + (" - yes" if b.v[gi] >= EP_SHARES_MIN else " - no"), INFO),
         _check("Volume that proves it: ≥ 3x normal", None if vmult is None else f"{vmult:.1f}x",
                PASS if vmult is not None and vmult >= HB_EP_VOLUME_MULT else FAIL, hard=True),
         _check("It holds the gap: upper part of range, above the prior day", None,
@@ -710,7 +761,7 @@ def grade_ep(b: Bars, earnings_dates: set | None = None) -> dict | None:
     ]
     gap_high, gap_low = float(b.h[gi]), float(b.l[gi])
     if gi == t:
-        checks.append(_check("A stop that fits: day's low within 1.5 daily ranges",
+        checks.append(_check("A stop that fits: day's low within 1.5 daily ranges of the open",
                              f"{day_stop:.2f} vs ATR {atr_pre:.2f}",
                              PASS if stop_fits else NOT_YET))
         status, fails = _status(checks, triggered=stop_fits)
@@ -797,7 +848,7 @@ def warn_failed_leader(b: Bars, spy_close: pd.Series | None = None) -> dict | No
               and b.v[i] >= IMPL_FL_RED_DAY_VOL_MULT * b.vol50[i - 1])
     roll = (b.c[t] < b.sma10[t] and b.c[t] < b.sma20[t] and b.c[t] < b.sma50[t]
             and b.falling(b.sma10, t) and b.falling(b.sma20, t) and not b.rising(b.sma50, t))
-    k = HB_FL_NO_RECOVERY_SESSIONS
+    k = IMPL_FL_NO_RECOVERY_SESSIONS
     no_recovery = bool(np.all(b.c[t - k + 1:t + 1] < b.sma50[t - k + 1:t + 1]))
     down_on_up = None
     if spy_close is not None and len(spy_close):
