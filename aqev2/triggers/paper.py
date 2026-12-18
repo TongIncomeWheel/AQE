@@ -184,6 +184,37 @@ def open_tickers(doc: dict | None) -> list:
 
 
 # ---------------------------------------------------------------- marking one trade
+_RAISE = re.compile(r"stop raised from [0-9.]+ to ([0-9.]+)[^;]*?(\w{3} \d{1,2} \w{3} \d{2}:\d{2}) SGT")
+_MONS = {m: i for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], 1)}
+
+
+def stop_session(t: dict, es: str | None) -> str | None:
+    """The first US session the CURRENT stop applies to (PM, 18 Dec: a raised stop must not be 'hit' by bars from before the raise).
+    The first stop: the entry session. A raised stop (stop above initial_stop): `stop_set_at_iso` when the raise wrote it, else the time in the raise
+    note in levels_from ("stop raised from A to B ... Thu 17 Dec 22:38 SGT"), as a session the same way as an entry; None = not known (the caller
+    then tests only the current quote's own session)."""
+    st, ist = _f(t.get("stop")), _f(t.get("initial_stop"))
+    if ist is None or st is None or st <= ist + 0.005:
+        return es
+    if t.get("stop_set_at_iso"):
+        return entry_session(t["stop_set_at_iso"])
+    hit = None
+    for m in _RAISE.finditer(str(t.get("levels_from") or "")):
+        if abs(float(m.group(1).rstrip(".")) - st) < 0.005:
+            hit = m
+    if not hit:
+        return None
+    try:
+        _, dd, mon, hm = hit.group(2).split(" ")
+        y = int(str(t.get("entered_at_iso") or "")[:4] or datetime.now(SGT).year)
+        mi = _MONS[mon]
+        if t.get("entered_at_iso") and mi < int(str(t["entered_at_iso"])[5:7]):
+            y += 1   # raised in the new year
+        return entry_session(f"{y:04d}-{mi:02d}-{int(dd):02d}T{hm}:00+08:00")
+    except (ValueError, KeyError):
+        return None
+
+
 def _prior(priors, pred):
     for p in priors or []:
         if p and pred(p):
@@ -231,6 +262,9 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
         return m
     hi, lo, pc = _f(q.get("high")), _f(q.get("low")), _f(q.get("prev_close"))
     bars = [b for b in (q.get("bars") or []) if not es or b["d"] >= es]
+    ss = stop_session(t, es) or qd   # the stop is tested only on sessions since it was set (a raised stop of unknown date: this quote's own session)
+    sbars = [b for b in bars if not ss or b["d"] >= ss]
+    ok_on = lambda h: not ss or not isinstance(h.get("on"), str) or h["on"][:2] != "20" or h["on"] >= ss   # noqa: E731
     pnl = (px - en) * sh
     m.update({"state": "open", "price": rnd(px), "price_date": qd, "basis": {"open": "live", "premarket": "last close"}.get(ctx.get("phase"), "close"),
               "pnl_usd": rnd(pnl), "pnl_r": rnd(pnl / r1), "pnl_pct": rnd((px / en - 1) * 100, 1),
@@ -238,7 +272,7 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
     # the stop: a TRADE under it (stop_on "trade"), or a CLOSE under it (stop_on "close": under it during the session only warns)
     hit = None
     if on == "trade":
-        b = next((b for b in bars if b.get("l") is not None and b["l"] < stop), None)
+        b = next((b for b in sbars if b.get("l") is not None and b["l"] < stop), None)
         if b:
             hit = {"state": "HIT", "on": b["d"], "price": b["l"]}
         elif lo is not None and lo < stop:
@@ -246,7 +280,7 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
         elif px < stop:
             hit = {"state": "HIT", "on": qd, "price": px}
     else:
-        b = next((b for b in bars if b.get("c") is not None and b["c"] < stop), None)
+        b = next((b for b in sbars if b.get("c") is not None and b["c"] < stop), None)
         if b:
             hit = {"state": "HIT_CLOSE", "on": b["d"], "price": b["c"]}
         elif ctx.get("phase") in ("closed", "premarket") and px < stop:
@@ -254,7 +288,7 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
         elif ctx.get("phase") == "open" and pc is not None and qd and es and qd > es and pc < stop:
             hit = {"state": "HIT_CLOSE", "on": "the previous session", "price": pc}
     if hit is None:
-        p = _prior(priors, lambda p: same_stop(p) and p.get("stop_state") in ("HIT", "HIT_CLOSE"))
+        p = _prior(priors, lambda p: same_stop(p) and p.get("stop_state") in ("HIT", "HIT_CLOSE") and ok_on(p.get("stop_hit") or {}))
         if p:
             hit = dict(p.get("stop_hit") or {})
             hit["state"] = p["stop_state"]
@@ -300,9 +334,13 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
     if fo is not None:
         m["first_overhead"] = fo
         m["overhead_dist_pct"] = rnd((fo / px - 1) * 100, 1)
-    allbars = q.get("bars") or []
+    allbars = q.get("hist") or q.get("bars") or []   # hist = the monitor's daily bars for a held name (the 21-day average needs 21 closes)
     closes = [b["c"] for b in bars]
-    if ctx.get("phase") in ("closed", "premarket") and qd and (not es or qd >= es) and not any(b["d"] == qd for b in bars):
+    if q.get("hist"):   # finished closes since the entry that the check's own bars do not carry (the trail rule's best close)
+        have = {b["d"] for b in bars}
+        closes = sorted([(b["d"], b["c"]) for b in q["hist"] if b.get("c") is not None and (not es or b["d"] >= es) and b["d"] not in have] + [(b["d"], b["c"]) for b in bars])
+        closes = [c for _, c in closes]
+    if ctx.get("phase") in ("closed", "premarket") and qd and (not es or qd >= es) and not any(b["d"] == qd for b in bars + list(q.get("hist") or [])):
         closes.append(px)   # the session is over: its close counts
     cs = [b["c"] for b in allbars if b.get("c") is not None]
     ma21 = sum(cs[-TRAIL_MA_DAYS:]) / TRAIL_MA_DAYS if len(cs) >= TRAIL_MA_DAYS else None
@@ -488,7 +526,15 @@ def patch_book(book_path: Path | None = None) -> dict:
     charts = {**BK._ref_charts(), **(book.get("charts") or {})}
     stocks = {s["ticker"]: s for s in book.get("stocks", [])}
     now = datetime.now(SGT)
-    book["paper"] = book_block(charts, stocks, sgt_stamp(now), now.isoformat(timespec="seconds"))
+    di = read_remote()
+    book["paper"] = book_block(charts, stocks, sgt_stamp(now), now.isoformat(timespec="seconds"), doc_info=di)
+    try:   # the held book reads the same marks (held.py, PM 18 Dec)
+        import held as HB
+        import candidates as CD
+        book["held_book"] = HB.book_block(charts, book["paper"], di[0], di[1], HB.read_journal(), book.get("session"), sgt_stamp(now),
+                                          now.isoformat(timespec="seconds"), panel_charts=CD.panel_charts)
+    except Exception as exc:  # noqa: BLE001
+        book["held_book"] = {"status": "MISSING", "reason": f"The held book could not be read ({type(exc).__name__}: {exc}).", "names": [], "alerts": [], "real_positions": None}
     bp.write_text(json.dumps(book, indent=1, default=str), encoding="utf-8")
     bp.with_suffix(".js").write_text("window.AQE_TRIGGERS=" + json.dumps({k: v for k, v in book.items() if k != "live_ref"}, default=str).replace("</", "<\\/") + ";\n", encoding="utf-8")
     return book["paper"]

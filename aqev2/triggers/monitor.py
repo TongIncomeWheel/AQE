@@ -6,7 +6,8 @@ dist/triggers_status.json. Python only: no AI is involved, so it can run on a pl
 
 Prices: FMP /stable/quote while the market is open, the official end-of-day bar after it (one call per symbol: the batch quote is not on the plan). one call per name, 8 at a time, paced at 4 a second in all (~280 names: about 75 seconds)
 inside the shared 300-a-minute limit. Live weather (PM, 17 Dec): 17 more calls a check while open (one stock-screener call for breadth, 16 fund quotes:
-live_market.py). Key: FMP_API_KEY from the environment (a GitHub secret); on the desk's cloud sessions the
+live_market.py). Held book (PM, 18 Dec): a held name's end-of-day call asks for ~60 days instead of 7 (no extra call); while open, one
+history call per held name (about 6-8 a check). Key: FMP_API_KEY from the environment (a GitHub secret); on the desk's cloud sessions the
 proxy supplies it, so the placeholder works there. Never printed.
 """
 from __future__ import annotations
@@ -34,6 +35,7 @@ import review as RV  # noqa: E402
 import radius as RD  # noqa: E402
 import live_market as LM  # noqa: E402
 import stages as SG  # noqa: E402
+import held as H  # noqa: E402
 from common import NY, SGT, sgt_stamp  # noqa: E402
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -248,16 +250,25 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     syms = sorted({t["ticker"] for t in book["triggers"] if t["kind"] not in ("manual", "static", "relative_return")}
                   | {x for t in book["triggers"] if t["kind"] == "relative_return" for x in t["symbols"]})
     ptk = P.open_tickers(pdoc)   # the open paper trades are priced on every check too (one quote each, unless the name is watched already)
+    # THE HELD BOOK (PM, 18 Dec): every open paper trade plus the journal's real stock positions (carried in the book by the build)
+    real_pos, jinfo = H.real_from_book(book)
+    hpos = H.positions(pdoc, None) + real_pos
+    htk = H.tickers(hpos)
     quotes, missing = {}, []
     day0 = (now.astimezone(NY) - timedelta(days=7)).date().isoformat()
+    dayh = (now.astimezone(NY) - timedelta(days=H.HIST_DAYS)).date().isoformat()   # held names: ~40 sessions, so the 21-day average and its run are in hand
     day1 = now.astimezone(NY).date().isoformat()
-    allsyms = sorted(set(syms) | set(ptk))
-    got = _get_many({s: ("quote?symbol=" + urllib.parse.quote(s)) if live else
-                     f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={day0}&to={day1}" for s in allsyms})
+    allsyms = sorted(set(syms) | set(ptk) | set(htk))
+    # after the close a held name's one end-of-day call simply asks for a longer window (no extra call); the rest keep 7 days (the FMP budget)
+    path_of = lambda s: ("quote?symbol=" + urllib.parse.quote(s)) if live else \
+        f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={dayh if s in htk else day0}&to={day1}"   # noqa: E731
+    got = _get_many({s: path_of(s) for s in allsyms})
     retry = [s for s in allsyms if not got.get(s)]   # a name with no answer gets one more try inside the run (PM, 12 Dec: no glitches)
     if retry:
-        got.update({k: v for k, v in _get_many({s: ("quote?symbol=" + urllib.parse.quote(s)) if live else
-                                                f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={day0}&to={day1}" for s in retry}).items() if v})
+        got.update({k: v for k, v in _get_many({s: path_of(s) for s in retry}).items() if v})
+    # held names' daily bars: from the end-of-day answer after the close; while the market is open, one more call each (about 6-8 a check)
+    hist_raw = {s: got.get(s) for s in htk} if not live else _get_many({s: f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={dayh}&to={day1}" for s in htk})
+    hbars = {s: H.bars_from_fmp(hist_raw.get(s), before=ph["session_date"] if live else None) for s in htk}
     for s in allsyms:
         if live:  # regular-hours quote
             r = got[s]
@@ -292,8 +303,9 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         # the open-rebounds lane: fall back to the last trade, for display only
         pm_trade.update(_get_many({s: "aftermarket-trade?symbol=" + urllib.parse.quote(s) for s in pm_syms
                                    if s in gaps and not premarket_price(pm_q[s], now)["reliable"]}))
-    pquotes = {s: (None if (quotes.get(s) or {}).get("stale") else quotes.get(s)) for s in ptk}
-    for s in set(ptk) - set(syms):   # a paper-only name never counts in the trigger checks' price tally
+    pquotes = {s: (None if (quotes.get(s) or {}).get("stale") else ({**quotes[s], "hist": hbars[s]} if quotes.get(s) and hbars.get(s) else quotes.get(s))) for s in ptk}
+    hquotes = {s: (None if (quotes.get(s) or {}).get("stale") else quotes.get(s)) for s in htk}
+    for s in (set(ptk) | set(htk)) - set(syms):   # a paper-only or held-only name never counts in the trigger checks' price tally
         quotes.pop(s, None)
     missing = [s for s in missing if s in syms]
     stale = [s for s, q in quotes.items() if q.get("stale")]
@@ -433,19 +445,42 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     # THE FUNNEL (PM, 18 Dec): the live part (weather now, each sector fund today against the short-term read), said once per check; every cross
     # is judged on it (tier.stock_state -> stages.hold). The page reads the same block (`gate`), so both judge a cross on the same numbers.
     status["gate"] = gate_block(book, wx_items, lmb, checked, live)
+    # the paper book, marked on this check (the monitor flags a stop or a target; it never closes a trade)
+    pctx = {"phase": "open" if live else "premarket" if pre else "closed", "at": checked, "at_iso": now.isoformat(timespec="seconds")}
+    status["paper"] = P.block(pdoc, pinfo, pquotes, pctx, prev.get("paper"), book.get("paper"))
+    # THE HELD BOOK (PM, 18 Dec): a management read per held name at every check; a held name is never read as an entry (tier.compute_names)
+    try:
+        status["held_book"] = H.block(hpos, hbars, {s: ({"price": q["price"], "date": q.get("date")} if live and q else None) for s, q in hquotes.items()},
+                                      {**pctx, "phase": "open" if live else "closed"}, (status["paper"] or {}).get("marks"),
+                                      {"paper": {"status": pinfo.get("status"), "reason": pinfo.get("reason")}, "journal": jinfo}, prev.get("held_book"))
+        status["held_book"]["session_date"] = ph["session_date"]
+    except Exception as exc:  # noqa: BLE001
+        status["held_book"] = {"status": "MISSING", "reason": f"the held book could not be read at this check ({type(exc).__name__}: {exc})",
+                               "tickers": htk, "names": [], "alerts": []}
+    hb = status["held_book"]
+    held_reads = {x["ticker"]: x for x in hb.get("names") or []}
+    for tk in htk:
+        held_reads.setdefault(tk, {"ticker": tk, "state": "not read", "sentence": f"{tk}: held; the management read failed at this check ({hb.get('reason')})."})
+    # PREMARKET CONFIRM CARDS (PM, 18 Dec 22:41 SGT): one card per open trade for the PM to confirm before the open; kept through the day
+    if pre:
+        status["premarket_confirm"] = H.premarket_cards(hb, ph["session_date"], checked, now.isoformat(timespec="seconds"))
+    elif (prev.get("premarket_confirm") or {}).get("session_date") == ph["session_date"]:
+        status["premarket_confirm"] = prev["premarket_confirm"]
     # when and why each name changed tier (the monitor is the only one that sees every check): carried from the previous status file
     if pre and prev.get("names"):
         status["names"] = prev["names"]   # premarket is not a tier change: the history only records the open and the close
     else:
         status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED", vols=vols,
                                          call=((mflag or {}).get("call") if (mflag or {}).get("status") == "OK" else (book.get("flag") or {}).get("call")),
-                                         no_price=set(missing) | set(stale), phase=ph["phase"], gate=status["gate"])
+                                         no_price=set(missing) | set(stale), phase=ph["phase"], gate=status["gate"], held=held_reads)
     status["vol"] = vols
     status["armed"] = {**armed_info, "set": aset}   # the set itself, so the page on any device shows and watches what the monitor watches
     # the headline leads with the same tiers the tiles show (a live cross or a reclaim is GO without a MET item)
-    by = {k: sorted(n for n, v in (status.get("names") or {}).items() if (v or {}).get("tier") == k) for k in ("go", "ready", "broken")}
+    by = {k: sorted(n for n, v in (status.get("names") or {}).items() if (v or {}).get("tier") == k) for k in ("go", "ready", "broken", "held")}
     lead = (f"GO {len(by['go'])}" + (f" ({', '.join(by['go'])})" if by["go"] else "") + f", READY {len(by['ready'])}, BROKEN {len(by['broken'])}"
             + (f" ({', '.join(by['broken'])})" if by["broken"] else "") + ". ")
+    if htk:   # held names are managed, never entered (PM, 18 Dec)
+        lead += f"Held, read for management only: {', '.join(htk)}. "
     held = {w: sorted(n for n, v in (status.get("names") or {}).items() if (v or {}).get("word") == w) for w in ("Testing", "Watch")}
     if held["Testing"] or held["Watch"]:   # crosses the funnel holds (PM, 18 Dec): on the board, never pushed as a GO
         lead += (f"Held by the funnel: TESTING {len(held['Testing'])}" + (f" ({', '.join(held['Testing'])})" if held["Testing"] else "")
@@ -457,9 +492,6 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         status["premarket"] = premarket_block(book, quotes, pm_q, now, pm_trade)
     for k, v in wx_items.items():
         status["items"][k] = v
-    # the paper book, marked on this check (the monitor flags a stop or a target; it never closes a trade)
-    status["paper"] = P.block(pdoc, pinfo, pquotes, {"phase": "open" if live else "premarket" if pre else "closed", "at": checked, "at_iso": now.isoformat(timespec="seconds")},
-                              prev.get("paper"), book.get("paper"))
     if wx and any(v["state"] == "NO_QUOTE" for v in wx_items.values()):
         status["status"] = "PARTIAL" if status["status"] == "OK" else status["status"]
         status["reason"] = ((status["reason"] + " ") if status.get("reason") else "") + "Some live Weather checks had no price history and read 'No price'."
@@ -510,5 +542,11 @@ if __name__ == "__main__":
     if s:
         print(f"{s['status']} · {s['checked_at']} · {s['phase']} · quotes {s['quotes_ok']}/{s['quotes_wanted']} · {s['summary']['headline']}")
         print(f"paper: {s['paper']['status']} · {s['paper'].get('reason') or ''} {s['paper'].get('headline') or ''}")
+        hb = s.get("held_book") or {}
+        print(f"held book: {hb.get('status')} · {hb.get('reason') or ''} {hb.get('headline') or ''}")
+        for x in hb.get("names") or []:
+            print("  ", x.get("sentence"))
+        if s.get("premarket_confirm"):
+            print(f"premarket confirm: {s['premarket_confirm'].get('headline')}")
         if s["status"] == "FAILED":
             sys.exit(1)

@@ -320,3 +320,68 @@ in words, in funnel order (data, money, set-up, committee). Both sit in READY; n
 `names[tk].funnel`/`setup` and the GO review's `funnel_line` carry the lines. A book older than the funnel (no `funnel_gate`) holds every cross as
 WATCH and says so. The pilot list's strong-sector group is now the money stage (`watch.py`: "Leading sector RS leader" / "Leading sector, desk
 module"); `watch.py arm` reports able to GO / watch only (with the stage) / stale. Tests: `tests/test_funnel.py`.
+
+## The held book (PM, 18 Dec 2026: "Yes send the held-book build"; 22:41 SGT: "make sure it's implemented on our daily process and we have premarket alerts for me to confirm")
+Why: paper HAS rose to a +0.44R book gain (best close 120.20, +0.89R on its own $5 risk) and rode back to its stop with no warning, while the desk
+read it "At pullback, GO on a bounce": a held name was only ever read as an entry. `held.py` is the fix. Readings only: AQE makes no decision,
+sets no size and never writes a stop. No order code anywhere.
+
+**One rule: a held name is never scored as an entry.** Held = every open trade in `paper.json` (triggers-data) plus the real stock positions in the
+trade journal the desk already reads (`data.json` -> `journal.open_positions`, read only; nothing under `aegis/` is written). In the monitor,
+`tier.compute_names(..., held=)` gives such a name tier `held`, word `Held` and the management sentence as its reason; what its levels alone would
+have said is kept as `levels_read`. On the page `trAll` does the same (the levels rule `trStock` is untouched, so the parity check still compares the
+levels rule; `AQE_TR.stock` returns the levels read). The board says "HELD n ... managed in the held book"; held names never sit in GO or READY.
+`pilot/watch.py arm` never counts a held name as able to GO.
+
+**The read** (one per held name, after each close in the build, `book.py` -> `held_book`; at every monitor check -> `triggers_status.json held_book`):
+best close since the entry against now, in book R (dollars over 1R, $620) and in R on the trade's own risk (entry minus its FIRST stop:
+`initial_stop` when raised); R given back; the last close against its 10-day and 21-day averages; sessions held; stop distance; the existing trail
+rule (paper.py, agreed 11 Dec): whether it has moved the stop, what it proposes now, and the next close at which it would. One plain sentence, answer
+first. State words, in order: stop hit, failing (a giveback, or a close under the 21-day below the entry: "the stop is the exit"), near the stop,
+losing its trend, stalled, softening, under water, early, working.
+
+| Number | Value | Source |
+|---|---|---|
+| Giveback starts from | best close at +0.5R on its own risk, back at or under the entry | PM's held-book spec, 18 Dec |
+| Averages | 10-day and 21-day simple, on finished closes | PM's held-book spec, 18 Dec |
+| Stalled after | 5 finished sessions | PM's held-book spec ("about 5 sessions") |
+| Stalled means | best close never reached +0.5R on its own risk | desk default, no PM ruling |
+| Near the stop | within 1.5% | PM's premarket-card spec, 18 Dec 22:41 SGT (same as the GO review's STOP_NEAR_PCT) |
+| Trail rule | +1R close: breakeven with fees; +2R close: under the 21-day average, never below breakeven | existing rule, paper.py (agreed 11 Dec); not changed |
+
+**`held_book` fields** (triggers_status.json and triggers.json): `status`, `reason`, `phase`, `read_at`, `read_at_iso`, `session_date`, `one_r`,
+`sources` {`paper`, `journal`: {status, reason}}, `tickers`, `headline`, `rules`, `names[]`, `alerts[]`; the book's copy also has `real_positions`
+(the monitor has no data.json) and `charts` (one 60-session chart per held name for the page). Each name: `id`, `ticker`, `book` (paper | real),
+`shares`, `entry`, `stop`, `stop_on`, `initial_stop`, `entry_session`, `price`, `price_basis` (live | close), `last_close`, `last_close_date`,
+`r_per_share`, `own_risk_basis`, `pnl_r_book`, `pnl_r_own`, `pnl_usd`, `best_close`, `best_close_date`, `best_r_book`, `best_r_own`,
+`given_back_r_book`, `given_back_r_own`, `ma10`, `ma21`, `close_vs_ma10`, `close_vs_ma21` (above | below), `under_ma10_now`, `under_ma21_now`,
+`sessions_held`, `in_session`, `stalled`, `near_stop`, `stop_dist_pct`, `stop_state`, `trail` {`step`, `moved`, `moved_from`, `suggest`, `acts_on`,
+`level`, `breakeven`, `ma21`, `best_close`, `next_level`, `next_text`, `text`}, `flags` (giveback, ma21, ma10, stalled, near_stop, stop_hit, no_stop),
+`state`, `sentence`.
+
+**Alerts** (`held_book.alerts[]`, for the alerts session's dispatcher; de-duplicate on `id`): `id`, `kind`, `ticker`, `trade_id`, `book`, `price`,
+`level`, `text`, `first_seen_at`, `first_seen`, plus `best_close`, `best_r_own`, `best_r_book` (giveback) or `since`, `close_date` (ma21).
+- `giveback`: id `giveback-<trade id>` (once per trade).
+- `ma21`: id `ma21-<trade id>-<first session of the current run of closes under the 21-day>`: the same while the closes stay under; a close back above
+  and a new close under make a new id. Judged on closes only; while open, a price under the average is shown as "trading under it now (the close decides)".
+
+**Premarket confirm cards** (`triggers_status.json premarket_confirm`, written by the checks between 08:00 and 09:30 New York; kept through the same
+session): `status`, `reason`, `session_date`, `written_at`, `written_at_iso`, `push_id` (`premarket-<session>`: one push a session), `headline`,
+`note`, `not_carded[]` {ticker, trade_id, reason}, `cards[]`: `id` (`confirm-<trade id>-<session>`), `trade_id`, `ticker`, `book`, `last_close`,
+`last_close_date`, `stop`, `stop_on`, `proposed_stop`, `proposed_on`, `change`, `reason` (the existing trail rule in words), `flags[]` {kind, text}
+(giveback, ma21, stalled, near_stop, stop_hit), `read` (the held-book sentence), `ask` ("Confirm stop X for TICKER?"), `text` (the whole card).
+Nothing changes until the PM confirms; the conductor or the alerts session writes a confirmed stop to paper.json after checking his words (a raise
+writes `stop`, keeps `initial_stop`, and should write `stop_set_at_iso`). A name that cannot be read gets no card and is listed in `not_carded` (LOUD).
+Schedule: the workflow's `*/5 12-21 * * 1-5` cron covers 13:00 UTC (08:00 New York in winter) and 12:00 UTC (summer); GitHub may start a run late.
+
+**Bars** (the known bug: the settle run fetched 7 days, so the paper trail's 21-day average was "not in hand" and fell back to an old mark; HAS's
+status file showed 115.50 while its true 21-day average at the 17 Dec close was 114.56): a held name's end-of-day call now asks for 60 calendar days
+(no extra call); while the market is open, one history call per held name (about 6-8 a check, inside the 300-a-minute limit). The rest of the
+watch list keeps 7 days. paper.mark_trade reads the 21-day average and the best close from those bars (`hist`).
+
+**Raised stops** (found while building this): a raised stop was tested against bars from before the raise, so ALKS read "STOP HIT" on its pre-raise
+lows. `paper.stop_session` now tests a raised stop only from the session it was set (`stop_set_at_iso`, or the time in the raise note in
+`levels_from`; unknown = the current session only). The page's ppMark mirrors it (`ppStopSes`); paper_gen.py has the cases.
+
+Run by hand: `python3 aqev2/triggers/held.py` (the book's read) or `python3 aqev2/triggers/held.py --status <triggers_status.json>` (the monitor's,
+with the premarket cards). Tests: `tests/test_held.py`.
