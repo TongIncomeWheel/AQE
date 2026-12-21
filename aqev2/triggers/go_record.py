@@ -5,10 +5,14 @@ For each GO: entry = the price at the level (the signal's price), stop = the sig
   5, 10, 20      the daily bars after the GO session: stop hit when a session's low goes under the stop within that many sessions
                  (the GO day's later bars count too); R at that session's close. A hit stop is scored -1R (out at the stop: no slippage)
 LOUD: a GO that cannot be scored (no bars, no stop under the entry) is named with the reason, never left out of the count.
+THE SOURCE IS KEPT (PM, 21 Dec 2026: "Bring in committees advance picks"): every entry carries `source` ("His rules" or "Committee pick") and
+`committee` (the count, e.g. "Committee pick, 3 of 7", also on a his-rules name the committee advanced). A committee pick is scored exactly
+like any GO; `summary.by_source` gives the same counts and averages per source so the two can be compared later.
 AQE makes no decision and sets no size: R is arithmetic on the signal's own entry and stop."""
 from __future__ import annotations
 
 HORIZONS = (5, 10, 20)
+HIS, PICK = "His rules", "Committee pick"   # an entry written before 21 Dec 2026 has no `source`: every GO then was on his rules
 
 
 def _r(x, d=2):
@@ -20,6 +24,7 @@ def entry_of(sig: dict) -> dict:
     on: the close of the signal's candle (the push), so a candle that closed well past the level is not scored from the level."""
     return {"id": sig["id"], "ticker": sig["ticker"], "session": sig["session"], "bar_end_iso": sig.get("bar_end_iso"), "tactic": sig["tactic"],
             "level_name": sig.get("level_name"), "level": sig["level"], "entry": sig.get("price_bar", sig["price"]), "stop": sig["stop"],
+            "source": sig.get("source") or HIS, "committee": (sig.get("pick") or {}).get("text"),
             "close": None, **{f"s{n}": None for n in HORIZONS}}
 
 
@@ -97,15 +102,21 @@ def update(rec: dict | None, go_sigs: list, intraday: dict, daily: dict, session
 
 def summary(entries: list) -> dict:
     """One line: how many GOs, how many hit the stop, the average R at each horizon scored so far."""
-    def agg(k):
-        sc = [e[k] for e in entries if (e.get(k) or {}).get("status") == "OK"]
+    def agg(k, es=None):
+        sc = [e[k] for e in (entries if es is None else es) if (e.get(k) or {}).get("status") == "OK"]
         if not sc:
             return {"scored": 0}
         rs = [x["r"] for x in sc if x.get("r") is not None]
         return {"scored": len(sc), "stop_hit": sum(1 for x in sc if x.get("stop_hit")), "avg_r": _r(sum(rs) / len(rs)) if rs else None,
                 "wins": sum(1 for r in rs if r > 0)}
-    by = {k: agg(k) for k in ("close",) + tuple(f"s{n}" for n in HORIZONS)}
+    keys = ("close",) + tuple(f"s{n}" for n in HORIZONS)
+    by = {k: agg(k) for k in keys}
     n = len(entries)
+    by_source = {}
+    for src in (HIS, PICK):
+        es = [e for e in entries if (e.get("source") or HIS) == src]
+        by_source[src] = {"count": len(es), **{k: agg(k, es) for k in keys}}
+    by["by_source"] = by_source
     if not n:
         return {"count": 0, **by, "line": "No GO yet: the record starts with the first GO."}
     c = by["close"]
@@ -118,4 +129,11 @@ def summary(entries: list) -> dict:
         x = by[f"s{h}"]
         if x["scored"]:
             parts.append(f"after {h} sessions {x['stop_hit']} of {x['scored']} hit the stop, average {x['avg_r']:+.2f}R")
-    return {"count": n, **by, "line": "; ".join(parts) + "."}
+    line = "; ".join(parts) + "."
+    pk = by_source[PICK]
+    if pk["count"]:   # said only once a committee pick has given a GO: the same counts for the picks alone, beside his rules
+        c2, h2 = pk["close"], by_source[HIS]["close"]
+        line += (f" Committee picks: {pk['count']} of the {n}"
+                 + (f"; at the close {c2['stop_hit']} of {c2['scored']} hit the stop, average {c2['avg_r']:+.2f}R" if c2["scored"] and c2.get("avg_r") is not None else "; none scored at the close yet")
+                 + (f" (his rules: {h2['avg_r']:+.2f}R on {h2['scored']})" if h2["scored"] and h2.get("avg_r") is not None else "") + ".")
+    return {"count": n, **by, "line": line}

@@ -42,6 +42,8 @@ A trim is its own CLOSED record (`trim_of` = the lot's id), so the paper book's 
 - The Python engine cannot sit in a static page's click path: the mirror refuses at the click, the engine reads the trade 5 minutes later.
 - The risk lock (Follow results / Lock 1R / Lock half) lives in the browser; the monitor's block always shows the curve's own answer.
 - Long only on the page. Not built: live orders, any broker connection, waiting entries, shorting on the page, leveraged-fund columns, options.
+- Committee picks (PM, 21 Dec 2026) are on the Execution List as their own source, so they are in the focus list as their own group
+  ("Committee pick", with the count, their levels and the same stop choices as any list name).
 - Shortlist names are listed as tracking and are not priced by the monitor: type the entry and the stop to size one (it cannot be written).
 - Early closes in `triggers/common.py` (`EARLY_CLOSES`) were typed from the published NYSE calendar and are not machine-checked.
 

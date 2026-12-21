@@ -239,12 +239,16 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
                 continue
             by_setup.setdefault((n.get("setup") or {}).get("name") or "Set-up", []).append(n)
         for name, ns in by_setup.items():
-            g = {"key": "list", "label": name, "note": f"tonight's Execution List (the {el.get('session')} close)", "names": []}
+            pick = name == "Committee pick"   # PM, 21 Dec 2026: "Bring in committees advance picks": on the list on the committee's word, its own group here
+            g = {"key": "list", "label": name, "names": [],
+                 "note": (f"tonight's Execution List (the {el.get('session')} close): advanced by the committee, not on the list by his rules" if pick
+                          else f"tonight's Execution List (the {el.get('session')} close)")}
             for n in ns:
                 seen.add(n["ticker"])
                 g["names"].append(focus_name(n["ticker"], ses, now, src(n["ticker"], n.get("yc"), {"price": n.get("close"), "date": el.get("session")}),
                                              {"name": n.get("name"), "sector": n.get("sector"), "setup": (n.get("setup") or {}).get("name"), "setup_status": (n.get("setup") or {}).get("status"),
-                                              "tactics": n.get("tactics"), "buy": n.get("buy"), "levels": _levels(n), "range": n.get("range"), "go": go_of.get(n["ticker"]) or []}))
+                                              "tactics": n.get("tactics"), "buy": n.get("buy"), "levels": _levels(n), "range": n.get("range"), "go": go_of.get(n["ticker"]) or [],
+                                              **({"source": n.get("source"), "committee": (n.get("committee_pick") or {}).get("text"), "no_level": n.get("no_level")} if "source" in n else {})}))
             groups.append(g)
     hold = {"key": "held", "label": "You hold", "note": "the paper book, then the journal's real positions (read only)", "names": []}
     for tk, lots in sorted(by_tk.items()):

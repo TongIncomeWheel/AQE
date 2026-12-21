@@ -159,3 +159,24 @@ def test_with_the_market_shut_a_name_shows_its_last_close_dated_and_no_change_to
                 {"SPY": {"pct": 1.84, "as_of": "2026-12-17", "prev_close": 719.14}})
     spy = [g for g in b["focus"]["groups"] if g["key"] == "index"][0]["names"][0]
     assert (spy["price"], spy["price_from"], spy["change_pct"]) == (719.14, "the 17 Dec close", None)
+
+
+def test_a_committee_pick_on_the_list_is_in_the_focus_list_with_its_own_group_and_stop_choices():
+    """PM, 21 Dec 2026: "Bring in committees advance picks". A pick is on the Execution List as its own source, so the Cockpit's focus list
+    shows it in its own group (after his set-ups) with the committee's count, its levels and the same stop choices as any list name."""
+    pick = {"ticker": "GD", "name": "General Dynamics", "source": "Committee pick", "on_his_rules": False,
+            "setup": {"name": "Committee pick", "status": "3 of 7"}, "committee_pick": {"text": "Committee pick, 3 of 7"}, "tactics": ["break", "take-back"],
+            "buy": None, "yc": 367.42, "close": 367.42, "no_level": None,
+            "breaks": [{"name": "the TrendScan line", "level": 380.51, "buy": 380.51}], "supports": [{"name": "the Entry Scanner's buy point", "level": 362.03, "buy": 362.03}]}
+    el = {**EL, "names": [{**EL["names"][0], "source": "His rules", "committee_pick": None}, EL["names"][1], pick]}
+    gd_bars = [{**b, "o": 367.0, "h": 368.0, "c": 367.5} for b in bars(366.0)]
+    out = build(el=el, bars_of={"BB": bars(), "AHR": bars(63.0), "GD": gd_bars, "SPY": bars(), "QQQ": bars(), "IWM": bars(), "RSP": bars(), "ALKS": bars(68.0)})
+    g = out["focus"]["groups"]
+    assert [(x["key"], x["label"]) for x in g][:3] == [("list", "Momentum breakout"), ("list", "Undercut and rally"), ("list", "Committee pick")]
+    assert g[2]["note"].endswith("advanced by the committee, not on the list by his rules")
+    gd = g[2]["names"][0]
+    assert gd["ticker"] == "GD" and gd["source"] == "Committee pick" and gd["committee"] == "Committee pick, 3 of 7" and gd["setup_status"] == "3 of 7"
+    assert gd["levels"] == [{"kind": "break", "name": "the TrendScan line", "level": 380.51}, {"kind": "support", "name": "the Entry Scanner's buy point", "level": 362.03}]
+    by = {s["key"]: s for s in gd["stops"]}
+    assert list(by) == ["day", "c5", "c15", "c30", "vwap5", "premarket"] and gd["default_stop"] == "day" and by["day"]["ok"] and by["day"]["price"] == 366.0
+    assert g[0]["names"][0]["source"] == "His rules" and g[0]["names"][0]["committee"] is None and "source" not in g[1]["names"][0]   # an older list row is untouched

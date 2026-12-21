@@ -20,6 +20,10 @@ its level (a stop order there fills there), a take-back at the close of the take
   3 chase     no more than 5% past the buy point (PB 979)
 All three pass: GO, pushed at once. Any fails: held with the ONE reason, not pushed. Where the price is now is said; a limit passed only at the
 price now is said in the push. Volume is reported, never a test (PM 18 Dec). The Weather is two words of context (PM ruled 19 Dec).
+COMMITTEE PICKS (PM, 21 Dec 2026: "Bring in committees advance picks"): a list name whose source is "Committee pick" is read by the same check
+and the same three tests. Its levels are the "acts" levels its writers gave (execution_list.pick_levels): each carries its own `buy`, so
+the chase test measures the fill against the level that traded (a voice's or a module's own acting price), not against one buy point for the
+name. Both tactics can GO on it. The signal, the push and the record carry the source and the committee's count.
 AQE makes no decision and sets no size."""
 from __future__ import annotations
 
@@ -44,7 +48,7 @@ RULE = ("The check (aqev2/PROCESS.md): for each Execution List name, every 5 min
         "(yesterday's low, the gap, the swing low, the 9- and 21-day lines) and a candle closes back above it and above VWAP (PB 517-536). "
         "Three tests at the level: the stop (the day's low) within one daily range (PB 985); under 4 daily ranges above the 50-day; no more "
         "than 5% past the buy point (PB 979). All pass: GO, pushed. Any fails: held with the reason, not pushed.")
-SHORT_NAME = {"the flag trendline": "the flag line"}
+SHORT_NAME = {"the flag trendline": "the flag line", "the Entry Scanner's buy point": "the scanner's buy point"}   # the push's shorter words
 PREVIEW_RE = re.compile(r"daily ranges stretched above its 50-day|% past the buy point \d")
 
 
@@ -238,6 +242,9 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
     brk = list(entry.get("breaks") or [])
     sup = [x for x in entry.get("supports") or [] if not x.get("if_opens_above") or bars[0]["o"] > x["level"]]
     allowed = set(entry.get("tactics") or ("break", "take-back"))   # PB 431: the tactic follows the set-up
+    src = entry.get("source") or "His rules"            # "Committee pick" for a name the committee advanced that is not on the list by his rules
+    cp = entry.get("committee_pick") or None            # {text 'Committee pick, 3 of 7', desk_short [...]}: also on a his-rules name the committee advanced
+    pick = ({"text": cp.get("text"), "reads": list(cp.get("desk_short") or []), "also": src != "Committee pick"} if cp and cp.get("text") else None)
     now = bars[-1]["c"]                       # the price now: the close of the last finished bar
     st = {("break", b["level"]): {"n": 1, "mode": "armed"} for b in brk}
     st.update({("take-back", s["level"]): {"n": 1, "mode": "armed", "under": False} for s in sup})
@@ -280,7 +287,8 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                 S["mode"], S["n"] = "wait", S["n"] + 1   # no usable stop yet: the wait is resolved as the next attempt
             else:
                 S["mode"] = "done"
-            t3 = tests(px, low, low_under, rng, ema50, line)
+            lbuy = _f(lv["buy"]) if "buy" in lv else line   # a committee pick's level is its own buy point; his names have one buy point
+            t3 = tests(px, low, low_under, rng, ema50, lbuy)
             fail = next((x for x in t3 if not x["ok"]), None)
             off = tactic not in allowed                # PB 431: a tactic his set-up does not go in on is shown, never pushed
             spent = S.get("go_at")                     # PROCESS.md section 3: once a level has given its GO, it is done for the session
@@ -289,7 +297,7 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
             if sid in seen:
                 continue
             seen.add(sid)
-            now_t = tests(now, low, True, rng, ema50, line) if not fail else []
+            now_t = tests(now, low, True, rng, ema50, lbuy) if not fail else []
             now_flag = next((x for x in now_t[1:] if not x["ok"]), None)
             notes = ([f"opened above {L:.2f}"] if opened else []) + (["the low came back under the level, so the stop is usable now"] if back else [])
             go = fail is None and not spent and not off
@@ -305,6 +313,8 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                    "now_flag": (f"now {now:.2f}: " + now_flag["text"].split(" at ")[0] + ", past his limit at this price") if now_flag else None,
                    "note": "; ".join(notes) or None, "volume": _vol_line(vv, entry.get("avg_vol"), mins),
                    "weather": weather, "pushed": go, "repeat": bool(spent) and not off and fail is None, "off_setup": off}
+            if "source" in entry:   # a list built since the committee picks came in: the source is kept on the signal, the push and the record
+                sig["source"], sig["pick"] = src, pick
             sig["text"] = text(sig)
             out.append(sig)
     return out
@@ -313,7 +323,9 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
 def text(sig: dict) -> str:
     """The push, under 200 characters, for the phone: the ticker and the level first, the candle's time, GO at the entry price, the stop with
     its distance (one decimal of a day's range), a very close stop said in words, where it is now when that differs (and a limit passed only
-    there), the Weather. No advice: AQE makes no decision. A signal that is not pushed has the same head and its one reason."""
+    there), the Weather. No advice: AQE makes no decision. A signal that is not pushed has the same head and its one reason.
+    A committee pick says so after the stop: "Committee pick, 3 of 7: money is not in its group; no set-up by his rules." (PM, 21 Dec). When
+    the push runs long the desk's reasons shorten first (the first one and how many more), then the Weather goes; the pick and its count stay."""
     nm = SHORT_NAME.get(sig["level_name"], sig["level_name"])
     head = f"{sig['ticker']} {'through' if sig['tactic'] == 'break' else 'back above'} {nm} {sig['level']:.2f} ({sig['bar_end_iso'][11:16]} ET)."
     if sig["go"]:
@@ -330,7 +342,26 @@ def text(sig: dict) -> str:
     w = sig.get("weather")
     wx = f" Weather {w}." if w else ""
     wx2 = (f" Weather {str(w).split(' at the ')[0]} at the close." if " at the " in str(w) else wx) if w else ""   # the date drops first, never the word
-    for t in (head + body + now + wx, head + body + now2 + wx, head + body + now2 + wx2, head + body + now2, head + body, (head + body)[:199]):
+    pk = sig.get("pick")
+    if not pk:
+        tries = (head + body + now + wx, head + body + now2 + wx, head + body + now2 + wx2, head + body + now2, head + body, (head + body)[:199])
+    else:
+        rd = pk.get("reads") or []
+        short = f" {'Also a c' + pk['text'][1:] if pk.get('also') else pk['text']}."
+        full = f" {pk['text']}: {'; '.join(rd)}." if rd else short
+        forms = [full] + ([f" {pk['text']}: {rd[0]}, {len(rd) - 1} more on the desk.", f" {pk['text']}: {rd[0]}, {len(rd) - 1} more."] if len(rd) > 1 else [])
+        forms = [f for i, f in enumerate(forms) if i == 0 or len(f) < len(forms[i - 1])]   # each next form is shorter
+        hb = head + body
+        limit = bool(sig["go"] and sig.get("now_limit") and now2)   # a limit passed at the price now is kept; a plain "Now X." goes early
+        # what gives way, in order: the Weather's date, the desk's reasons down to the first one, a plain "Now X.", the Weather, the reasons.
+        # The pick and its count never go.
+        seq = [(full, now, wx), (full, now2, wx), (full, now2, wx2)] + [(f, now2, wx2) for f in forms[1:]]
+        if not limit:
+            seq += [(f, "", wx2) for f in forms] + [(f, "", "") for f in forms] + [(short, "", wx2), (short, "", "")]
+        else:
+            seq += [(f, now2, "") for f in forms] + [(short, now2, wx2), (short, now2, ""), (short, "", "")]
+        tries = tuple(hb + c + n + w for c, n, w in seq) + (hb[:199 - len(short)] + short,)
+    for t in tries:
         if len(t) < 200:
             return t
     return t[:199]

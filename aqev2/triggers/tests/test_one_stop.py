@@ -145,4 +145,10 @@ def test_the_committed_book_carries_the_summary_of_the_one_execution_list():
     doc = json.loads((HERE.parents[0] / "dist" / "execution_list.json").read_text())
     assert el["status"] == doc["status"] and el["count"] == doc["count"] == len([n for n in doc["names"] if not n.get("held")]) and "parts" not in doc and "night_list" not in b
     assert doc["his_count"] == sum(1 for n in doc["names"] if n["on_his_rules"] and not n.get("held")) and doc["held_on_list"] == [n["ticker"] for n in doc["names"] if n.get("held")]
-    assert all(n["on_his_rules"] and "tag" not in n for n in doc["names"])   # his rules only: the shortlist is a read, not a source (19 Dec)
+    # two sources only: his rules, and the committee's ADVANCE picks of a run on the list's own session (PM, 21 Dec 2026: "Bring in committees
+    # advance picks"). The shortlist is a read, not a source (19 Dec).
+    assert all("tag" not in n and (n["on_his_rules"] or n.get("source") == "Committee pick") for n in doc["names"])
+    assert doc.get("committee_count", 0) == sum(1 for n in doc["names"] if n.get("source") == "Committee pick" and not n.get("held"))
+    assert doc["count"] == doc["his_count"] + doc.get("committee_count", 0)
+    if "committee" in doc:   # the committee picks are never silent: OK, or a status with its reason
+        assert doc["committee"]["status"] == "OK" or doc["committee"]["reason"]

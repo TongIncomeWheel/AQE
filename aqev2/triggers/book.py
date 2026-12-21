@@ -35,7 +35,9 @@ DIST = S.DIST
 
 def build_execution_list(book: dict, fctx: dict, wx_close: dict) -> dict:
     """The Execution List (daily_scan/execution_list.build) from the Entry Scanner's rows, the money rule (stages.money_for), the levels
-    (tactics.levels_for); written to dist/execution_list.json. The PM's shortlist is not a list source (PROCESS.md section 1, 19 Dec). -> the list itself (the book carries it whole). LOUD when it fails."""
+    (tactics.levels_for); written to dist/execution_list.json. The PM's shortlist is not a list source (PROCESS.md section 1, 19 Dec). The
+    committee's ADVANCE names of a run on this session are on it as "Committee pick" with the acts levels this book carries for them (PM, 21 Dec).
+    -> the list itself (the book carries it whole). LOUD when it fails."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "daily_scan"))
     import execution_list as EL  # noqa: PLC0415
     try:
@@ -48,7 +50,15 @@ def build_execution_list(book: dict, fctx: dict, wx_close: dict) -> dict:
         stocks = {s_["ticker"]: s_ for s_ in book.get("stocks") or []}
         for tk, v in ((book.get("candidates") or {}).get("names") or {}).items():
             stocks.setdefault(tk, v.get("stock") or {})
-        want = sorted(by)
+        # THE COMMITTEE PICKS (PM, 21 Dec 2026: "Bring in committees advance picks"): the committee file as it stands at this build, and the
+        # "acts" levels this book already carries for a name (the levels the old arm took). execution_list.build checks the run's session.
+        aic_doc, _aic_why = S._load("aic.json")
+        cand = book.get("candidates") or {}
+
+        def acts_of(tk):
+            c = AR.cand_entry(cand, tk) if cand.get("names") else None
+            return [t for t in (c or {}).get("triggers") or [] if t.get("role") == "acts"]
+        want = sorted(set(by) | {n["ticker"] for n in (aic_doc or {}).get("names") or [] if n.get("verdict") == "ADVANCE" and n.get("ticker")})
         bars = TC.panel_bars(want, ses)
 
         def money_of(r):
@@ -65,14 +75,16 @@ def build_execution_list(book: dict, fctx: dict, wx_close: dict) -> dict:
         def reads_of(tk):
             s_ = stocks.get(tk) or {}
             a = s_.get("aic") or {}
-            src = " ".join(s_.get("sources") or [])
+            # the book's stock row carries only the modules it is ARMED from; the candidates carry every module that wrote a level for it. A
+            # name is "on the Daily Scan" when either says so (21 Dec: GKOS, Daily Scan Watch 12, read "not on the Daily Scan" beside its level)
+            src = " ".join(list(s_.get("sources") or []) + list((((cand.get("names") or {}).get(tk) or {}).get("stock") or {}).get("sources") or []))
             return {"weather": word or "not read",
                     "committee": (f"{a.get('verdict')} ({(a.get('counts') or {}).get('ADVANCE', 0)} of {a.get('voters') or 7} advance)" if a.get("verdict")
                                   else "not reviewed"),
                     "daily_scan": "on the Daily Scan" if "Daily Scan" in src else "not on the Daily Scan",
                     "trendscan": "on TrendScan" if "TrendScan" in src else "not on TrendScan"}
         held = {n["ticker"] for n in (book.get("held_book") or {}).get("names") or [] if n.get("ticker")}
-        doc = EL.build(rows, ses, money_of, levels_of, reads_of=reads_of, held=held)
+        doc = EL.build(rows, ses, money_of, levels_of, reads_of=reads_of, held=held, committee=aic_doc, acts_of=acts_of)
     except Exception as exc:  # noqa: BLE001  (LOUD: the monitor's premarket check pushes an alarm on a list that is not built)
         doc = {"status": "MISSING", "reason": f"the Execution List could not be built ({type(exc).__name__}: {exc})", "session": book.get("session"),
                "names": [], "count": 0}

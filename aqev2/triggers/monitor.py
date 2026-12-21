@@ -1,6 +1,7 @@
 """THE MONITOR (aqev2/PROCESS.md: one list, one check, one push). A GitHub job runs it every 5 minutes; it writes triggers_status.json to the
 branch triggers-data, never to main. Python only, no AI. At each check (see the block above run() for the order):
-  the list       dist/execution_list.json from the close before (missing or stale: an alarm push, never an empty list)
+  the list       dist/execution_list.json from the close before (missing or stale: an alarm push, never an empty list); it carries the
+                 committee's ADVANCE picks as their own source (PM, 21 Dec), or says why none was added (`committee`: status + reason)
   premarket      each list name's extended-hours 5-minute bars (at most every 30 minutes, 08:00 to 09:30 New York)
   the check      while open and at the settle: one historical-chart/5min call per list name -> tactics.read (GO or held)
   held book      every open paper trade and journal position (quote while open, end-of-day bars after)
@@ -276,8 +277,11 @@ def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, pre
     if el is None:
         return {**base, "status": "MISSING", "reason": why, "watching": 0}, {}
     names = [e for e in el.get("names") or [] if e["ticker"] not in held and not e.get("held")]   # a held name is never an entry
+    nolv = sorted(e["ticker"] for e in names if e.get("no_level"))   # a committee pick with no level the desk can check: listed, cannot GO
+    names = [e for e in names if not e.get("no_level")]
     if ph["phase"] not in ("open", "settle"):
-        return {**base, "status": "OK", "reason": "read from the first 5-minute bar after the open", "watching": len(names)}, {}
+        return {**base, "status": "OK", "reason": "read from the first 5-minute bar after the open", "watching": len(names),
+                **({"no_level": nolv} if nolv else {})}, {}
     got = _get_many({e["ticker"]: f"historical-chart/5min?symbol={urllib.parse.quote(e['ticker'])}&from={ses}&to={ses}" for e in names})
     seen = {x["id"] for x in keep}
     new, missing, bars_of = [], [], {}
@@ -298,6 +302,8 @@ def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, pre
            "repeats": sum(1 for x in allx if x.get("repeat")),
            "off_setup": sum(1 for x in allx if x.get("off_setup")),   # a break on a take-back set-up or the reverse: desk only (PB 431)
            "new": [x["id"] for x in new]}
+    if nolv:
+        out["no_level"] = nolv   # on the list, not watched: no level to check (the list row says why)
     if (held & {e["ticker"] for e in el.get("names") or []}) or any(e.get("held") for e in el.get("names") or []):
         out["held_skipped"] = sorted((held & {e["ticker"] for e in el.get("names") or []}) | {e["ticker"] for e in el.get("names") or [] if e.get("held")})   # a held name is managed, never entered again
     return out, bars_of
@@ -325,8 +331,11 @@ def health_clause(exb: dict, hb: dict | None) -> str:
     day = datetime.fromisoformat(d).strftime("%-d %b") if d else "?"
     ns = exb.get("names") or []
     nr = [n["ticker"] for n in ns if (n.get("premarket") or {}).get("state") == "not read"]
+    cm = exb.get("committee") or {}   # the committee picks (PM, 21 Dec): a run for another session added nothing, and the push says so
     bad = ([(f"{', '.join(nr)} not read premarket" if len(nr) <= 4 else f"{len(nr)} of {len(ns)} not read premarket: {', '.join(nr)}")] if nr else []) + \
-          ([f"held book {(hb or {}).get('status')}"] if (hb or {}).get("status") not in ("OK", None) else [])
+          ([f"held book {(hb or {}).get('status')}"] if (hb or {}).get("status") not in ("OK", None) else []) + \
+          ([f"committee picks: {cm.get('short')}" if cm.get("status") == "PARTIAL" else f"no committee picks: {cm.get('short') or cm.get('status')}"]
+           if cm.get("status") not in ("OK", None) else [])
     return f"Health: list from the {day} close, {exb.get('count')} names, data {'OK' if not bad else 'PARTIAL (' + '; '.join(bad) + ')'}."
 
 
@@ -766,6 +775,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     # 6 HEALTH and THE PUSHES
     exb, sg = status["execution_list"], status["signals"]
     health = {"list": {"status": exb.get("status"), "reason": exb.get("reason")},
+              **({"committee_picks": {"status": exb["committee"].get("status"), "reason": exb["committee"].get("reason")}} if exb.get("committee") else {}),
               "check": {"status": sg.get("status"), "reason": sg.get("reason")},
               "held_book": {"status": hb.get("status"), "reason": hb.get("reason")},
               "paper": {"status": (status["paper"] or {}).get("status"), "reason": (status["paper"] or {}).get("reason")},

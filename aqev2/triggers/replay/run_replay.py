@@ -12,14 +12,16 @@ answered from files instead of FMP:
   holidays-by-exchange              FMP's own answer, saved once
 Nothing is invented: a call with no data behind it answers None, which the monitor treats as a missing price.
 
-    python3 aqev2/triggers/replay/run_replay.py list WORK CLOSE ES DATA   # the Execution List of that close -> WORK/execution_list.json
+    python3 aqev2/triggers/replay/run_replay.py list WORK CLOSE ES DATA [AIC [BOOK]]   # the Execution List of that close -> WORK/execution_list.json
     python3 aqev2/triggers/replay/run_replay.py symbols WORK SESSION    # every symbol the monitor asks for (the list names, the held names)
     python3 aqev2/triggers/replay/run_replay.py fetch WORK SESSION      # 5-minute bars (extended hours) + daily bars for every symbol asked
     python3 aqev2/triggers/replay/run_replay.py run WORK SESSION        # the settle of the day before, every 5 minutes 08:00 ET -> the close, the settle
 
 `list`: execution_list.build on that close's Entry Scanner file (ES), the money rule (stages.money_for on leadership.build of the price file cut
 to that close with that night's data.json: the same function the book uses), the levels (tactics.levels_for on the price file cut to that
-close). The PM's shortlist is not a list source (PROCESS.md section 1, 19 Dec). WORK holds book.json (any trigger book: the monitor reads only its held-book block),
+close). The PM's shortlist is not a list source (PROCESS.md section 1, 19 Dec). AIC = that close's committee file (dist/aic.json) and BOOK =
+that close's trigger book (dist/triggers.json, for the "acts" levels of a committee pick: PM, 21 Dec 2026, "Bring in committees advance
+picks"); without AIC the list says the committee file was not read (LOUD) and carries no pick. WORK holds book.json (any trigger book: the monitor reads only its held-book block),
 td/paper.json, and is where bars/, daily/, steps/ and the final triggers_status.json go. The old book's reference board is not priced. The FMP key is read from the environment (or the proxy injects it); never printed.
 """
 from __future__ import annotations
@@ -87,20 +89,29 @@ def money_close(session: str, data_path: str):
     return money_of
 
 
-def build_list(work: Path, close: str, es_path: str, data_path: str) -> dict:
-    """The Execution List of one past close, with the list builder itself (daily_scan/execution_list.build)."""
+def build_list(work: Path, close: str, es_path: str, data_path: str, aic_path: str | None = None, book_path: str | None = None) -> dict:
+    """The Execution List of one past close, with the list builder itself (daily_scan/execution_list.build). aic_path, book_path: that close's
+    committee file and trigger book (the committee picks and their acts levels, as book.build_execution_list hands them over)."""
     sys.path.insert(0, str(ROOT / "aqev2" / "daily_scan"))
     import execution_list as EL
     import tactics as TC
     es = json.loads(Path(es_path).read_text())
     assert es["session"] == close, (es["session"], close)
     rows = es["rows"]
-    bars = TC.panel_bars(sorted({r["ticker"] for r in rows}), close)
+    import armed as AR
+    aic = json.loads(Path(aic_path).read_text()) if aic_path else None
+    cand = (json.loads(Path(book_path).read_text()).get("candidates") or {}) if book_path else {}
+
+    def acts_of(tk):
+        c = AR.cand_entry(cand, tk) if cand.get("names") else None
+        return [t for t in (c or {}).get("triggers") or [] if t.get("role") == "acts"]
+    adv = {n["ticker"] for n in (aic or {}).get("names") or [] if n.get("verdict") == "ADVANCE" and n.get("ticker")}
+    bars = TC.panel_bars(sorted({r["ticker"] for r in rows} | adv), close)
     word = str((es.get("weather") or {}).get("word") or "not read").lower()
     bk = work / "book.json"
     held = {n["ticker"] for n in ((json.loads(bk.read_text()).get("held_book") or {}).get("names") or [])} if bk.exists() else set()
     doc = EL.build(rows, close, money_close(close, data_path), lambda tk, r, buy: TC.levels_for(tk, bars.get(tk) or [], r, buy), held=held,
-                   reads_of=lambda tk: {"weather": word})
+                   reads_of=lambda tk: {"weather": word}, committee=aic, acts_of=acts_of if book_path else None)
     work.mkdir(parents=True, exist_ok=True)
     (work / "execution_list.json").write_text(json.dumps(doc, indent=1, default=str))
     return doc
@@ -298,8 +309,9 @@ def run(work: Path, session: str, until: datetime | None = None):
 if __name__ == "__main__":
     cmd, work, session = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
     if cmd == "list":
-        d = build_list(work, session, sys.argv[4], sys.argv[5])
+        d = build_list(work, session, sys.argv[4], sys.argv[5], *(sys.argv[6:8]))
         print(d["headline"], d["funnel"], "near:", len(d["near"]))
+        print(d["committee"]["status"], "·", d["committee"]["line"])
     elif cmd == "symbols":   # a dry pass that records every symbol the monitor asks for (no data yet: every price answers None)
         data = Data(work, session)
         install(data)

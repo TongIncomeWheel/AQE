@@ -1,4 +1,4 @@
-# The rules in force (aqev2/PROCESS.md, 19 Dec 2026)
+# The rules in force (aqev2/PROCESS.md, 19 Dec 2026; committee picks added 21 Dec 2026)
 
 The process page is `aqev2/PROCESS.md`; this file lists each rule the code runs, where it comes from, and where it lives in the code.
 If a rule is not here, it does not block and it does not push. Tags: **his** (his text, with the line), **PM** (a PM ruling, with the date),
@@ -23,6 +23,11 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 | 12 | Reads beside each name, never gates: the Weather, the committee, the Daily Scan, TrendScan, the day's dollar volume, his $1 billion line (a flag) | PM 18-19 Dec (report only); his "ideally more than $1 billion", PB 220 | `reads_of` |
 | 13 | Never capped; a long list is said with its count and why | PM 14 Dec (no caps) | the headline and `funnel` counts |
 | 14 | A list that could not be built is MISSING with its reason, never an empty list | PM (a missing source is LOUD) | `book.build_execution_list`; the monitor's alarm |
+| 14b | **Committee picks.** A name the committee (AIC) ADVANCED is on the list as its own source, "Committee pick". It needs neither the money test (rows 2, 3) nor a set-up of his (rows 4-6, 10), and his no-buy list (row 7) does not take it off | PM 21 Dec 2026: "Bring in committees advance picks" | `execution_list.build(committee=, acts_of=)`, `committee_read` |
+| 14c | Only a committee run on the list's own session counts. A run for another session, a committee file that is missing or not OK: no pick is added, and the list's `committee` block says so (`status` STALE or MISSING + `reason`); the monitor's health and the premarket push carry it | PM 21 Dec; PM (a missing source is LOUD) | `committee_read`; `monitor.health_clause`, `health.committee_picks` |
+| 14d | A pick's levels are the "acts" levels the trigger book already carries for it (each price a committee voice acts at, and the buy levels the Daily Scan, the Entry Scanner and TrendScan wrote: the levels the old arm took). One the close is not through is a break level; one the close is already through is a support for a take-back. The desk's own standard levels and its supports (yesterday's low, the lines) are never a pick's level | PM 21 Dec (conductor's design); "never invent a level" | `execution_list.pick_levels`; `acts_of` in `book.build_execution_list` |
+| 14e | A pick with no such level, or with no daily bars (no daily range, no 50-day line), is on the list with the reason and cannot GO (`no_level`); the monitor does not check it and the committee block reads PARTIAL | PM 21 Dec; PM (LOUD) | `build` (`no_level`), `monitor.signals_block` |
+| 14f | The line says "Committee pick, 3 of 7" (voices that advanced it, of the voters) and what the desk's own rules read for it in words: "money is not in its group", "not a leader", "no set-up by his rules", each no-buy line. A name on the list by his rules that the committee also advanced is ONE row: his set-up and his levels govern, the line adds the count | PM 21 Dec | `desk_read`, `pick_text`; `committee_pick` on the row |
 
 ## 2. The check (every 5 minutes, list names only; `triggers/tactics.read`, run by `triggers/monitor.py`)
 
@@ -35,6 +40,7 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 | 19 | No time-of-day filter: every finished candle from 09:30 to the close | PM 19 Dec (notify on every signal) | `bars_regular` |
 | 20 | A held position is not an entry: on the list as "held: managed in the held book, not an entry", out of the count ("15 names, plus 2 you hold"), never checked for a GO or a held signal | PROCESS.md section 2 (19 Dec) | `execution_list.build(held=)`, `held_skipped` |
 | 20b | The tactic follows the set-up: a breakout set-up (Momentum Breakout, VCP, tight coil, HTF, EP) GOes on a break; an Undercut and rally waiting GOes on a take-back; a row with a second set-up of his READY or TRIGGERED keeps both. The other kind is on the desk ("not his entry for this set-up"), never pushed | his, PB 431 ("Breakouts, VCPs and episodic pivots usually go in on the 5-minute opening range break. The undercut and rally usually goes in on the take-back"); PROCESS.md section 2 | `tactics_for`, `off_setup` |
+| 20c | A committee pick has no set-up of his to follow: both tactics can GO on it (a break of a break level; a take-back of a level already closed through). A held pick is not an entry (row 20) | PM 21 Dec | `PICK_TACTICS`; `tactics` on the row |
 
 ## 3. The three tests, at the price an order would fill (`tactics.tests`)
 
@@ -44,6 +50,7 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 | 22 | Stop: the day's low so far, no more than one daily range under the entry price; a day's low not yet under the level is "no usable stop yet" (read again each bar) | his, PB 477, 901, 985 |
 | 23 | Stretch: under 4 daily ranges above the 50-day line (the EMA 50 of his charts) | his, PB 979; EMA: his charts, PB 387 (our reading) |
 | 24 | Not chased: no more than 5% past his buy point (an Undercut and rally waiting has no buy point but its support: a take-back is tested at the support, a break has nothing to chase) | his, PB 979 |
+| 24b | On a committee pick each level is its own buy point: the 5% is measured from the level that traded (a break: 0% at its own level; a take-back: the candle's close against the level taken back) | **desk reading**, PM to confirm (a pick has no single buy point of his; with one buy point per name GD's breaks at 380.51 and 382.46 would sit 5.1% and 5.6% past 362.03 and could never GO) |
 | 25 | All pass: GO. Any fails: held with the one reason | PROCESS.md section 3 |
 | 26 | Volume is reported on every signal, never a test | PM 18 Dec ("Just report the volume") |
 
@@ -53,6 +60,7 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 |---|---|---|
 | 27 | A GO is pushed at once, for the phone: ticker and level first, the candle's time, GO at the fill, the stop with its distance (one decimal of a day's range), where it is now when that differs (a limit passed only there is said), the Weather (the LIVE read while open; the close read with its date otherwise). No advice words. Under 200 characters | PROCESS.md section 4; wording: conductor 19 Dec |
 | 27b | A stop under 0.25 of a daily range adds "Stop only 0.3% away". Wording only, never a gate: his text gives no minimum stop distance (PB 871-886 favour tight stops: "A tight stop comes at a price: it gets hit more often") | **desk default** (0.25) | `tactics.CLOSE_STOP_RANGES` |
+| 27c | A GO on a committee pick says so after the stop: "Committee pick, 3 of 7: money is not in its group; not a leader." When the push runs past 199 characters the reasons shorten to the first one ("2 more"), then a plain "Now X." goes, then the Weather; a limit passed at the price now is kept ahead of the reasons; the pick and its count never go. A his-rules name the committee also advanced adds "Also a committee pick, 5 of 7." | PM 21 Dec; the order of what gives way: **desk default** | `tactics.text` |
 | 28 | A held signal is not pushed; it is on the desk with its reason | PM 19 Dec |
 | 29 | Held-book alerts (stop hit, giveback, 21-day line) are pushed once each, ever | PM 18 Dec |
 | 30 | One premarket push: the list for tonight, the held stops to confirm, one health clause | PROCESS.md (the day) |
@@ -64,8 +72,14 @@ If a rule is not here, it does not block and it does not push. Tags: **his** (hi
 |---|---|---|
 | 32 | Every GO is scored at the close and at 5, 10 and 20 sessions: a low under the signal's stop is -1R; otherwise R = (close - entry) / (entry - stop). The entry is the close of the signal's candle (the price at the push), not the level: the tests run at the level, the score from where the PM could act | PROCESS.md section 5; the entry price: desk default |
 | 33 | A GO that cannot be scored is named with the reason | PM (LOUD) |
+| 33b | Every GO keeps its source ("His rules" or "Committee pick") and the committee's count; a committee pick is scored exactly like any GO; the summary gives the same counts per source (`by_source`) | PM 21 Dec | `go_record.entry_of`, `summary` |
 
 ## Where his text and PROCESS.md differ (for the PM: the page changes first, then the code)
+
+- **Committee picks (PM, 21 Dec)** are not in his text at all: his list is the set-up names he wrote himself (PB 220). A pick is on the
+  list on the committee's word, and the line says what his rules read for it. Two desk readings ride on it, both for the PM to confirm:
+  the 5% chase is measured from each level (row 24b), and a voice's "a close above X" is read on the 5-minute candle like every other
+  level (the voice may have meant the day's close), with no volume test (a voice's "on volume above normal" is reported, never a gate).
 
 - **PB 421 / 477** (his 5-minute opening range break): "Price breaks above the high of the first 5-minute candle of the day, on volume."
   PROCESS.md section 2: "a 5-minute candle closes above a break level" (the night's levels, any candle, no volume test).

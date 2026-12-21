@@ -10,13 +10,16 @@ The PM chooses the entry.
 ## The funnel, in one line
 
 A leading group, a leader in it, one of his set-ups complete and waiting, then a break or take-back of a level
-he would have written the night before, with his stop. That is a GO. Everything else on the desk is reading matter.
+he would have written the night before, with his stop. That is a GO. A name the committee advanced is on the list too,
+as a committee pick, with the committee's own levels and the same check (PM, 21 Dec). Everything else on the desk is
+reading matter.
 
 ## The day (Singapore time)
 
 | When | What happens | What the PM gets |
 |---|---|---|
 | After the US close (07:07, automatic) | Prices in, desk rebuilt, **tonight's Execution List** written | The desk, updated. No push unless something failed |
+| After the committee run (the morning routine) | The desk is rebuilt, so the committee's ADVANCE names join the list as committee picks | The routine's notification says how many picks were added, or why none was |
 | Before the open (21:00) | Each list name read premarket; each held stop read | One push: the list for tonight and the held stops to confirm |
 | The session (09:35 New York to the close, every 5 minutes) | One check per list name per level | One push per GO signal. Held-book alerts (stop hit, giveback, 21-day line) |
 | After the close (with the 07:07 build) | Every GO scored against what price did next | The GO record on the desk: how many, how they did |
@@ -36,14 +39,28 @@ A name is on tonight's list when all of this is true at the close:
    for the take-back" (PB 394, 520, 569-585).
 3. **Not on his no-buy list** (PB 976-987), with two exceptions that are checked at the entry instead (section 3).
 
+**Committee picks (PM, 21 Dec 2026: "Bring in committees advance picks").** A name the committee (AIC) advanced is on tonight's
+list as its own source, "Committee pick". It does not need the money test or one of his set-ups.
+
+- Only a committee run on the list's own close counts. A run for another close adds nothing, and the list says so with the reason
+  ("the last committee run is for the 17 Dec close"). It is also said in the premarket push. Never silent.
+- Its levels are the ones already written for it: each price a committee voice said it acts at, and the buy levels the Daily Scan,
+  the Entry Scanner and TrendScan wrote for the same name (the levels the old arm step watched). A level the stock has not closed
+  through is a break level. A level it has already closed through is a support, for a take-back. Nothing is invented: a pick with
+  no such level is on the list with the reason and cannot GO.
+- The line says it plainly: "Committee pick, 3 of 7" (how many of the voices advanced it), then what the desk's own rules read for
+  it in words ("money is not in its group", "no set-up by his rules", "late in the run").
+- A name on the list by his rules that the committee also advanced is one row. His set-up governs; the line adds the committee count.
+
 The PM's own shortlist is a desk read, not a push source (19 Dec: its 74 ticks from 3-9 Dec were never cleared and
 flooded the first proof with pushes). If the PM wants his own picks watched, that is his word to give.
 
 Each name carries its levels, written the night before: the base top or trendline, yesterday's high (break levels);
 yesterday's low, the gap edge, the swing low, the 9 and 21-day lines (support levels).
 
-Not gates, shown beside each name as a read: the Weather, the committee (AIC), the Daily Scan, TrendScan, volume,
-liquidity ("ideally more than $1 billion a day" is his word, so it is a flag). No news, no earnings, anywhere.
+Not gates, shown beside each name as a read: the Weather, the Daily Scan, TrendScan, volume, liquidity ("ideally more
+than $1 billion a day" is his word, so it is a flag). The committee (AIC) never takes a name off the list: its HOLD or SKIP
+on a name that is on by his rules is a read. Its ADVANCE puts a name on (the committee picks above). No news, no earnings, anywhere.
 The list is never capped; if it is long, the page says so.
 
 ## 2. The check (every 5 minutes, list names only)
@@ -57,7 +74,10 @@ The tactic follows the set-up: "Breakouts, VCPs and episodic pivots usually go i
 break. The undercut and rally usually goes in on the take-back" (PB 431). So a breakout name gives its GO on a
 break, and an Undercut and rally name gives its GO on a take-back. The other kind shows on the desk and is not pushed.
 
-A name the PM already holds is not an entry. It shows on the list as held and is managed in the held book.
+A committee pick has no set-up of his to follow, so both tactics can give its GO: a break of one of its break levels, or a
+take-back of a level it had already closed through.
+
+A name the PM already holds is not an entry, committee pick or not. It shows on the list as held and is managed in the held book.
 
 ## 3. The three tests, at the level
 
@@ -68,7 +88,8 @@ above VWAP" (PB 585).
 1. **Stop**: the day's low so far, and no more than one daily range under the entry price (PB 477, 901, 985).
    If the day's low is not yet under the level, the push waits: "no usable stop yet".
 2. **Stretch**: under 4 daily ranges above the 50-day line (PB 979).
-3. **Not chased**: no more than 5% past the buy point (PB 979).
+3. **Not chased**: no more than 5% past the buy point (PB 979). A committee pick has no single buy point of his: each of its
+   levels is the price its writer acts at, so the 5% is measured from the level that traded (desk reading, PM to confirm).
 
 All three pass: **GO**. Any fails: held, with the one reason.
 A candle that closes back under its level is not a signal; a later cross can still be the first GO.
@@ -80,6 +101,8 @@ Once a level has given its GO, that level is done for the session: later re-cros
   stop, stop distance, and the Weather as two words of context (the live read while the market is open,
   otherwise the last close's read with its date). If the price now has run past a limit that passed
   at the level, the push says so.
+- **GO on a committee pick**: the same push, and after the stop it says "Committee pick, 3 of 7" and what the desk's own rules
+  read for it, in words. When the push runs long the reasons shorten to the first one ("2 more"); the pick and its count always stay.
 - **Held**: not pushed. On the desk, with its reason.
 - **Held positions**: stop hit, giveback, 21-day line. Pushed, once each.
 - **Something broke**: pushed, loud. Late monitor, missing prices, list not built. Never a silent empty list.
@@ -88,12 +111,14 @@ Once a level has given its GO, that level is done for the session: later re-cros
 
 Every GO is scored after the close and again at 5, 10 and 20 sessions: did it hit the stop, where is it in R.
 The desk shows the running count and average. The tests so far found no measurable edge in the pattern, the entry
-or the selection alone, so this record is how the pilot is judged.
+or the selection alone, so this record is how the pilot is judged. Every GO keeps its source (his rules, or a committee pick
+with its count) and is scored the same way, so the two can be compared.
 
 ## What is no longer in the push path
 
-The trigger book's six sources, the tiers, the morning arm step, the separate "able to GO" list, the committee stage,
-the Weather as a block, the held digest. They stay on the desk to read where useful, with no GO wording.
+The trigger book's six sources, the tiers, the morning arm step, the separate "able to GO" list, the committee as a stage
+that blocks (a HOLD or SKIP stops nothing), the Weather as a block, the held digest. They stay on the desk to read where
+useful, with no GO wording. Since 21 Dec the committee's ADVANCE names are back in the push path as committee picks (section 1).
 
 ## PM rulings this page rests on
 
@@ -108,3 +133,4 @@ the Weather as a block, the held digest. They stay on the desk to read where use
 | 19 Dec | Every level is its own push |
 | 19 Dec | Held signals are not pushed one by one |
 | 19 Dec | Data updates merge on their own; code and rules merge on the PM's word |
+| 21 Dec | "Bring in committees advance picks" (20:51 SGT, his words). The committee's ADVANCE names are on the Execution List as committee picks, with the committee's own levels and the same check, tests and push (section 1) |
