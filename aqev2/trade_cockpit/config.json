@@ -1,0 +1,54 @@
+{
+ "note": "The AQEv2 Cockpit's settings. The 1R and the account are NOT here: they are read, read only, from the fund file below.",
+ "fund_file": "aegis/plugin/aegis-core/config/aegis_fund.md",
+ "account_fields": ["dyncap_usd", "allocated_capital_usd"],
+ "risk": {
+  "normal_r": 1.0,
+  "reduced_r": 0.5,
+  "max_r": null,
+  "max_r_note": "No ceiling is set (PM, 14 Dec 2026: no hard caps). Give a number of R here and the engine refuses any budget above it.",
+  "curve_points": 10
+ },
+ "reminders": {"max_trades_per_day": 3, "max_at_risk": 3, "note": "Reminders, never blocks. Desk defaults, no PM ruling."},
+ "fees": {
+  "default": "paper_book",
+  "schedules": {
+   "paper_book": {
+    "label": "the paper book's estimate (about 1.45 cents a share a side, $1.99 minimum; from the PM's own fills of 9 Dec 2026)",
+    "per_share": 0.0145, "minimum": 1.99
+   },
+   "guide_example": {
+    "label": "the build guide's worked example (half a cent a share, $1 minimum, capped at 1% of the trade's value, plus the sell-side regulatory fees)",
+    "per_share": 0.005, "minimum": 1.0, "max_pct_of_value": 1.0, "sell_value_rate": 0.0000206, "sell_per_share": 0.000195
+   }
+  }
+ },
+ "spread": {"default_usd": 0.01, "note": "The 5-minute read carries no bid and ask, so the spread is an allowance a share that the ticket lets the PM change. Desk default, no PM ruling."},
+ "entry": {
+  "review_seconds": 15,
+  "price_jump_fraction": 0.25,
+  "double_click_seconds": 5,
+  "max_price_age_seconds": 10,
+  "monitor_price_age_minutes": 12,
+  "limit_max_pct": 5.0,
+  "trigger_max_pct": 15.0,
+  "extended_limit_through_pct": 0.1,
+  "extended_cancel_seconds": 10
+ },
+ "manage": {"trim_pcts": [10, 20, 25, 33, 50], "close_wait_seconds": 10, "close_through_pct": 0.2, "fill_settle_seconds": 3},
+ "watchdog": {"no_stop_seconds": 3, "hand_no_stop_seconds": 120, "alert_r": 3.0},
+ "rule_set": "pm_trail",
+ "rule_sets": {
+  "pm_trail": {
+   "label": "Your rule",
+   "words": "your rule of 11 Dec 2026: a close at +1R moves the stop to breakeven with fees; from a close at +2R it trails under the 21-day average"
+  },
+  "guide_example": {
+   "label": "The example rule",
+   "words": "the build guide's example: trim a third at 3R, then the stop to breakeven, then trail the daily 9-day line",
+   "trim_pct": 33, "trim_at_r": 3.0, "trail_ema_days": 9
+  }
+ },
+ "focus": {"index_funds": ["SPY", "QQQ", "IWM", "RSP"], "tracking_note": "Shortlist names are listed as tracking and are not priced by the 5-minute read (the data limit): type the entry and the stop to size one."},
+ "adr_days": 20
+}

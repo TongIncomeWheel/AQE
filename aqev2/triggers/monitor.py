@@ -163,8 +163,14 @@ def gate_block(book: dict, wx_items: dict, lmb: dict | None, checked: str, live:
 
 
 def load_holidays() -> dict:
+    """FMP's exchange holidays, with the desk's own calendar (common.py) under them: FMP's table ended on 27 Nov 2026 when this was
+    written (21 Dec 2026), so a day FMP does not list is read from common.HOLIDAYS and common.EARLY_CLOSES. FMP wins where it has the day."""
+    import common as CM
+    out = {d: {"closed": True, "close": None} for d in CM.HOLIDAYS}
+    out.update({d: {"closed": False, "close": c} for d, c in CM.EARLY_CLOSES.items()})
     rows = _get("holidays-by-exchange?exchange=NASDAQ") or []
-    return {r["date"]: {"closed": bool(r.get("isFullyClosed")), "close": r.get("adjCloseTime")} for r in rows if r.get("date")}
+    out.update({r["date"]: {"closed": bool(r.get("isFullyClosed")), "close": r.get("adjCloseTime")} for r in rows if r.get("date")})
+    return out
 
 
 def expired_log(triggers: list, pitems: dict, items: dict, session_date: str, checked: str) -> list:
@@ -231,8 +237,9 @@ def load_list(path: Path, session_date: str, hols: dict) -> tuple[dict | None, s
     return el, None
 
 
-def execution_block(el: dict | None, why: str | None, session_date: str, pre: bool, now: datetime, prev_block: dict | None) -> dict:
-    """The list with its premarket read: {status, reason, session_date, list_session, headline, count, names[{ticker, line, ..., premarket}]}."""
+def execution_block(el: dict | None, why: str | None, session_date: str, pre: bool, now: datetime, prev_block: dict | None, raw: dict | None = None) -> dict:
+    """The list with its premarket read: {status, reason, session_date, list_session, headline, count, names[{ticker, line, ..., premarket}]}.
+    raw: a dict that is filled with the extended-hours rows read at this check ({ticker: rows}), for the Cockpit's pre-market stop choices."""
     if el is None:
         return EXL.status_block(None, session_date, why_missing=why)
     same = (prev_block or {}).get("session_date") == session_date
@@ -244,6 +251,8 @@ def execution_block(el: dict | None, why: str | None, session_date: str, pre: bo
         got = _get_many({x["ticker"]: f"historical-chart/5min?symbol={urllib.parse.quote(x['ticker'])}&from={session_date}&to={session_date}&extended=true"
                          for x in el.get("names") or []})
         pm = {}
+        if raw is not None:
+            raw.update({k: v for k, v in got.items() if isinstance(v, list)})
         for x in el.get("names") or []:
             rows = got.get(x["ticker"])
             b = EXL.premarket_bar(rows if isinstance(rows, list) else [], session_date, now.timestamp())
@@ -342,6 +351,56 @@ def push_feed(prev_feed: dict | None, ses: str, cands: list) -> dict:
         by[x["kind"]] = by.get(x["kind"], 0) + 1
     return {"session_date": ses, "items": items, "new": new, "by_kind": by, "sent_ids": sent[-SENT_KEEP:],
             "rule": "aqev2/PROCESS.md section 4: a GO at once; held-book alerts once each; one premarket push; failures loud. Held signals are not pushed."}
+
+
+def cockpit_block(now: datetime, ph: dict, el: dict | None, el_why: str | None, pdoc: dict | None, pinfo: dict, hb: dict, quotes: dict, hbars: dict,
+                  bars_of: dict, pre_raw: dict, signals: dict | None, pushes: dict | None, real_pos: list, prev: dict | None, dist: Path) -> dict:
+    """THE COCKPIT's block (aqev2/trade_cockpit/block.py; PM, 21 Dec: one screen that sizes a trade from his 1R, on the paper book). The
+    monitor only fetches what the block still needs: while the market is open (and at the settle) one 5-minute call for each held name and
+    each index fund; once a session one daily call for each list name and index fund (the 20-day average daily range); at a premarket read
+    one extended-hours call for each held name and index fund. It writes no order and never changes paper.json."""
+    import trade_cockpit.block as CKB
+    import trade_cockpit.engine as CKE
+    cfg = CKE.load_config()
+    ses, phase = ph["session_date"], ph["phase"]
+    idx = list(cfg["focus"]["index_funds"])
+    held_tk = sorted(set(P.open_tickers(pdoc)) | {p["ticker"] for p in real_pos or [] if p.get("ticker")})
+    list_tk = [n["ticker"] for n in (el or {}).get("names") or [] if not n.get("held")]
+    bars = dict(bars_of or {})
+    q5 = lambda t, ext="": f"historical-chart/5min?symbol={urllib.parse.quote(t)}&from={ses}&to={ses}{ext}"   # noqa: E731
+    if phase in ("open", "settle"):
+        got = _get_many({t: q5(t) for t in held_tk + idx if t not in bars})
+        bars.update({t: TC.bars_regular(v, ses, now.timestamp()) for t, v in got.items() if isinstance(v, list)})
+    pre = {}
+    if phase == "premarket" and pre_raw:
+        raw = {**pre_raw, **{t: v for t, v in _get_many({t: q5(t, "&extended=true") for t in held_tk + idx if t not in pre_raw}).items() if isinstance(v, list)}}
+        pre = {t: CKE.bars_5m(v, ses, now, start=(4, 0), end=(9, 30)) for t, v in raw.items()}
+    pc = (prev or {}).get("adr") or {}
+    adr = dict(pc.get("by") or {}) if pc.get("session_date") == ses else {}
+    need = [t for t in dict.fromkeys(list_tk + idx + held_tk) if t not in adr and not hbars.get(t)]
+    if need:
+        d0, d1 = (now.astimezone(NY) - timedelta(days=45)).date().isoformat(), now.astimezone(NY).date().isoformat()
+        got = _get_many({t: f"historical-price-eod/full?symbol={urllib.parse.quote(t)}&from={d0}&to={d1}" for t in need})
+        for t, v in got.items():
+            b = H.bars_from_fmp(v if isinstance(v, list) else [], before=ses)
+            a = CKE.adr_pct(b, cfg["adr_days"])
+            if b and a is not None:
+                adr[t] = {"pct": a, "as_of": b[-1]["d"], "prev_close": b[-1]["c"]}
+    cq = {}
+    for t in held_tk:
+        q = quotes.get(t)
+        if not q or q.get("stale") or q.get("price") is None:
+            continue
+        live = phase == "open"
+        cq[t] = {"price": q["price"], "date": q.get("date"), "prev_close": q.get("prev_close"),
+                 "at_iso": TC.sgt_iso(now) if live else CKB.close_iso(q.get("date")),
+                 "from": "the quote at this check" if live else f"the {P.day_words(q.get('date'))} close"}
+    try:
+        shortlist = json.loads((dist / "shortlist.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        shortlist = None
+    daily = {t: [b for b in (hbars.get(t) or []) if b["d"] < ses] for t in held_tk if hbars.get(t)}
+    return CKB.build(now, ph, el, el_why, pdoc, pinfo, hb, cq, daily, bars, pre, signals, pushes, shortlist, real_pos, prev, adr, cfg)
 
 
 def weather_now(book: dict, ph: dict, now: datetime, hols: dict) -> tuple[dict, dict]:
@@ -586,7 +645,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     # 1-2 THE LIST and its premarket read
     el, el_why = load_list(list_path or (DIST / "execution_list.json"), ses, hols)
     c0 = CALLS["n"]
-    status["execution_list"] = execution_block(el, el_why, ses, pre, now, prev.get("execution_list"))
+    pre_raw: dict = {}
+    status["execution_list"] = execution_block(el, el_why, ses, pre, now, prev.get("execution_list"), pre_raw)
     calls["premarket"] = CALLS["n"] - c0
     # 4 THE HELD BOOK (before the check: a held name is managed, never entered again)
     c0 = CALLS["n"]
@@ -739,6 +799,16 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         cands.append({"id": f"alarm-late-{ses}-{et}", "kind": "alarm", "at": at_iso,
                       "text": f"ALARM: the monitor is late: {gap:.0f} minutes since the check before ({et} ET). Signals in the gap are pushed late."})
     status["pushes"] = push_feed(prev.get("pushes"), ses, cands)
+    # 8 THE COCKPIT (aqev2/trade_cockpit; PM, 21 Dec): the paper book's tiles, positions and stops, the focus list with its stop choices, the
+    # activity log and the closed-trade R curve, for the desk's Cockpit page. Readings and arithmetic on the PM's own 1R: never an order.
+    c0 = CALLS["n"]
+    try:
+        status["cockpit"] = cockpit_block(now, ph, el, el_why, pdoc, pinfo, hb, quotes, hbars, bars_of, pre_raw, status["signals"], status["pushes"],
+                                          real_pos, prev.get("cockpit"), (list_path or (DIST / "execution_list.json")).parent)
+    except Exception as exc:  # noqa: BLE001
+        status["cockpit"] = {"status": "MISSING", "reason": f"the cockpit block could not be built at this check ({type(exc).__name__}: {exc})"}
+    calls["cockpit"] = CALLS["n"] - c0
+    health["cockpit"] = {"status": status["cockpit"].get("status"), "reason": status["cockpit"].get("reason")}
     bad = [f"{k}: {v['reason']}" for k, v in health.items() if v.get("status") not in ("OK", None) and v.get("reason")]
     if bad:
         status["status"] = "PARTIAL"

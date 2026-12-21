@@ -19,6 +19,11 @@ HOLIDAYS = {
     "2027-09-06", "2027-11-25", "2027-12-24",
 }
 
+# Days the market closes at 13:00 New York (the published NYSE calendar: the day before Christmas 2026, the day after Thanksgiving 2027).
+# FMP's holiday table ended on 27 Nov 2026 when this was written (21 Dec 2026), so these two were not machine-checked: confirm when it is extended.
+EARLY_CLOSES = {"2026-12-24": "13:00", "2027-11-26": "13:00"}
+CALENDAR_UNTIL = "2027-12-31"   # the last day HOLIDAYS and EARLY_CLOSES cover: past it, anything that needs the calendar refuses (the Cockpit's engine)
+
 
 def is_session(d: date) -> bool:
     return d.weekday() < 5 and d.isoformat() not in HOLIDAYS
