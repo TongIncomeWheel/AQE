@@ -617,7 +617,8 @@ def review_entry(seen: dict, fresh: dict, cfg: dict) -> dict:
         return no("The session changed since you looked: look at the ticket again.")
     if fresh.get("kind_reason"):
         return no(fresh["kind_reason"])
-    if fresh.get("price_at") is None or fresh["now"] - fresh["price_at"] > fresh.get("max_price_age", e["max_price_age_seconds"]) + EPS:
+    max_age = fresh.get("max_price_age") if fresh.get("max_price_age") is not None else e["max_price_age_seconds"]
+    if fresh.get("price_at") is None or fresh["now"] - fresh["price_at"] > max_age + EPS:
         return no("The price is too old to send on: wait for a fresh one.")
     if fresh.get("stop") is None or abs(float(fresh["stop"]) - float(seen["stop"])) > 0.005:
         return no("The stop level moved since you looked: look again.")

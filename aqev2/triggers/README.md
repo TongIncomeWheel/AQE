@@ -77,6 +77,15 @@ the close read with its date) and the word a push carries. Context only: it neve
 The old book's board (`items`, `log`, `names`, `summary`, `gate`, `weather`, `flag`, `live_market`, `vol`, `radius`, `reference`) is priced
 once a day at the settle run (or `--force`) and carried through the day for the desk's **Levels (reference)** tab: no GO, never pushed.
 
+## The Cockpit block (21 Dec 2026)
+`status["cockpit"]` is built by `aqev2/trade_cockpit/block.py` in step 8 of `monitor.run` (after the pushes): the paper book's tiles, positions
+with the suggestion line, pending paper stops, the focus list (tonight's list by set-up, the held names, SPY/QQQ/IWM/RSP, the shortlist as
+tracking) with each name's stop choices and 20-day average daily range, the activity log and the closed-trade R curve. It reads and does
+arithmetic on the PM's own 1R; it writes no order and never changes `paper.json`. If it cannot be built the key is
+`{status: MISSING, reason}` and the rest of the check is untouched. Its extra calls: about 10 a check while open (5-minute bars for the held
+names and the index funds), about 22 once a session (daily bars for the average daily range). `load_holidays()` now reads FMP's table on top
+of the desk's own calendar (`common.HOLIDAYS`, `common.EARLY_CLOSES`), because FMP's table ended on 27 Nov 2026. Details: `aqev2/trade_cockpit/README.md`.
+
 ## Data calls (FMP, the shared 300-a-minute limit; paced at 4 a second)
 
 With 77 list names and 7 held names: about 88 calls an open check (one 5-minute history per list name, a quote and a daily history per held

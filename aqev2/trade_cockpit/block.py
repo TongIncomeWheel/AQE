@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import engine as E
+from . import paperbook as PB
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "triggers"))
 import paper as P  # noqa: E402  (entry_session: the US session a paper trade belongs to)
@@ -86,9 +87,11 @@ def focus_name(tk: str, ses: dict, now: datetime, src: dict, base: dict | None =
     if px is None and (src.get("quote") or {}).get("price") is not None:
         q = src["quote"]
         px = {"price": E.rnd(q["price"]), "price_at_iso": q.get("at_iso"), "price_from": q.get("from") or "the quote at the check"}
+    from_close = False
     if px is None and (src.get("close") or {}).get("price") is not None:
         c = src["close"]
         px = {"price": E.rnd(c["price"]), "price_at_iso": close_iso(c.get("date")), "price_from": f"the {P.day_words(c.get('date'))} close"}
+        from_close = True                                         # the last close is not a change "today": no change is shown beside it
     adr = (src.get("adr") or {}).get("pct")
     out = {"ticker": tk, **(base or {}), "price": None, "price_at_iso": None, "price_from": None, "price_reason": None,
            "prev_close": src.get("prev_close"), "change_pct": None, "adr_pct": adr, "adr_as_of": (src.get("adr") or {}).get("as_of")}
@@ -96,7 +99,7 @@ def focus_name(tk: str, ses: dict, now: datetime, src: dict, base: dict | None =
         out["price_reason"] = f"no price for {tk} at this check"
     else:
         out.update(px)
-        if src.get("prev_close"):
+        if src.get("prev_close") and not from_close:
             out["change_pct"] = E.rnd((px["price"] / src["prev_close"] - 1) * 100, 2)
     out["stops"] = _stops(ses, now, reg, pre, src.get("pm"), out["price"], adr)
     out["default_stop"] = "day"
@@ -165,6 +168,10 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
                     "stop_sources": [t.get("stop_source") for t in lots], "from": lots[0].get("from"), "adr_pct": (adr.get(tk) or {}).get("pct")})
         rows.append(row)
     rows.sort(key=lambda r: r["ticker"])
+    # the engine reads every Cockpit trade again (paperbook.check_trade): one it refuses is named on its position, loudly
+    out["checks"] = PB.check_book(paper_doc, r1, sched)
+    for r in rows:
+        r["engine_refuses"] = [c["reason"] for c in out["checks"] if str(c["ticker"]).upper() == r["ticker"]]
     out["positions"] = rows
     out["totals"] = E.totals(rows, acct, r1)
     out["reminders"] = E.reminders(trades, rows, ph.get("session_date"), P.entry_session, cfg["reminders"])
@@ -214,6 +221,9 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
 
     def src(tk, prev_close=None, close=None):
         q = quotes.get(tk) or {}
+        a = adr.get(tk) or {}
+        if close is None and a.get("prev_close") is not None:      # no bar and no quote (the market is shut): the last finished close, dated
+            close = {"price": a["prev_close"], "date": a.get("as_of")}
         return {"bars": (bars or {}).get(tk), "pre": (pre_bars or {}).get(tk), "pm": pm_all.get(tk), "adr": adr.get(tk),
                 "quote": q if q.get("price") is not None else None, "close": close,
                 "prev_close": prev_close if prev_close is not None else (q.get("prev_close") or (adr.get(tk) or {}).get("prev_close"))}
@@ -303,7 +313,8 @@ def headline(b: dict) -> str:
     n = t["positions"]
     if not b["fund"].get("one_r"):
         return "The cockpit cannot size: " + (b["fund"].get("reason") or "the 1R is not read") + "."
-    s = f"Risk per trade is ${rk['budget']:,.0f} ({rk['mode']}: {rk['why']}). "
+    s = (f"The engine refuses {len(b['checks'])} paper trade{'' if len(b['checks']) == 1 else 's'}: {b['checks'][0]['reason']} " if b.get("checks") else "")
+    s += f"Risk per trade is ${rk['budget']:,.0f} ({rk['mode']}: {rk['why']}). "
     s += f"{n} paper position{'' if n == 1 else 's'} open"
     if n:
         s += ", open risk " + ("with no limit (a position has no stop)" if t["no_limit"] else f"${t['open_risk_usd']:,.0f} ({t['open_risk_r']:.2f}R)")
