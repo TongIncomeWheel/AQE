@@ -63,7 +63,7 @@ python3 aqev2/pilot/watch.py arm <scratch>/armed.json
 Push it to branch `triggers-data` as `armed.json`: fetch `triggers-data`, `git worktree add --detach <scratch>/td FETCH_HEAD`,
 copy, commit (author Claude <noreply@anthropic.com>), `git push origin HEAD:triggers-data` with a fetch-rebase-retry loop
 (the monitor writes that branch every 5 minutes), remove the worktree. The page's own ARM ALERTS writes the same file;
-the pilot arm is the PM's shortlist plus the pilot list.
+the pilot arm is the PM's shortlist, the pilot list and the committee's ADVANCE names of that session (PM, 21 Dec: "Bring in committees advance picks"; `watch.py arm` prints the committee line).
 
 ## 8. Pilot log, commit, merge, notify
 ```bash

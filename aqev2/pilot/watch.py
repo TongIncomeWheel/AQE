@@ -6,7 +6,7 @@ trigger modules"; "strong sectors = where the money is flowing, same logic and l
 areas, where the trend is in different stages and legs to run"; "special watch daily in Gaming and Ad Tech and Cyber".
 
     python3 aqev2/pilot/watch.py list          after build.py: writes aqev2/dist/pilot_watch.json (the day's pilot watch list)
-    python3 aqev2/pilot/watch.py arm OUT       after the final build: the armed set (shortlist + pilot list) -> OUT (armed.json shape)
+    python3 aqev2/pilot/watch.py arm OUT       after the final build: the armed set (shortlist + pilot list + the committee's ADVANCE names) -> OUT (armed.json shape)
     python3 aqev2/pilot/watch.py log STATUS    the day's pilot record -> aqev2/pilot/log/<session>.json (STATUS = triggers_status.json)
 
 The list (one rule, written out in `rule` on the file):
@@ -164,11 +164,17 @@ def build_list() -> dict:
 
 
 def arm(out_path: str) -> dict:
-    """Mirror of the page's trArmBuild (ARM ALERTS), headless: the shortlist plus the pilot list, armed on the book's candidates."""
+    """Mirror of the page's trArmBuild (ARM ALERTS), headless: the shortlist, the pilot list and the committee's ADVANCE names, armed on the book's candidates."""
     trg, sl, pw = _load("triggers.json"), _load("shortlist.json") or {}, _load("pilot_watch.json") or {}
     C = trg.get("candidates") or {"names": {}, "none": {}, "none_reasons": []}
     L, seen = [], set()
-    for r in (sl.get("items") or []) + (pw.get("items") or []):
+    # The committee's ADVANCE names are always armed (PM, 21 Dec 2026: "Bring in committees advance picks"), only from a run on the
+    # book's own session: an older run's picks are never armed, and the arm says so.
+    aic = _load("aic.json") or {}
+    book_ses = C.get("session") or trg.get("session")
+    aic_fresh = bool(aic.get("session")) and aic.get("session") == book_ses
+    adv = [{"t": n["ticker"], "src": "AIC advance"} for n in aic.get("names") or [] if n.get("verdict") == "ADVANCE"] if aic_fresh else []
+    for r in (sl.get("items") or []) + (pw.get("items") or []) + adv:
         if r.get("t") and r["t"] not in seen:
             seen.add(r["t"])
             L.append(r)
@@ -206,7 +212,11 @@ def arm(out_path: str) -> dict:
          "funnel": {"rule": "Armed = able to GO: passes the funnel at the close (money, a named set-up with its own stop, no committee skip majority, "
                             "a last close from the book's session). The rest are watched as context: a cross reads WATCH with the stage it failed.",
                     "able_to_go": sorted(able), "watch_only": dict(sorted(watch.items())), "stale": dict(sorted(stale.items()))},
-         "armed_by": "Pilot routine (watch.py arm): the PM's shortlist plus the pilot list, PM 10 Dec"}
+         "committee": {"status": "OK" if aic_fresh else "MISSING",
+                       "reason": None if aic_fresh else f"no committee run on the book's session ({book_ses}); the last run is for {aic.get('session') or 'no session'}, so no ADVANCE name was added",
+                       "session": aic.get("session"), "advance": [r["t"] for r in adv],
+                       "armed": [r["t"] for r in adv if r["t"] in names], "no_level": [r["t"] for r in adv if r["t"] in none]},
+         "armed_by": "Pilot routine (watch.py arm): the PM's shortlist, the pilot list (PM 10 Dec) and the committee's ADVANCE names (PM 21 Dec)"}
     Path(out_path).write_text(json.dumps(a), encoding="utf-8")
     return a
 
@@ -276,6 +286,9 @@ if __name__ == "__main__":
         c_ = a["counts"]
         print(f"watched {c_['names']} names, {c_['levels']} levels {c_['by_module']}; no level: {len(a['none'])} {sorted(a['none'])}")
         print(f"ARMED (able to GO): {c_['able_to_go']} names, {c_['levels_able_to_go']} levels: {', '.join(a['funnel']['able_to_go']) or 'none'}")
+        k_ = a["committee"]
+        print(f"committee ADVANCE: {', '.join(k_['advance']) or 'none'} · armed {', '.join(k_['armed']) or 'none'}" + (f" · NO LEVEL: {', '.join(k_['no_level'])}" if k_["no_level"] else "")
+              if k_["status"] == "OK" else f"committee ADVANCE: MISSING ({k_['reason']})")
         print(f"watch only: {c_['watch_only']} names; STALE (not armed): {c_['stale']}" + (" " + ", ".join(f"{k} ({v})" for k, v in a["funnel"]["stale"].items()) if a["funnel"]["stale"] else ""))
     elif cmd == "log":
         r = log(sys.argv[2])
