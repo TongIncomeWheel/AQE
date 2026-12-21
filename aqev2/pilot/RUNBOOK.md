@@ -45,7 +45,7 @@ round 2, digest, chair, assemble). Lessons in `aqev2/agents/aic/MEMORY.md` (tell
 
 ## 6. Rebuild with the AIC and the pilot list, publish
 ```bash
-TZ=Asia/Singapore python3 aqev2/build.py      # the trigger book now has the AIC levels and the pilot names' levels
+TZ=Asia/Singapore python3 aqev2/build.py      # the trigger book now has the AIC levels and the pilot names' levels; the Execution List gets the committee's ADVANCE names as committee picks
 python3 aqev2/pilot/watch.py list              # same rule, on the final book
 TZ=Asia/Singapore python3 aqev2/triggers/book.py
 python3 aqev2/bundle.py
@@ -59,10 +59,20 @@ No artifact tools in this session: skip the publish and say so; the follow-up ta
 ## 7. Build the list (aqev2/PROCESS.md, PM 19 Dec: one list, one check, one push)
 The build (section 6) writes tonight's Execution List: `aqev2/dist/execution_list.json` (the Triggers step, `triggers/book.py`). Check it:
 ```bash
-python3 aqev2/pilot/watch.py arm      # retired: arms nothing; prints tonight's list, exits 1 when the list was not built
+python3 aqev2/pilot/watch.py arm      # retired: arms nothing; prints tonight's list and its committee line; exits 1 when the list was not built, 2 when the committee picks are not OK
 ```
 There is no arm step any more and nothing to push to `triggers-data`: the monitor watches the list names on its own. A list that was not built
 is LOUD: say it in the notification with its `reason`; the monitor also pushes an alarm at its first check.
+
+**Committee picks (PM, 21 Dec 2026: "Bring in committees advance picks").** Every name the committee advanced in section 5 must be on tonight's
+list as a committee pick: the rebuild in section 6 (after the AIC) adds them, with the levels the committee's voices and the desk's modules
+wrote. Read the second line `watch.py arm` prints:
+- "Committee picks: 2 on the list (GD (3 of 7), GKOS (3 of 7))": done. Name them in the notification with their count.
+- "Committee picks: none. The committee run on the ... close advanced no name.": nothing to add; say it.
+- "Committee picks: none added. The last committee run is for the ... close ..." (exit 2): the AIC of this session did not run, or the
+  build in section 6 ran before it. Run it, rebuild, and check again. If it cannot be fixed, say it in the notification, LOUD.
+- A pick "no level: cannot GO" (exit 2): it is listed with the reason and will not be watched; say it in the notification.
+The retired `arm-old` (reading only) adds the same ADVANCE names to its armed set and prints its own committee line.
 
 ## 8. Pilot log, commit, merge, notify
 ```bash
@@ -74,8 +84,8 @@ Commit the day's outputs (build outputs, house view, AIC run and archive, `aqev2
 and merge it (PM standing rule: daily data PRs merge without asking). Update `aqev2/agents/triggers/MEMORY.md` with one line.
 
 Push notification to the PM, a few sentences, answer first: the market call; the AIC count (advance / hold / pass and the
-advance names); tonight's Execution List (`execution_list.json` -> `headline`: how many by his rules, with the names, and how many added by
-you; LOUD if it was not built); what changed in the pilot list (added, dropped); the Leadership
+advance names); tonight's Execution List (`execution_list.json` -> `headline`: how many by his rules, with the names, and how many committee
+picks; `committee.line`; LOUD if it was not built or if the committee picks were not added); what changed in the pilot list (added, dropped); the Leadership
 pass (PM, 17 Dec: which sector funds and themes lead over 3 and 5 sessions, how many names, and the AIC verdicts on them;
 `pilot_watch.json` -> `leadership_pass`, Daily Scan -> Leadership pass tab); **the held book** (PM, 18 Dec: below); anything that failed (LOUD).
 
@@ -93,7 +103,7 @@ If `held_book` is MISSING or PARTIAL, say so with its `reason` (LOUD). A held na
 funnel process").** One list, one check, one push:
 1. **The list** (at the close): money (a leading group and a leader), one of his set-ups complete and waiting (or triggered and still within 5%
    of the buy point) or his Undercut and rally waiting for the undercut (a support of his marked under the close, PB 583), nothing on his
-   no-buy list but the Weather (never) and the stretch / chase (checked at the entry). The PM's shortlist is a read, not a source. The Weather, the committee, the Daily Scan, TrendScan, volume and liquidity are reads beside each name, never gates.
+   no-buy list but the Weather (never) and the stretch / chase (checked at the entry). The PM's shortlist is a read, not a source. The Weather, the Daily Scan, TrendScan, volume and liquidity are reads beside each name, never gates. A name the committee ADVANCED on this close is on the list as a committee pick, with the committee's own levels, whatever his rules read for it (PM, 21 Dec); a committee HOLD or SKIP takes nothing off.
 2. **The check** (every 5 minutes, list names only): a 5-minute candle closes above a break level, or takes back a support (closes above it and
    above VWAP after undercutting it).
 3. **The three tests at the level**: the stop (the day's low) within one daily range; under 4 daily ranges above the 50-day; no more than 5%

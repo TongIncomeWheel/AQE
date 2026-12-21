@@ -242,3 +242,21 @@ def test_the_book_takes_every_reference_from_the_price_file_at_the_session_close
     assert set(pc) == {"OLD"} and charts["OLD"]["d"][-1] == SES and charts["NEW"]["c"][-1] == 4.0   # a module chart already at the session is kept
     ref = BK._chart_ref(charts["OLD"])
     assert ref["close_date"] == SES and ref["avg30_vol"] is not None
+
+
+def test_the_arm_always_carries_the_committee_advance_names_of_the_books_own_session(tmp_path, monkeypatch):
+    """PM, 21 Dec 2026: "Bring in committees advance picks". On 21 Dec GKOS and GD advanced and neither was armed: the arm took only the
+    shortlist and the pilot list. An ADVANCE from a run on another session is never armed, and the arm says so."""
+    import watch as WL
+    C = {"session": SES, "names": {"TECH": {"stock": _funnel(_stock("TECH"), _es("TECH")), "triggers": _es("TECH")},
+                                   "ADV": {"stock": _funnel(_stock("ADV"), _es("ADV")), "triggers": _es("ADV")}}, "none": {}, "none_reasons": []}
+    files = {"triggers.json": {"session": SES, "candidates": C}, "shortlist.json": {"items": []},
+             "pilot_watch.json": {"items": [{"t": "TECH", "src": "Pilot: x"}]},
+             "aic.json": {"session": SES, "names": [{"ticker": "ADV", "verdict": "ADVANCE"}, {"ticker": "TECH", "verdict": "HOLD"}, {"ticker": "GONE", "verdict": "ADVANCE"}]}}
+    monkeypatch.setattr(WL, "_load", lambda name: files.get(name))
+    a = WL.arm(str(tmp_path / "armed.json"))
+    assert "ADV" in a["names"] and a["names"]["ADV"]["from"] == "AIC advance" and a["tickers"] == ["TECH", "ADV", "GONE"]
+    assert a["committee"] == {"status": "OK", "reason": None, "session": SES, "advance": ["ADV", "GONE"], "armed": ["ADV"], "no_level": ["GONE"]}
+    files["aic.json"]["session"] = "2026-12-11"
+    b = WL.arm(str(tmp_path / "armed.json"))
+    assert "ADV" not in b["names"] and b["committee"]["status"] == "MISSING" and "2026-12-11" in b["committee"]["reason"] and b["committee"]["advance"] == []
