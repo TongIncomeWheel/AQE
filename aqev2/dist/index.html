@@ -1982,8 +1982,8 @@ function trGhParse(p){if(p==null)return null;if(typeof p==='string'){try{return 
     if(p.resource&&p.resource.text!=null)return trGhParse(p.resource.text);if(p.text!=null)return trGhParse(p.text)}return null}
 let TRDIRECTBAD=false;
 async function trGhRead(url,file,key){let err=TRDIRECTBAD?'direct read blocked':'';
-  if(!TRDIRECTBAD)try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);try{const r=await fetch(url+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();TRVIA[key]='direct';TRFAIL[key]=null;return j}finally{clearTimeout(tm)}}
-  catch(e){TRDIRECTBAD=true;err='direct read blocked ('+(e.name==='AbortError'?'timed out':e.message)+')'}
+  if(!TRDIRECTBAD)try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);try{const r=await fetch(url+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});if(!r.ok){const e=new Error('HTTP '+r.status);e.http=true;throw e}const j=await r.json();TRVIA[key]='direct';TRFAIL[key]=null;return j}finally{clearTimeout(tm)}}
+  catch(e){if(!e.http)TRDIRECTBAD=true;err='direct read blocked ('+(e.name==='AbortError'?'timed out':e.message)+')'}
   const mcp=await trMcp();if(!mcp){TRVIA[key]=null;TRFAIL[key]=err+'; the GitHub connector is not available on this view';throw new Error(TRFAIL[key])}
   try{const res=await mcp.callTool('Github MCP Connector','get_file_contents',{owner:'tongincomewheel',repo:'aqe',path:file,ref:'refs/heads/triggers-data'},{cache:false});
     const j=trGhParse(res&&res.content)||trGhParse(res&&res.structuredContent)||trGhParse(res&&res.payload);if(!j){const sh=(res&&Array.isArray(res.content))?res.content.map(b=>b&&b.type).join('+'):typeof res;throw new Error('the connector answered, but not with the file (reply: '+sh+')')}TRVIA[key]='connector';TRFAIL[key]=null;return j}
@@ -3487,8 +3487,15 @@ function trLogHtml(){const B=TRG();if(!B)return'';
   return`<h3>Log</h3><p class="lede"><b>${TRS?`${L.length} change${L.length===1?'':'s'} so far in the ${E(TRS.session_date)} session.`:'No log yet: the latest price check could not be loaded.'}</b></p>
   <div class="panel"><div class="scroll"><table><thead><tr><th>Checked (Singapore)</th><th>Stock</th><th>What changed</th><th class="num">Level</th><th class="num">Price</th><th>In words</th></tr></thead><tbody>${L.slice().reverse().map(e=>`<tr><td class="small">${E(e.at)}</td><td><b>${E(e.ticker==='^GSPC'||e.ticker==='SPY/RSP'?'Macro':e.ticker)}</b></td><td class="small">${E((TR_ROLE[e.role]||[e.role])[0])}: ${E(e.from)} → ${E(e.label)}</td><td class="num">${e.level!=null?trNum(e.level):'–'}</td><td class="num">${e.price!=null?trNum(e.price):'–'}</td><td class="small">${E(e.plain)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Nothing has changed state yet this session.</td></tr>'}</tbody></table></div></div>
   <div class="panel" style="margin-top:12px"><b>How it runs</b><ul class="small"><li>The list of watches is rebuilt once a day with the data refresh. A job on GitHub then checks them every ${TR_CADENCE_MIN} minutes while the US market is open (22:30 to 05:00 Singapore in winter) and once more just after the close. It only reads prices and compares them with the levels: it decides nothing. This page applies your switches and decides what is green.</li><li>Prices are FMP quotes, one per stock; after the close the official end-of-day bar settles every close-based level. Volume tests compare the day's volume so far with a typical day's pattern, so they are approximate until the close.</li><li>A level met earlier in the session stays marked MET with the time it was first met; a close-based level met on a close stays met until it expires.</li>${(B.rules||[]).map(r=>`<li>${E(r)}</li>`).join('')}</ul></div>`}
+/* the page reads the two small files (the connector refuses a file over about 1 MB); the whole file is the fallback */
+const TR_LIVE=TR_URL.replace('triggers_status.json','live_status.json'),TR_LEVELS=TR_URL.replace('triggers_status.json','live_levels.json');let TRLV=null;
+async function trReadLive(){const ok=j=>j&&(j.items||j.pushes);let why='';
+  try{const j=await trGhRead(TR_LIVE,'live_status.json','status');if(ok(j)){
+    if(!j.names){if(!TRLV||TRLV.checked_at_iso!==j.checked_at_iso){try{const l=await trGhRead(TR_LEVELS,'live_levels.json','levels');if(l&&l.names)TRLV=l}catch(e){}}if(TRLV)j.names=TRLV.names}
+    return j}why='the live file has no check in it'}catch(e){why=e.message||'unknown reason'}
+  try{return await trGhRead(TR_URL,'triggers_status.json','status')}catch(e){TRFAIL.status=why;throw new Error(why)}}
 async function trLoad(quiet){trMoneyLoad();const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);let ok=false;
-  try{const j=await trGhRead(TR_URL,'triggers_status.json','status');if(!j||!(j.items||j.pushes)){TRFAIL.status='the status file has no check in it';throw new Error(TRFAIL.status)}TRS=j;TRNOTE='';ok=true}
+  try{const j=await trReadLive();if(!j||!(j.items||j.pushes)){TRFAIL.status='the status file has no check in it';throw new Error(TRFAIL.status)}TRS=j;TRNOTE='';ok=true}
   catch(e){if(!quiet||!TRS){TRS=null;TRNOTE='The latest price check could not be read: '+(e.message||'unknown reason')+'.'}}
   finally{clearTimeout(tm)}
   if(quiet&&ok){TR_DRAWN_OTHER();trChipCount();const h=(location.hash||'').slice(1);if(h==='triggers'){const b=document.getElementById('pr-body');if(b)b.innerHTML=prMonitorHtml()}else if(h==='trig-levels')trBoardUpdate()}else if(!quiet)trRedraw()}

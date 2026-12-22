@@ -339,6 +339,26 @@ def health_clause(exb: dict, hb: dict | None) -> str:
     return f"Health: list from the {day} close, {exb.get('count')} names, data {'OK' if not bad else 'PARTIAL (' + '; '.join(bad) + ')'}."
 
 
+# The desk opens inside the Claude app, where the only way to these files is the GitHub connector, and it refuses a file over about 1 MB (PM, 22 Dec: "MISSING.
+# The latest check could not be read"). So the page gets two small files; triggers_status.json stays whole for the next check and the alerts session.
+PAGE_FILE_MAX = 900_000
+
+
+def write_files(status: dict, out_path: Path) -> None:
+    """triggers_status.json (everything), and beside it live_status.json (everything but `names`: the Cockpit, the Monitor, the alerts) and
+    live_levels.json (`names`, the reference levels priced at the settle)."""
+    small = lambda x: json.dumps(x, separators=(",", ":"), default=str)  # noqa: E731
+    live = small({k: v for k, v in status.items() if k != "names"})
+    if len(live.encode()) > PAGE_FILE_MAX:   # never silent: the reading matter goes first, the Cockpit, the signals and the alerts always stay
+        drop = [k for k in ("log", "summary", "vol", "items") if k in status]
+        status["page_file_note"] = f"The live file was over {PAGE_FILE_MAX // 1000} KB, so the page is without: {', '.join(drop)}."
+        live = small({k: v for k, v in status.items() if k != "names" and k not in drop})
+    levels = small({"status": "OK", "checked_at_iso": status.get("checked_at_iso"), "session_date": status.get("session_date"), "names": status.get("names") or {}})
+    out_path.write_text(json.dumps(status, indent=1, default=str), encoding="utf-8")
+    out_path.with_name("live_status.json").write_text(live, encoding="utf-8")
+    out_path.with_name("live_levels.json").write_text(levels, encoding="utf-8")
+
+
 def push_feed(prev_feed: dict | None, ses: str, cands: list) -> dict:
     """ONE push feed (PROCESS.md section 4): {session_date, items[{id, kind, at, text, ticker}], new[ids], by_kind, sent_ids}. An id is pushed
     once, ever (held-book alerts keep their ids across sessions)."""
@@ -838,7 +858,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     calls["total"] = CALLS["n"]
     status["calls"] = calls
     status["settled_session"] = ses if (ph["phase"] == "settle" and sg.get("status") == "OK") else prev.get("settled_session")
-    out_path.write_text(json.dumps(status, indent=1, default=str), encoding="utf-8")
+    write_files(status, out_path)
     return status
 
 

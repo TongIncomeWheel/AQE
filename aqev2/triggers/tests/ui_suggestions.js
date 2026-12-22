@@ -25,7 +25,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     p.on('pageerror', (e) => errs.push(e.message));
     const st = JSON.parse(JSON.stringify(status));
     Object.assign(st.flag, { call, word, tone, level_hit: call === 'BEARISH' });
-    await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
+    await p.route(/\/(live|triggers)_status\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
     await p.goto('http://localhost:8765/index.html#trig-control');
     await p.waitForTimeout(2200);
     let txt = await p.textContent('#v-trig-control');

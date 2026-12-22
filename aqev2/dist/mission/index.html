@@ -345,7 +345,7 @@ function parse(p){if(p==null)return null;if(typeof p==='string'){try{return JSON
 let MCP;
 async function liveRead(){try{if(MCP===undefined)MCP=(window.claude&&await window.claude.use('mcp'))||null;if(!MCP){LIVE.err='the GitHub connector is not available on this view';render();return}
   const rd=async f=>{const res=await MCP.callTool('Github MCP Connector','get_file_contents',{owner:'tongincomewheel',repo:'aqe',path:f,ref:'refs/heads/triggers-data'},{cache:false});return parse(res&&res.content)||parse(res&&res.structuredContent)||parse(res&&res.payload)};
-  const[s,m]=await Promise.allSettled([rd('triggers_status.json'),rd('money_status.json')]);
+  const[s,m]=await Promise.allSettled([rd('live_status.json').then(async j=>{if(!j)throw new Error('the connector did not return the live file');try{const l=await rd('live_levels.json');if(l&&l.names)j.names=l.names}catch(e){}return j}),rd('money_status.json')]);
   LIVE.status=s.status==='fulfilled'&&s.value&&s.value.items?s.value:LIVE.status;LIVE.money=m.status==='fulfilled'&&m.value&&m.value.groups?m.value:LIVE.money;
   LIVE.err=!LIVE.status&&!LIVE.money?((s.reason&&(s.reason.code||s.reason.message))||'the connector did not return the files'):null;LIVE.at=new Date();render()}
  catch(e){LIVE.err=e.code||e.message||'refused';render()}}
