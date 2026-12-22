@@ -170,3 +170,15 @@ def test_an_alarm_item_is_built_when_the_list_was_not_built(tmp_path, monkeypatc
     assert st["pushes"]["new"] == ["alarm-list-2026-12-18"] and "alarm-list-2026-12-18" in st["pushes"]["sent_ids"]
     assert st["quotes_wanted"] == 0 and st["checked_at"]
 
+
+
+def test_a_check_after_the_close_is_processed_adds_no_signal(monkeypatch):
+    """ZS, 23 Dec 2026: a forced check after the settle gave a GO for a 10:20 ET candle. The settle itself still reads the last candles."""
+    ph = {"phase": "settle", "session_date": "2026-12-18"}
+    monkeypatch.setattr(monitor, "_get_many", lambda m: {k: _rows("2026-12-18", REG[k]) for k in m})
+    first, _ = monitor.signals_block(LIST, None, ph, OPEN, None, set())
+    assert first["items"] and first["new"]
+    after, bars = monitor.signals_block(LIST, None, ph, OPEN, None, set(), settled=True)
+    assert after["items"] == [] and after["new"] == [] and after["status"] == "OK" and set(bars) == {"AAA", "BBB"}
+    kept, _ = monitor.signals_block(LIST, None, ph, OPEN, {**first, "session_date": "2026-12-18"}, set(), settled=True)
+    assert kept["items"] == first["items"] and kept["new"] == []

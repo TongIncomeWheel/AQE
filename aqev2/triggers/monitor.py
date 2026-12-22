@@ -268,9 +268,11 @@ def execution_block(el: dict | None, why: str | None, session_date: str, pre: bo
     return out
 
 
-def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, prev_block: dict | None, held: set, weather: str | None = None) -> tuple[dict, dict]:
+def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, prev_block: dict | None, held: set, weather: str | None = None,
+                  settled: bool = False) -> tuple[dict, dict]:
     """THE CHECK (PROCESS.md sections 2-3) on the list names, every check while open and at the settle: one historical-chart/5min call per
-    name. Signals already given today are carried (each id once). -> (block, {ticker: today's finished bars}) for the record."""
+    name. Signals already given today are carried (each id once). `settled` = this session's close has been processed: a later (forced) check
+    still reads the bars for the record but adds no signal (ZS, 23 Dec 2026: a 10:20 ET GO came out after the close). -> (block, {ticker: today's finished bars}) for the record."""
     ses = ph["session_date"]
     keep = [x for x in ((prev_block or {}).get("items") or []) if (prev_block or {}).get("session_date") == ses]
     base = {"session_date": ses, "list_session": (el or {}).get("session"), "rule": TC.RULE, "items": keep}
@@ -291,6 +293,8 @@ def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, pre
             missing.append(e["ticker"])
             continue
         bars_of[e["ticker"]] = TC.bars_regular(rows, ses, now.timestamp())
+        if settled:
+            continue
         for sig in TC.read(e, bars_of[e["ticker"]], ses, seen, weather):
             sig["at"] = TC.sgt_iso(now)
             TC.mark_late(sig, bars_of[e["ticker"]], now)
@@ -758,7 +762,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     # 3 THE CHECK
     c0 = CALLS["n"]
     try:
-        status["signals"], bars_of = signals_block(el, el_why, ph, now, prev.get("signals"), set(htk), status["weather_now"].get("push"))
+        status["signals"], bars_of = signals_block(el, el_why, ph, now, prev.get("signals"), set(htk), status["weather_now"].get("push"),
+                                                   settled=ph["phase"] == "settle" and prev.get("settled_session") == ses)
     except Exception as exc:  # noqa: BLE001
         bars_of = {}
         status["signals"] = {"status": "MISSING", "reason": f"the check could not be read ({type(exc).__name__}: {exc})", "session_date": ses,
