@@ -436,7 +436,7 @@ def cockpit_block(now: datetime, ph: dict, el: dict | None, el_why: str | None, 
     except Exception:  # noqa: BLE001
         shortlist = None
     daily = {t: [b for b in (hbars.get(t) or []) if b["d"] < ses] for t in held_tk if hbars.get(t)}
-    return CKB.build(now, ph, el, el_why, pdoc, pinfo, hb, cq, daily, bars, pre, signals, pushes, shortlist, real_pos, prev, adr, cfg, facts=CKB.load_facts(dist), weather=weather)
+    return CKB.build(now, ph, el, el_why, pdoc, pinfo, hb, cq, daily, bars, pre, signals, pushes, shortlist, real_pos, prev, adr, cfg, facts=CKB.load_facts(dist), weather=weather, money=CKB.load_money(dist))
 
 
 def weather_now(book: dict, ph: dict, now: datetime, hols: dict) -> tuple[dict, dict]:

@@ -121,7 +121,7 @@ const settle = async (p) => { await p.waitForFunction(() => !AQE_TC.state.busy, 
     ok(/5-minute read, not a live feed/.test(await txt(p, '#tc-ses')) && /This is the paper book/.test(await txt(p, '#tc-honest')) && /Not built in this phase: live orders; any broker connection/.test(await txt(p, '#tc-honest')), 'the page says it is the paper book, a 5-minute read and not live, and what is not built');
     /* the page's own book equals the block the Python engine wrote */
     const bk = await p.evaluate(() => { const k = AQE_TC.book(); return { totals: k.totals, rem: k.rem, risk: k.risk, rows: k.rows.map((r) => { const x = Object.assign({}, r); delete x.block; delete x.price_from; delete x.price_why; return x; }) }; });
-    const pyRows = EXP.positions.map((r) => { const x = Object.assign({}, r); ['suggestion', 'price_from', 'price_reason', 'state', 'stop_state', 'stop_on', 'stop_sources', 'from', 'adr_pct', 'engine_refuses'].forEach((k) => delete x[k]); return x; });
+    const pyRows = EXP.positions.map((r) => { const x = Object.assign({}, r); ['suggestion', 'price_from', 'price_reason', 'state', 'stop_state', 'stop_on', 'stop_sources', 'from', 'adr_pct', 'engine_refuses', 'thread'].forEach((k) => delete x[k]); return x; });
     const d1 = diff(bk.totals, EXP.totals).concat(diff(bk.rem, EXP.reminders), diff(bk.risk, EXP.risk), diff(bk.rows, pyRows));
     ok(d1.length === 0, 'tiles and positions on the page equal the monitor block (totals, reminders, risk, every row) ' + d1.slice(0, 3).join('; '));
     ok((await p.locator('#tc-tiles .tc-tile').count()) === 7 && /No price Corp|NOPX/i.test(await txt(p, '#tc-focus')), 'seven tiles; the focus list shows the name with no price');
@@ -135,7 +135,20 @@ const settle = async (p) => { await p.waitForFunction(() => !AQE_TC.state.busy, 
     await p.click('[data-tc=fclear]'); await p.selectOption('[data-tcf=vote]', 'Hold');
     ok(JSON.stringify(await tks()) === JSON.stringify(['ALKS']) && /2 of 7 advance/.test(await txt(p, '#tc-focus')), 'the committee filter shows only names with that vote');
     await p.selectOption('[data-tcf=vote]', ''); await p.selectOption('[data-tcf=sector]', 'Technology');
-    ok(JSON.stringify(await tks()) === JSON.stringify(['BB']), 'the sector filter works');
+    ok(JSON.stringify(await tks()) === JSON.stringify(['BB', 'NVDA']), 'the sector filter works, and a tracked name has its sector');
+    /* where the money is, joined to the names and the book */
+    await p.selectOption('[data-tcf=sector]', ''); await p.selectOption('[data-tcf=money]', 'Not where the money is');
+    ok(JSON.stringify(await tks()) === JSON.stringify(['ALKS', 'DIS']), 'the money filter shows the names outside the money');
+    await p.selectOption('[data-tcf=money]', '');
+    const ms = await txt(p, '#tc-ms');
+    ok(/Leading over 5 days: Technology/.test(ms) && /2 of 3 names on the list are with it/.test(ms) && /0 of 2 positions you hold are with it; outside it: ALKS, DIS/.test(ms) && /Not known: NOPX/.test(ms), 'the strip lines up the list and the book: ' + ms.slice(0, 160));
+    ok(/With the money/.test(await txt(p, '#tc-th')) && /Momentum breakout/.test(await txt(p, '#tc-th')) && /none yet: the ticket below sizes it/.test(await txt(p, '#tc-th')), 'the ticket runs money, set-up, committee, trigger, position in one thread');
+    const pt = await txt(p, '#tc-pt-ALKS');
+    ok(/Not where the money is Today: Health Care 9th over 5 days.*committee: Hold, 2 of 7 advance/.test(pt) && /Bought on \(10 Dec read\): Momentum high; committee Advance, 3 of 7 advance; Health Care 1st of 11/.test(pt), 'a position shows the case it was bought on beside today: ' + pt);
+    ok(/the case was not kept/.test(await txt(p, '#tc-pt-DIS')), 'a position with no recorded case says so');
+    await p.click('#tc-pos [data-tc=pick][data-tk=ALKS]'); await p.waitForTimeout(150);
+    ok(/Bought on \(10 Dec read\): Health Care 1st/.test(await txt(p, '#tc-th')) && /90 shares from 53\.50, stop 53\.55/.test(await txt(p, '#tc-th')), 'clicking a position opens the same thread');
+    await p.click('#tc-focus [data-tc=pick][data-tk=BB]'); await p.waitForTimeout(150);
     await p.selectOption('[data-tcf=sector]', ''); await p.selectOption('[data-tcf=source]', 'Entry Scanner'); await p.selectOption('[data-tcf=setup]', 'Undercut and rally');
     ok(JSON.stringify(await tks()) === JSON.stringify(['AHR', 'NOPX']), 'the source and set-up filters work together');
     await p.selectOption('[data-tcf=source]', 'Entry Scanner'); await p.click('[data-tc=fstate][data-v=held]');
@@ -183,6 +196,7 @@ const settle = async (p) => { await p.waitForFunction(() => !AQE_TC.state.busy, 
     ok((await writes(p)) === 1 && t1.length === 1, 'five fast clicks write one paper trade');
     const t = t1[0] || {};
     ok(t.shares === EXP.size.shares && t.entry === EXP.price && t.stop === EXP.day_low && t.initial_stop === EXP.day_low && t.stop_shares === t.shares && t.initial_shares === t.shares && t.shares_seen === EXP.size.shares, 'the entry and its stop are written together, same size, with the original stop and the shares seen');
+    ok(t.thread && t.thread.money && t.thread.money.side === 'with' && t.thread.setup === 'Momentum breakout' && /^BB through the flag line/.test(t.thread.trigger || ''), 'the paper trade keeps the case it was bought on: money, set-up, committee, trigger');
     ok(/^Day's low: the low of today's regular session/.test(t.stop_source || '') && t.cockpit === true && t.from === 'Cockpit (paper)' && t.status === 'open' && t.entry_kind === 'market' && !!t.review_id && /sized by the Cockpit from a \$310\.00 budget/.test(t.size_note || ''), 'the trade carries the stop source and says the Cockpit sized it');
     ok(f1.cockpit_log.length === 1 && /^Bought on paper: 1003 BB at 13\.17, stop 12\.90/.test(f1.cockpit_log[0].text) && f1.trades.length === PAPER.trades.length + 1, 'the write is in the log and no other trade changed');
     ok(/Written to your paper book: 1,003 BB at 13\.17, stop 12\.90/.test(await txt(p, '#tc-t-msg')) && /3 paper positions open/.test(await txt(p, '#tc-head')) && /1 of 3 trades today/.test(await txt(p, '#tc-head')), 'the page says what was written and the tiles count it at once');
