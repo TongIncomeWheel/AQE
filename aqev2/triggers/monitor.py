@@ -363,7 +363,8 @@ def push_feed(prev_feed: dict | None, ses: str, cands: list) -> dict:
 
 
 def cockpit_block(now: datetime, ph: dict, el: dict | None, el_why: str | None, pdoc: dict | None, pinfo: dict, hb: dict, quotes: dict, hbars: dict,
-                  bars_of: dict, pre_raw: dict, signals: dict | None, pushes: dict | None, real_pos: list, prev: dict | None, dist: Path) -> dict:
+                  bars_of: dict, pre_raw: dict, signals: dict | None, pushes: dict | None, real_pos: list, prev: dict | None, dist: Path,
+                  weather: dict | None = None) -> dict:
     """THE COCKPIT's block (aqev2/trade_cockpit/block.py; PM, 21 Dec: one screen that sizes a trade from his 1R, on the paper book). The
     monitor only fetches what the block still needs: while the market is open (and at the settle) one 5-minute call for each held name and
     each index fund; once a session one daily call for each list name and index fund (the 20-day average daily range); at a premarket read
@@ -409,7 +410,7 @@ def cockpit_block(now: datetime, ph: dict, el: dict | None, el_why: str | None, 
     except Exception:  # noqa: BLE001
         shortlist = None
     daily = {t: [b for b in (hbars.get(t) or []) if b["d"] < ses] for t in held_tk if hbars.get(t)}
-    return CKB.build(now, ph, el, el_why, pdoc, pinfo, hb, cq, daily, bars, pre, signals, pushes, shortlist, real_pos, prev, adr, cfg)
+    return CKB.build(now, ph, el, el_why, pdoc, pinfo, hb, cq, daily, bars, pre, signals, pushes, shortlist, real_pos, prev, adr, cfg, facts=CKB.load_facts(dist), weather=weather)
 
 
 def weather_now(book: dict, ph: dict, now: datetime, hols: dict) -> tuple[dict, dict]:
@@ -433,7 +434,7 @@ def weather_now(book: dict, ph: dict, now: datetime, hols: dict) -> tuple[dict, 
         lmb = {"status": "NOT_OPEN", "reason": "the market is not open: the readings are the last close's", "phase": ph["phase"], "at": checked}
     wx_items = {}
     wx = book.get("weather") or {}
-    hist_cache = {}
+    hist_cache, close_cache = {}, {}   # close_cache: the closes BEFORE this session (the Cockpit's last-close side)
     for rec in wx.get("checks", []):
         if rec["cadence"] != "live" and rec["key"] in LM.INTRADAY and lmb.get("status") in ("OK", "PARTIAL"):
             g = LM.weather_item(rec["key"], lmb, checked)
@@ -450,8 +451,10 @@ def weather_now(book: dict, ph: dict, now: datetime, hols: dict) -> tuple[dict, 
                     px = r[0].get("price") if r else None
                 closes = [x["price"] for x in (h or [])]
                 hist_cache[sym] = ([px] + closes if (live and px is not None) else None if live else closes) if closes else None
+                close_cache[sym] = [x["price"] for x in (h or []) if str(x.get("date"))[:10] < ph["session_date"]]
             fresh_ = bool(lm_phase and hist_cache[sym])
-            wx_items[rec["id"]] = {**W.evaluate_live(rec, hist_cache[sym], live, checked), "live": fresh_, "read_at": checked if fresh_ else None}
+            wx_items[rec["id"]] = {**W.evaluate_live(rec, hist_cache[sym], live, checked), "live": fresh_, "read_at": checked if fresh_ else None,
+                                   "close_value": W.evaluate_live(rec, close_cache.get(sym), False, checked).get("value")}
             if fresh_:
                 wx_items[rec["id"]]["note"] = f"live: read at {checked}" if live else f"read after the close at {checked}"
             elif hist_cache[sym]:
@@ -813,8 +816,17 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     # activity log and the closed-trade R curve, for the desk's Cockpit page. Readings and arithmetic on the PM's own 1R: never an order.
     c0 = CALLS["n"]
     try:
+        import trade_cockpit.weather_table as WT
+        try:
+            lead = json.loads((DIST / "leadership.json").read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            lead = None
+        wtab = WT.build(book, (wxpre or (None, None))[1], (wxpre or (None, None))[0], status["weather_now"], ph["phase"], checked, ses, prev_session(ses, hols), lead)
+    except Exception as exc:  # noqa: BLE001
+        wtab = {"status": "MISSING", "reason": f"the market weather table could not be built ({type(exc).__name__}: {exc})", "rows": []}
+    try:
         status["cockpit"] = cockpit_block(now, ph, el, el_why, pdoc, pinfo, hb, quotes, hbars, bars_of, pre_raw, status["signals"], status["pushes"],
-                                          real_pos, prev.get("cockpit"), (list_path or (DIST / "execution_list.json")).parent)
+                                          real_pos, prev.get("cockpit"), (list_path or (DIST / "execution_list.json")).parent, wtab)
     except Exception as exc:  # noqa: BLE001
         status["cockpit"] = {"status": "MISSING", "reason": f"the cockpit block could not be built at this check ({type(exc).__name__}: {exc})"}
     calls["cockpit"] = CALLS["n"] - c0

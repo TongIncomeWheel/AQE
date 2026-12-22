@@ -24,6 +24,10 @@ from aqev2.trade_cockpit import block as B  # noqa: E402
 from aqev2.trade_cockpit import engine as E  # noqa: E402
 from aqev2.trade_cockpit import paperbook as PB  # noqa: E402
 
+from aqev2.trade_cockpit import weather_table as WT  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_weather_table as T  # noqa: E402
+
 CFG = E.load_config()
 GUIDE, PAPER = E.schedule(CFG, "guide_example"), E.schedule(CFG)
 NOW = datetime(2026, 12, 18, 11, 31, tzinfo=E.NY)
@@ -158,6 +162,9 @@ def bars(lo, px, n=24):
     return [{"t": t0 + timedelta(minutes=5 * i), "o": px, "h": px * 1.004, "l": lo if i == 3 else px * 0.995, "c": px, "v": 1000.0 + i} for i in range(n)]
 
 
+FACTS = {"ALKS": {"sector": "Healthcare", "name": "Alkermes", "vote": {"verdict": "Hold", "advance": 2, "voters": 7}}}
+
+
 def status():
     """A mid-session check (Fri 18 Dec 2026, 11:31 New York) with one list name that has a GO, one list name with no price, two paper
     positions (one bought before the Cockpit, one with a raised stop), a closed trade, the index funds and a tracking name."""
@@ -180,7 +187,7 @@ def status():
     adr = {"BB": {"pct": 5.86, "as_of": "2026-12-17", "prev_close": 11.71}, "AHR": {"pct": 2.22, "as_of": "2026-12-17", "prev_close": 63.39}, "SPY": {"pct": 1.84, "as_of": "2026-12-17", "prev_close": 719.14}}
     ph = {"phase": "open", "session_date": "2026-12-18"}
     blk = B.build(NOW, ph, el, None, doc, {"status": "OK"}, {"names": []}, quotes, {"ALKS": daily, "DIS": daily}, bars_of, {}, sig,
-                  {"items": [{"at": "2026-12-18T22:36+08:00", "kind": "go", "text": "BB through the flag line 11.79 (09:35 ET)."}]}, {"items": [{"t": "NVDA", "name": "Nvidia"}]}, [], None, adr)
+                  {"items": [{"at": "2026-12-18T22:36+08:00", "kind": "go", "text": "BB through the flag line 11.79 (09:35 ET)."}]}, {"items": [{"t": "NVDA", "name": "Nvidia"}]}, [], None, adr, facts=FACTS, weather=WT.build(T.BOOK, T.ITEMS, T.LMB, {"word": "neutral", "live": True}, "open", "Sat 19 Dec 00:31 SGT", "2026-12-18", None, T.LEAD))
     st = {"version": 1, "status": "OK", "checked_at": blk["at"], "checked_at_iso": NOW.astimezone(timezone.utc).isoformat(), "session_date": "2026-12-18", "phase": "open", "items": {},
           "pushes": {"items": [], "new": [], "by_kind": {}}, "signals": sig, "cockpit": blk}
     bb = blk["focus"]["groups"][0]["names"][0]

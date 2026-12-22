@@ -123,8 +123,26 @@ const settle = async (p) => { await p.waitForFunction(() => !AQE_TC.state.busy, 
     ok(d1.length === 0, 'tiles and positions on the page equal the monitor block (totals, reminders, risk, every row) ' + d1.slice(0, 3).join('; '));
     ok((await p.locator('#tc-tiles .tc-tile').count()) === 7 && /No price Corp|NOPX/i.test(await txt(p, '#tc-focus')), 'seven tiles; the focus list shows the name with no price');
     ok(/no price for NOPX/.test(await txt(p, '#tc-focus')) && /PARTIAL\..*no price at this check for NOPX/.test(await txt(p, '#tc-loud')), 'a missing price is LOUD and names the ticker');
-    const groups = await p.evaluate(() => [...document.querySelectorAll('#tc-focus .tc-fg')].map((x) => x.textContent.replace(/ \(\d+\)$/, '')));
-    ok(JSON.stringify(groups) === JSON.stringify(['Momentum breakout', 'Undercut and rally', 'You hold', 'Index funds', 'Tracking (your shortlist)']), 'focus list order: the list by set-up, held, index funds, tracking');
+    /* the watchlist: filters, sorting, and the market weather table */
+    const tks = () => p.evaluate(() => [...document.querySelectorAll('#tc-focus tr.tc-w')].map((x) => x.dataset.tk));
+    ok(JSON.stringify(await tks()) === JSON.stringify(['BB', 'AHR', 'NOPX', 'ALKS', 'DIS', 'NVDA']), 'the watchlist opens with GO first, then Watch, held, tracking: ' + (await tks()).join(' '));
+    ok(/1 GO, 2 on watch, 2 held, 1 tracking/.test(await txt(p, '#tc-focus')), 'the counts by state are said first');
+    await p.click('[data-tc=fstate][data-v=watch]');
+    ok(JSON.stringify(await tks()) === JSON.stringify(['AHR', 'NOPX']) && /Showing 2 of 6/.test(await txt(p, '#tc-fcount')), 'the Watch button shows only the names on watch');
+    await p.click('[data-tc=fclear]'); await p.selectOption('[data-tcf=vote]', 'Hold');
+    ok(JSON.stringify(await tks()) === JSON.stringify(['ALKS']) && /2 of 7 advance/.test(await txt(p, '#tc-focus')), 'the committee filter shows only names with that vote');
+    await p.selectOption('[data-tcf=vote]', ''); await p.selectOption('[data-tcf=sector]', 'Technology');
+    ok(JSON.stringify(await tks()) === JSON.stringify(['BB']), 'the sector filter works');
+    await p.selectOption('[data-tcf=sector]', ''); await p.selectOption('[data-tcf=source]', 'Entry Scanner'); await p.selectOption('[data-tcf=setup]', 'Undercut and rally');
+    ok(JSON.stringify(await tks()) === JSON.stringify(['AHR', 'NOPX']), 'the source and set-up filters work together');
+    await p.selectOption('[data-tcf=source]', 'Entry Scanner'); await p.click('[data-tc=fstate][data-v=held]');
+    ok(/No name matches these filters/.test(await txt(p, '#tc-focus')), 'filters that match nothing say so');
+    await p.click('[data-tc=fclear]'); await p.click('[data-tc=fsort][data-v=ticker]'); const up = await tks(); await p.click('[data-tc=fsort][data-v=ticker]'); const dn = await tks();
+    ok(up[0] === 'AHR' && dn[0] === 'NVDA', 'a column heading sorts, and a second click turns it round'); await p.click('[data-tc=fsort][data-v=state]');
+    await p.click('[data-tc=view][data-v=market]'); const mk = await txt(p, '#tc-focus');
+    ok(/Turned good/.test(mk) && /Turned bad/.test(mk) && /QQQ 650/.test(mk) && /QQQ 600/.test(mk) && /Treasury yield table publishes a day late/.test(mk), 'the market weather table shows the close against now and says why a signal is not live');
+    ok((await p.locator('#tc-sec tbody tr').count()) === 1 && /up 3/.test(await txt(p, '#tc-sec')) && (await p.locator('#tc-focus tr[data-tk=SPY]').count()) === 1, 'sectors show places gained, and the index funds are there');
+    await p.click('[data-tc=view][data-v=watch]');
     /* the ticket */
     ok(await p.evaluate(() => AQE_TC.state.tk === 'BB' && AQE_TC.state.stopKey === 'day'), 'the ticket opens on the first GO name with the day low as the stop');
     const c0 = await p.evaluate(() => { const c = AQE_TC.calc(Date.now()); return { shares: c.shares, loss: c.loss, entry: c.entry, stop: c.stop, pos: c.pos, next: c.size.next_loss }; });
@@ -228,6 +246,13 @@ const settle = async (p) => { await p.waitForFunction(() => !AQE_TC.state.busy, 
     const { ctx, p } = await page(b, 'ok', st);
     const tiles = await txt(p, '#tc-tiles'), pos = await txt(p, '#tc-pos');
     ok(/Exposure – not totalled: no price for DIS/.test(tiles) && /open profit is not totalled \(no price for DIS\)/.test(pos) && /no price for DIS/.test(pos) && /Total open risk \$/.test(tiles), 'a missing price: a dash with the ticker, and no partial total');
+    await ctx.close();
+  }
+  {
+    const st = JSON.parse(JSON.stringify(ST));
+    st.cockpit.focus.groups.forEach((g) => g.names.forEach((n) => { if (n.ticker === 'BB') n.go[0].stop_hit_iso = '2026-12-18T23:00+08:00'; }));
+    const { ctx, p } = await page(b, 'ok', st);
+    ok(/0 GO, 2 on watch, 1 stopped after a GO/.test(await txt(p, '#tc-focus')) && /GO, stop hit/.test(await txt(p, '#tc-focus tr[data-tk=BB]')) && (await p.evaluate(() => AQE_TC.state.tk)) !== 'BB', 'a GO whose stop was hit is not counted, shown or opened as a live GO');
     await ctx.close();
   }
   {

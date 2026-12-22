@@ -321,18 +321,27 @@ body.tc-on .wrap{max-width:none;padding:0 14px}
 .tc-tile.warnish{border-color:var(--o)}.tc-tile.warnish .v{color:var(--o)}
 .tc-mini{font:600 11px var(--font);border:1px solid var(--border);background:var(--panel2);color:var(--ink);border-radius:8px;padding:2px 7px;cursor:pointer;min-height:24px}
 .tc-mini.sel{border-color:var(--gold);color:var(--goldb)}
-.tc-grid{display:grid;grid-template-columns:204px minmax(0,1fr) 322px;gap:10px;margin-top:10px;align-items:start}
+.tc-grid{display:grid;grid-template-columns:minmax(0,1fr) 322px;gap:10px;margin-top:10px;align-items:start}
 .tc-col{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 10px}
 .tc-col h3{font-size:15px;margin:0 0 4px}
-.tc-flist{margin:0 -4px;padding:0 4px}
+.tc-flist{max-height:560px;overflow:auto}
+.tc-flist table{font-size:12.5px;min-width:820px}.tc-flist td:nth-child(4){min-width:168px}.tc-flist thead th{position:sticky;top:0;background:var(--panel);z-index:1}
+.tc-flist th{padding:4px 6px 6px}.tc-flist th button{font:inherit;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer;min-height:24px}.tc-flist th[aria-sort] button{color:var(--goldb);font-weight:700}
+.tc-flist td small{display:block;font-size:11px;color:var(--mute);line-height:1.3}
+.tc-w{cursor:pointer}.tc-w:hover td{background:var(--hi)}.tc-w.sel td{background:var(--goldd)}.tc-w.sel td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+.tc-w .tk{font:700 13.5px var(--font);color:inherit;background:none;border:0;padding:0;min-height:0;cursor:pointer;text-align:left}
+.tc-fbar{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:flex-end;margin:8px 0}
+.tc-fbar label{flex:1 1 130px;max-width:190px;display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--mute)}.tc-fbar select{min-height:34px;width:100%;font-size:13px;padding:4px 8px}
+.tc-pill{display:inline-block;font:700 10.5px var(--font);border-radius:999px;padding:1px 8px;white-space:nowrap;border:1px solid var(--border);color:var(--mute)}
+.tc-pill.tc-go{margin:0;vertical-align:0}.tc-pill.stopped.tc-go{background:transparent}.tc-pill.go{background:var(--g);border-color:var(--g);color:#06210f}.tc-pill.stopped{border-color:var(--red);color:var(--rfg)}.tc-pill.watch{border-color:var(--gold);color:var(--goldb)}.tc-pill.held{border-color:var(--purple);color:var(--purple)}
+.tc-pill.good{border-color:var(--g);color:var(--gfg)}.tc-pill.bad{border-color:var(--red);color:var(--rfg)}
+.tc-mk tr.tc-turn td{background:var(--hi)}.tc-mk td{font-size:12.5px}.tc-mk td small{display:block;font-size:11px;color:var(--mute);line-height:1.3}
+.tc-mk .grp td{font:600 11px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding-top:12px}
 .tc-fchips{display:flex;flex-wrap:wrap;gap:4px}
 .tc-fchip{font:600 11.5px var(--font);border:1px solid var(--border);background:var(--panel2);color:var(--mute);border-radius:6px;padding:2px 6px;cursor:pointer;min-height:24px}
 .tc-fchip.sel{border-color:var(--gold);color:var(--goldb)}
 .tc-fg{font:600 11px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:10px 0 2px}
 .tc-fnote{font-size:11px;color:var(--faint);margin:0 0 4px;line-height:1.3}
-.tc-f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;width:100%;text-align:left;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-bottom-color:var(--rule);border-radius:6px;padding:4px 5px;cursor:pointer}
-.tc-f:hover{background:var(--hi)}.tc-f.sel{border-color:var(--gold);background:var(--goldd)}
-.tc-f b{font-size:13.5px}.tc-f .p{font:500 12.5px var(--mono);text-align:right}.tc-f .d{font-size:11px;color:var(--mute);grid-column:1/3;display:flex;gap:0 6px;justify-content:space-between;flex-wrap:wrap}.tc-f .d>span{white-space:nowrap}
 .tc-go{font:700 10px var(--font);background:var(--g);color:#06210f;border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:1px}
 .tc-up{color:var(--gfg)}.tc-dn{color:var(--rfg)}
 .tc-at{font-size:11px;color:var(--mute);white-space:nowrap}
@@ -372,8 +381,8 @@ body.tc-on .wrap{max-width:none;padding:0 14px}
 .tc-legend i{display:inline-block;width:22px;height:0;border-top:2px solid var(--goldb);vertical-align:middle;margin-right:5px}
 .tc-legend i.avg{border-top:2px dashed var(--blue)}.tc-legend i.zero{border-top:1px solid var(--faint)}
 .tc-honest{font-size:12.5px;color:var(--mute);margin-top:12px}.tc-honest li{margin:2px 0}
-@media(max-width:1250px){.tc-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tc-grid{grid-template-columns:210px minmax(0,1fr)}.tc-grid>.tc-tk{grid-column:1/3}}
-@media(max-width:800px){.tc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tc-grid{grid-template-columns:minmax(0,1fr)}.tc-grid>.tc-tk{grid-column:auto}.tc-flist{max-height:320px;overflow-y:auto}}
+@media(max-width:1250px){.tc-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:800px){.tc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tc-grid{grid-template-columns:minmax(0,1fr)}}
 /* TC-CSS-END */
 </style>
 </head>
@@ -4191,7 +4200,7 @@ function tcPaperClose(doc,tk,px,at,words){doc=tcClone(doc);const lots=tcOpenLots
 /* ---- the page: state, readers, formatters ---- */
 const TC={tk:null,kind:'market',limit:'',stopKey:'day',typed:'',spread:null,own:false,ownSh:'',tab:'pending',manage:null,moveTo:'',arm:null,
   on:false,   /* the orders switch: OFF on every load, never stored */
-  hide:!!store.get('tc-hide',false),lock:store.get('tc-lock',null),busy:false,msg:'',mmsg:'',seen:null,last:{},sig:'',ix:null,ixOf:null};
+  hide:!!store.get('tc-hide',false),lock:store.get('tc-lock',null),view:'watch',f:Object.assign({state:'',sector:'',setup:'',source:'',vote:'',sort:'state',desc:false},store.get('tc-f',{})),busy:false,msg:'',mmsg:'',seen:null,last:{},sig:'',ix:null,ixOf:null};
 const TC_KEYS=[['day',"Day's low"],['c5','5-minute low'],['c15','15-minute low'],['c30','30-minute low'],['vwap5','VWAP 5-minute'],['premarket','Pre-market low']];
 const tcB=()=>(TRS&&TRS.cockpit&&TRS.cockpit.fund&&TRS.cockpit.focus)?TRS.cockpit:null;
 function tcWhyNoBlock(){
@@ -4281,8 +4290,7 @@ function tcTab(){const el=$('v-cockpit');
     <span style="flex:1"></span><button type="button" class="tbtn" data-tc="hide" id="tc-hide"></button></div>
    <p class="lede" id="tc-head" style="max-width:none"></p><p class="small mute" id="tc-ses" style="margin:4px 0 0"></p><div id="tc-loud"></div>
    <div class="tc-tiles" id="tc-tiles"></div>
-   <div class="tc-grid"><div class="tc-col" id="tc-focus"></div>
-    <div><div class="tc-col tc-pos" id="tc-pos"></div><div class="tc-col" id="tc-tabs" style="margin-top:10px"></div></div>
+   <div class="tc-grid"><div style="min-width:0"><div class="tc-col" id="tc-focus"></div><div class="tc-col tc-pos" id="tc-pos" style="margin-top:10px"></div><div class="tc-col" id="tc-tabs" style="margin-top:10px"></div></div>
     <div class="tc-col tc-tk" id="tc-ticket"></div></div>
    <div class="tc-honest" id="tc-honest"></div>`;
   if(!PPDOC)ppLoad().then(()=>{if((location.hash||'').slice(1)==='cockpit')tcTick()});
@@ -4300,7 +4308,7 @@ const tcSig=()=>[(TRS&&TRS.checked_at_iso)||'',(TRS&&TRS.cockpit&&TRS.cockpit.at
 function tcTick(){if(!$('tc-head'))return;if(tcSig()!==TC.sig){tcPaint();return}tcTop();if(tcB()){tcTicketLive();tcAges()}}
 setInterval(()=>{if(!document.hidden&&(location.hash||'').slice(1)==='cockpit')tcTick()},5000);
 addEventListener('hashchange',()=>{if((location.hash||'').slice(1)==='cockpit')setTimeout(tcPaint,0)});
-function tcDefaultTk(){const b=tcB(),all=b.focus.groups.flatMap(g=>g.names);const go=all.find(n=>(n.go||[]).length),first=all.find(n=>!n.tracking);return(go||first||all[0]||{}).ticker||null}
+function tcDefaultTk(){const b=tcB(),all=b.focus.groups.flatMap(g=>g.names);const go=all.find(n=>(n.go||[]).some(g=>!g.stop_hit_iso)),first=all.find(n=>!n.tracking&&!(n.go||[]).length)||all.find(n=>!n.tracking);return(go||first||all[0]||{}).ticker||null}
 function tcTop(){const sw=$('tc-sw');if(!sw)return;const b=tcB();
   sw.className='tc-sw'+(TC.on?' on':'');sw.setAttribute('aria-pressed',TC.on?'true':'false');sw.textContent=TC.on?'Paper orders: ON':'Paper orders: OFF';
   $('tc-swn').innerHTML=TC.on?'<b style="color:var(--purple)">Buy and Manage now write to your paper book.</b> No broker is connected. Click the switch to turn it off.':'<span class="mute">The ticket only sizes; nothing is written. This switch starts off every time the page loads. Click it to turn paper orders on.</span>';
@@ -4332,16 +4340,73 @@ function tcTiles(b,bk){const t=bk.totals,rk=bk.risk,rem=bk.rem,miss=t.missing.le
    tile('Exposure',miss||tcPct(t.exposure_pct,1),miss?missW:`${tcUsd(t.exposure_usd)} in ${t.positions} paper position${t.positions===1?'':'s'}`),
    tile('Total open risk',t.no_limit?'No limit':tcUsd(t.open_risk_usd),t.no_limit?`${E(t.unstopped.join(', '))} has shares with no stop`:`${t.open_risk_r!=null?t.open_risk_r.toFixed(2)+'R':'–'} · ${tcPct(t.open_risk_pct)} of the account, if every stop fills at its price`,t.no_limit),
    tile('If every stop fills',t.no_limit?'No limit':tcUsdS(t.at_stop_usd),t.no_limit?'a share with no stop has no worst case':`${tcPct(t.at_stop_pct,2,true)} of the account${t.give_back_usd!=null?`; that gives back ${tcUsd(t.give_back_usd)} of open profit`:''}. A gap through a stop loses more.`)].join('')}
-function tcFocus(b,bk){const F=b.focus;
-  const hm=tcWhenT;
-  const row=n=>{const go=(n.go||[]).length,held=n.held?`${n.held.book} ${tcSh(n.held.shares)} sh`:'',tag=held||(n.setup_status?String(n.setup_status).toLowerCase():'');
-    if(n.tracking)return`<button type="button" class="tc-fchip${n.ticker===TC.tk?' sel':''}" data-tc="pick" data-tk="${E(n.ticker)}">${E(n.ticker)}</button>`;
-    const sub=n.price==null?`<span style="color:var(--o)">no price for ${E(n.ticker)}</span>`:`<span><span class="${tcCls(n.change_pct)}">${tcPct(n.change_pct,2,true)}</span> · ${E(hm(n.price_at_iso))}<i class="tc-oldw"> · old</i></span>`;
-    return`<button type="button" class="tc-f${n.ticker===TC.tk?' sel':''}" data-tc="pick" data-tk="${E(n.ticker)}"${n.price!=null?` data-tcat="${E(n.price_at_iso||'')}"`:''}><b>${E(n.ticker)}${go?`<span class="tc-go">GO${go>1?' ×'+go:''}</span>`:''}</b><span class="p tc-pxv">${n.price!=null?trNum(n.price):'–'}</span>
-      <span class="d">${sub}<span>${E(tag)}</span></span></button>`};
-  $('tc-focus').innerHTML=`<h3>Focus list</h3><p class="tc-fnote">${F.priced} of ${F.count} names are priced, read ${E(tcWhenS(b.at_iso))} SGT; the time beside each price is when it was read. Click a name to size it.</p>
+/* ---- the watchlist: one table, filtered and sorted by state, sector, set-up, source and committee vote ---- */
+const TC_STATES=[['go','GO'],['watch','Watch'],['stopped','GO, stop hit'],['held','You hold'],['track','Tracking']];
+const tcStateOf=(n,g)=>n.held?'held':n.tracking?'track':(n.go||[]).length?(n.go.every(g=>g.stop_hit_iso)?'stopped':'go'):'watch';
+const tcVoteOf=n=>n.vote&&n.vote.verdict?n.vote.verdict:'Not reviewed';
+const tcVoteTxt=v=>v&&v.verdict?`${v.verdict}${v.advance!=null&&v.voters?`, ${v.advance} of ${v.voters} advance`:''}`:'Not reviewed';
+/* what a watched name still needs for a GO, from its own levels and the entry its set-up uses */
+function tcNeeds(n){if(n.tracking||n.held)return{txt:'',d:null};const px=n.price,L=n.levels||[],tac=n.tactics||['break'];if(px==null)return{txt:'no price at this check',d:null};
+  const c=[],add=(l,txt)=>c.push({txt,name:l.name,d:Math.abs(l.level/px-1)*100});
+  if(tac.includes('break'))L.filter(l=>l.kind==='break'&&l.level>px).forEach(l=>add(l,`5-minute close above ${trNum(l.level)}`));
+  if(tac.includes('take-back'))L.filter(l=>l.kind==='support').forEach(l=>add(l,l.level<=px?`dip under ${trNum(l.level)}, then back above it`:`5-minute close back above ${trNum(l.level)}`));
+  c.sort((x,y)=>x.d-y.d);return c[0]||{txt:L.length?'already above every level on the list':'no level on the list',d:null}}
+function tcWatchRows(b){const out=[];b.focus.groups.forEach(g=>{if(g.key==='index')return;g.names.forEach(n=>{const st=tcStateOf(n,g),nd=tcNeeds(n);
+  out.push({n,st,sector:n.sector||'Not known',setup:n.setup||(st==='held'?'Held position':'No set-up on the list'),sources:n.sources&&n.sources.length?n.sources:['Not known'],vote:tcVoteOf(n),nd})})});return out}
+const TC_FK={state:r=>[r.st],sector:r=>[r.sector],setup:r=>[r.setup],source:r=>r.sources,vote:r=>[r.vote]};
+const tcPass=(r,f,skip)=>Object.keys(TC_FK).every(k=>k===skip||!f[k]||TC_FK[k](r).includes(f[k]));
+const TC_VO=['Advance','Hold','Skip','Not reviewed'];
+const TC_SORT={ticker:r=>r.n.ticker,state:r=>TC_STATES.findIndex(x=>x[0]===r.st),change:r=>r.n.change_pct==null?null:-r.n.change_pct,needs:r=>r.nd.d,setup:r=>r.setup,sector:r=>r.sector,source:r=>r.sources.join(', '),
+  vote:r=>TC_VO.indexOf(r.vote)*100-((r.n.vote&&r.n.vote.advance)||0)};
+function tcSortRows(R,f){const k=TC_SORT[f.sort]||TC_SORT.state,cmp=(x,y)=>typeof x==='string'?x.localeCompare(y):x-y;
+  return R.slice().sort((a,b)=>{const x=k(a),y=k(b);if(x==null||y==null){if(x!=null)return-1;if(y!=null)return 1}else{const c=cmp(x,y);if(c)return f.desc?-c:c}
+    return TC_SORT.state(a)-TC_SORT.state(b)||a.n.ticker.localeCompare(b.n.ticker)})}
+function tcFocus(b,bk){const M=b.market,el=$('tc-focus'),old=el.querySelector('.tc-flist'),top=old?old.scrollTop:0,mw=M&&(M.now||M.close),turn=M?(M.better||0)+(M.worse||0):0;
+  const tab=(k,t)=>`<button type="button" class="tc-tab${TC.view===k?' sel':''}" data-tc="view" data-v="${k}" aria-pressed="${TC.view===k}">${t}</button>`;
+  el.innerHTML=`<div class="tc-tabs">${tab('watch','Watchlist')}${tab('market','Market weather'+(mw&&mw.word?': '+E(mw.word)+(M.now&&turn?`, ${turn} turned`:''):''))}</div>${TC.view==='market'?tcMarket(b):tcWatch(b)}`;
+  const nw=el.querySelector('.tc-flist');if(nw)nw.scrollTop=top}
+function tcWatch(b){const F=b.focus,f=TC.f,all=tcWatchRows(b),R=tcSortRows(all.filter(r=>tcPass(r,f)),f),hm=tcWhenT;
+  const n=st=>all.filter(r=>r.st===st&&tcPass(r,f,'state')).length,tot=all.filter(r=>tcPass(r,f,'state')).length;
+  const chip=(k,t,c)=>`<button type="button" class="tc-tab${f.state===k?' sel':''}" data-tc="fstate" data-v="${k}" aria-pressed="${f.state===k}">${t} (${c})</button>`;
+  const sel=(k,lab)=>{const cnt={};all.forEach(r=>{if(tcPass(r,f,k))TC_FK[k](r).forEach(v=>{cnt[v]=(cnt[v]||0)+1})});if(f[k]&&!cnt[f[k]])cnt[f[k]]=0;
+    const ks=Object.keys(cnt).sort(k==='vote'?(x,y)=>TC_VO.indexOf(x)-TC_VO.indexOf(y):undefined);
+    return`<label>${lab}<select data-tcf="${k}"><option value="">All</option>${ks.map(v=>`<option value="${E(v)}"${f[k]===v?' selected':''}>${E(v)} (${cnt[v]})</option>`).join('')}</select></label>`};
+  const th=(k,t,c)=>`<th${c?' class="num"':''}${f.sort===k?` aria-sort="${f.desc?'descending':'ascending'}"`:''}><button type="button" data-tc="fsort" data-v="${k}">${t}${f.sort===k?(f.desc?' ▼':' ▲'):''}</button></th>`;
+  const row=r=>{const x=r.n,go=(x.go||[]),live=go.filter(g=>!g.stop_hit_iso),last=(live.length?live:go)[(live.length?live:go).length-1];
+    const what=last?`<span style="white-space:nowrap">GO at ${trNum(last.price)}, stop ${trNum(last.stop)}</span><small>${last.stop_hit_iso?`<b class="tc-dn">stop hit ${E(hm(last.stop_hit_iso))}</b>, GO given ${E(hm(last.at))}`:`${E(hm(last.at))}, ${E(String(last.level_name||last.tactic||'').replace(/ \(yesterday's close\)/,''))} ${trNum(last.level)}`}</small>`
+      :r.st==='held'?`${E(x.held.book)} book, ${tcSh(x.held.shares)} shares`:r.st==='track'?'<span class="mute">not priced by the 5-minute read</span>':`${E(r.nd.txt)}${r.nd.d!=null?`<small>${E(r.nd.name)}, ${r.nd.d.toFixed(1)}% away</small>`:''}`;
+    return`<tr class="tc-w${x.ticker===TC.tk?' sel':''}" data-tc="pick" data-tk="${E(x.ticker)}"${x.price!=null?` data-tcat="${E(x.price_at_iso||'')}"`:''}>
+     <td><button type="button" class="tk" data-tc="pick" data-tk="${E(x.ticker)}">${E(x.ticker)}</button><small>${E(x.name||'')}</small></td>
+     <td><span class="tc-pill ${r.st}${last?' tc-go':''}">${TC_STATES.find(s=>s[0]===r.st)[1]}${go.length>1?' ×'+go.length:''}</span></td>
+     <td class="num">${x.price==null?(r.st==='track'?'–':`<span style="color:var(--o)">no price for ${E(x.ticker)}</span>`):`<span class="tc-pxv">${trNum(x.price)}</span><small><span class="${tcCls(x.change_pct)}">${tcPct(x.change_pct,2,true)}</span> ${E(hm(x.price_at_iso))}<i class="tc-oldw"> old</i></small>`}</td>
+     <td>${what}</td><td>${E(r.setup)}${x.setup_status&&!last?`<small>${E(String(x.setup_status).toLowerCase())}</small>`:''}</td><td>${E(r.sector)}</td><td>${E(r.sources.join(', '))}</td>
+     <td>${E(r.vote)}${x.vote&&x.vote.advance!=null&&x.vote.voters?`<small>${x.vote.advance} of ${x.vote.voters} advance</small>`:''}</td></tr>`};
+  const on=Object.keys(TC_FK).some(k=>f[k]),pr=all.filter(r=>r.st!=='track'),np=pr.filter(r=>r.n.price!=null).length;
+  return`<p class="small" style="margin:0 0 6px"><b>${n('go')} GO, ${n('watch')} on watch, ${n('stopped')?n('stopped')+' stopped after a GO, ':''} ${n('held')} held${n('track')?`, ${n('track')} tracking`:''}.</b> <span class="mute">${np} of ${pr.length} priced, read ${E(tcWhenS(b.at_iso))} SGT. Click a name to size it.</span></p>
    ${F.status!=='OK'?`<div class="warn" style="margin:6px 0;font-size:12px"><b>${E(F.status)}.</b> ${E(F.reason||'')}</div>`:''}
-   <div class="tc-flist">${F.groups.map(g=>`<div class="tc-fg">${E(g.label)} (${g.names.length})</div><p class="tc-fnote">${E(g.note||'')}</p>${g.key==='tracking'?`<div class="tc-fchips">${g.names.map(row).join('')}</div>`:g.names.map(row).join('')||'<p class="tc-fnote">None.</p>'}`).join('')}</div>`}
+   <div class="tc-tabs">${chip('','All',tot)}${TC_STATES.map(([k,t])=>chip(k,t,n(k))).join('')}</div>
+   <div class="tc-fbar">${sel('sector','Sector')}${sel('setup','Set-up')}${sel('source','Source list')}${sel('vote','Committee')}${on?'<button type="button" class="tc-btn" data-tc="fclear">Clear filters</button>':''}<span class="small mute" id="tc-fcount">Showing ${R.length} of ${all.length}</span></div>
+   ${R.length?`<div class="tc-flist"><table><thead><tr>${th('ticker','Stock')}${th('state','State')}${th('change','Price',1)}${th('needs','Trigger')}${th('setup','Set-up')}${th('sector','Sector')}${th('source','Source')}${th('vote','Committee')}</tr></thead><tbody>${R.map(row).join('')}</tbody></table></div>`:'<p class="small">No name matches these filters. Clear one to see more.</p>'}`}
+/* ---- the market weather: the last close against now ---- */
+function tcMarket(b){const M=b.market;if(!M||M.status==='MISSING'||!(M.rows||[]).length)return`<div class="warn"><b>MISSING.</b> ${E((M&&M.reason)||'This check did not carry the market weather.')}</div>`;
+  const day=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}):'',liveH=M.phase==='settle'?'After the close':'Live now';
+  const mask=(r,v)=>r.key==='last5'&&TC.hide&&v?'$'+TC_MASK:v;
+  const pill=g=>g==null?'<span class="tc-pill">Not read</span>':`<span class="tc-pill ${g?'good':'bad'}">${g?'Good':'Bad'}</span>`;
+  const chg={better:'<b class="tc-up">Turned good</b>',worse:'<b class="tc-dn">Turned bad</b>',same:'<span class="mute">No change</span>'};
+  let grp='';const body=M.rows.map(r=>{const h=r.group!==grp?`<tr class="grp"><td colspan="4">${E(grp=r.group)}</td></tr>`:'';
+    return h+`<tr class="${r.change==='better'||r.change==='worse'?'tc-turn':''}"><td><span title="${E(r.rule||'')}">${E(r.label)}</span></td><td>${pill(r.close.good)}<small>${E(mask(r,r.close.value)||'')}${r.close.as_of&&r.close.as_of!==M.close_session?` (as of ${E(day(r.close.as_of))})`:''}</small></td>
+     <td>${r.live.read?pill(r.live.good)+`<small>${E(mask(r,r.live.value)||'')}</small>`:`<span class="mute">Not live</span><small>${E(r.live.why_not||'')}</small>`}</td><td>${chg[r.change]||'<span class="mute">–</span>'}</td></tr>`}).join('');
+  const wd=x=>x&&x.word?`${E(x.word)}<small>${x.met} of ${x.of} good</small>`:'–';
+  const ix=(b.focus.groups.find(g=>g.key==='index')||{names:[]}).names.map(n=>`<tr class="tc-w${n.ticker===TC.tk?' sel':''}" data-tc="pick" data-tk="${E(n.ticker)}"><td><button type="button" class="tk" data-tc="pick" data-tk="${E(n.ticker)}">${E(n.ticker)}</button></td><td class="num">${n.prev_close!=null?trNum(n.prev_close):'–'}</td><td class="num">${n.price!=null?tcPxHtml(n.price,n.price_at_iso):`<span style="color:var(--o)">no price for ${E(n.ticker)}</span>`}</td><td class="num ${tcCls(n.change_pct)}">${tcPct(n.change_pct,2,true)}</td></tr>`).join('');
+  const S=M.sectors||{rows:[]},mv=r=>r.moved==null?'–':r.moved>0?`<span class="tc-up">up ${r.moved}</span>`:r.moved<0?`<span class="tc-dn">down ${-r.moved}</span>`:'<span class="mute">same</span>';
+  const sec=(S.rows||[]).map(r=>`<tr><td>${E(r.name||r.etf)} <span class="mute small">${E(r.etf)}</span></td><td class="num">${r.close_rank_5d??'–'}</td><td class="num">${r.close_rank??'–'}<small class="${tcCls(r.close_chg_pct)}">${tcPct(r.close_chg_pct,2,true)}</small></td><td class="num">${r.rank??'–'}<small class="${tcCls(r.chg_pct)}">${tcPct(r.chg_pct,2,true)}</small></td><td class="num">${mv(r)}</td></tr>`).join('');
+  return`<p class="small" style="margin:0 0 6px" id="tc-mkh"><b>${E(M.headline)}</b> <span class="mute">${M.now?`${M.now.read_live} of ${M.rows.length} signals are live, read ${E(M.at)}. `:''}${E(M.rule||'')}</span></p>
+   ${M.status!=='OK'?`<div class="warn" style="margin:6px 0;font-size:12px"><b>${E(M.status)}.</b> ${E(M.reason||'')}</div>`:''}
+   <div class="scroll tc-mk"><table id="tc-mkt"><thead><tr><th>Signal</th><th>Last close, ${E(day(M.close_session))}</th><th>${liveH}${M.now?', '+E(day(M.session_date)):''}</th><th>Change</th></tr></thead><tbody>
+    <tr><td><b>Weather</b></td><td><b>${wd(M.close)}</b></td><td><b>${wd(M.now)}</b></td><td>${M.now?(M.now.word===M.close.word?'<span class="mute">Same reading</span>':'<b>Reading changed</b>'):'<span class="mute">–</span>'}</td></tr>${body}</tbody></table></div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:14px">
+    <div class="scroll tc-mk"><b class="small">Index funds</b><table><thead><tr><th>Fund</th><th class="num">Close before</th><th class="num">Last price</th><th class="num">Change</th></tr></thead><tbody>${ix}</tbody></table></div>
+    <div class="scroll tc-mk"><b class="small">Sectors, ranked 1 to 11</b>${S.reason?`<p class="tc-fnote">${E(S.reason)}</p>`:''}<table id="tc-sec"><thead><tr><th>Sector</th><th class="num">5 days</th><th class="num">Last close, day</th><th class="num">${liveH}</th><th class="num">Places</th></tr></thead><tbody>${sec}</tbody></table></div></div>`}
 function tcPos(b,bk){const R=bk.rows,t=bk.totals;
   let head;if(!R.length)head='No paper position is open.';
   else head=`${R.length} paper position${R.length===1?' is':'s are'} open: `+(t.missing.length?`open profit is not totalled (no price for ${t.missing.join(', ')}).`:`open profit ${tcUsdS(t.open_pnl_usd)}${t.open_pnl_pct!=null?` (${tcPct(t.open_pnl_pct,2,true)} of the account)`:''}.`)
@@ -4417,7 +4482,7 @@ function tcPick(tk,go,quiet){if(!tk)return;const b=tcB(),nm=tcIx()[tk]||{},ses=t
   if(TC.kind==='limit'&&nm.price!=null)TC.limit=String(nm.price);
   if(go&&go.stop!=null){TC.stopKey='typed';TC.typed=String(go.stop)}
   if(!quiet){TC.built=null;tcPaint()}}
-function tcTicketBuild(){const b=tcB(),tk=TC.tk,el=$('tc-ticket');if(!tk){el.innerHTML='<h3>Ticket</h3><p class="small mute">Click a name in the focus list.</p>';return}
+function tcTicketBuild(){const b=tcB(),tk=TC.tk,el=$('tc-ticket');if(!tk){el.innerHTML='<h3>Ticket</h3><p class="small mute">Click a name in the watchlist.</p>';return}
   TC.built=tk;
   el.innerHTML=`<h3>Ticket <span class="trp" style="border:1px solid var(--purple);color:var(--purple);vertical-align:2px">PAPER</span></h3>
    <div><b style="font-size:20px">${E(tk)}</b> <span class="trp trp-green" style="vertical-align:3px">LONG</span> <span class="small mute" id="tc-t-name"></span></div>
@@ -4442,7 +4507,7 @@ function tcTicketBuild(){const b=tcB(),tk=TC.tk,el=$('tc-ticket');if(!tk){el.inn
 function tcTicketStatic(){const nm=tcIx()[TC.tk]||{},el=$('tc-t-lv');if(!el)return;
   $('tc-t-name').textContent=[nm.name,nm.setup?`${nm.setup}${nm.setup_status?' ('+String(nm.setup_status).toLowerCase()+')':''}`:nm.groupLabel].filter(Boolean).join(' · ');
   const lv=(nm.levels||[]).map(l=>`<span>${E(l.name)} <b>${trNum(l.level)}</b></span>`).join('');
-  const go=(nm.go||[]).map((g,i)=>`<div class="small" style="margin-top:4px;border-left:3px solid var(--g);padding-left:8px"><b>GO</b> ${E(g.text||'')} ${g.stop!=null?`<button type="button" class="tc-mini" data-tc="gostop" data-i="${i}">Use this stop (${trNum(g.stop)})</button>`:''}</div>`).join('');
+  const go=(nm.go||[]).map((g,i)=>`<div class="small" style="margin-top:4px;border-left:3px solid var(--g);padding-left:8px"><b>GO</b> ${E(g.text||'')} ${g.stop_hit_iso?`<b class="tc-dn">Stop hit ${E(tcWhenT(g.stop_hit_iso))}.</b> `:''}${g.stop!=null?`<button type="button" class="tc-mini" data-tc="gostop" data-i="${i}">Use this stop (${trNum(g.stop)})</button>`:''}</div>`).join('');
   el.innerHTML=(lv?`<div class="tc-lv">${lv}</div>`:'')+go}
 function tcSet(id,html){const el=$(id);if(el&&el.innerHTML!==html)el.innerHTML=html}
 function tcTicketLive(){const el=$('tc-buy');if(!el||!TC.tk)return;const b=tcB(),ms=Date.now(),c=tcCalc(ms);if(!c)return;
@@ -4517,6 +4582,10 @@ document.addEventListener('click',e=>{const x=e.target&&e.target.closest&&e.targ
   if(k==='hide'){TC.hide=!TC.hide;store.set('tc-hide',TC.hide);TC.built=null;tcPaint();return}
   if(!b)return;
   if(k==='lock'){TC.lock=x.dataset.v==='follow'?null:x.dataset.v;store.set('tc-lock',TC.lock);tcPaint();return}
+  if(k==='view'){TC.view=x.dataset.v;tcFocus(b,tcBook());tcAges();return}
+  if(k==='fstate'||k==='fsort'||k==='fclear'){const f=TC.f,v=x.dataset.v;
+    if(k==='fstate')f.state=v;else if(k==='fclear')Object.assign(f,{state:'',sector:'',setup:'',source:'',vote:''});else if(f.sort===v)f.desc=!f.desc;else{f.sort=v;f.desc=false}
+    store.set('tc-f',f);tcFocus(b,tcBook());tcAges();return}
   if(k==='pick'){const nm=tcIx()[x.dataset.tk]||{},go=e.target.closest('.tc-go')&&(nm.go||[])[0];tcPick(x.dataset.tk,go||null);return}
   if(k==='tab'){TC.tab=x.dataset.v;tcTabs(b,tcBook());tcAges();return}
   if(k==='manage'){TC.manage=TC.manage===x.dataset.tk&&x.textContent!=='Manage'?null:x.dataset.tk;TC.mmsg='';TC.arm=null;TC.moveTo='';tcPos(b,tcBook());tcAges();return}
@@ -4525,7 +4594,8 @@ document.addEventListener('click',e=>{const x=e.target&&e.target.closest&&e.targ
   if(k==='own'){TC.own=x.dataset.v==='1';TC.msg='';tcTicketLive();if(TC.own)$('tc-i-own').focus();return}
   if(k==='gostop'){const g=((tcIx()[TC.tk]||{}).go||[])[+x.dataset.i];if(g&&g.stop!=null){TC.stopKey='typed';TC.typed=String(g.stop);$('tc-i-typed').value=TC.typed;TC.msg='';tcTicketLive()}return}
   if(k==='buy'){tcBuy();return}});
-document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('#v-cockpit input[data-tc=stop]')&&x.checked){TC.stopKey=x.value;TC.msg='';tcTicketLive();if(x.value==='typed')$('tc-i-typed').focus()}});
+document.addEventListener('change',e=>{const x=e.target;if(x&&x.matches&&x.matches('#v-cockpit select[data-tcf]')){TC.f[x.dataset.tcf]=x.value;store.set('tc-f',TC.f);tcFocus(tcB(),tcBook());tcAges();return}
+  if(x&&x.matches&&x.matches('#v-cockpit input[data-tc=stop]')&&x.checked){TC.stopKey=x.value;TC.msg='';tcTicketLive();if(x.value==='typed')$('tc-i-typed').focus()}});
 document.addEventListener('input',e=>{const x=e.target,id=x&&x.id;if(!id||!id.startsWith('tc-i-'))return;
   if(id==='tc-i-limit')TC.limit=x.value;else if(id==='tc-i-typed'){TC.typed=x.value;TC.stopKey='typed'}else if(id==='tc-i-spread')TC.spread=x.value;else if(id==='tc-i-own')TC.ownSh=x.value;else if(id==='tc-i-move'){TC.moveTo=x.value;return}
   TC.msg='';tcTicketLive()});

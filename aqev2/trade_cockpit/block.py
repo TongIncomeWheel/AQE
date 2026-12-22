@@ -11,6 +11,8 @@ a real broker, and nothing here writes paper.json.
 """
 from __future__ import annotations
 
+import json
+import re
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -106,6 +108,62 @@ def focus_name(tk: str, ses: dict, now: datetime, src: dict, base: dict | None =
     return out
 
 
+SECTOR_WORDS = {"Healthcare": "Health Care", "Financial Services": "Financials", "Communication": "Communication Services", "Basic Materials": "Materials",
+                "Consumer Cyclical": "Consumer Discretionary", "Consumer Defensive": "Consumer Staples"}
+
+
+def _stop_hit(sig: dict, bars: list | None) -> str | None:
+    """When a finished 5-minute candle AFTER the GO first traded at or under the GO's own stop (None = it has not): a stopped GO must not
+    read as a live one on the watchlist."""
+    try:
+        t0, stop = datetime.fromisoformat(sig["bar_end_iso"]), float(sig["stop"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return next((_iso(b["t"] + timedelta(minutes=5)) for b in bars or [] if b["t"] >= t0 and b["l"] <= stop), None)
+
+
+def load_facts(dist: Path) -> dict:
+    """{ticker: {sector, name, vote}} for the watchlist's filters, from the last committee run (dist/aic.json): the names you hold and your
+    shortlist are not on the Execution List, so their sector and vote come from there. Unreadable = {} and the page says "not known"."""
+    try:
+        a = json.loads((Path(dist) / "aic.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+    out = {}
+    for n in a.get("names") or []:
+        if n.get("ticker"):
+            out[n["ticker"]] = {"sector": n.get("sector"), "name": n.get("name"), "vote": {
+                "verdict": str(n.get("verdict") or "").capitalize() or None, "advance": (n.get("counts") or {}).get("ADVANCE"), "voters": n.get("voters"), "session": a.get("session")}}
+    return out
+
+
+def _tags(tk: str, entry: dict | None, fact: dict | None, tracked: bool, held_from: str | None = None) -> dict:
+    """The watchlist's filter fields for one name: sector, the lists it came from, and the committee's vote. entry = its Execution List row."""
+    e, f = entry or {}, fact or {}
+    rd = e.get("reads") or {}
+    src = []
+    if entry and e.get("on_his_rules", (e.get("source") or "His rules") != "Committee pick"):
+        src.append("Entry Scanner")
+    if rd.get("daily_scan") == "on the Daily Scan":
+        src.append("Daily Scan")
+    if rd.get("trendscan") == "on TrendScan":
+        src.append("TrendScan")
+    if e.get("committee_pick"):
+        src.append("Committee pick")
+    if tracked:
+        src.append("Your shortlist")
+    if held_from:
+        src.append(held_from)
+    vote = None
+    m = re.match(r"(ADVANCE|HOLD|SKIP)(?: \((\d+) of (\d+) advance\))?", str(rd.get("committee") or ""))
+    if m:   # the vote the list itself was built with
+        vote = {"verdict": m.group(1).capitalize(), "advance": int(m.group(2)) if m.group(2) else None, "voters": int(m.group(3)) if m.group(3) else None}
+    elif not entry or "committee" not in rd:
+        vote = f.get("vote")
+    sec = e.get("sector") or f.get("sector")
+    return {"sector": SECTOR_WORDS.get(sec, sec), "sources": src, "vote": vote}
+
+
 def _levels(n: dict) -> list:
     return ([{"kind": "break", "name": b["name"], "level": b["level"]} for b in n.get("breaks") or []]
             + [{"kind": "support", "name": x["name"], "level": x["level"]} for x in n.get("supports") or []])
@@ -113,7 +171,8 @@ def _levels(n: dict) -> list:
 
 def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_doc: dict | None, paper_info: dict, held_book: dict | None,
           quotes: dict, daily: dict, bars: dict, pre_bars: dict, signals: dict | None, pushes: dict | None, shortlist: dict | None,
-          real_positions: list | None, prev: dict | None, adr: dict | None = None, cfg: dict | None = None, root: Path | None = None) -> dict:
+          real_positions: list | None, prev: dict | None, adr: dict | None = None, cfg: dict | None = None, root: Path | None = None,
+          facts: dict | None = None, weather: dict | None = None) -> dict:
     """quotes = {ticker: {price, date, prev_close, at_iso, from}} (the monitor's own read of the held names; None = no price);
     daily = {ticker: finished daily bars [{d, h, l, c}]}; bars / pre_bars = {ticker: this session's FINISHED regular / pre-market
     5-minute bars}; adr = {ticker: {pct, as_of}} read once a session for the names with no daily bars in hand; prev = the last block."""
@@ -213,7 +272,8 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
     for x in ((signals or {}).get("items") or []):
         if x.get("go") and (signals or {}).get("session_date") == ph.get("session_date"):
             go_of.setdefault(x["ticker"], []).append({"id": x["id"], "tactic": x.get("tactic"), "level": x.get("level"), "level_name": x.get("level_name"),
-                                                      "price": x.get("price"), "stop": x.get("stop"), "at": x.get("at"), "bar_end_iso": x.get("bar_end_iso"), "text": x.get("text")})
+                                                      "price": x.get("price"), "stop": x.get("stop"), "at": x.get("at"), "bar_end_iso": x.get("bar_end_iso"), "text": x.get("text"),
+                                                      "stop_hit_iso": _stop_hit(x, (bars or {}).get(x["ticker"]))})
     pm_prev = ((prev or {}).get("premarket_levels") or {}) if same else {}
     pm_now = {tk: _pm_range(b) for tk, b in (pre_bars or {}).items() if b}
     pm_all = {**pm_prev, **{k: v for k, v in pm_now.items() if v}}
@@ -229,6 +289,10 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
                 "prev_close": prev_close if prev_close is not None else (q.get("prev_close") or (adr.get(tk) or {}).get("prev_close"))}
 
     groups, seen = [], set()
+    facts = facts or {}
+    entry_of = {n["ticker"]: n for n in (el or {}).get("names") or []}
+    tracked = {x.get("t") for x in (shortlist or {}).get("items") or []}
+    tags = lambda tk, held_from=None: _tags(tk, entry_of.get(tk), facts.get(tk), tk in tracked, held_from)   # noqa: E731
     fstat, fwhy = "OK", None
     if el is None:
         fstat, fwhy = "MISSING", f"tonight's Execution List is not on the desk ({el_why or 'not built'}): the focus list shows only what you hold, the index funds and your shortlist"
@@ -246,19 +310,19 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
             for n in ns:
                 seen.add(n["ticker"])
                 g["names"].append(focus_name(n["ticker"], ses, now, src(n["ticker"], n.get("yc"), {"price": n.get("close"), "date": el.get("session")}),
-                                             {"name": n.get("name"), "sector": n.get("sector"), "setup": (n.get("setup") or {}).get("name"), "setup_status": (n.get("setup") or {}).get("status"),
+                                             {"name": n.get("name"), **tags(n["ticker"]), "setup": (n.get("setup") or {}).get("name"), "setup_status": (n.get("setup") or {}).get("status"),
                                               "tactics": n.get("tactics"), "buy": n.get("buy"), "levels": _levels(n), "range": n.get("range"), "go": go_of.get(n["ticker"]) or [],
                                               **({"source": n.get("source"), "committee": (n.get("committee_pick") or {}).get("text"), "no_level": n.get("no_level")} if "source" in n else {})}))
             groups.append(g)
     hold = {"key": "held", "label": "You hold", "note": "the paper book, then the journal's real positions (read only)", "names": []}
     for tk, lots in sorted(by_tk.items()):
         seen.add(tk)
-        hold["names"].append(focus_name(tk, ses, now, src(tk), {"held": {"book": "paper", "shares": sum(float(x["shares"]) for x in lots)}, "levels": [], "go": []}))
+        hold["names"].append(focus_name(tk, ses, now, src(tk), {"name": (entry_of.get(tk) or facts.get(tk) or {}).get("name"), **tags(tk, "Paper book"), "held": {"book": "paper", "shares": sum(float(x["shares"]) for x in lots)}, "levels": [], "go": []}))
     for p in real_positions or []:
         tk = p.get("ticker")
         if tk and tk not in seen:
             seen.add(tk)
-            hold["names"].append(focus_name(tk, ses, now, src(tk), {"held": {"book": "real", "shares": p.get("shares")}, "levels": [], "go": []}))
+            hold["names"].append(focus_name(tk, ses, now, src(tk), {"name": (entry_of.get(tk) or facts.get(tk) or {}).get("name"), **tags(tk, "Trade journal"), "held": {"book": "real", "shares": p.get("shares")}, "levels": [], "go": []}))
     if hold["names"]:
         groups.append(hold)
     idx = {"key": "index", "label": "Index funds", "note": "the market today", "names": []}
@@ -269,7 +333,7 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
     sl = [x for x in ((shortlist or {}).get("items") or []) if x.get("t") and x["t"] not in seen]
     if sl:
         groups.append({"key": "tracking", "label": "Tracking (your shortlist)", "note": cfg["focus"]["tracking_note"],
-                       "names": [{"ticker": x["t"], "name": x.get("name"), "price": None, "price_at_iso": None, "price_from": None, "price_reason": "tracking: not priced by the 5-minute read",
+                       "names": [{"ticker": x["t"], "name": x.get("name"), **tags(x["t"]), "price": None, "price_at_iso": None, "price_from": None, "price_reason": "tracking: not priced by the 5-minute read",
                                   "prev_close": None, "change_pct": None, "adr_pct": None, "stops": [], "levels": [], "go": [], "tracking": True} for x in sl]})
     elif shortlist is None:
         groups.append({"key": "tracking", "label": "Tracking (your shortlist)", "note": "the shortlist file is not on the desk at this check", "names": []})
@@ -280,6 +344,10 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
     out["focus"] = {"status": fstat, "reason": fwhy, "groups": groups, "count": sum(len(g["names"]) for g in groups), "priced": sum(1 for g in groups for n in g["names"] if n.get("price") is not None)}
     if fwhy:
         loud.append(fwhy)
+    # ---- the market weather table: the last close against now (weather_table.py)
+    out["market"] = weather or {"status": "MISSING", "reason": "the market weather was not handed to the Cockpit at this check", "rows": []}
+    if weather and weather.get("status") == "MISSING":
+        loud.append(f"the market weather table: {out['market'].get('reason')}")
     # ---- activity: the session's pushes and every paper-book event
     act = [{"at_iso": x.get("at"), "kind": {"go": "GO", "held_book": "Held book", "premarket": "Premarket", "alarm": "ALARM"}.get(x.get("kind"), x.get("kind")), "text": x.get("text")}
            for x in ((pushes or {}).get("items") or [])]

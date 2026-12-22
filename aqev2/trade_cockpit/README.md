@@ -18,6 +18,7 @@ Every rule lives in the Python engine, not on the page. The page runs JavaScript
 | `config.json` | Settings: risk (1R normal, half reduced, 10-point curve), reminders (3 trades a day, 3 at risk), the fee schedules, the spread allowance, entry and manage limits, the rule set for the suggestion line, the index funds. The 1R and the account are NOT here: they are read, read only, from `aegis/plugin/aegis-core/config/aegis_fund.md` |
 | `engine.py` | Pure functions: `size` (the whole loss at the stop: distance, spread, both fees; rounded down; refused when one share is over), `fee`, `breakeven`, `stop_choices` (day's low; last FINISHED 5, 15, 30-minute candle; last finished candle under VWAP; pre-market low; typed), `session_at` (New York rules, Singapore display, holidays and early closes from `triggers/common.py`, refuses past the calendar), `position_row` / `lots_view` (R from the ORIGINAL stop), `totals`, `reminders`, `closed_r`, `risk_mode`, `review_entry`, `suggestion` |
 | `paperbook.py` | What one click does to the paper book: `enter`, `trim` (the stop gets smaller first), `move_stop`, `to_breakeven`, `close_all`, and `check_trade` (the engine's own read of every Cockpit trade at the monitor's next check) |
+| `weather_table.py` | The Market weather view (PM, 22 Dec 2026): every Weather check at the last close against now, what turned, index funds, and the 11 sectors' places then and now. No new rule and no new data call; a check that is not live says why |
 | `block.py` | The `cockpit` block the 5-minute monitor writes into `triggers_status.json`: tiles, positions with the suggestion line, pending paper stops, the focus list with each name's stop choices and 20-day average daily range, activity, the closed-trade R curve |
 | `broker.py` | One small interface (`positions, orders, place_bracket, place_order, amend, cancel, fills`) and `PretendBroker`, which keeps its book in the paper book's shape and can be told to fill, part-fill, not fill, drop the connection or load positions slowly |
 | `orders.py` | `Cockpit`: the order logic against that interface (review, enter as a bracket, trim, move stop, breakeven, close all, the watchdog). Used by the tests now and by phase B later; the page does not call it |
@@ -42,6 +43,9 @@ A trim is its own CLOSED record (`trim_of` = the lot's id), so the paper book's 
 - The Python engine cannot sit in a static page's click path: the mirror refuses at the click, the engine reads the trade 5 minutes later.
 - The risk lock (Follow results / Lock 1R / Lock half) lives in the browser; the monitor's block always shows the curve's own answer.
 - Long only on the page. Not built: live orders, any broker connection, waiting entries, shorting on the page, leveraged-fund columns, options.
+- The watchlist (PM, 22 Dec 2026) replaced the grouped focus list: one table filtered and sorted by state, sector, set-up, source list and
+  committee vote. States: GO, Watch (on the Execution List), GO stop hit (a later 5-minute candle traded at or under the GO's own stop), You
+  hold, Tracking (your shortlist, not priced). Sector and vote of held and shortlist names come from the last committee run.
 - Committee picks (PM, 21 Dec 2026) are on the Execution List as their own source, so they are in the focus list as their own group
   ("Committee pick", with the count, their levels and the same stop choices as any list name).
 - Shortlist names are listed as tracking and are not priced by the monitor: type the entry and the stop to size one (it cannot be written).
