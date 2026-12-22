@@ -344,8 +344,10 @@ def test_book_buy_levels_come_from_two_places_and_every_stock_carries_its_gate_a
         if t.get("cand"):     # a ticked name's own module level (PM, 7 Dec): only on a shortlisted stock
             assert stocks[t["ticker"]]["shortlisted"], t["ticker"]
             continue
-        for src in t["sources"]:      # a buy level is an Entry Scanner set-up, a voice on ADVANCE, or the open check: nothing else
-            assert src.startswith("Entry Scanner") or (src.startswith("AIC") and "(advance)" in src) or src.startswith("Daily Scan open rebound"), src
+        # a buy level is an Entry Scanner set-up, a voice on ADVANCE, or the open check: nothing else. A merged level lists every source that wrote it,
+        # so a holding voice may sit beside the set-up that brought the level in (the test read every source before 18 Dec and failed on such merges)
+        assert any(src.startswith("Entry Scanner") or (src.startswith("AIC") and "(advance)" in src) or src.startswith("Daily Scan open rebound")
+                   for src in t["sources"]), t["sources"]
     for tk, s in stocks.items():
         assert {"group", "theme", "rs"} <= set(s["gate"]) and {"odds", "committee", "ts"} <= set(s["evidence"]) and {"advance", "rebound"} <= set(s["exempt"]), tk
     for tk, s in stocks.items():
@@ -388,10 +390,11 @@ def test_history_records_ready_to_go_with_the_checks_and_carries_across_runs():
 
 
 def test_go_checks_say_why_a_name_is_not_clean():
-    book = _book_one(stop=80.0)         # the nearest stop is 20% below: too wide for the 8% cap
+    book = _book_one(stop=80.0)         # the nearest stop is 20% below: reported, never a gate (FUNNEL.md row 16)
     met = {"a1": {"state": "MET", "label": "MET", "price": 106.0, "dist_pct": -6.0}, "w1": {"state": "NOT_YET"}}
     r = tier.stock_state(book["stocks"][0], book["triggers"], met, False)
-    assert r["word"] == "Met, not clean" and r["checks"]["extension"]["ok"] is False and r["checks"]["stop"]["ok"] is False and "over the 8% cap" in r["checks"]["stop"]["text"]
+    assert r["word"] == "Met, not clean" and r["checks"]["extension"]["ok"] is False and r["checks"]["stop"]["ok"] is True and r["checks"]["stop"]["text"] == "stop 80.00, 24.5% away"
+    assert r["reason"].startswith("already 6.0% above")
 
 
 def test_gate_uses_the_finest_desk_wide_measure_first():

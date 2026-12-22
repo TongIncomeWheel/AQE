@@ -16,6 +16,7 @@ from common import add_sessions
 import sources as S
 
 LIVE = {"qqq_daily", "qqq_5d", "vix"}
+_INTRADAY = ("up4", "ratio5", "nh", "a40", "a50", "hilo", "rsp", "smh", "hyg")   # read live from breadth and fund prices since 17 Dec (live_market.INTRADAY)
 
 
 def _f(m, i=1):
@@ -151,7 +152,10 @@ def build():
                           "value": rec["value"], "final": True, "as_of": rec["as_of"], "note": "from the last data refresh"}
         recs.append(rec)
     info = {"status": "OK" if not problems else "PARTIAL", "reason": None if not problems else "missing from the Weather reading: " + "; ".join(problems),
-            "session": ses, "count": len(recs), "note": f"{sum(1 for r in recs if r['cadence'] == 'live')} checks are read live every 5 minutes, {sum(1 for r in recs if r['cadence'] == 'daily')} once a day from the last data refresh."}
+            "session": ses, "count": len(recs),
+            "note": (f"{sum(1 for r in recs if r['cadence'] == 'live' or r['key'] in _INTRADAY)} checks are read live on every price check while the market is open "
+                     f"(QQQ, the VIX, breadth and the fund gaps: live_market.py), {sum(1 for r in recs if r['cadence'] == 'daily' and r['key'] not in _INTRADAY)} "
+                     "once a day from the last data refresh, each saying why.")}
     return info, {"nums": numbers(d), "as_of": w.get("date") or ses, "word": w1.get("word"), "passed": w1.get("passed"), "known": w1.get("known"), "headline": w1.get("headline"),
                   "checks": recs, "at_build_items": items}
 

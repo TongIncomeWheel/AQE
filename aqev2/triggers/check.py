@@ -73,7 +73,7 @@ def trigger_id(t: dict) -> str:
 def _label(role: str, state: str) -> str:
     if state == "MET":
         return {"acts": "MET", "wrong": "INVALIDATED", "block": "ACTIVE: do not chase", "target": "REACHED", "market": "MET"}.get(role, "MET")
-    return {"NOT_YET": "Not yet", "NEAR": "Near", "AWAITING_CLOSE": "Through it now: the close confirms", "PARTIAL": "Price through; the scanner's own entry test is not met",
+    return {"NOT_YET": "Not yet", "NEAR": "Near", "AWAITING_CLOSE": "Through it now (intraday: a GO does not wait for the close)", "PARTIAL": "Price through; the scanner's own entry test is not met",
             "EXPIRED": "Expired", "MANUAL": "Manual check", "STATIC": "Noted", "NO_QUOTE": "No price: not checked", "SKIPPED": "Skip: it opened too high", "OPEN_OK": "Opened under the skip line: not skipped",
             "ALREADY_THROUGH": "Already above the buy point before today: not a fresh breakout", "UNDERCUT": "Undercut now: reclaim pending", "NEVER_UNDERCUT": "Never undercut: no set-up today"}[state]
 
@@ -133,7 +133,7 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
             thru = False
             out["pending_from"] = t["active_from"]
         out["dist_pct"] = round(((lvl - price) if above else (price - lvl)) / price * 100, 2)
-        # a buy point the stock had already closed above when the book was built is not a fresh breakout (PM, 4 Dec); it re-arms only after a close back under it
+        # a buy point the stock had already closed above when the book was built is not a fresh breakout (FUNNEL.md row 19: desk default, no PM ruling); it re-arms only after a close back under it
         tb = t.get("through_at_build") if role == "acts" and above else None
         if tb:
             if prev and prev.get("rearm_after"):
@@ -145,7 +145,7 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
         unr = role == "acts" and kind == "close_above" and t.get("setup_family") == "unr"
         pull = role == "acts" and kind == "price_below"
         if pull and not pending:
-            # THE PULLBACK LEVEL (PM, 11 Dec: "clean up the stray GOs"): a trade under the level is not the entry; the BOUNCE is. Under it now = UNDERCUT
+            # THE PULLBACK LEVEL (FUNNEL.md row 33: the PM asked, 11 Dec, "clean up the stray GOs"; this rule is the desk's answer, no PM ruling on it): a trade under the level is not the entry; the BOUNCE is. Under it now = UNDERCUT
             # (Ready: waiting for the bounce); traded under it today (or closed under it yesterday) and back above it now = the entry, read live, the close
             # confirms. On 10 Dec the old rule (a touch is the entry) lit 22-30 GOs on a -2.9% day and none held at the close.
             pc = q.get("prev_close")
@@ -158,8 +158,8 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
             elif 0 < out["dist_pct"] <= NEAR_PCT:
                 out["state"] = "NEAR"
         elif unr and not pending:
-            # UNDERCUT AND RALLY (PM, 4 Dec): triggered by a RECLAIM, which can happen inside one session. Undercut = yesterday's close or today's low under the
-            # level; reclaim = the price back above it. Read live on every check (never a snapshot of the last close); the close confirms, it is not a condition.
+            # UNDERCUT AND RALLY (desk default, no PM ruling; read intraday per FUNNEL.md row 14, PM 18 Dec): triggered by a RECLAIM, which can happen inside one session. Undercut = yesterday's close or today's low under the
+            # level; reclaim = the price back above it. Read live on every check (never a snapshot of the last close); GO is intraday (FUNNEL.md row 14); the close is not a condition.
             pc = q.get("prev_close")
             out["low"], out["prev_close"] = round(lo, 2), (round(float(pc), 2) if pc is not None else None)
             if price <= lvl:
@@ -176,7 +176,7 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
                 thru = False   # under the level now, but no close under it yet: not re-armed
             if above and not tb and q.get("open") and qd == ctx["session_date"] and float(q["open"]) > lvl:
                 out["gap_open"] = {"open": round(float(q["open"]), 2), "gap_pct": round((float(q["open"]) / float(q["prev_close"]) - 1) * 100, 1) if q.get("prev_close") else None}
-            # VOLUME NEVER HOLDS A CROSS (PM, 4 Dec): where the source set a multiple, the pace is measured and shown (a light volume is a warning on the tile),
+            # VOLUME NEVER HOLDS A CROSS (FUNNEL.md row 15: PM, 18 Dec 00:19, "Just report the volume"): where the source set a multiple, the pace is measured and shown (a light volume is a warning on the tile),
             # but it never stops a level from being met. Volume is always relative: volume so far / (30-day average x the share of a typical day gone by),
             # whatever the source's own wording ("the day before" for the Entry Scanner's VCP and High tight flag).
             if t.get("vol_mult"):
@@ -197,14 +197,18 @@ def evaluate(t: dict, q: dict | None, ctx: dict, prev: dict | None = None) -> di
                 out["state"] = "NEAR"
             # a level met earlier stays met: a close above is a fact once made; an intraday touch holds for that session
             if prev and prev.get("met_session") and out["state"] != "MET" and not tb:
-                if closing or prev["met_session"] == ctx["session_date"]:
+                if role == "wrong" and closing and not above and ctx["phase"] == "closed" and qd and qd > prev["met_session"] and price > lvl:
+                    # RE-ARM ON RECLAIM (PM, 17 Dec): a wrong-if level broken on an earlier close is cleared by a LATER session's close back above it.
+                    # The level is live again (a new close under it breaks it again); the name goes back on watch, said in words.
+                    out["reclaimed_close"], out["broke_session"] = qd, prev["met_session"]
+                elif closing or prev["met_session"] == ctx["session_date"]:
                     out["state"], out["first_met_at"], out["met_session"] = "MET", prev.get("first_met_at"), prev["met_session"]
                     out["now_through"] = bool(thru)
             if out["state"] == "MET" and "first_met_at" not in out:
                 when = f"the close of {q.get('date') or ctx['session_date']}" if (kind.startswith("close_") and ctx["phase"] == "closed") else ctx["checked_at"]
                 out["first_met_at"] = (prev or {}).get("first_met_at") if (prev or {}).get("met_session") else when
                 out["met_session"] = (prev or {}).get("met_session") or ctx["session_date"]
-        # a live trade through a close-based level is GO now (PM, 4 Dec); remember when it was first seen this session, so a fall back under reads "back under"
+        # a live trade through a close-based level is GO now (FUNNEL.md row 14: PM, 18 Dec 00:18); remember when it was first seen this session, so a fall back under reads "back under"
         if out["state"] == "AWAITING_CLOSE" or ((unr or pull) and out["state"] == "MET"):
             same = prev and prev.get("thru_session") == ctx["session_date"]
             out["thru_session"], out["first_thru_at"] = ctx["session_date"], prev["first_thru_at"] if same else ctx["checked_at"]
@@ -261,6 +265,6 @@ def summarise(book: dict, status: dict) -> dict:
     man = sum(v for (r, s), v in c.items() if s == "MANUAL")
     n_stocks_met = sum(1 for v in stocks.values() if v["state"] == "MET")
     head = (f"{met} of {n_acts} buy levels are confirmed by a close, on {n_stocks_met} of {len(stocks)} stocks; {inv} wrong-if level{'s are' if inv != 1 else ' is'} hit; "
-            f"{near} more are within {NEAR_PCT}% of a level or through it now (the close confirms); {man} are manual checks.")
+            f"{near} more are within {NEAR_PCT}% of a level or through it now (intraday); {man} are manual checks.")
     return {"headline": head, "acts_total": n_acts, "acts_met": met, "wrong_hit": inv, "near": near, "manual": man,
             "stocks_met": n_stocks_met, "stocks_total": len(stocks), "stocks": stocks}

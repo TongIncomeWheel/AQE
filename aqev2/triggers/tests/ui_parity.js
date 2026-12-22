@@ -30,8 +30,8 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     const DIST = path.resolve(__dirname, '..', '..', 'dist');   /* the page and its data files are served straight from disk (no local server needed) */
     await p.route('http://aqe.local/**', (r) => { const f = path.join(DIST, new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
     await p.route('**/raw.githubusercontent.com/**', (r) => r.abort());
-    await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
-    await p.goto('http://aqe.local/index.html#triggers');
+    await p.route(/\/(live|triggers)_status\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
+    await p.goto('http://aqe.local/index.html#trig-levels');
     await p.waitForSelector('#trb-board', { timeout: 8000 });
     await p.waitForTimeout(1200);
     if (scen === 'real') {
@@ -44,7 +44,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
       });
     }
     const exp = rd(`expect_${scen}.json`);
-    const got = await p.evaluate((tks) => Object.fromEntries(tks.map((t) => { const r = AQE_TR.stock(t); return [t, { cls: r.cls, word: r.word, reason: r.reason, lvl: r.lvl, stop: r.stop, px: r.px, level_text: r.level_text, pace: r.pace, vol_text: r.vol_text, vol_light: r.vol_light, gate_hold: r.gate_hold }]; })), Object.keys(exp));
+    const got = await p.evaluate((tks) => Object.fromEntries(tks.map((t) => { const r = AQE_TR.stock(t); return [t, { cls: r.cls, word: r.word, reason: r.reason, lvl: r.lvl, stop: r.stop, px: r.px, level_text: r.level_text, pace: r.pace, vol_text: r.vol_text, vol_light: r.vol_light, gate_hold: r.gate_hold, funnel: r.funnel, funnel_note: r.funnel_note, setup: r.setup, funnel_read: r.funnel_read }]; })), Object.keys(exp));
     let n = 0; const words = {};
     for (const [tk, e] of Object.entries(exp)) {
       const a = norm(got[tk]);

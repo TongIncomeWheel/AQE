@@ -11,6 +11,13 @@ SECT = {"AAA": {"sector": "Healthcare", "etf": "XLV", "rank": 2, "of": 11, "asse
         "HHH": {"sector": "Healthcare", "etf": "XLV", "rank": 2, "of": 11, "assessment": "STRONG"}}
 PAPER = {"trades": [{"id": "H1", "ticker": "HHH", "status": "open"}], "marks": {"H1": {"risk_r": 1.0, "pnl_r": 0.2}},
          "summary": {"open_risk_r": 1.0, "open_pnl_r": 0.2}, "headline": "1 paper trade open"}
+# a live market read where both sectors are mid-table today (the sector check passes), for the tests written before the sector check (PM, 17 Dec)
+LM_OK = {"status": "OK", "at": "Fri 11 Dec 23:40 SGT", "sectors": {"status": "OK", "spy_chg": 0.5, "rows": [
+    {"etf": e, "name": n, "chg_pct": c, "rank": i, "of": 11, "vs_spy_pts": round(c - 0.5, 2)} for i, (e, n, c) in enumerate(
+        [("XLE", "Energy", 1.5), ("XLF", "Financials", 1.2), ("XLK", "Technology", 1.0), ("XLV", "Health Care", 0.8), ("XLI", "Industrials", 0.6),
+         ("XLB", "Materials", 0.5), ("XLC", "Communication Services", 0.4), ("XLY", "Consumer Discretionary", 0.3), ("XLP", "Consumer Staples", 0.2),
+         ("XLRE", "Real Estate", 0.1), ("XLU", "Utilities", 0.0)], 1)]}}
+NO_LEAD = {"status": "MISSING", "reason": "not built yet"}
 GOOD_MK = ({"met": 10, "of": 16}, {"call": "NEUTRAL", "word": "Neutral", "sp_now": 7100, "mas": {"ma50": 7000, "ma200": 6900}, "nearest": {"text": "x"}})
 
 
@@ -23,31 +30,33 @@ def _book(**kw):
 def test_action_ready_needs_every_check():
     names = {"BBB": {"tier": "go", "changes": [{"to": "go", "from": "ready", "session_date": "2026-12-11"}]}}
     live = {"reads": {"BBB": {"verdict": "ADVANCE", "counts": {"ADVANCE": 5, "HOLD": 2}, "voters": 7, "at": "Sat 12 Dec 02:40 SGT", "session_date": "2026-12-11"}}}
-    r0 = RV.block(_book(), names, {"BBB": {"pace": 1.3}}, PAPER, *GOOD_MK, "2026-12-11", SECT)
+    r0 = RV.block(_book(), names, {"BBB": {"pace": 1.3}}, PAPER, *GOOD_MK, "2026-12-11", SECT, live_market=LM_OK, leadership=NO_LEAD)
     assert r0["names"]["BBB"]["fails"] == ["conviction"] and "morning read (last close, stale)" in r0["names"]["BBB"]["line"]   # the morning read is never enough
     old = {"reads": {"BBB": {**live["reads"]["BBB"], "session_date": "2026-12-10"}}}
-    assert RV.block(_book(), names, {"BBB": {"pace": 1.3}}, PAPER, *GOOD_MK, "2026-12-11", SECT, old)["names"]["BBB"]["grade"] == "REVIEW"   # yesterday's sitting
-    r = RV.block(_book(), names, {"BBB": {"pace": 1.3}}, PAPER, *GOOD_MK, "2026-12-11", SECT, live)
+    assert RV.block(_book(), names, {"BBB": {"pace": 1.3}}, PAPER, *GOOD_MK, "2026-12-11", SECT, old, live_market=LM_OK, leadership=NO_LEAD)["names"]["BBB"]["grade"] == "REVIEW"   # yesterday's sitting
+    r = RV.block(_book(), names, {"BBB": {"pace": 1.3}}, PAPER, *GOOD_MK, "2026-12-11", SECT, live, live_market=LM_OK, leadership=NO_LEAD)
     assert r["names"]["BBB"]["grade"] == "ACTION-READY" and r["action_ready"] == ["BBB"] and r["names"]["BBB"]["committee"]["read"] == "live"
-    r2 = RV.block(_book(), names, {"BBB": {"pace": 0.4}}, PAPER, *GOOD_MK, "2026-12-11", SECT, live)
+    r2 = RV.block(_book(), names, {"BBB": {"pace": 0.4}}, PAPER, *GOOD_MK, "2026-12-11", SECT, live, live_market=LM_OK, leadership=NO_LEAD)
     assert r2["names"]["BBB"]["grade"] == "REVIEW" and r2["names"]["BBB"]["fails"] == ["volume"] and "volume is light" in r2["names"]["BBB"]["line"]
 
 
-def test_standard_levels_alone_never_action_ready_and_sector_cap():
+def test_standard_levels_alone_never_action_ready_and_the_open_risk_is_reported_not_graded():
     names = {"AAA": {"tier": "go", "changes": []}}
     pap = {**PAPER, "marks": {"H1": {"risk_r": 1.8}}, "summary": {"open_risk_r": 1.8}}
-    r = RV.block(_book(), names, {"AAA": {"pace": 2.0}}, pap, *GOOD_MK, "2026-12-11", SECT)
+    r = RV.block(_book(), names, {"AAA": {"pace": 2.0}}, pap, *GOOD_MK, "2026-12-11", SECT, live_market=LM_OK, leadership=NO_LEAD)
     v = r["names"]["AAA"]
-    assert v["grade"] == "REVIEW" and "source" in v["fails"] and "book" in v["fails"]   # 1.8R + 0.5R > the 2R Healthcare cap
-    assert "only desk standard levels" in v["line"] and "against its 2.00R cap" in v["line"]
+    # FUNNEL.md row 28 (PM, 14 Dec: "I don't agree to hard caps"): 1.8R of Healthcare risk is reported, never graded on
+    assert v["grade"] == "REVIEW" and "source" in v["fails"] and "book" not in v["fails"] and v["checks"]["book"]["ok"] is True
+    assert "only desk standard levels" in v["line"] and "cap" not in v["line"] and "cap" not in v["checks"]["book"]["text"]
+    assert v["sector_r"] == 1.8 and v["sector_r_after"] == 2.3 and "1.80R of open paper risk" in v["checks"]["book"]["text"]
 
 
 def test_bearish_market_and_held_names_go_to_review():
     names = {"HHH": {"tier": "go", "changes": []}}
     bk = {"stocks": [{"ticker": "HHH", "sources": ["Daily Scan"], "scan": {"rise15": 50, "drop10": 30}}], "holidays": []}
-    r = RV.block(bk, names, {"HHH": {"pace": 1.5}}, PAPER, {"met": 4, "of": 16}, {"call": "MILDLY BEARISH", "word": "Mildly bearish"}, "2026-12-11", SECT)
+    r = RV.block(bk, names, {"HHH": {"pace": 1.5}}, PAPER, {"met": 4, "of": 16}, {"call": "MILDLY BEARISH", "word": "Mildly bearish"}, "2026-12-11", SECT, live_market=LM_OK, leadership=NO_LEAD)
     v = r["names"]["HHH"]
-    assert set(v["fails"]) == {"conviction", "market", "book"} and "already in the paper book" in v["line"] and "no committee has reviewed it" in v["line"]
+    assert set(v["fails"]) == {"conviction", "book"} and v["checks"]["market"]["ok"] and "context only" in v["checks"]["market"]["text"] and "already in the paper book" in v["line"] and "no committee has reviewed it" in v["line"]
 
 
 def test_history_counts_go_days_and_repeat_flips():
@@ -78,8 +87,8 @@ def test_market_said_once_book_watch_and_price_note():
     live = {"reads": {"KKK": {"verdict": "PASS", "counts": {"ADVANCE": 0, "HOLD": 1, "PASS": 6}, "voters": 7, "session_date": "2026-12-11"}}}
     r = RV.block(bk, names, {"HHH": {"pace": 0.4}, "BBB": {"pace": 0.4}}, pap, {"met": 4, "of": 16}, {"call": "MILDLY BEARISH", "word": "Mildly bearish"},
                  "2026-12-11", SECT, live, quotes={"ok": 330, "wanted": 331, "missing": [], "stale": ["OGN"]})
-    assert "the market check fails for all of them" in r["headline"] and r["market"]["check"]["fails_for"] == 2
-    assert all("market" in v["fails"] and "market is against" not in v["line"] for v in r["names"].values())
+    assert "market check fails" not in r["headline"] and r["market"]["check"]["fails_for"] == 0   # the market is context only (PM ruled 19 Dec)
+    assert all("market" not in v["fails"] and "market is against" not in v["line"] for v in r["names"].values())
     assert r["book"]["watch"]["flags"] == {"H1": ["it is 0.9% above its stop 99.0"], "K1": ["the live committee skips it (6 of 7)"]}
     assert "Held names to look at: HHH: it is 0.9% above its stop 99.0; KKK:" in r["book"]["line"]
     assert r["quotes_note"].startswith("Prices: 330 of 331 live this check; OGN had only an earlier day's price")
@@ -123,5 +132,5 @@ def test_impact_radius_ladder_book_and_sectors():
 
 def test_on_deck_pre_review():
     names = {"BBB": {"tier": "ready", "changes": []}}
-    r = RV.block(_book(), names, {"BBB": {"pace": 0.5}}, PAPER, *GOOD_MK, "2026-12-11", SECT)
+    r = RV.block(_book(), names, {"BBB": {"pace": 0.5}}, PAPER, *GOOD_MK, "2026-12-11", SECT, live_market=LM_OK, leadership=NO_LEAD)
     assert r["names"] == {} and r["on_deck"]["BBB"]["would_be"] == "REVIEW" and set(r["on_deck"]["BBB"]["fails"]) == {"conviction", "volume"}

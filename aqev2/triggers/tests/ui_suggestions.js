@@ -25,7 +25,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     p.on('pageerror', (e) => errs.push(e.message));
     const st = JSON.parse(JSON.stringify(status));
     Object.assign(st.flag, { call, word, tone, level_hit: call === 'BEARISH' });
-    await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
+    await p.route(/\/(live|triggers)_status\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
     await p.goto('http://localhost:8765/index.html#trig-control');
     await p.waitForTimeout(2200);
     let txt = await p.textContent('#v-trig-control');
@@ -61,41 +61,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     const nsw = (await p.$$('#v-trig-control .trmod-w input[data-trstock]')).length;
     ok(nsw === (await p.$$('#v-trig-control .trmod-w .trstk')).length, `${call}: one switch per listed stock (${nsw})`);
     ok(!(await p.$('#v-trig-control #trc-sync')) && !/saved on this device|refused|could not be read/i.test(txt), `${call}: no status banner on Control`);
-    // Monitor
-    await p.goto('http://localhost:8765/index.html#triggers');
-    await p.waitForTimeout(1500);
-    const mini = await p.textContent('.trmini');
-    ok(/Monitoring (ON|OFF)/.test(mini) && /of 7 modules on/.test(mini) && mini.includes('More control'), `${call}: small control card`);
-    ok(/Market read suggests \d+ more watch/.test(mini), `${call}: suggestion link wording`);
-    // MONITOR IS READ-ONLY (PM 4 Dec): the market card is the call word, the flag line and the nearest change; what is watched lives on Control only.
-    const card = (await p.textContent('#trb-strip')).replace(/\s+/g, ' ');
-    ok(card.includes(word) && /Nearest change|Level hit/.test(card), `${call}: top strip has the call word and the nearest change`);
-    ok((await p.$$('#trb-strip .lvlist, #trb-strip details, #trb-strip li')).length === 0, `${call}: top strip carries no checklist`);
-    ok(!/Levels being watched|\d+ met, \d+ not met/.test(card), `${call}: top strip does not list the levels`);
-    const monAll = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
-    ['Being monitored today', 'Where the watches come from', 'Not being watched', 'QQQ daily trend up', 'Macro watch', '7,569'].forEach((x) => ok(!monAll.includes(x), `${call}: Monitor does not list "${x}"`));
-    ok((await p.$$('#v-triggers input[data-trm]')).length === 0, `${call}: no per-level switches on Monitor`);
-    const mon = (await p.textContent('#v-triggers')).replace(/\s+/g, ' ');
-    BANNED.forEach((re) => ok(!re.test(mon), `${call}: Monitor has no "${re}"`));
-    // the link goes to the suggestions block
-    await p.click('.trmini a[data-trscroll]');
-    await p.waitForTimeout(2000);
-    ok((await p.evaluate(() => location.hash)) === '#trig-control', `${call}: link opens Control`);
-    const inView = await p.evaluate(() => { const r = document.getElementById('trsugblock').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
-    ok(inView, `${call}: suggestions block scrolled into view`);
-    // Add does something; muting one market level removes it from the card
-    const add = await p.$('[data-trsug]');
-    if (add) { await add.click(); await p.waitForTimeout(600); }
-    await p.goto('http://localhost:8765/index.html#trig-control');
-    await p.waitForTimeout(600);
-    const mr2 = (await p.$$('#v-trig-control .trmod'))[5];
-    const rows2 = await mr2.$$('tbody tr');
-    await (await rows2[1].$('input[data-trm]')).evaluate((i) => i.click());
-    await p.waitForTimeout(600);
-    await p.goto('http://localhost:8765/index.html#triggers');
-    await p.waitForTimeout(1200);
-    const near2 = (await p.textContent('.tb-near')) || '';
-    ok(!near2.includes('200-day'), `${call}: muting the 200-day level takes it out of the nearest change (${near2.slice(0, 80)})`);
+    // (the old Monitor's control card and market strip retired 19 Dec, aqev2/PROCESS.md: the Monitor leads with the Execution List)
     if (call === 'BULLISH') {
       await p.setViewportSize({ width: 390, height: 800 });
       await p.goto('http://localhost:8765/index.html#trig-control');

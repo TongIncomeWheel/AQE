@@ -9,15 +9,18 @@
 #   - cron is in UTC and covers both winter (premarket from 13:00, open 14:30-21:00 UTC) and summer (premarket from 12:00, open 13:30-20:00 UTC) US hours; monitor.py itself
 #     decides whether the market is open (it reads FMP's exchange holidays and early closes) and skips weekends and holidays.
 # GitHub may delay a scheduled run by several minutes; the page shows how old the last check is.
-# ARM ALERTS (PM, 7 Dec): the desk's button writes armed.json to triggers-data through the PM's GitHub connector; monitor.py reads it from
-# the tdata checkout (names the PM armed, with their own modules' levels). The job never writes armed.json; its push replays on top of it.
-# PAPER BOOK (PM, 8 Dec): the desk's Add paper trade / Close buttons write paper.json to triggers-data the same way. monitor.py marks every open
-# trade on every check (the `paper` block of triggers_status.json). The job writes paper.json ONCE only: when it is not on the branch yet, from the
-# committed seed aqev2/triggers/paper_seed.json (--create-paper). It never changes or closes a trade.
+# THE DAILY PROCESS (aqev2/PROCESS.md, PM 19 Dec: one list, one check, one push): monitor.py reads tonight's Execution List
+# (aqev2/dist/execution_list.json from main, written by the build at the close), reads each list name premarket, checks each list name's
+# levels on its 5-minute bars, and writes ONE push feed (`pushes`: GO signals, held-book alerts, the premarket push, alarms) into
+# triggers_status.json. The arm step is retired (armed.json is no longer read). The old trigger book is priced once a day at the settle
+# run, for the desk's Levels (reference) tab. About 88 FMP calls an open check (see aqev2/triggers/README.md).
+# PAPER BOOK (PM, 8 Dec): the desk's Add paper trade / Close buttons write paper.json to triggers-data. The job writes paper.json ONCE only:
+# when it is not on the branch yet, from the committed seed aqev2/triggers/paper_seed.json (--create-paper). It never changes or closes a trade.
+# GitHub can start a scheduled run late (often 5-15 minutes); a check more than 20 minutes after the one before pushes an alarm.
 name: Triggers monitor
 on:
   schedule:
-    - cron: '*/5 12-22 * * 1-5'   # to 22:55 UTC (14 Dec): the settle after a winter close (21:00 UTC) gets more than one chance, and any later run catches up a missed one; from 12:00 UTC so the first sync of a summer day is the 08:00 ET premarket read (in winter 12:xx UTC is before 08:00 ET and monitor.py skips it)
+    - cron: '*/5 12-21 * * 1-5'   # from 12:00 UTC so the first sync of a summer day is the 08:00 ET premarket read (in winter 12:xx UTC is before 08:00 ET and monitor.py skips it)
   workflow_dispatch:
     inputs:
       force:
@@ -76,6 +79,7 @@ jobs:
           git config user.name "aqev2-triggers"
           git config user.email "aqev2-triggers@users.noreply.github.com"
           if [ -f triggers_status.json ]; then git add triggers_status.json; fi
+          if [ -f live_status.json ]; then git add live_status.json live_levels.json; fi   # the small files the desk page reads (the connector refuses files over 1 MB)
           if [ -f paper.json ]; then git add paper.json; fi   # (only ever new: created from the seed on the first run)
           if [ -f money_status.json ]; then git add money_status.json; fi
           git commit -q -m "Triggers status $(date -u +%Y-%m-%dT%H:%MZ)"

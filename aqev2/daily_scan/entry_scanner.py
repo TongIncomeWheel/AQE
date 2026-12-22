@@ -10,9 +10,15 @@ nothing to do with the AQEv2 scan or the backtest (no scan gate, no scan odds). 
     2 Sectors and themes  the stock sits in a strong sector (the desk's ONE strong-sector test, market_v2.sector_funnel,
                           PM 5 Dec) or one of the 5 weakest sectors (share of members above their 50-day), or a leading theme
                           (the Theme leaders flag) or one of the 5 weakest theme baskets (1-month strength rank); labelled with where it came from
-    3 Leaders             above both its 50- and 150-day lines (the Playbook's leader test, the desk's "strong" dot)
-    4 Catalyst            a fresh reason in the last 10 sessions: a gap of 10%+ or a 4%+ day on an earnings date
-                          (the Playbook's episodic-pivot catalyst test)
+                          or a strong industry (the desk's strong-industry test; "I hunt inside the top 10 industry
+                          groups", PB 182). His two scans (growth, top gainers; growth.py, PB 216, 234-250) add names
+                          to the list; on their own they do not clear this layer.
+    3 Leaders             above both its 50- and 150-day lines, AND strength of 80 or more on each of 1, 3 and 6
+                          months (PB 227-228; 90 shows as a leader, PB 277), within 15% of the 52-week high (PB 238),
+                          and closing above the 50-day EMA (PB 217)
+    4 Catalyst            a fresh reason in the last 10 sessions: a gap of 10%+ or a 4%+ day's range on an earnings
+                          date (the episodic-pivot catalyst test), or sales and earnings growth speeding up against a
+                          year ago (PB 320-323)
     5 Set-up              tight coil (VCP), high tight flag, undercut and rally, episodic pivot: triggered, ready or
                           forming (daily_scan/setups.py, ported line for line from the archived graders)
     6 Entry and risk      the archived entry order, "trigger, then volume confirmation, then stop" (src/valen/execution.py,
@@ -24,18 +30,16 @@ nothing to do with the AQEv2 scan or the backtest (no scan gate, no scan odds). 
                                        on rising volume"; undercut and rally "volume drying up on the way down"; episodic
                                        pivot "volume >= 3x normal" (HB_EP_VOLUME_MULT = 3.0)
                             stop     = the set-up's own stop: VCP the trigger-day low, flag the trigger-day low (else the
-                                       flag low), no limit for either; undercut and rally the undercut low, at most
-                                       HB_UNR_STOP_MAX_ATR = 1.0 daily range; episodic pivot the gap-day low, at most
-                                       HB_EP_STOP_MAX_ATR = 1.5 daily ranges
-                          then the archived no-buy list (src/valen/selection.py no_buy_flags, handbook piece 07):
-                          below the 200-day; stretched PER_STOCK_ATR_MULT_LAUNCHPAD_BELOW = 4.0 daily ranges or more above
-                          the 20-day; earnings within NO_BUY_EARNINGS_WITHIN_SESSIONS = 5 sessions; sector weak (archive:
-                          "Declining - Avoid"; here the desk's WEAK); theme weak (archive: graded AVOID; here every theme
-                          basket it belongs to is trending down); market risk off.
-                          NOT used as a gate: the archived entry layer's one-daily-range "stop fit" and its 0.7 low-of-day
-                          preference (src/valen/entry.py, ENTRY_STOP_CAP_ATR / ENTRY_LOD_PREFERRED_ATR): the archive itself
-                          calls that "a reading, never a gate". Parabolic / failed-leader warnings (piece 12) and the
-                          AQEv2 possible-takeover check are shown beside the no-buy list, not on it.
+                                       flag low); undercut and rally the undercut low; episodic pivot the gap-day low. Each at
+                                       most one daily range away ("The stop is more than one daily range away", PB 985), the
+                                       episodic pivot 1.5 (its own checklist; the 1.0 vs 1.5 conflict is the PM's to rule)
+                          then the no-buy list (PB 975-985): below the 200-day; stretched 4.0 daily ranges or more above
+                          the 50-day, or more than 5% past the buy point (PB 979); a fourth base or later (PB 980);
+                          earnings within 5 sessions; sector weak; theme weak (every theme basket it belongs to is
+                          trending down). (The market reading risk off was on this list; the PM ruled 19 Dec: "Drop weather as
+                          block". The Weather is shown as context and holds nothing.)
+                          Parabolic / failed-leader warnings (piece 12) and the AQEv2 possible-takeover check are shown
+                          beside the no-buy list, not on it.
                           Shares at the PM's 1R ($620) are arithmetic, never a size.
 
 Every stock shows the layers it clears and one sentence on why it is here. Writes aqev2/dist/entry_scanner.json + .js
@@ -63,6 +67,8 @@ import weekly_ma as WM  # noqa: E402
 import tags as TG  # noqa: E402  (industry ranking, shared with the Daily Scan's chips)
 import leader_ticks as LT  # noqa: E402  (the four yes/no readings, one definition with the Daily Scan, PM 7 Dec)
 import weekend_scan as WS  # noqa: E402  (the daily routine's gates and buckets on this list, PM 7 Dec)
+import leadership as LP  # noqa: E402  (the leadership pass: short-term leading groups, PM 17 Dec)
+import growth as GR  # noqa: E402  (his growth and top-gainers scans, his earnings read; Valen conformance 18 Dec)
 
 PANEL = AQ / "data" / "panel_daily.parquet"
 UNIVERSE = AQ / "data" / "universe.json"
@@ -78,38 +84,61 @@ CHART_BARS = 100
 TOP_N = 5                       # the 5 weakest sectors / themes (strong = the desk-wide tests, not a top N)
 CATALYST_WINDOW = 10            # sessions searched for the catalyst (IMPL_EP_WINDOW)
 CATALYST_GAP = 0.10             # a 10%+ gap (HB_EP_GAP_MIN_PCT)
-CATALYST_EARN_DAY = 0.04        # or a 4%+ day on an earnings date (HB_EP_EARNINGS_EXPANSION_PCT)
-# Each set-up's own stop limit, in daily ranges (src/valen/setups.py + src/valen/spec.py): undercut and rally
-# HB_UNR_STOP_MAX_ATR = 1.0 (a must-pass check), episodic pivot HB_EP_STOP_MAX_ATR = 1.5; VCP and high tight flag have none.
-STOP_LIMITS = {"Undercut and rally": 1.0, "Episodic pivot": 1.5, "VCP": None, "High tight flag": None}
+CATALYST_EARN_DAY = 0.04        # or a 4%+ day's RANGE on an earnings date (EP checklist: "earnings-day range expansion"; divisor ours)
+# Each set-up's stop limit, in daily ranges. His no-buy list: "The stop is more than one daily range away" (PB 985), for every
+# trade. The episodic pivot keeps its own checklist's 1.5 (EP png; handbook) until the PM rules on 1.0 vs 1.5.
+STOP_LIMITS = {"Undercut and rally": 1.0, "Episodic pivot": 1.5, "VCP": 1.0, "High tight flag": 1.0,
+               "Momentum breakout": SU.MB_STOP_MAX_ATR}   # his: skip a stop more than one daily range away (PB 985)
 VOL_RULE = {   # the exact volume check each grader applies (rule text prefix in setups.py checklists)
     "VCP": "Stage 3: Volume above the day before", "High tight flag": "Trigger: break above the PATTERN HIGH",
-    "Undercut and rally": "Volume drying up on the way down", "Episodic pivot": "Volume that proves it"}
+    "Undercut and rally": "Volume expansion on the reclaim day", "Episodic pivot": "Volume that proves it",
+    "Momentum breakout": "Trigger day: Volume above the day before"}
 ENTRY_RULES = {   # plain words for each set-up's trigger, volume test and stop, as its archived grader defines them
-    "VCP": {"trigger": "a close through the last pullback's high on an expansion day (4%+ day, bigger than the last 5 bars, close in the top 30% of the range)",
+    "VCP": {"trigger": "a close through the last pullback's high on an expansion day (a 4%+ range, bigger than the last 5 bars, close in the top 30% of the range)",
             "volume": "volume above the day before, on the trigger day",
             "stop": "the low of the trigger day"},
     "High tight flag": {"trigger": "a close above the pole high",
                         "volume": "rising volume on the break: above the day before and above the 50-day average",
                         "stop": "the trigger day's low (before it, the flag's low)"},
     "Undercut and rally": {"trigger": "a close back above the undercut level (the reclaim)",
-                           "volume": "volume drying up on the way down into the undercut",
+                           "volume": "volume above the day before on the reclaim day (his volume expansion)",
                            "stop": "the undercut low"},
     "Episodic pivot": {"trigger": "the gap day itself, or a later close above the gap-day high (delayed)",
                        "volume": "gap-day volume at least 3 times normal",
                        "stop": "the gap day's low (delayed: the pause low)"},
+    "Momentum breakout": {"trigger": "a break of the line across the base highs (Valen: PB 407, 478)",
+                          "volume": "volume above the day before on the trigger day (MB 72)",
+                          "stop": "the low of the trigger day, or the swing low; skip if more than one daily range away (PB 477, 662, 985)"},
 }
-STRETCH_ATR = 4.0               # no-buy: 4+ daily ranges above the 20-day (PER_STOCK_ATR_MULT_LAUNCHPAD_BELOW)
-EARN_SESSIONS = 5               # no-buy: earnings within 5 sessions (NO_BUY_EARNINGS_WITHIN_SESSIONS)
+# Valen's Momentum Breakout (setups.grade_momentum_breakout, PM 18 Dec: "Follow his") is a candidate for a row's best set-up (19 Dec, the
+# conductor's re-run of the end-to-end replay on the draft branch for the PM's merge decision): a READY or WATCH read counts as a set-up like
+# the others, so the trigger book (triggers/sources.py) and the funnel see it. Its level is his buy line (PB 407, 478) and its stop is his stop
+# (PB 477, 662, 985): the swing low when it is within one daily range of the line, else the skip floor one range under the line (a trigger
+# day whose low is under it is skipped, PB 985).
+MB_IN_BEST = True
+STRETCH_ATR = 4.0               # no-buy: 4+ daily ranges above the 50-day (PB 979, 650)
+PAST_BUY_PCT = 5.0              # no-buy: more than 5% past the buy point (PB 979)
+FOURTH_BASE = 4                 # no-buy: a fourth base or later (PB 980, 389); bases counted by THE base counter, setups.count_bases (a new base
+                                # needs a 30% run into it from the low after the older top, MB 56; counted from the start of the advance: ours)
+RS_FLOOR, RS_LEADER = 80.0, 90.0   # "Top 20% of the market at minimum, top 10% preferred" (PB 227); a leader has 90+ (PB 277)
+RS_LEADER_WINDOWS = ("1m", "3m", "6m")   # "One month, three months, six months" (PB 228)
+NEAR_HIGH_PCT = 15.0            # "Within 15% of the 52-week high" (PB 238)
+EARN_SESSIONS = 5               # no-buy: earnings within 5 sessions (NO_BUY_EARNINGS_WITHIN_SESSIONS). UNWIRED: PM 19 Dec: news doesn't factor
+NEWS_OUT = True                 # PM 19 Dec 00:38 SGT: "I am sure news doesn't factor. That's emotional noise". No earnings, news or catalyst input
+                                # in the method: the catalyst bonus (10% gap / 4% earnings-day range / earnings speeding up), his growth scan
+                                # (earnings and sales growth) as a way in, the earnings-day route of the episodic pivot and the earnings no-buy
+                                # are kept in the code, unwired. The episodic pivot's PRICE gap (10%+ on 3x volume) stays.
 PIN_GAP, PIN_RANGE_ATR, PIN_VOL = 0.10, 0.35, 3.0   # possible takeover: 10%+ gap on 3x volume, then a pinned range
 SETUP_LIVE = ("TRIGGERED", "READY", "WATCH")
 WARN = ("WARNING", "CRACKED", "BROKEN")
 STATUS_WORDS = {"TRIGGERED": "triggered today", "READY": "ready, waiting for the trigger", "WATCH": "forming",
                 "PAST_PIVOT": "past the buy point"}
 LAYERS = [("weather", "Macro and Weather", "Is the market paying for buys?"),
-          ("groups", "Sectors and themes", "Is it in one of the strongest sectors or themes?"),
-          ("leader", "Leaders", "Is it a leader: above both its 50- and 150-day lines?"),
-          ("catalyst", "Catalyst (a bonus)", "Is there a fresh reason for buyers: a 10%+ gap or a 4%+ earnings day in the last 10 sessions? "
+          ("groups", "Sectors and themes", "Is it in one of the strongest sectors, themes or industries?"),
+          ("leader", "Leaders", "Is it a leader: above its 50- and 150-day lines and its 50-day EMA, strength 80+ on 1, 3 and 6 months, "
+                                "within 15% of its 52-week high?"),
+          ("catalyst", "Catalyst (a bonus)", "Is there a fresh reason for buyers: a 10%+ gap or a 4%+ earnings-day range in the last 10 sessions, "
+                                             "or sales and earnings growth speeding up? "
                                              "A bonus, not a gate (PM 4 Dec): it ranks a name higher but a name without one still passes."),
           ("setup", "Set-up", "Is it in a tight coil, high tight flag, undercut and rally, episodic pivot, or a moving-average set-up "
                               "(lines bunched, 10-week crossing soon, undercut and rally on a weekly line)?"),
@@ -123,6 +152,9 @@ PATTERNS = {
                           "average, a trendline or a gap) and a close back above it. Buy point: the reclaim; stop: the dip's low.",
     "Episodic pivot": "Episodic pivot: the first big surprise after months of quiet: a gap of 10% or more (or a 4%+ day on "
                       "earnings) on three times normal volume that holds. Buy point: the gap day, or a later reclaim of the gap-day high.",
+    "Momentum breakout": "Momentum breakout (Valen, as written): after a move of 30% or more, a base of narrow, quiet days with "
+                         "higher lows, riding the rising 10/20/50-day lines. Buy point: a break of the line across the base highs; "
+                         "stop: the low of that day, skipped if more than one daily range away.",
 }
 
 
@@ -138,7 +170,7 @@ GATES = ("weather", "groups", "leader", "setup", "entry")   # the catalyst is a 
 
 
 def family(s: str) -> str:
-    for f in ("Undercut and rally", "Episodic pivot", "Lines bunched", "Crossing soon"):
+    for f in ("Undercut and rally", "Episodic pivot", "Lines bunched", "Crossing soon", "Momentum breakout"):
         if s.startswith(f):
             return f
     return "UnR on a weekly line" if s.startswith("UnR on the") else s
@@ -265,9 +297,40 @@ def run(day: str | None = None) -> dict:
     allb = p[p["ticker"].isin(set(uni))].sort_values(["ticker", "date"])
     last = allb.groupby("ticker").tail(1).set_index("ticker")
     yr = allb[allb["date"] <= D - pd.Timedelta(days=365)].groupby("ticker").tail(1).set_index("ticker")["close"]
-    rs = ((last["close"] / yr.reindex(last.index) - 1).rank(pct=True) * 100).to_dict()
+    rs = ((last["close"] / yr.reindex(last.index) - 1).rank(pct=True) * 100).to_dict()   # 12-month: kept as rs_rank (Triggers read it)
+    # his strength: 1, 3 and 6 months (PB 227-228), plus 9 months for his top-gainers scan (PB 243-250)
+    W = {k: allb.pivot_table(index="date", columns="ticker", values=k, aggfunc="last") for k in ("close", "high", "low", "volume")}
+    rsw = GR.strength(W["close"])
+    gainers = GR.top_gainers(W["close"], W["high"], W["low"], W["volume"], rsw)
+    reads, fund_st = GR.load_reads([t for t in uni if t in W["close"].columns], D.date())
+    growth_names = GR.growth_scan(W["close"], W["high"], W["volume"], rsw, reads)
+    # layer 2 also passes on a strong industry (PB 182; the desk's strong-industry test, PM 6 Dec)
+    si0 = d.get("stock_industries") or {}
+    si_strong = sorted([r for r in (si0.get("rows") or []) if r.get("strong")], key=lambda r: -(r.get("gain_6m_pct") or 0))
+    ind_rank = {r["name"]: i + 1 for i, r in enumerate(si_strong)}
+    for t, v in uni.items():
+        r_ = next((r for r in si_strong if r["name"] == v.get("industry")), None)
+        if r_:
+            origin.setdefault(t, []).append({"kind": "industry", "name": r_["name"], "side": "strong", "rank": ind_rank[r_["name"]],
+                                             "label": f"a strong industry: {r_.get('above_50')}% of its stocks above their 50-day, average "
+                                                      f"6-month gain {r_.get('gain_6m_pct')}% (the desk's strong-industry test)"})
+    for t, w in gainers.items():
+        origin.setdefault(t, []).append({"kind": "scan", "name": "top-gainers", "side": "scan", "rank": None,
+                                         "label": "his scan: strength over 90 on the " + ", ".join(w) + " window" + ("s" if len(w) > 1 else "")})
+    for t in ([] if NEWS_OUT else growth_names):   # (unwired: PM 19 Dec: news doesn't factor; the earnings-growth scan is kept, not used)
+        g_ = reads[t]
+        origin.setdefault(t, []).append({"kind": "scan", "name": "growth", "side": "scan", "rank": None,
+                                         "label": f"his scan: earnings {g_['eps_q']:+.0f}% and sales {g_['sales_q']:+.0f}% on a year ago, "
+                                                  f"three-year earnings growth {g_['eps_3y']:.0f}% a year"})
     lead_themes = {t for b in (d.get("themes") or {}).get("baskets") or [] if b.get("leading") for t in b.get("members") or []}
     earn, earn_st = earnings_calendar(D.date())
+    # each sector fund's distance from its 52-week high and low: his "bounce off the lows" read (PB 171, 978) as information
+    etf_pos = {}
+    for e_, g_ in p[p["ticker"].isin({v.get("gics_etf") for v in uni.values()})].groupby("ticker"):
+        g_ = g_.sort_values("date").tail(252)
+        if len(g_) >= 200:
+            c_, h_, l_ = float(g_["close"].iloc[-1]), float(g_["high"].max()), float(g_["low"].min())
+            etf_pos[e_] = ((1 - c_ / h_) * 100, (c_ / l_ - 1) * 100)
     one_r = (d.get("journal") or {}).get("one_r_usd") or 620.0
     sessions = sorted(allb["date"].unique())
 
@@ -302,8 +365,10 @@ def run(day: str | None = None) -> dict:
         o = origin[tk]
         e_dates = earn.get(tk, [])
         eset = {date.fromisoformat(x) for x in e_dates if x}
-        grades = SU.grade_ticker(df, rs_rank=None if rs.get(tk) is None or not np.isfinite(rs[tk]) else float(rs[tk]),
-                                 in_theme=tk in lead_themes, earnings_dates=eset, spy_close=spy)
+        rs3 = {k: (float(rsw[k][tk]) if k in rsw and tk in rsw[k].index and np.isfinite(rsw[k][tk]) else None) for k in GR.RS_WINDOWS}
+        his = [rs3[k] for k in RS_LEADER_WINDOWS]
+        rs_min = min(his) if all(x is not None for x in his) else None    # his three periods must agree (PB 228)
+        grades = SU.grade_ticker(df, rs_rank=rs_min, in_theme=tk in lead_themes, earnings_dates=set() if NEWS_OUT else eset, spy_close=spy)   # (PM 19 Dec: no earnings route)
         counts["graded"] += 1
         unr_live = [g for g in grades if g.get("status") in SETUP_LIVE and family(g.get("setup", "")) == "Undercut and rally"]
         mag, mach, badges = WM.ma_grades(df, unr_live[0] if unr_live else None)
@@ -311,31 +376,55 @@ def run(day: str | None = None) -> dict:
         live = [g for g in grades if g.get("status") in SETUP_LIVE]
         order = {"TRIGGERED": 0, "READY": 1, "WATCH": 2}
         live.sort(key=lambda g: (order[g["status"]], -(g.get("pivot") or 0)))
-        best = live[0] if live else None
+        mbg = next((g for g in grades if g.get("setup") == "Momentum breakout"), None)
+        best_pool = live if MB_IN_BEST else [g for g in live if g.get("setup") != "Momentum breakout"]
+        best = best_pool[0] if best_pool else None
         warns = [g for g in grades if g.get("status") in WARN]
         G = {}
         # 1 weather (market-wide)
-        G["weather"] = {"ok": word == "RISK ON", "why": {"RISK ON": "Risk on", "NEUTRAL": "Neutral: be choosy",
-                                                         "RISK OFF": "Risk off"}.get(word, "Weather not read")}
+        # his Green / Yellow / Amber (PB 73, 86, 89) is said as context: PM ruled 19 Dec, "Drop weather as block" (it never fails the layer)
+        G["weather"] = {"ok": True, "why": {"RISK ON": "Risk on", "NEUTRAL": "Neutral: be choosy (his Yellow: about half exposure, PB 86)",
+                                            "RISK OFF": "Risk off (context only: the Weather never blocks, PM 19 Dec)"}.get(word, "Weather not read")}
         # 2 groups: strong side clears it; weak side is shown, labelled, and does not clear it
         strong = [x for x in o if x["side"] == "strong"]
         G["groups"] = {"ok": bool(strong), "why": "in " + _origin_words(o)}
         # 3 leaders
-        lead = s50 is not None and s150 is not None and close > s50 and close > s150
-        G["leader"] = {"ok": lead, "why": ("above both its 50-day ({:.2f}) and 150-day ({:.2f}) lines".format(s50, s150) if lead else
-                                           "not above both its 50- and 150-day lines" if s150 is not None else "under 150 sessions of history")}
-        # 4 catalyst: last 10 sessions
+        lines_ok = s50 is not None and s150 is not None and close > s50 and close > s150
+        ema50 = float(pd.Series(C).ewm(span=50, adjust=False).mean().iloc[-1]) if len(C) >= 50 else None
+        hi52 = float(np.max(H[-252:]))
+        off_hi = (close / hi52 - 1) * 100 if hi52 > 0 else None
+        lead_parts = [("above its 50-day ({:.2f}) and 150-day ({:.2f}) lines".format(s50, s150) if lines_ok else
+                       "not above both its 50- and 150-day lines" if s150 is not None else "under 150 sessions of history", lines_ok),
+                      (f"above its 50-day EMA ({ema50:.2f})" if ema50 and close > ema50 else "not above its 50-day EMA",
+                       bool(ema50 and close > ema50)),
+                      (("strength " + "/".join("?" if rs3[k] is None else f"{rs3[k]:.0f}" for k in RS_LEADER_WINDOWS) + " on 1/3/6 months"
+                        + (f" (80+ on all three" + ("; 90+, a leader)" if rs_min is not None and rs_min >= RS_LEADER else ")")
+                           if rs_min is not None and rs_min >= RS_FLOOR else " (needs 80+ on all three)")), rs_min is not None and rs_min >= RS_FLOOR),
+                      ((f"{-off_hi:.1f}% under its 52-week high" if off_hi is not None else "52-week high not read")
+                       + ("" if off_hi is not None and off_hi >= -NEAR_HIGH_PCT else f" (needs within {NEAR_HIGH_PCT:g}%)"),
+                       off_hi is not None and off_hi >= -NEAR_HIGH_PCT)]
+        lead = all(ok for _, ok in lead_parts)
+        G["leader"] = {"ok": lead, "why": "; ".join(w for w, _ in lead_parts)}
+        # 4 catalyst: last 10 sessions. UNWIRED (PM 19 Dec: news doesn't factor): it no longer ranks or passes anything
         cat = None
-        for i in range(len(C) - 1, max(1, len(C) - 1 - CATALYST_WINDOW), -1):
+        for i in ([] if NEWS_OUT else range(len(C) - 1, max(1, len(C) - 1 - CATALYST_WINDOW), -1)):
             gap = O[i] / C[i - 1] - 1
             chg = C[i] / C[i - 1] - 1
+            rngp = (H[i] - L[i]) / C[i - 1]
             dd = pd.Timestamp(df["date"].iloc[i]).date()
             prev = pd.Timestamp(df["date"].iloc[i - 1]).date()
             on_e = dd in eset or prev in eset
-            if gap >= CATALYST_GAP or (on_e and chg >= CATALYST_EARN_DAY):
-                cat = f"{'earnings day' if on_e else 'gap'} on {dd:%a %d %b}: opened {gap * 100:+.0f}%, closed {chg * 100:+.0f}% on the day"
+            if gap >= CATALYST_GAP or (on_e and rngp >= CATALYST_EARN_DAY):
+                cat = (f"{'earnings day' if on_e else 'gap'} on {dd:%a %d %b}: opened {gap * 100:+.0f}%, a {rngp * 100:.0f}% range, "
+                       f"closed {chg * 100:+.0f}% on the day")
                 break
-        G["catalyst"] = {"ok": cat is not None, "why": cat or "no 10%+ gap and no 4%+ earnings day in the last 10 sessions"}
+        er = reads.get(tk)
+        if cat is None and er and er.get("accelerating") and not NEWS_OUT:   # his second reason: growth speeding up (PB 320-323); unwired, PM 19 Dec
+            cat = (f"earnings speeding up: sales {er['sales_q']:+.0f}% after {er['sales_q_prev']:+.0f}%, earnings {er['eps_q']:+.0f}% "
+                   f"after {er['eps_q_prev']:+.0f}% against a year ago (quarter to {er['quarter']})")
+        G["catalyst"] = {"ok": cat is not None, "why": cat or ("not read: PM 19 Dec, news doesn't factor (the catalyst bonus is off)" if NEWS_OUT else
+                                                             "no 10%+ gap, no 4%+ earnings-day range in the last 10 sessions, "
+                                                             "and sales and earnings growth not both speeding up" + ("" if er else " (earnings not read)"))}
         # 5 set-up
         G["setup"] = {"ok": best is not None, "why": (f"{best['setup']}, " + (best.get("note") or "").rstrip(".").lower()
                                                      if best and family(best["setup"]) == "Crossing soon" else
@@ -344,7 +433,21 @@ def run(day: str | None = None) -> dict:
         # then the archived no-buy list (src/valen/selection.py no_buy_flags). Each set-up uses its OWN volume test and
         # its OWN stop and limit, exactly as its grader in src/valen/setups.py (ported in daily_scan/setups.py).
         fam = family(best["setup"]) if best else None
-        if best and best.get("pivot") and best.get("stop"):
+        if best and fam == "Momentum breakout" and best.get("pivot") and best["status"] != "TRIGGERED":
+            # his stop (PB 477, 662, 985): the swing low when it sits within one daily range of the line; else the skip floor (the day's
+            # low may not be more than one range under the line). The entry is his line, for the next session (a falling trendline: a
+            # close above the next session's value is not a trigger). A close already UNDER the floor (more than one range under the line)
+            # cannot give a trigger day whose low is within one range: then the swing low is the stop, and its range from the line is
+            # reported (the stop-range limit holds a cross), never a floor above the price that would read as a broken level.
+            entry = float(best["pivot"])
+            sw, fl = best.get("swing_stop"), best.get("lod_floor")
+            if sw is not None and (fl is None or sw >= fl):
+                stop = float(sw)
+            elif fl is not None and close > fl:
+                stop = float(fl)
+            else:
+                stop = float(sw) if sw is not None and sw < close else None
+        elif best and best.get("pivot") and best.get("stop"):
             entry, stop = max(float(best["pivot"]), close), float(best["stop"])
         else:
             entry, stop = close, None
@@ -357,18 +460,28 @@ def run(day: str | None = None) -> dict:
         nob = []   # the archived no-buy list, six flags, in its own order
         if s200 is not None and close < s200:
             nob.append("below its 200-day line")
-        ext = (close - s20) / a if a and s20 else None
+        ext = (close - s50) / a if a and s50 else None
         if ext is not None and ext >= STRETCH_ATR:
-            nob.append(f"{ext:.1f} daily ranges stretched above its 20-day (limit {STRETCH_ATR:g})")
+            nob.append(f"{ext:.1f} daily ranges stretched above its 50-day (limit {STRETCH_ATR:g}; at the close, a preview)")   # the Triggers check at the entry decides (PB 986)
+        past = (close / float(best["pivot"]) - 1) * 100 if best and best.get("pivot") else None
+        if past is not None and past > PAST_BUY_PCT:
+            nob.append(f"{past:.1f}% past the buy point {float(best['pivot']):.2f} (limit {PAST_BUY_PCT:g}%; at the close, a preview)")
+        # THE base counter (setups.count_bases, 19 Dec): the graded base's own number when a grader read one (the Momentum Breakout's
+        # first, else the best set-up's), else the base price is in now; counted from the start of the advance
+        base_no = next((g.get("base_number") for g in ([mbg] if mbg and mbg.get("status") in SETUP_LIVE else []) + ([best] if best else [])
+                        if g.get("base_number")), None)
+        if base_no is None:
+            base_no = SU.count_bases(H, L, s2=SU.stage2_start(pd.to_datetime(df["date"]).dt.date.to_numpy(), C))
+        if base_no >= FOURTH_BASE:
+            nob.append(f"late in the run: base #{base_no} (a fourth base or later)")
         ahead = sorted(x for x in (sessions_until(e) for e in e_dates) if x is not None)
-        if ahead and ahead[0] <= EARN_SESSIONS:
+        if ahead and ahead[0] <= EARN_SESSIONS and not NEWS_OUT:   # (unwired: PM 19 Dec, news doesn't factor)
             nob.append(f"earnings in {ahead[0]} session{'s' if ahead[0] != 1 else ''}")
         if sec_word.get(info.get("gics_etf")) == "WEAK":
             nob.append(f"its sector ({info.get('gics_sector_name')}) is weak")
         if tk in themes_down and tk not in themes_up:
             nob.append("its themes are all trending down")
-        if word == "RISK OFF":
-            nob.append("the market reads risk off")
+        # (the market reading risk off is no longer a no-buy: PM ruled 19 Dec, "Drop weather as block"; the Weather layer says it as context)
         # warnings shown beside the no-buy list, not on it (the archive keeps them separate: piece 12 + AQEv2's takeover check)
         warn_txt = [w["setup"].split(" — ")[0].lower() + " warning" for w in warns]
         for i in range(len(C) - 1, max(51, len(C) - 1 - CATALYST_WINDOW), -1):
@@ -379,6 +492,11 @@ def run(day: str | None = None) -> dict:
                 warn_txt.append(f"possible takeover: price pinned after a {g0 * 100:.0f}% gap on {V[i] / v50:.0f}x volume "
                                 f"on {pd.Timestamp(df['date'].iloc[i]):%a %d %b}")
                 break
+        info_txt = []
+        if info.get("gics_etf") in etf_pos:
+            oh, ol = etf_pos[info["gics_etf"]]
+            info_txt.append(f"its sector fund {info['gics_etf']} is {oh:.0f}% under its 52-week high and {ol:.0f}% above its 52-week low "
+                            "(his 'bounce off the lows' read; his text gives no number, so it is shown, not a no-buy)")
         if not best:
             why = "no set-up, so no buy point to trigger"
         else:
@@ -394,6 +512,8 @@ def run(day: str | None = None) -> dict:
             why = " | ".join(parts)
         if warn_txt:
             why += " | Also note: " + "; ".join(warn_txt)
+        if info_txt:
+            why += " | For information: " + "; ".join(info_txt)
         e_ok = trig_ok and vol_ok and stop_ok and not nob
         G["entry"] = {"ok": e_ok, "why": why}
         n = sum(1 for k, *_ in LAYERS if G[k]["ok"])            # of the 6 layers, the catalyst bonus included
@@ -401,7 +521,9 @@ def run(day: str | None = None) -> dict:
         failed = [lbl for k, lbl, _ in LAYERS if k in GATES and not G[k]["ok"]]
         # one sentence: why it is here
         sent = f"{tk} is in {_origin_words(o)}"
-        sent += ". It is a leader (above its 50- and 150-day lines)" if lead else ". It is not a leader"
+        sent += (". It is a leader (above its 50- and 150-day lines and its 50-day EMA, strength 80+ on 1, 3 and 6 months, within "
+                 f"{NEAR_HIGH_PCT:g}% of its 52-week high)" if lead else
+                 ". It is not a leader (" + "; ".join(w for w, ok in lead_parts if not ok) + ")")
         if best:
             sent += f". Its set-up is {family(best['setup']).lower()} (" + ((best.get("note") or "").rstrip(".").lower()
                                                                 if fam == "Crossing soon" else STATUS_WORDS[best["status"]]) + ")"
@@ -411,10 +533,14 @@ def run(day: str | None = None) -> dict:
             sent += ". " + "; ".join(b[0].upper() + b[1:] for b in badges)
         sent += "."
         rows.append({"setups_all": [{"setup": g["setup"], "family": family(g["setup"]), "status": g["status"]} for g in live],
+                     "momentum_breakout": None if not mbg else {k: mbg.get(k) for k in (
+                         "status", "pivot", "stop", "top_of_base", "base_sessions", "pole_pct", "swing_stop", "lod_floor", "atr",
+                         "lod_atr", "fails", "checks", "note")},
                      "ma": best.get("ma") if best else None, "badges": badges,
                      "strong_any": bool(strong) or info.get("industry") in strong_ind,
                      "ticker": tk, "name": info.get("name"), "sector": info.get("gics_sector_name"), "industry": info.get("industry"),
-                     "close": round(close, 2), "origin": o, "side": "strong" if strong else "weak", "cleared": n, "failed": failed,
+                     "close": round(close, 2), "origin": o, "cleared": n, "failed": failed,
+                     "side": "strong" if strong else ("weak" if any(x["side"] == "weak" for x in o) else "scan"),
                      "gates_cleared": n_g, "catalyst": cat is not None,
                      "layers": G, "why": sent, "setup": best["setup"] if best else None,
                      "setup_status": best["status"] if best else None, "pivot": best.get("pivot") if best else None,
@@ -425,6 +551,12 @@ def run(day: str | None = None) -> dict:
                      "shares_at_1r": int(one_r // (entry - stop)) if stop is not None and entry > stop else None,
                      "no_buy": nob, "warnings": warn_txt, "triggered": trig_ok, "volume_ok": vol_ok if best else None,
                      "rs_rank": None if rs.get(tk) is None or not np.isfinite(rs[tk]) else round(float(rs[tk])),
+                     "rs_1m": None if rs3["1m"] is None else round(rs3["1m"]), "rs_3m": None if rs3["3m"] is None else round(rs3["3m"]),
+                     "rs_6m": None if rs3["6m"] is None else round(rs3["6m"]), "rs_9m": None if rs3["9m"] is None else round(rs3["9m"]),
+                     "rs_min": None if rs_min is None else round(rs_min), "rs_leader": bool(rs_min is not None and rs_min >= RS_LEADER),
+                     "off_high_pct": None if off_hi is None else round(off_hi, 1), "base_number": base_no,
+                     "earnings_read": er, "info": info_txt,
+                     "group_rank": min([x["rank"] for x in o if x["side"] == "strong" and x.get("rank")] or [None]),
                      **ticks.get(tk, tick_blank)})
         if mach and any(family(g.get("setup", "")) in WM.FAMILIES for g in live):
             ma_charts[tk] = mach
@@ -432,7 +564,9 @@ def run(day: str | None = None) -> dict:
             # weekly (or 10/20/50-day) chart from entry_scanner_ma.js; their daily chart is kept too because the AIC packet reads its
             # price-structure readings (20-day high, stochastic, volume, impulse) from these bars (7 Dec: 66 of 157 had none)
             charts[tk] = _chart(df)
-    rows.sort(key=lambda r: (-r["gates_cleared"], not r["catalyst"], r["side"] != "strong", -(r["rs_rank"] or 0)))
+    # his order (PB 218): the strongest groups first, then the biggest average dollar volume; after gates cleared and the
+    # catalyst bonus (PM 4 Dec). "Best group rank" = the stock's best rank among its strong sectors, themes and industries (ours)
+    rows.sort(key=lambda r: (-r["gates_cleared"], not r["catalyst"], r["group_rank"] or 999, -(r.get("dollar_vol_m") or 0)))
     # set-up counts by type (every live set-up a stock has, not only its best one), and the moving-average ones by status
     fams = list(ENTRY_RULES)
     ma_counts = {f: {"stocks": sum(1 for r in rows if any(x["family"] == f for x in r["setups_all"])),
@@ -454,16 +588,16 @@ def run(day: str | None = None) -> dict:
                     "industries_status": si.get("status") or "MISSING", "industries_reason": si.get("reason"),
                     "tickers": sorted(st_tk)}
     # the funnel, in the Playbook's order
-    steps = [{"label": "Stocks in the strong sectors and leading themes, and in the 5 weakest sectors and 5 weakest themes", "count": len(rows)}]
+    steps = [{"label": "Stocks in the strong sectors, leading themes and strong industries, in his growth and top-gainers scans, "
+                       "and in the 5 weakest sectors and 5 weakest themes", "count": len(rows)}]
     # the funnel runs through the five gates; the catalyst is a bonus shown on each step (PM 4 Dec 2026)
     alive = rows
-    for k, lbl in (("groups", "...in a strong sector or theme"), ("leader", "...that are leaders"), ("setup", "...in a set-up"),
+    for k, lbl in (("groups", "...in a strong sector, theme or industry"), ("leader", "...that are leaders"), ("setup", "...in a set-up"),
                    ("entry", "...triggered today with volume, a stop that fits the set-up, and nothing on the no-buy list")):
         alive = [r for r in alive if r["layers"][k]["ok"]]
         steps.append({"label": lbl, "count": len(alive), "catalyst": sum(1 for r in alive if r["catalyst"])})
     five = len(alive)
-    alive = [r for r in alive if r["layers"]["weather"]["ok"]]
-    steps.append({"label": f"...that the Weather allows ({(word or 'not read').title()})", "count": len(alive),
+    steps.append({"label": f"...the Weather reads {(word or 'not read').title()}: context only, it holds nothing (PM ruled 19 Dec)", "count": len(alive),
                   "catalyst": sum(1 for r in alive if r["catalyst"])})
     short = [r["ticker"] for r in rows if r["gates_cleared"] == len(GATES)]
     near = [r for r in rows if r["gates_cleared"] == len(GATES) - 1]
@@ -476,12 +610,12 @@ def run(day: str | None = None) -> dict:
             by.setdefault(r["failed"][0], []).append(r["ticker"])
         head += "One gate short: " + "; ".join(f"{len(v)} held back by {k.lower()} ({', '.join(v[:12])}{', ...' if len(v) > 12 else ''})" for k, v in by.items()) + ". "
     head += (f"The Weather reads {(word or 'not read').title()} ({wo.get('passed', '?')} of {wo.get('known', '?')} market signals good). "
-             f"{setups_n} of the {len(rows):,} stocks in the strongest and weakest groups show a set-up.")
+             f"{setups_n} of the {len(rows):,} stocks in the strongest and weakest groups and his two scans show a set-up.")
     layers = [{"key": k, "name": lbl, "asks": ask, "gate": k in GATES,
                "answer": ({"RISK ON": "Risk on: the market is paying for buys", "NEUTRAL": "Neutral: be choosy; only the best set-ups",
-                           "RISK OFF": "Risk off: no new buys"}.get(word, "Weather not read") if k == "weather" else
+                           "RISK OFF": "Risk off: said as context, it never blocks (PM ruled 19 Dec)"}.get(word, "Weather not read") if k == "weather" else
                           f"{sum(1 for r in rows if r['layers'][k]['ok']):,} of {len(rows):,} stocks clear it")} for k, lbl, ask in LAYERS]
-    missing = [(k, s) for k, s in (("earnings", earn_st),) if s.get("status") != "OK"]
+    missing = [(k, s) for k, s in (("earnings", earn_st), ("earnings growth (statements)", fund_st)) if s.get("status") != "OK"]
     if not word:
         missing.append(("weather", {"reason": "the Weather reading is missing from dist/data.json"}))
     if ticks_err:
@@ -499,12 +633,22 @@ def run(day: str | None = None) -> dict:
            "strong_group": strong_group, "strong_sector": strong_sector,
            "leader_ticks": {"status": "FAILED" if ticks_err else "OK", "reason": ticks_err, "labels": LT.LABELS,
                             "definitions": LT.DEFS, "counts": {k: sum(1 for r in rows if r.get(k)) for k in LT.KEYS}},
-           "rules": {"stretch_atr": STRETCH_ATR,
-                     "earnings_sessions": EARN_SESSIONS, "catalyst_window": CATALYST_WINDOW},
-           "inputs": {"earnings": earn_st, "weather": {"status": "OK" if word else "UNAVAILABLE"}},
+           "rules": {"stretch_atr": STRETCH_ATR, "stretch_from": "50-day", "past_buy_pct": PAST_BUY_PCT, "fourth_base": FOURTH_BASE,
+                     "rs_floor": RS_FLOOR, "rs_leader": RS_LEADER, "rs_windows": list(RS_LEADER_WINDOWS), "near_high_pct": NEAR_HIGH_PCT,
+                     "earnings_sessions": EARN_SESSIONS, "catalyst_window": CATALYST_WINDOW,
+                     "weather_passes": ["RISK ON", "NEUTRAL"]},
+           "his_scans": {"top_gainers": sorted(gainers), "growth": growth_names, "growth_status": fund_st.get("status"),
+                         "rules": {"top_gainers": "average dollar volume over $50M, daily range over 3.5%, price over $3, strength over 90 on "
+                                                  "the 1-, 3-, 6- or 9-month window (PB 246-250)",
+                                   "growth": "earnings this quarter up 25%+, three-year earnings growth 25%+, sales this quarter up 25%+, "
+                                             "6-month strength 80+, within 15% of the 52-week high, volume over 100K, price over $10 (PB 234-239)",
+                                   "ours": "20-session averages; strength = percentile of the window's return across the stock list; "
+                                           "three-year growth = trailing-four-quarter EPS against three years earlier, as a yearly rate"}},
+           "inputs": {"earnings": earn_st, "weather": {"status": "OK" if word else "UNAVAILABLE"}, "earnings_growth": fund_st},
            "limits": ["The layers and the entry rules are the archived Playbook's, run on the AQEv2 price file; thresholds are not tuned. "
                       "Five are gates; the catalyst is a bonus (PM 4 Dec).",
-                      "Catalyst reads prices and the earnings calendar only (no news feed): a 10%+ gap, or a 4%+ day on an earnings date. "
+                      "Catalyst reads prices, the earnings calendar and quarterly statements (no news feed): a 10%+ gap, a 4%+ day's range on an "
+                      "earnings date, or sales and earnings growth both speeding up against a year ago. "
                       "It is a bonus, not a gate (PM 4 Dec): it ranks a name higher.",
                       "Strong sectors are the desk's one strong-sector test (half the stocks above the 50-day, the fund in a rising "
                       "trend with strength against the S&P 500 rising, top 5 of those); weak sectors are the 5 with the lowest share "
@@ -515,7 +659,14 @@ def run(day: str | None = None) -> dict:
     except Exception as e:  # LOUD, never silent
         doc["weekend_scan"] = {"status": "FAILED", "session": str(D.date()),
                                "reason": f"The daily routine tab could not be built: {type(e).__name__}: {e}"}
+    try:  # the leadership pass (PM 17 Dec): the short-term leading groups -> their strong names -> fresh levels (leadership.py)
+        doc["leadership_pass"] = LP.build(p, D, d, rows, charts, _chart, LP._load(AQ / "dist" / "sector_query.json"), LP.lead_file(),
+                                          LP._load(AQ / "dist" / "scan.json"))
+    except Exception as e:  # LOUD, never silent
+        doc["leadership_pass"] = {"status": "FAILED", "session": str(D.date()),
+                                  "reason": f"The leadership pass could not be built: {type(e).__name__}: {e}"}
     doc["seconds"] = round(time.time() - t0, 1)
+    # (the Execution List is built from these rows by the Triggers step at the close: daily_scan/execution_list.py, aqev2/PROCESS.md)
     OUT.write_text(json.dumps(doc, separators=(",", ":"), default=str), encoding="utf-8")
     body = json.dumps(doc, separators=(",", ":"), default=str)
     (AQ / "dist" / "entry_scanner.js").write_text("window.AQE_ES=" + body.replace("</", "<\\/") + ";\n", encoding="utf-8")
@@ -523,7 +674,7 @@ def run(day: str | None = None) -> dict:
     (AQ / "dist" / "entry_scanner_ma.js").write_text("window.AQE_ESMA=" + json.dumps({"session": doc["session"], "charts": ma_charts},
                                                      separators=(",", ":")).replace("</", "<\\/") + ";\n", encoding="utf-8")
     ARCH.mkdir(parents=True, exist_ok=True)
-    rec = {k: v for k, v in doc.items() if k not in ("charts", "strong_group", "strong_sector", "weekend_scan")}  # own archive
+    rec = {k: v for k, v in doc.items() if k not in ("charts", "strong_group", "strong_sector", "weekend_scan", "leadership_pass")}  # own archives
     rec["rows"] = [{k: r[k] for k in ("ticker", "cleared", "gates_cleared", "catalyst", "failed", "setup", "setup_status", "side",
                                       "setups_all", "strong_any", "badges")} for r in rows]
     (ARCH / f"{doc['session']}.json").write_text(json.dumps(rec, separators=(",", ":"), default=str), encoding="utf-8")

@@ -5,12 +5,18 @@ on one line whether it is worth his time:
 
   grade      ACTION-READY when every check passes; REVIEW otherwise (it goes to review, it is never called an entry)
   checks     conviction (the committee or the scan's own odds), market (weather or the desk's call), volume (prorated pace),
-             book (not held already, sector and total open risk inside the caps), source (desk standard levels alone never qualify)
+             book (not held already; the sector's and the book's open risk are reported, never graded), source (desk standard levels alone never qualify)
   market     weather signals good of all, the desk call, the S&P against its 50- and 200-day, the nearest market line
+  sector     short-term leadership (PM, 17 Dec): the sector fund's rank TODAY among the 11 (live, from the monitor) and the Where the money is
+             short-term read (dist/leadership.json: 1-, 3- and 5-day ranks, rising / fading, the rotation flag)
   book       held already?, the sector's open paper risk now and after a half-R entry, the whole book's open risk now and after
   history    how many times the name went GO in the last 3 sessions, and repeat flips today (one signal, not several)
 
-Readings and arithmetic only: AQE makes no decision and sets no size. The caps below are the desk's defaults for the PM to change.
+Readings and arithmetic only: AQE makes no decision and sets no size.
+
+FUNNEL.md row 28: the numbers below are desk defaults, no PM ruling. The sector's and the book's open risk are REPORTED, never graded on
+(PM, 14 Dec: "I don't agree to hard caps"): SECTOR_CAP_R and BOOK_CAP_R are gone. Each review carries the name's one funnel line
+(names[tk].funnel_read, stages.funnel_read), the same line the page and the alerts show.
 """
 from __future__ import annotations
 
@@ -20,16 +26,19 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SECTOR_FILE = HERE.parents[0] / "dist" / "sector_query.json"
+LEADERSHIP_FILE = HERE.parents[0] / "dist" / "leadership.json"
 
 STANDARD = "Desk standard levels"
-CONVICTION_ADVANCE = 3      # a LIVE committee sitting on the GO, today: at least 3 of its 7 voices ADVANCE (or its verdict is ADVANCE)
-WEATHER_SHARE = 0.5         # the market: at least half the weather signals good, or a desk call that is not bearish
-VOLUME_PACE = 1.0           # volume at or above its normal pace for the time of day (the close asks 1.5x on most breakouts)
-SECTOR_CAP_R = 2.0          # open paper risk in one sector after the entry (PM may change)
-BOOK_CAP_R = 6.0            # open paper risk in the whole book after the entry (PM may change)
-ENTRY_R = 0.5               # the PM's entry size while volume has not confirmed: half R
+CONVICTION_ADVANCE = 3      # FUNNEL.md row 28: desk default, no PM ruling: a LIVE committee on the GO, today: at least 3 of its 7 voices ADVANCE
+WEATHER_SHARE = 0.5         # FUNNEL.md rows 1 and 28: the market: at least half the weather signals good, or a desk call that is not bearish
+VOLUME_PACE = 1.0           # FUNNEL.md row 28: desk default, no PM ruling: volume at or above its normal pace for the time of day
+# FUNNEL.md row 28: no sector cap and no book cap (PM, 14 Dec: "I don't agree to hard caps"). The open risk is reported, never graded on.
+ENTRY_R = 0.5               # the PM's entry size while volume has not confirmed: half R (arithmetic for the "after an entry" figure only)
 BEARISH = ("MILDLY BEARISH", "BEARISH")
 STOP_NEAR_PCT = 1.5         # a held name this close above its stop is flagged in the book
+SECTOR_LIVE_LOW = 3         # FUNNEL.md row 4 (PM merge of #226/#227; the number is a desk default, no PM ruling): the fund in the bottom 3 of the 11 today ...
+SECTOR_LAG_PTS = 1.0        # ... and at least 1 point behind the S&P today (row 4: desk default, no PM ruling) = the money is elsewhere today
+SECTOR_SHORT_LOW = 8        # ranked 8th of 11 or lower over 3 days, while the rotation flag is on = low on the short-term read
 SECTOR_WORD = {"Health Care": "Healthcare", "Consumer Staples": "Staples", "Consumer Discretionary": "Discretionary"}
 
 
@@ -50,6 +59,95 @@ def sector_map(path: Path | None = None) -> dict:
                                 "assessment": s.get("assessment"), "industry": m.get("industry"),
                                 "move_rank": mrank.get(s.get("etf")), "move_of": len(mrank), "chg_1d": (s.get("fund") or {}).get("chg_1d")}
     return out
+
+
+def load_leadership(path: Path | None = None) -> dict:
+    """The Where the money is short-term read (dist/leadership.json). Missing or unreadable = MISSING with the reason (LOUD on the review)."""
+    p = Path(path or LEADERSHIP_FILE)
+    if not p.exists():
+        return {"status": "MISSING", "reason": "the short-term leadership read from Where the money is is not on the desk yet"}
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        return {"status": "MISSING", "reason": f"the short-term leadership read from Where the money is could not be read ({type(exc).__name__})"}
+    if d.get("status") != "OK" or not isinstance(d.get("sectors"), list):
+        return {"status": d.get("status") or "MISSING", "reason": d.get("reason") or "the short-term leadership read has no sector rows"}
+    return d
+
+
+def _ord(n) -> str:
+    n = int(n)
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def _sg(x) -> str:
+    return ("+" if x > 0 else "\u2212" if x < 0 else "") + f"{abs(x):.1f}%"
+
+
+def sector_read(live_market: dict | None, leadership: dict | None) -> dict:
+    """What the sector check reads, once per check: today's live rank of the 11 funds (the monitor's live_market.sectors) and the short-term read."""
+    lm = (live_market or {}).get("sectors") or {}
+    rows = {r["etf"]: r for r in (lm.get("rows") or [])}
+    L = leadership or {"status": "MISSING", "reason": "no short-term leadership read was passed in"}
+    short = {r.get("etf"): r for r in (L.get("sectors") or [])} if L.get("status") == "OK" else {}
+    rot = (L.get("rotation") or {}) if L.get("status") == "OK" else {}
+    live_why = None if rows else (lm.get("reason") or (live_market or {}).get("reason") or "no live sector quotes at this check")
+    lead = [r["name"] for r in sorted(rows.values(), key=lambda r: r["rank"])[:3]]
+    bits = []
+    if rows:
+        bits.append(f"today's sector rank is live ({(live_market or {}).get('at') or 'this check'})")
+    else:
+        bits.append(f"no live sector rank at this check ({live_why})")
+    if short:
+        bits.append(f"the short-term leadership read is as of {L.get('as_of') or 'the last close'}" + (f"; rotation flag on: {rot.get('text')}" if rot.get("flag") else "; no rotation flag"))
+    else:
+        bits.append(f"the short-term leadership read is unavailable ({L.get('reason') or 'no rows'}), so the check uses today's live rank only")
+    return {"live": rows, "live_status": "OK" if rows else "MISSING", "live_reason": live_why, "spy_chg": lm.get("spy_chg"), "leaders": lead,
+            "short": short, "short_status": "OK" if short else (L.get("status") or "MISSING"), "short_reason": None if short else L.get("reason"),
+            "short_as_of": L.get("as_of"), "rotation": {"flag": bool(rot.get("flag")), "text": rot.get("text")},
+            "line": "Sector check: " + "; ".join(bits) + "."}
+
+
+def sector_check(sec: dict | None, sr: dict | None) -> dict:
+    """The sixth review check (PM, 17 Dec: every GO that night was Health Care while the money was in tech, chips and cyber).
+    Fails when the name's sector fund is in the bottom SECTOR_LIVE_LOW of the 11 today and SECTOR_LAG_PTS or more behind the S&P, or, while the
+    short-term read flags a rotation, when the sector is fading or ranks SECTOR_SHORT_LOW or lower over 3 days. Says which in plain words."""
+    sr = sr or {}
+    etf, name = (sec or {}).get("etf"), (sec or {}).get("sector") or "its sector"
+    if not etf:
+        return {"ok": False, "text": "its sector fund is not known to the desk, so the sector check cannot be read", "short": "its sector is not known to the desk"}
+    parts, fails = [], []
+    lv = (sr.get("live") or {}).get(etf)
+    spy = sr.get("spy_chg")
+    if lv:
+        parts.append(f"{name} ({etf}) is {_ord(lv['rank'])} of {lv['of']} sector funds today ({_sg(lv['chg_pct'])}" + (f" against the S&P's {_sg(spy)}" if spy is not None else "") + ")")
+        vs = lv.get("vs_spy_pts")
+        if lv["rank"] > lv["of"] - SECTOR_LIVE_LOW and vs is not None and vs <= -SECTOR_LAG_PTS:
+            others = [x for x in (sr.get("leaders") or []) if x != name]
+            fails.append(f"{name} is {_ord(lv['rank'])} of {lv['of']} sector funds today, {abs(vs):.1f} points behind the S&P"
+                         + (f"; the money today is in {', '.join(others[:-1]) + ' and ' + others[-1] if len(others) > 1 else others[0]}" if others else ""))
+    else:
+        parts.append(f"no live sector rank at this check ({sr.get('live_reason') or 'not read'})")
+    sh = (sr.get("short") or {}).get(etf)
+    rot = sr.get("rotation") or {}
+    if sh:
+        r3, r5, rr = sh.get("rank_3d"), sh.get("rank_5d"), sh.get("rotation")
+        parts.append("short-term read: " + ", ".join([x for x in (f"{_ord(r3)} over 3 days" if r3 else None, f"{_ord(r5)} over 5 days" if r5 else None,
+                                                                    rr if rr else None) if x]))
+        if rot.get("flag"):
+            if rr == "fading":
+                fails.append(f"{name} is fading on the short-term read while the money rotates" + (f" ({rot['text'].rstrip('.')})" if rot.get("text") else ""))
+            elif r3 and r3 >= SECTOR_SHORT_LOW:
+                fails.append(f"{name} ranks {_ord(r3)} of 11 over 3 days while the money rotates" + (f" ({rot['text'].rstrip('.')})" if rot.get("text") else ""))
+    elif sr.get("short_status") != "OK":
+        parts.append("the short-term leadership read is unavailable")
+    else:
+        parts.append(f"{etf} is not in the short-term read")
+    if not lv and not sh:
+        fails.append("no sector read at this check: neither today's live rank nor the short-term read is in hand")
+    return {"ok": not fails, "text": "; ".join(parts), "short": "; ".join(fails) if fails else None,
+            "live_rank": lv["rank"] if lv else None, "live_of": lv["of"] if lv else None, "live_chg": lv["chg_pct"] if lv else None,
+            "rotation": (sh or {}).get("rotation"), "rank_3d": (sh or {}).get("rank_3d")}
 
 
 def last_sessions(session_date: str, n: int, holidays=()) -> list:
@@ -115,7 +213,8 @@ def market_block(weather: dict | None, flag: dict | None) -> dict:
            "nearest": (f.get("nearest") or {}).get("text")}
     bits = []
     if out["weather_met"] is not None and out["weather_of"]:
-        bits.append(f"weather {out['weather_met']} of {out['weather_of']} signals good")
+        out["weather_live"] = w.get("live")
+        bits.append(f"weather {out['weather_met']} of {out['weather_of']} signals good" + (f" ({w['live']} read live)" if w.get("live") is not None else ""))
     if out["call_word"]:
         bits.append(f"the desk calls the market {out['call_word'].lower()}")
     if out["sp_vs_50d_pct"] is not None:
@@ -128,7 +227,7 @@ def market_block(weather: dict | None, flag: dict | None) -> dict:
 
 
 def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict, sec: dict | None, hist: dict, live: dict | None = None,
-               session_date: str | None = None) -> dict:
+               session_date: str | None = None, sr: dict | None = None) -> dict:
     sources = list(s.get("sources") or [])
     standard_only = bool(sources) and all(x == STANDARD for x in sources)
     morning = s.get("aic") or {}
@@ -156,9 +255,9 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
     checks["conviction"] = {"ok": conv_ok, "text": "; ".join(conv_txt)}
     # market
     wm, wo, call = mk.get("weather_met"), mk.get("weather_of"), (mk.get("call") or "").upper()
-    mk_ok = bool((wm is not None and wo and wm / wo >= WEATHER_SHARE) or (call and call not in BEARISH))
+    mk_ok = True   # PM ruled 19 Dec ("Drop weather as block"): the weather and the desk call are context on the review, never a failed check
     checks["market"] = {"ok": mk_ok, "text": (f"weather {wm} of {wo} good" if wm is not None and wo else "weather not in hand") +
-                        (f", the desk call {mk.get('call_word', '').lower()}" if mk.get("call_word") else "")}
+                        (f", the desk call {mk.get('call_word', '').lower()}" if mk.get("call_word") else "") + " (context only)"}
     # volume
     pace = (vol or {}).get("pace")
     checks["volume"] = {"ok": pace is not None and pace >= VOLUME_PACE,
@@ -167,15 +266,17 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
     sname = (sec or {}).get("sector") or "Unknown sector"
     sec_now = bk["by_sector"].get(sname, 0.0)
     held = bk["held"].get(tk)
-    book_txt = [f"{sname} carries {_fmt_r(sec_now)} of open paper risk ({_fmt_r(sec_now + ENTRY_R)} after a half-R entry; cap {_fmt_r(SECTOR_CAP_R)})",
-                f"the book {_fmt_r(bk['total'])} ({_fmt_r(bk['total'] + ENTRY_R)} after; cap {_fmt_r(BOOK_CAP_R)})"]
+    book_txt = [f"{sname} carries {_fmt_r(sec_now)} of open paper risk ({_fmt_r(sec_now + ENTRY_R)} after a half-R entry)",   # reported, never graded (row 28)
+                f"the book {_fmt_r(bk['total'])} ({_fmt_r(bk['total'] + ENTRY_R)} after)"]
     if held:
         book_txt.insert(0, f"already in the paper book ({len(held)} trade{'s' if len(held) > 1 else ''}"
                         + (f", {held[0]['pnl_r']:+.2f}R" if held[0].get("pnl_r") is not None else "") + "): an add, not a new entry")
-    book_ok = (not held) and sec_now + ENTRY_R <= SECTOR_CAP_R + 1e-9 and bk["total"] + ENTRY_R <= BOOK_CAP_R + 1e-9
+    book_ok = not held   # a held name is managed, never a new entry (FUNNEL.md row 29); the open risk is reported, never graded (row 28)
     checks["book"] = {"ok": book_ok, "text": "; ".join(book_txt)}
     checks["source"] = {"ok": not standard_only, "text": ("only desk standard levels behind it: no scan, committee or chart set-up" if standard_only
                                                           else "more than standard levels: named by " + ", ".join(x for x in sources if x != STANDARD))}
+    sc = sector_check(sec, sr)
+    checks["sector"] = {"ok": sc["ok"], "text": sc["text"]}
     fails = [k for k, v in checks.items() if not v["ok"]]
     grade = "ACTION-READY" if not fails else "REVIEW"
     short = {"conviction": (f"the live committee {'holds' if aic.get('verdict') == 'HOLD' else 'passes on'} it ({adv} of {voters} advance)" if lv
@@ -184,12 +285,11 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
              "market": "the market is against it (" + (f"{wm} of {wo} weather signals good" if wm is not None and wo else "weather not in hand")
                        + (f", called {mk.get('call_word', '').lower()}" if mk.get("call_word") else "") + ")",
              "volume": (f"volume is light ({pace:.1f}x normal for the time of day)" if pace is not None else "volume is not in hand"),
-             "book": "; ".join(([f"it is already in the paper book ({held[0]['pnl_r']:+.2f}R)" if held[0].get("pnl_r") is not None else "it is already in the paper book"] if held else [])
-                               + ([f"{sname} already carries {_fmt_r(sec_now)} of open risk against its {_fmt_r(SECTOR_CAP_R)} cap"] if sec_now + ENTRY_R > SECTOR_CAP_R + 1e-9 else [])
-                               + ([f"the book would be at {_fmt_r(bk['total'] + ENTRY_R)} against its {_fmt_r(BOOK_CAP_R)} cap"] if bk["total"] + ENTRY_R > BOOK_CAP_R + 1e-9 else [])),
-             "source": "only desk standard levels are behind it (no scan, committee or chart set-up)"}
+             "book": "; ".join([f"it is already in the paper book ({held[0]['pnl_r']:+.2f}R)" if held[0].get("pnl_r") is not None else "it is already in the paper book"] if held else []),
+             "source": "only desk standard levels are behind it (no scan, committee or chart set-up)",
+             "sector": sc.get("short") or "the sector check fails"}
     if grade == "ACTION-READY":
-        line = (f"{tk} is action-ready: {checks['conviction']['text']}, {checks['volume']['text']}, and {sname} stays at "
+        line = (f"{tk} is action-ready: {checks['conviction']['text']}, {checks['volume']['text']}, {sc['text'].split(';')[0]}, and {sname} stays at "
                 f"{_fmt_r(sec_now + ENTRY_R)} of open risk after a half-R entry.")
     else:
         parts = [short[k] for k in fails if k != "market"]   # the market is the same for every GO: said once, at the top
@@ -202,12 +302,18 @@ def review_one(tk: str, s: dict, rec: dict, vol: dict | None, mk: dict, bk: dict
             "sector": sname, "sector_etf": (sec or {}).get("etf"), "sector_rank": (sec or {}).get("rank"), "sector_of": (sec or {}).get("of"),
             "sector_move_rank": (sec or {}).get("move_rank"), "sector_move_of": (sec or {}).get("move_of"), "sector_chg_1d": (sec or {}).get("chg_1d"),
             "sector_assessment": (sec or {}).get("assessment"), "industry": (sec or {}).get("industry") or (s.get("gate") or {}).get("industry"),
+            "sector_move_live": bool(sc.get("live_rank")), "sector_rotation": sc.get("rotation"), "sector_rank_3d": sc.get("rank_3d"),
             "committee": ({"verdict": aic.get("verdict"), "advance": adv, "voters": voters, "read": "live" if lv else "morning (stale)",
                            "at": (lv or {}).get("at")} if aic else None),
             "odds": {"rise15": r15, "drop10": d10} if r15 is not None else None, "sources": sources, "standard_only": standard_only,
             "held": held or None, "sector_r": round(sec_now, 2), "sector_r_after": round(sec_now + ENTRY_R, 2),
             "book_r": bk["total"], "book_r_after": round(bk["total"] + ENTRY_R, 2), "history": hist,
-            "stale": bool((rec or {}).get("stale"))}
+            "stale": bool((rec or {}).get("stale")),
+            # THE FUNNEL (PM, 18 Dec): one plain line per stage on every alert (weather, money, set-up, committee, trigger; volume reported, never a gate)
+            "funnel": (rec or {}).get("funnel"), "setup": (rec or {}).get("setup"),
+            # the ONE funnel line (FUNNEL.md: consistency): the same line the monitor writes per name and the page shows
+            "funnel_line": ((rec or {}).get("funnel_read") or {}).get("line") or (" · ".join((rec or {}).get("funnel") or []) or None),
+            "stopped_at": ((rec or {}).get("funnel_read") or {}).get("stopped_at")}
 
 
 def book_watch(paper: dict | None, live: dict | None, session_date: str) -> dict:
@@ -242,26 +348,32 @@ def quotes_note(ok: int | None, wanted: int | None, missing=(), stale=()) -> str
 
 
 def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict | None, flag: dict | None, session_date: str,
-          sectors: dict | None = None, live: dict | None = None, quotes: dict | None = None) -> dict:
+          sectors: dict | None = None, live: dict | None = None, quotes: dict | None = None, live_market: dict | None = None, leadership: dict | None = None) -> dict:
     """The status file's `review` block: one review per GO name, the market line (said once), the book line, and the answer first.
     live = the live committee sittings on GOs (aic_live.json on triggers-data): {reads: {TK: {verdict, counts, voters, at, at_iso, session_date}}}.
     quotes = {ok, wanted, missing, stale} from the monitor, for the one-line price note."""
     sectors = sectors if sectors is not None else sector_map()
+    sr = sector_read(live_market, leadership if leadership is not None else load_leadership())
+    if sr["live"]:   # today's move order is the LIVE one (PM, 17 Dec), not the last close's
+        sectors = {tk: ({**v, "move_rank": sr["live"][v["etf"]]["rank"], "move_of": sr["live"][v["etf"]]["of"], "chg_1d": sr["live"][v["etf"]]["chg_pct"]}
+                        if v.get("etf") in sr["live"] else v) for tk, v in sectors.items()}
     st = {s["ticker"]: s for s in book.get("stocks", [])}
     hol = tuple(book.get("holidays") or ())
     mk = market_block(weather, flag)
     bk = book_risk(paper, sectors)
     gos = sorted(tk for tk, v in (names or {}).items() if (v or {}).get("tier") == "go")
     rev = {tk: review_one(tk, st.get(tk) or {}, names.get(tk) or {}, (vols or {}).get(tk), mk, bk, sectors.get(tk), history(names.get(tk), session_date, hol),
-                          ((live or {}).get("reads") or {}).get(tk), session_date)
+                          ((live or {}).get("reads") or {}).get(tk), session_date, sr)
            for tk in gos}
     deck = sorted(tk for tk, v in (names or {}).items() if (v or {}).get("tier") == "ready")
     pre = {}
     for tk in deck:   # the same checks on the READY names, so the terminal shows what would hold each one back if it triggered now
         v = review_one(tk, st.get(tk) or {}, names.get(tk) or {}, (vols or {}).get(tk), mk, bk, sectors.get(tk), history(names.get(tk), session_date, hol),
-                       ((live or {}).get("reads") or {}).get(tk), session_date)
+                       ((live or {}).get("reads") or {}).get(tk), session_date, sr)
         pre[tk] = {"would_be": v["grade"], "fails": v["fails"], "committee": v["committee"], "sector": v["sector"], "held": bool(v["held"]),
-                   "sector_rank": v["sector_rank"], "sector_move_rank": v["sector_move_rank"]}
+                   "sector_rank": v["sector_rank"], "sector_move_rank": v["sector_move_rank"],
+                   "word": (names.get(tk) or {}).get("word"), "held_by_funnel": (names.get(tk) or {}).get("reason") if (names.get(tk) or {}).get("word") in ("Testing", "Watch") else None,
+                   "funnel_line": v["funnel_line"]}
     ready = [t for t in gos if rev[t]["grade"] == "ACTION-READY"]
     by_sec: dict = {}
     for t in gos:
@@ -276,6 +388,9 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
                    "text": (rev[gos[0]]["checks"]["market"]["text"] if gos else "")}
     if gos and len(mfail) == len(gos):
         head += "; the market check fails for " + ("all of them" if len(gos) > 1 else "it")
+    sfail = [t for t in gos if "sector" in rev[t]["fails"]]
+    if sfail:
+        head += f"; the sector check fails for {len(sfail)} of {len(gos)} (" + ", ".join(sorted({rev[t]['sector'] for t in sfail})) + " behind today's money)"
     sug = (paper or {}).get("summary") or {}
     bw = book_watch(paper, live, session_date)
     book_line = ((paper or {}).get("headline") or "Paper book not in hand at this check.") + (" " + bw["line"] if bw["line"] else "")
@@ -283,13 +398,18 @@ def block(book: dict, names: dict, vols: dict, paper: dict | None, weather: dict
     return {"headline": head + ".", "market": mk, "book": {**bk, "line": book_line, "trail": sug.get("trail") or [], "watch": bw},
             "quotes_note": quotes_note(q.get("ok"), q.get("wanted"), q.get("missing"), q.get("stale")),
             "names": rev, "action_ready": ready, "by_sector": by_sec, "on_deck": pre,
+            "sector_read": {"live_status": sr["live_status"], "live_reason": sr["live_reason"], "short_status": sr["short_status"], "short_reason": sr["short_reason"],
+                            "short_as_of": sr["short_as_of"], "rotation": sr["rotation"], "leaders_today": sr["leaders"], "line": sr["line"]},
             "live_committee": {"reads": sorted(t for t in gos if (rev[t].get("committee") or {}).get("read") == "live"),
                                "missing": sorted(t for t in gos if (rev[t].get("committee") or {}).get("read") != "live"),
                                "source": (live or {}).get("source") or "aic_live.json on triggers-data (absent: no live sitting yet)"},
             "rules": {"conviction_advance": CONVICTION_ADVANCE, "weather_share": WEATHER_SHARE, "volume_pace": VOLUME_PACE,
-                      "sector_cap_r": SECTOR_CAP_R, "book_cap_r": BOOK_CAP_R, "entry_r": ENTRY_R,
-                      "text": ("ACTION-READY needs all five: a LIVE committee sitting today advances it (3 of 7 or more; the morning read is shown but never enough); weather half good "
-                               "or a desk call that is not bearish; volume at or above its normal pace for the time of day; not held already and the "
-                               "sector and book stay inside their caps after a half-R entry; and more than desk standard levels behind it. "
-                               "Sector rank: the desk's strength order of the 11 sector funds, with today's move order beside it. "
+                      "entry_r": ENTRY_R, "spec": "aqev2/triggers/FUNNEL.md (row 28: desk defaults, no PM ruling; no risk caps)",
+                      "sector_live_low": SECTOR_LIVE_LOW, "sector_lag_pts": SECTOR_LAG_PTS, "sector_short_low": SECTOR_SHORT_LOW,
+                      "text": ("ACTION-READY needs all six: a LIVE committee sitting today advances it (3 of 7 or more; the morning read is shown but never enough); the weather and the desk call are said as context, never "
+                               "graded (PM ruled 19 Dec); volume at or above its normal pace for the time of day; not held already (the sector's and the "
+                               "book's open risk are reported, never graded: no caps); more than desk standard levels behind it; and its sector is not behind "
+                               "today's money (not in the bottom 3 of the 11 sector funds today while 1 point or more behind the S&P, and, while the short-term read "
+                               "flags a rotation, not fading and not 8th of 11 or lower over 3 days). "
+                               "Sector rank: the desk's strength order of the 11 sector funds, with today's live move order beside it. "
                                "Anything else goes to review. Readings only: no decision, no size.")}}

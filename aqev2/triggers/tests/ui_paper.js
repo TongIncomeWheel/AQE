@@ -57,7 +57,7 @@ async function page(b, mode, status) {
   p.on('pageerror', (e) => errs.push(e.message));
   await p.route('http://aqe.local/**', (r) => { const f = path.join(DIST, new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
   await p.route('**/raw.githubusercontent.com/**', (r) => r.abort());
-  await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(status || st) }));
+  await p.route(/\/(live|triggers)_status\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(status || st) }));
   await p.goto('http://aqe.local/index.html#triggers');
   await p.waitForSelector('#tr-paper', { timeout: 10000 });
   await p.waitForTimeout(1500);
@@ -81,8 +81,8 @@ async function page(b, mode, status) {
     const gsum = await p.evaluate((x) => AQE_PP.summary(x.trades, x.marks), sm);
     ok(diff(gsum, sm.expect).length === 0, `the one-line summary agrees: "${sm.expect.headline}"`);
     /* the panel */
-    const order = await p.evaluate(() => { const a = document.getElementById('trb-paper'), bd = document.getElementById('trb-board'); return !!(a && bd && (a.compareDocumentPosition(bd) & Node.DOCUMENT_POSITION_FOLLOWING)); });
-    ok(order, 'the Paper book is on the Monitor, above the board');
+    const order = await p.evaluate(() => { const a = document.getElementById('trb-paper'), pr = document.getElementById('pr-body'); return !!(a && pr && (pr.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+    ok(order, 'the Paper book is on the Monitor, after the Execution List, the signals, the held book and the GO record (19 Dec)');
     const txt = await p.textContent('#tr-paper');
     ok(/Paper book/.test(txt) && /PAPER · no orders/.test(txt) && /Nothing here places or suggests an order/.test(txt), 'labelled PAPER, no orders');
     const lede = (await p.textContent('#pp-main .lede')).trim();
@@ -90,7 +90,7 @@ async function page(b, mode, status) {
     const rows = await p.$$eval('#pp-main tr[data-pprow]', (L) => L.map((r) => r.textContent.replace(/\s+/g, ' ').trim()));
     ok(rows.length === st.paper.trades.filter((t) => t.status === 'open').length, `one row per open trade (${rows.length})`);
     const dis = rows.find((r) => r.startsWith('DIS')) || '';
-    ok(/over the desk's 8% cap/.test(dis) && /acts on a close under/.test(dis) && /½R/.test(dis), 'the DIS row says its stop is over the 8% cap, acts on a close, and the trade is half R');
+    ok(/% under entry/.test(dis) && !/cap/.test(dis) && /acts on a close under/.test(dis) && /½R/.test(dis), 'the DIS row reports how far under the entry its stop is (no cap: FUNNEL.md row 16), acts on a close, and the trade is half R');
     const words = await p.$$eval('#pp-main tr.pp-words', (L) => L.map((r) => r.textContent.trim()));
     const gw = words.find((w) => w.startsWith('GMAB')) || '';
     ok(!st.paper.trades.some((t) => t.ticker === 'GMAB') || (/Size: full 1R \(\$619\) by your choice; volume had not confirmed/.test(gw) && /Levels: buy point 56\.61 is the Daily Scan's own check/.test(gw) && rows.some((r) => r.startsWith('GMAB') && /1R/.test(r))), 'GMAB says plainly it is a full 1R by his choice, with volume not confirmed, and where its levels come from');
@@ -105,7 +105,7 @@ async function page(b, mode, status) {
     await p.click('[data-pp="add"]');
     await p.fill('#pp-f-tk', 'abcd'); await p.fill('#pp-f-sh', '50'); await p.fill('#pp-f-en', '40'); await p.fill('#pp-f-st', '33.8');
     const live = await p.textContent('#pp-f-live');
-    ok(/Risk at entry: \$310, 0\.50R of your \$620 \(½R\)/.test(live) && /15\.5% under the entry: over the desk's 8% cap/.test(live), `the risk shows as he types: "${live.trim()}"`);
+    ok(/Risk at entry: \$310, 0\.50R of your \$620 \(½R\)/.test(live) && /The stop is 15\.5% under the entry\./.test(live) && !/cap/.test(live), `the risk shows as he types, the stop's distance reported with no cap: "${live.trim()}"`);
     await p.fill('#pp-f-st', '38'); await p.fill('#pp-f-bp', '39.5'); await p.fill('#pp-f-tg', '46');
     await p.waitForTimeout(30500);   /* a 30-second board refresh must not wipe the form */
     ok((await p.inputValue('#pp-f-tk')) === 'abcd' && (await p.inputValue('#pp-f-st')) === '38', 'the 30-second refresh leaves the form alone');

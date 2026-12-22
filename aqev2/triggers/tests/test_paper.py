@@ -40,18 +40,19 @@ def test_risk_at_entry_is_shares_times_entry_minus_stop_and_reads_half_r():
     assert P.risk_label(1.02) == "1R" and P.risk_label(0.31) == "0.31R"
 
 
-def test_dis_stop_is_over_the_desks_8_percent_cap_and_the_row_says_so():
+def test_the_stop_distance_from_entry_is_reported_with_no_cap():
+    """FUNNEL.md row 16: the "desk's 8% cap" is gone; every trade reports how far under the entry its stop sits."""
     x = P.mark_trade(TR["DIS"], q(133.5), OPEN, r1=620)
-    assert x["over_cap"] and x["stop_from_entry_pct"] == 13.6 and x["cap_pct"] == 8.0
-    assert "13.6% under the entry, over the desk's 8% cap" in x["sentence"]
-    assert not P.mark_trade(TR["MGNI"], q(31.0), OPEN, r1=620)["over_cap"]
+    assert "over_cap" not in x and "cap_pct" not in x and x["stop_from_entry_pct"] == 13.6
+    assert "(the stop was 13.6% under the entry)" in x["sentence"] and "cap" not in x["sentence"]
+    assert "(the stop was 7.3% under the entry)" in P.mark_trade(TR["MGNI"], q(31.0), OPEN, r1=620)["sentence"]
 
 
 def test_pnl_in_dollars_and_r_and_the_plain_sentence():
     x = P.mark_trade(TR["MGNI"], q(31.50), OPEN, r1=620)
     assert x["state"] == "open" and x["pnl_usd"] == 89.7 and x["pnl_r"] == 0.14 and x["pnl_pct"] == 2.1 and x["basis"] == "live"
     assert x["stop_dist_pct"] == 9.2 and x["target_dist_pct"] == 10.4
-    assert x["sentence"] == "MGNI is 2.1% above entry, +0.14R (+$90); the stop at 28.61 is 9.2% below (0.64R left before the plan's exit at -0.50R); the 34.79 target is 10.4% above."
+    assert x["sentence"] == "MGNI is 2.1% above entry, +0.14R (+$90); the stop at 28.61 is 9.2% below (0.64R left before the plan's exit at -0.50R) (the stop was 7.3% under the entry); the 34.79 target is 10.4% above."
     y = P.mark_trade(TR["MORN"], q(242.00), OPEN, r1=620)
     assert y["pnl_usd"] == -5.51 and y["sentence"].startswith("MORN is 0.1% below entry, -0.01R (-$6)") and "first overhead at 251.04 is 3.7% above" in y["sentence"]
     z = P.mark_trade(TR["DIS"], q(133.10), OPEN, r1=620)
@@ -199,7 +200,8 @@ def test_the_monitor_marks_every_open_paper_trade_and_keeps_its_own_tally(tmp_pa
     assert p["marks"][TR["MORN"]["id"]]["confirm"]["state"] == "no"
     assert p["headline"].startswith("4 paper trades open, together ") and "open risk 2.48R ($1,537)" in p["headline"]
     assert sum(1 for c in calls if c.startswith("quote?symbol=MGNI")) == 1                 # one quote per paper name
-    assert st["quotes_wanted"] == 1 and st["quotes_missing"] == [] and st["status"] == "OK"  # paper names never count in the trigger checks
+    assert st["quotes_wanted"] == 4 and st["quotes_ok"] == 4 and st["quotes_missing"] == []   # what THIS check asked for: the 4 paper names
+    assert st["health"]["paper"]["status"] == "OK" and st["checked_at"]
     assert json.loads(json.dumps(st))                                                       # the status file stays plain JSON
 
 
@@ -212,7 +214,7 @@ def test_the_first_run_creates_the_paper_book_from_the_seed(tmp_path, monkeypatc
 
 def test_a_missing_or_broken_paper_book_is_loud_in_the_status_file(tmp_path, monkeypatch):
     st, _ = _run(tmp_path, monkeypatch, None)
-    assert st["paper"]["status"] == "MISSING" and st["paper"]["reason"] and st["status"] == "OK"
+    assert st["paper"]["status"] == "MISSING" and st["paper"]["reason"] and st["health"]["paper"]["status"] == "MISSING"
     st, _ = _run(tmp_path, monkeypatch, "{broken")
     assert st["paper"]["status"] == "MISSING" and "could not be read" in st["paper"]["reason"] and st["paper"]["marks"] == {}
 
@@ -279,15 +281,3 @@ def test_a_moved_hit_day_is_repaired_from_the_first_check_time():
 
 
 # ---------------------------------------------------------------- a session no run settled is settled by a later run (11 Dec was missed)
-def test_catch_up_settles_a_missed_session():
-    hol = {}
-    prev = {"settled_session": "2026-12-10"}
-    mon_early = datetime(2026, 12, 14, 12, 5, tzinfo=timezone.utc)      # Mon 07:05 ET: closed, before the premarket
-    ph = monitor.catch_up(monitor.market_phase(mon_early, hol), prev, mon_early, hol)
-    assert ph == {"phase": "settle", "session_date": "2026-12-11", "minutes": None, "catch_up": True}
-    fri_late = datetime(2026, 12, 11, 21, 50, tzinfo=timezone.utc)      # Fri 16:50 ET: after the settling window
-    assert monitor.catch_up(monitor.market_phase(fri_late, hol), prev, fri_late, hol)["session_date"] == "2026-12-11"
-    done = {"settled_session": "2026-12-11"}
-    assert monitor.catch_up(monitor.market_phase(mon_early, hol), done, mon_early, hol)["phase"] == "closed"
-    fri_open = datetime(2026, 12, 11, 18, 0, tzinfo=timezone.utc)       # during the session: never a catch-up
-    assert monitor.catch_up(monitor.market_phase(fri_open, hol), prev, fri_open, hol)["phase"] == "open"

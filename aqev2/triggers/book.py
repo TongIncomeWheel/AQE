@@ -25,9 +25,71 @@ import tier as T  # noqa: E402
 import candidates as CD  # noqa: E402
 import armed as AR  # noqa: E402
 import paper as P  # noqa: E402
+import held as HB  # noqa: E402
+import stages as SG  # noqa: E402
+import tactics as TC  # noqa: E402
 from common import SGT, sgt_stamp  # noqa: E402
 
 DIST = S.DIST
+
+
+def build_execution_list(book: dict, fctx: dict, wx_close: dict) -> dict:
+    """The Execution List (daily_scan/execution_list.build) from the Entry Scanner's rows, the money rule (stages.money_for), the levels
+    (tactics.levels_for); written to dist/execution_list.json. The PM's shortlist is not a list source (PROCESS.md section 1, 19 Dec). The
+    committee's ADVANCE names of a run on this session are on it as "Committee pick" with the acts levels this book carries for them (PM, 21 Dec).
+    -> the list itself (the book carries it whole). LOUD when it fails."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "daily_scan"))
+    import execution_list as EL  # noqa: PLC0415
+    try:
+        es_doc, why = S._load("entry_scanner.json")
+        if not es_doc or es_doc.get("status") not in ("OK", "PARTIAL"):
+            raise RuntimeError(why or f"the Entry Scanner is {(es_doc or {}).get('status')}")
+        rows = es_doc.get("rows") or []
+        ses = es_doc["session"]
+        by = {r["ticker"]: r for r in rows}
+        stocks = {s_["ticker"]: s_ for s_ in book.get("stocks") or []}
+        for tk, v in ((book.get("candidates") or {}).get("names") or {}).items():
+            stocks.setdefault(tk, v.get("stock") or {})
+        # THE COMMITTEE PICKS (PM, 21 Dec 2026: "Bring in committees advance picks"): the committee file as it stands at this build, and the
+        # "acts" levels this book already carries for a name (the levels the old arm took). execution_list.build checks the run's session.
+        aic_doc, _aic_why = S._load("aic.json")
+        cand = book.get("candidates") or {}
+
+        def acts_of(tk):
+            c = AR.cand_entry(cand, tk) if cand.get("names") else None
+            return [t for t in (c or {}).get("triggers") or [] if t.get("role") == "acts"]
+        want = sorted(set(by) | {n["ticker"] for n in (aic_doc or {}).get("names") or [] if n.get("verdict") == "ADVANCE" and n.get("ticker")})
+        bars = TC.panel_bars(want, ses)
+
+        def money_of(r):
+            sec = fctx["sector_of"].get(r["ticker"]) or {}
+            return SG.money_for(sec.get("etf"), fctx["themes_of"].get(r["ticker"]) or [], fctx["money"])
+
+        def levels_of(tk, r, buy):
+            return TC.levels_for(tk, bars.get(tk) or [], r, buy)
+
+        # the desk's ONE Weather word (weather_one.py: RISK ON at 65%+, RISK OFF at 35% or fewer, NEUTRAL between), the book's own word
+        bw = str((book.get("weather") or {}).get("word") or "").lower().replace("_", " ")
+        word = bw or (lambda m: m.group(1).replace("-", " ") if m else "")(re.match(r"Weather: ([a-z -]+?),", wx_close.get("line") or ""))
+
+        def reads_of(tk):
+            s_ = stocks.get(tk) or {}
+            a = s_.get("aic") or {}
+            # the book's stock row carries only the modules it is ARMED from; the candidates carry every module that wrote a level for it. A
+            # name is "on the Daily Scan" when either says so (21 Dec: GKOS, Daily Scan Watch 12, read "not on the Daily Scan" beside its level)
+            src = " ".join(list(s_.get("sources") or []) + list((((cand.get("names") or {}).get(tk) or {}).get("stock") or {}).get("sources") or []))
+            return {"weather": word or "not read",
+                    "committee": (f"{a.get('verdict')} ({(a.get('counts') or {}).get('ADVANCE', 0)} of {a.get('voters') or 7} advance)" if a.get("verdict")
+                                  else "not reviewed"),
+                    "daily_scan": "on the Daily Scan" if "Daily Scan" in src else "not on the Daily Scan",
+                    "trendscan": "on TrendScan" if "TrendScan" in src else "not on TrendScan"}
+        held = {n["ticker"] for n in (book.get("held_book") or {}).get("names") or [] if n.get("ticker")}
+        doc = EL.build(rows, ses, money_of, levels_of, reads_of=reads_of, held=held, committee=aic_doc, acts_of=acts_of)
+    except Exception as exc:  # noqa: BLE001  (LOUD: the monitor's premarket check pushes an alarm on a list that is not built)
+        doc = {"status": "MISSING", "reason": f"the Execution List could not be built ({type(exc).__name__}: {exc})", "session": book.get("session"),
+               "names": [], "count": 0}
+    EL.write(doc, DIST)
+    return doc   # the whole list rides in the book too (triggers.js is in the desk's bundle): the Monitor reads it from there
 
 
 def _ref_charts() -> dict:
@@ -83,15 +145,18 @@ def _merge(items: list) -> list:
 
 
 def _finish(t: dict, charts: dict) -> dict:
-    """active_from, the reference bar, and 'already through at the build' (PM, 4 Dec: a buy point the stock had already CLOSED ABOVE is not a
-    fresh breakout: never GO, never an alert, until it closes back under; Undercut and rally levels are triggered by a live reclaim instead)."""
+    """active_from, the reference bar, and 'already through at the build' (FUNNEL.md row 19: desk default, no PM ruling; a buy point the stock had
+    already CLOSED ABOVE is not a fresh breakout: never GO, never an alert, until it closes back under; Undercut and rally levels are triggered by a
+    live reclaim instead)."""
     from common import add_sessions
     t["active_from"] = add_sessions(t["session"], 1) if (t.get("session") and t["scope"] != "market") else None  # macro lines are standing levels
     if t["scope"] == "market":
         return t
     ref = _chart_ref(charts.get(t["ticker"]))
     t["ref"] = {"prev_vol": ref.get("prev_vol"), "last_vol": ref.get("volume"), "close_date": ref.get("close_date"), "avg30_vol": ref.get("avg30_vol")}
-    if (t["role"] == "acts" and t["kind"] in ("close_above", "price_above") and t.get("level") is not None and t.get("setup_family") != "unr"
+    # (a Momentum Breakout line is his falling trendline drawn for the NEXT session (PB 478): the last close was under that day's own line, or the
+    # grader would read it TRIGGERED, so a close above the next session's value is not "already through")
+    if (t["role"] == "acts" and t["kind"] in ("close_above", "price_above") and t.get("level") is not None and t.get("setup_family") not in ("unr", "mb")
             and ref.get("close") is not None and ref["close"] > t["level"]):
         t["through_at_build"] = {"close": ref["close"], "date": ref.get("close_date")}
     return t
@@ -108,7 +173,7 @@ def build(write: bool = True) -> dict:
     items: list[dict] = []
     ctx_aic: dict = {}
 
-    # the gate, the buy levels and the evidence (PM design, 4 Dec night): see funnel.py
+    # the gate, the buy levels and the evidence (desk default, no PM ruling; the PM said yes to the design on 4 Dec night: FUNNEL.md row 31): see funnel.py
     themes = FN.top_themes()
     scan_d, _ = S._load("scan.json")
     srows = {r["ticker"]: r for r in (scan_d or {}).get("rows", [])}
@@ -136,14 +201,20 @@ def build(write: bool = True) -> dict:
 
     scan_ctx = S.scan_context()
     charts = _ref_charts()
-    # a name no module charts gets its daily chart from the AQEv2 price file (PM 7 Dec: every stock on the Monitor has a chart and a last close)
-    pc = CD.panel_charts([tk for tk in set(cand["items"]) | set(sl_set) if tk not in charts], cand["session"])
-    charts.update(pc)
+    # a name no module charts gets its daily chart from the AQEv2 price file (PM 7 Dec: every stock on the Monitor has a chart and a last close).
+    # STALE DATA (PM, 18 Dec): a module's chart that ends before the session (TrendScan's weekly chart file, an AIC run a session older) is replaced by
+    # the price file's chart at the session close, so every name's reference (last close, 30-day volume) is the session's own. A name the price file
+    # cannot bring to the session keeps its older chart and is NOT armed (stages.funnel_for: the data check), listed by name with its date.
+    every = set(cand["items"]) | set(sl_set) | {it["ticker"] for it in items if it.get("ticker") and it.get("scope", "stock") != "market"}
+    pc = refresh_charts(charts, every, cand["session"])
     stocks: dict[str, dict] = {}
     blocked: dict[str, list] = {}
     for it in items:
         if it["role"] == "block_text":
             blocked.setdefault(it["ticker"], []).append({"text": it["plain"], "source": it["source"]})
+    for tk_, bl in (cand.get("es_blocked") or {}).items():   # (19 Dec) a ticked or armed name the book's own Entry Scanner lane leaves out carries the
+        if not any(b["source"] == "Entry Scanner" for b in blocked.get(tk_, [])):   # scanner's no-buy too, so the book, the arm and the monitor
+            blocked.setdefault(tk_, []).extend(bl)                                    # stop it at the same stage
 
     # merge identical levels from different sources into one trigger with every source listed
     trig = [_finish(t, charts) for t in _merge(items)]
@@ -156,10 +227,16 @@ def build(write: bool = True) -> dict:
             tag = _src_tag(src)
             if tag not in s["sources"]:
                 s["sources"].append(tag)
+    try:   # the EMA 50 and daily range for the stretch at a cross, for every name the Entry Scanner read (its night stretch was read)
+        _sb = TC.panel_bars([t for t in es_rows], cand["session"])
+        sref = {t: TC.stretch_ref(_sb.get(t), es_rows.get(t)) for t in _sb}
+    except Exception:  # noqa: BLE001  (no price file on this machine: no stretch at the cross, said so on the check)
+        sref = {}
+
     def _fill(tk, s):
         c = ctx_aic.get(tk, {})
         d = scan_ctx.get(tk, {})
-        e = next((i for i in es if i["ticker"] == tk), None)
+        e = next((i for i in es if i["ticker"] == tk), None) or (cand.get("es_entry") or {}).get(tk)
         s["name"] = c.get("name") or d.get("name") or (e or {}).get("name") or (sl_set.get(tk) or {}).get("name") or (ts_ev.get(tk) or {}).get("name")
         s["gate"] = FN.gate_for(srows.get(tk), es_rows.get(tk), mem.get(tk), themes, set(strong_group) if strong_group is not None else None, tk)
         s["evidence"] = FN.evidence_for(tk, srows.get(tk), aic_per, ts_ev)
@@ -177,7 +254,11 @@ def build(write: bool = True) -> dict:
         s["entry"] = {"setup": e.get("plain", "").split(":")[0], "triggered": e.get("scanner_triggered"), "status": e.get("scanner_status"),
                       "stop_atr": e.get("stop_atr"), "stop_limit": e.get("stop_limit"),
                       "stop_ok": (e.get("stop_limit") is None or e.get("stop_atr") is None or e["stop_atr"] <= e["stop_limit"])} if e else None
-        s["blocked_by"] = blocked.get(tk, [])
+        # the scanner's night stretch and "past the buy point" are a PREVIEW (coordinator 19 Dec, PB 986: "before the order exists, not
+        # after the fill"): shown on the card, never a Set-up hold; the stretch is read at the cross on the EMA 50 (tier.stock_state)
+        s["blocked_by"] = [b for b in blocked.get(tk, []) if not TC.is_preview(b["text"])]
+        s["preview"] = [b for b in blocked.get(tk, []) if TC.is_preview(b["text"])]
+        s["stretch_ref"] = sref.get(tk)
         s["shortlisted"] = tk in sl_set
         s["shortlist_why"] = (sl_set.get(tk) or {}).get("why")
         s["has_chart"] = tk in charts
@@ -186,6 +267,21 @@ def build(write: bool = True) -> dict:
         return s
     for tk, s in stocks.items():
         _fill(tk, s)
+    # THE FUNNEL (PM, 18 Dec): weather -> money -> set-up -> committee, and fresh data, read once per name at the close (stages.py)
+    ses_now = max([v.get("session") or "" for v in info.values()] or [""]) or None
+    fctx = SG.context(DIST)
+    _w = wx or {}
+    wx_close = SG.weather_read(_w.get("passed"), _w.get("known"), _w.get("word"))
+    def _funnel(tk, s, trs):
+        s["funnel"] = SG.funnel_for(s, trs, ses_now, wx_close, fctx["money"], fctx["sector_of"], fctx["themes_of"])
+        s["funnel"]["read"] = SG.funnel_read(s, None, {"weather": wx_close})   # the ONE line at the close (FUNNEL.md: consistency); the trigger is read live
+        return s
+    by_tk: dict[str, list] = {}
+    for t in trig:
+        if t["scope"] != "market":
+            by_tk.setdefault(t["ticker"], []).append(t)
+    for tk, s in stocks.items():
+        _funnel(tk, s, by_tk.get(tk, []))
     # the four cards on Control: what each section contributes, its switches, and the names on the board it touches
     def _names(pred):
         return [{"t": tk, "name": s["name"], "via": pred(s)} for tk, s in sorted(stocks.items()) if pred(s)]
@@ -257,7 +353,7 @@ def build(write: bool = True) -> dict:
     }
     for k, v in sec.items():
         info[k]["count"] = v["count"]
-    # Undercut and rally (PM, 4 Dec: "you only need to watch those in the entry scanner and in strong sectors"; PM, 5 Dec: strong = the desk's ONE
+    # Undercut and rally (FUNNEL.md row 27, Keep as part of row 5. PM, 4 Dec: "you only need to watch those in the entry scanner and in strong sectors"; PM, 5 Dec: strong = the desk's ONE
     # strong-sector test): an Entry Scanner UnR set-up is watched only when its stock is in a strong sector (the Entry Scanner's strong_sector list).
     # Those names skip the RS-leader requirement; the rest are kept in the book, marked "not watched", so Details can still list them with the reason.
     # No list published (an older Entry Scanner file): no UnR is watched, and the book says why (loud, never a silent fallback).
@@ -279,6 +375,7 @@ def build(write: bool = True) -> dict:
             stocks[tk] = _fill(tk, {"ticker": tk, "name": e.get("name"), "sector": None, "sources": [], "ref": _chart_ref(charts.get(tk))})
             stocks[tk]["name"] = stocks[tk]["name"] or e.get("name") or cand["names"].get(tk)
             stocks[tk]["no_levels"] = no_level_text(tk, e, cand)
+            _funnel(tk, stocks[tk], [])
 
     # a scanner/book disagreement is said out loud
     for t in trig:
@@ -317,6 +414,14 @@ def build(write: bool = True) -> dict:
             s_["gate"] = {k: v for k, v in s_["gate"].items() if k in ("group", "theme", "rs", "rs_rank", "themes")}
         for k in ("no_levels", "fatal_challenges", "shortlist_why", "shortlisted", "has_chart", "chart_date"):
             s_.pop(k, None)
+        if all(t["sources"] == [CD.STD_SOURCE] for t in trs):
+            # rebuilt from the stock when armed (armed.cand_entry / the page's trCandEntry): it never passes the set-up stage. Its money and committee
+            # stages are kept (std_meta.parts), so the arm and the monitor stop it where the book does (19 Dec)
+            _funnel(tk, s_, trs)
+            s_["_parts"] = [x for x in s_["funnel"]["stages"] if x["stage"] in ("money", "committee")]
+            s_.pop("funnel", None)
+        else:
+            _funnel(tk, s_, trs)
         return s_
     book["candidates"] = candidates_block(cand, stock_of, charts, book["built_at"])
     book["charts"] = {tk: pc[tk] for tk in sorted(stocks) if tk in pc}   # the page's chart for a name on the board that no module charts
@@ -360,25 +465,82 @@ def build(write: bool = True) -> dict:
     except Exception as exc:  # noqa: BLE001
         book["flag"] = {"status": "MISSING", "reason": f"the market card could not be built: {type(exc).__name__}: {exc}"}
     # the PM's paper book (PM, 8 Dec), marked on the last close the same way the monitor marks it on every check (paper.py: one function)
+    pdoc_info = P.read_remote()
     try:
-        book["paper"] = P.book_block(charts, stocks, book["built_at"], book["built_at_iso"])
+        book["paper"] = P.book_block(charts, stocks, book["built_at"], book["built_at_iso"], doc_info=pdoc_info)
     except Exception as exc:  # noqa: BLE001
         book["paper"] = {"status": "MISSING", "reason": f"The paper book could not be marked at the data refresh ({type(exc).__name__}: {exc}).", "trades": None, "marks": {}}
+    # THE HELD BOOK (PM, 18 Dec): the management read of every held name on the last close; the monitor reads it live at every check
+    try:
+        book["held_book"] = HB.book_block(charts, book["paper"], pdoc_info[0], pdoc_info[1], HB.read_journal(), book["session"], book["built_at"],
+                                          book["built_at_iso"], panel_charts=CD.panel_charts)
+    except Exception as exc:  # noqa: BLE001
+        book["held_book"] = {"status": "MISSING", "reason": f"The held book could not be read at the data refresh ({type(exc).__name__}: {exc}).",
+                             "names": [], "alerts": [], "real_positions": None}
     status = {"items": items_at_build}
-    old_ref =sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
+    # THE CLOSE READ (19 Dec): every name's funnel plus the holds a cross of its set-up would meet at the close (tier.close_read), so "able to GO"
+    # means a cross WOULD be a GO, and the book, the arm and the monitor name the same stopping stage (stages.stopped_at)
+    call = (book.get("flag") or {}).get("call") if (book.get("flag") or {}).get("status") == "OK" else None
+    book_ids: dict[str, set] = {}
+    for t in trig:
+        book_ids.setdefault(t["ticker"], set()).add(t["id"])
+    for tk, s_ in stocks.items():
+        T.close_read(s_, by_tk.get(tk, []), call, wx=wx_close, unr_strong=ss_set if strong_sector is not None else set())
+    for tk, v in book["candidates"]["names"].items():
+        if "std" not in v:
+            T.close_read(v["stock"], v["triggers"], call, book_ids=book_ids.get(tk, set()), all_cand=True, wx=wx_close,
+                         unr_strong=ss_set if strong_sector is not None else set())
+    # the funnel's book-level read (PM, 18 Dec): the money table at the close, the close's weather, the rule in words, and who passes it
+    cs = [v["stock"] for v in book["candidates"]["names"].values() if "std" not in v]
+    allf = {s_["ticker"]: s_.get("funnel") or {} for s_ in list(stocks.values()) + cs}
+    stale_c = sorted({tk for tk, v in book["candidates"]["names"].items()
+                      if ((v["stock"].get("ref") or {}).get("close_date") or "") < (book["session"] or "")})
+    book["funnel_gate"] = {"status": "OK" if fctx["money"]["status"] == "OK" else "PARTIAL",
+                           "reason": None if fctx["money"]["status"] == "OK" else f"Money stage: {fctx['money']['reason']}; no group can pass it, so nothing can be GO",
+                           "money": fctx["money"], "weather": wx_close, "rule": SG.__doc__.split("\n\n", 1)[1].strip(),
+                           "armed_names": sorted(tk for tk, f in allf.items() if f.get("can_go")),
+                           "by_stage": {k: sorted(tk for tk, f in allf.items() if f.get("stopped_at") == k) for k in ("data", "money", "setup", "committee", "trigger")},
+                           "spec": "aqev2/triggers/FUNNEL.md",
+                           "stale": {tk: (book["candidates"]["names"][tk]["stock"].get("ref") or {}).get("close_date") for tk in stale_c}}
+    book["gate_close"] = SG.close_ctx(book)
+    # THE EXECUTION LIST (aqev2/PROCESS.md section 1): the only list, written here at the close (the Triggers step has every input) to
+    # dist/execution_list.json. The trigger book above stays on the desk as reference levels; it feeds no push.
+    book["execution_list"] = build_execution_list(book, fctx, wx_close)
+    old_ref = sorted(tk for tk, st_ in stocks.items() if (st_.get("ref") or {}).get("close_date") and st_["ref"]["close_date"] < book["session"])
     book["at_build"] = {"note": "Read against each stock's last close when the book was built. Index levels and manual checks are not read here."
-                        + (f" {len(old_ref)} stocks only have a chart from an earlier session in the desk's files ({', '.join(old_ref[:8])}{'...' if len(old_ref) > 8 else ''}); they are read against that earlier close until the monitor runs." if old_ref else ""),
+                        + (f" STALE DATA: {len(old_ref)} stock{'s' if len(old_ref) != 1 else ''} have no {book['session']} close in the price file or the desk's files "
+                           f"({', '.join(old_ref)}); they are not armed (the funnel's data check) until a build brings them to the session." if old_ref else ""),
                         "stale_ref": old_ref,
                         "summary": check.summarise(book, status), "items": items_at_build}
+    # live weather (PM, 17 Dec): the reference closes the monitor compares live prices with (breadth, 52-week highs and lows, 3-month gaps).
+    # In triggers.json only: the monitor reads it there; the page does not need it, so triggers.js stays the same size.
+    try:
+        import live_market as LM
+        book["live_ref"] = LM.build_ref(session=book["session"])
+    except Exception as exc:  # noqa: BLE001
+        book["live_ref"] = {"status": "MISSING", "reason": f"the live reference could not be built ({type(exc).__name__}: {exc}); the monitor reads no live breadth"}
     if write:
         (DIST / "triggers.json").write_text(json.dumps(book, indent=1, default=str), encoding="utf-8")
-        (DIST / "triggers.js").write_text("window.AQE_TRIGGERS=" + json.dumps(book, default=str).replace("</", "<\\/") + ";\n", encoding="utf-8")
+        page = {k: v for k, v in book.items() if k != "live_ref"}
+        (DIST / "triggers.js").write_text("window.AQE_TRIGGERS=" + json.dumps(page, default=str).replace("</", "<\\/") + ";\n", encoding="utf-8")
         try:   # the betas behind the impact radius (PM, 12 Dec), refreshed with the book; the monitor reads them on every check
             import radius as RD
             RD.write_betas()
         except Exception as exc:  # noqa: BLE001
             print(f"betas not refreshed ({type(exc).__name__}: {exc}); the monitor keeps the last dist/betas.json")
     return book
+
+
+def refresh_charts(charts: dict, tickers, session: str | None, panel_path=None) -> dict:
+    """STALE DATA (PM, 18 Dec): every name's reference comes from the session's own close. A name no module charts, or whose module chart ends
+    before `session` (TrendScan's weekly chart file, an older AIC run), gets the AQEv2 price file's chart up to and including the session.
+    Updates `charts` in place; -> the price-file charts it used. A name the price file cannot bring to the session keeps what it had (and the
+    funnel's data check then keeps it from being armed)."""
+    need = [tk for tk in set(tickers) if tk and (tk not in charts or (session and ((charts[tk].get("d") or [""])[-1] or "") < session))]
+    pc = CD.panel_charts(need, session, panel_path)
+    pc = {tk: ch for tk, ch in pc.items() if tk not in charts or (ch.get("d") or [""])[-1] > ((charts[tk].get("d") or [""])[-1] or "")}
+    charts.update(pc)
+    return pc
 
 
 def _chart_ref(ch):
@@ -424,7 +586,13 @@ def candidates_block(cand: dict, stock_of, charts: dict, built_at: str) -> dict:
             for k, dv in AR.STD_STOCK_DEFAULTS.items():
                 if st.get(k) == dv:
                     st.pop(k)
-            names[tk] = {"stock": st, "std": [[t["id"], t["level"]] for t in trs]}
+            fi = []
+            for x in st.pop("_parts", None) or []:   # the money and committee stages, stored once each (std_meta.parts) and indexed per name
+                parts = std_meta.setdefault("parts", [])
+                if x not in parts:
+                    parts.append(x)
+                fi.append(parts.index(x))
+            names[tk] = {"stock": st, "std": [[t["id"], t["level"]] for t in trs], "f": fi}
             continue
         names[tk] = {"stock": st, "triggers": sorted(trs, key=lambda t: (t["role"], t["level"] or 0))}
     reasons, none = [], {}
