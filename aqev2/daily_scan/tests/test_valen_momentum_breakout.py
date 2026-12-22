@@ -281,3 +281,20 @@ def test_a_held_name_is_on_the_list_for_the_read_never_an_entry_and_the_tactic_f
     assert EL.tactic_of("VCP") == EL.tactic_of("Momentum breakout") == "break" and EL.tactic_of("Undercut and rally") == "take-back"
     blk = EL.status_block(ex, "2026-12-18", {})
     assert blk["held_on_list"] == ["DIS"] and [n["ticker"] for n in blk["names"]] == ["AAA", "GGG"]   # no premarket read for a held name
+
+
+def test_the_premarket_read_never_calls_a_take_back_name_through_its_line_or_an_old_move_a_gap():
+    """22 Dec 2026, the first premarket push: "7 through the line, 2 gapped past 5%". Five of the 7 were Undercut and rally names (their trigger is a
+    dip and take-back, not the base top), and neither of the 2 had gapped: LSCC closed 48.8% past its line the night before."""
+    unr = {"ticker": "NTSK", "close": 38.73, "buy": None, "line": 37.7, "tactics": ["take-back"],
+           "supports": [{"name": "yesterday's low", "level": 37.9}, {"name": "the 21-day line", "level": 34.0}]}
+    assert EL.premarket_state(unr, 38.03) == ("waiting for the take-back", "38.03 premarket; needs a dip under yesterday's low 37.90, then a close back above it")
+    assert EL.premarket_state(unr, 37.5)[1] == "37.50 premarket; already under yesterday's low 37.90: needs a close back above it"
+    assert EL.premarket_state(unr, None)[0] == "not read"
+    old = {"ticker": "LSCC", "close": 190.08, "buy": 127.74, "line": 127.74, "tactics": ["break"]}
+    assert EL.premarket_state(old, 180.0)[0] == "already past" and EL.premarket_state({**old, "close": 126.0}, 140.0)[0] == "gapped past 5%"
+
+
+def test_a_set_up_waiting_on_a_line_the_price_left_behind_is_not_a_set_up():
+    r = {"ticker": "LSCC", "close": 190.08, "setup": "Crossing soon (10-week and 30-week)", "setup_status": "READY", "pivot": 127.74}
+    assert EL.setup_read(r) is None and EL.setup_read({**r, "close": 130.0})["buy"] == 127.74

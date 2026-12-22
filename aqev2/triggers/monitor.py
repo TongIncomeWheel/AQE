@@ -316,10 +316,16 @@ def premarket_text(exb: dict, cards: dict | None, health: str) -> str:
     bits = [f"{st.count('confirmed')} through the line"] if st.count("confirmed") else []
     if st.count("gapped past 5%"):
         bits.append(f"{st.count('gapped past 5%')} gapped past 5%")
+    if bits:
+        bits[-1] += " premarket"
+    if st.count("waiting for the take-back"):
+        bits.append(f"{st.count('waiting for the take-back')} need a take-back")
     nc = len((cards or {}).get("cards") or [])
+    first = sorted(x["ticker"] for x in (cards or {}).get("not_carded") or [] if x.get("first_session"))   # bought for this session: a stop, nothing to confirm yet
+    fw = ", ".join(first) if len(first) <= 3 else str(len(first))
     health = health.replace(f", {exb.get('count')} names, data", ", data")   # the count is already said once (199-character push)
-    t = (f"Tonight's Execution List: {len(ns)} name{'s' if len(ns) != 1 else ''}" + (f" ({', '.join(bits)} premarket)" if bits else "") + ". "
-         + (f"{nc} held stop{'s' if nc != 1 else ''} to confirm. " if nc else "") + health)
+    t = (f"Tonight's Execution List: {len(ns)} name{'s' if len(ns) != 1 else ''}" + (f" ({', '.join(bits)})" if bits else "") + ". "
+         + (f"{nc} held stop{'s' if nc != 1 else ''} to confirm" + (f", {fw} new tonight" if first else "") + ". " if nc else f"New tonight: {fw}. " if first else "") + health)
     return _short(t)
 
 
