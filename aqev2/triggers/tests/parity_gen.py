@@ -15,6 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
+import armed as AR  # noqa: E402
 import check  # noqa: E402
 import tier  # noqa: E402
 
@@ -105,7 +106,7 @@ def _call(book: dict, status: dict):
     return f.get("call") if f.get("status") == "OK" else (book.get("flag") or {}).get("call")
 
 
-KEYS = ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace", "vol_text", "vol_light", "gate_hold", "funnel", "funnel_note", "setup")
+KEYS = ("cls", "word", "reason", "lvl", "stop", "px", "level_text", "pace", "vol_text", "vol_light", "gate_hold", "funnel", "funnel_note", "setup", "funnel_read")
 
 
 def _gate(book: dict, status: dict):
@@ -188,6 +189,9 @@ def main(out_dir: str, status_path: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     book = json.loads(BOOK.read_text(encoding="utf-8"))
     status = json.loads(Path(status_path).read_text(encoding="utf-8"))
+    # the armed set the status file carries is merged into the book first, as the monitor does (armed.apply) and the page does (trArmApply): an armed
+    # copy's funnel wins over the book's own, so without this the two sides read a different funnel for an armed name (FUNNEL.md: one line per name)
+    AR.apply(book, (status.get("armed") or {}).get("set"))
     # the page reads a level the status file does not carry (a level newer than the last check) from the book's at-build reading: so does this test
     status = {**status, "items": {**((book.get("at_build") or {}).get("items") or {}), **(status.get("items") or {})}}
     (out / "eval.json").write_text(json.dumps(eval_cases()), encoding="utf-8")

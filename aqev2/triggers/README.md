@@ -1,322 +1,152 @@
-# Triggers module (AQEv2)
+# Triggers: one list, one check, one push
 
-Turns the desk's six sources into **levels to monitor** (PM, 3 Dec 2026: "translate all the information into actionable triggers ... run
-5-minute jobs to monitor the market and check whether these triggers have been met, so it helps me with Trade Review before I execute").
-Readings and levels only: AQE makes no decision and sets no size. The PM executes. Everything is v2: no `aegis/output`, no v1 alert machinery.
+The process is `aqev2/PROCESS.md` (PM, 19 Dec 2026: "Why are you creating so many layers for a relatively simple and straightforward
+funnel process"; "We need a good design functioning daily process"). The rules in force, each with its source and its place in the code,
+are in `FUNNEL.md`. If a rule is not there, it does not block and it does not push. AQE makes no decision and sets no size.
 
-| Step | File | What |
-|---|---|---|
-| 1 Book (daily, inside the desk build) | `book.py` (+ `sources.py`, `common.py`) | Reads the six sources, writes `dist/triggers.json` + `triggers.js` (`window.AQE_TRIGGERS`) and checks every trigger once against each stock's last close ("at build"). |
-| 2 Monitor (every 5 min) | `monitor.py` (+ `check.py`, `live_market.py`) | Fetches prices, marks every trigger, reads the market live (breadth, sectors: see "Live weather" below), writes `triggers_status.json`. Plain Python, no AI. Run by `.github/workflows/triggers-monitor.yml`, which writes only to the branch `triggers-data`, never main. |
-| 3 Desk | `aqev2/dist/index.html`, rail section **Triggers** | Trigger book (a card with chart + legend per stock), Market triggers, Log. Reads the status file live and says so when it cannot. |
+## The day (Singapore time)
 
-## The six sources
-| Source | Gives | Reads |
-|---|---|---|
-| Today's shortlist | priority and the "on my shortlist" mark | `dist/shortlist.json`, copied from the desk's artifact database (collection `shortlist`) by `shortlist_sync.py`. Missing = LOUD |
-| Daily Scan | the scan's own check ("close above X within N sessions"), the skip-above line (do not chase), stop, +15% mark | `scan.json` `playbook.plans` (Main + Watch) |
-| Entry Scanner | buy point (close above), stop (trades under), volume test, the no-buy flags and warnings (shown as "Blocked by") | `entry_scanner.json` rows with a set-up |
-| TrendScan | drawn levels within 12% of the close, for book stocks only | `chart_scans.json` hits |
-| Market read | the lines under "what would change the call": index closes (S&P 500) and manual checks for the credit spread, 2-year yield and breadth | `house_view.json` newest day + week `wrong_if` |
-| AIC | each voice's "acts when" and "wrong if" sentences on ADVANCE and HOLD names; a level is read only from phrasings like "close above N" / "falls under N" | newest `aic/archive/<date>.json` |
+| When | Code | What it writes | What the PM gets |
+|---|---|---|---|
+| After the US close, with the build (07:07) | `book.py` -> `build_execution_list` -> `daily_scan/execution_list.build` | `dist/execution_list.json` (+ `.js`); the whole list also rides in `dist/triggers.json` as `execution_list` | The desk. No push unless something failed |
+| Before the open (08:00 New York) | `monitor.py` (GitHub job, every 5 minutes) | `execution_list` with each name's premarket read (extended-hours 5-minute bars, at most every 30 minutes) | ONE push: the list, the held stops to confirm, one health clause |
+| The session (every 5 minutes) | `monitor.py` -> `tactics.read` | `signals.items[]`: every signal, GO or held with its reason | One push per GO; held-book alerts once each |
+| After the close (the settle run) | `monitor.py` -> `go_record.update` | `go_record`: every GO at the close, 5, 10 and 20 sessions | The GO record on the desk |
 
-## A trigger
-`{id, ticker, scope stock|market, role, kind, level, vol_mult, vol_ref, sources[], texts[], valid_until, active_from, ref, manual_reason}`
-- **role**: `acts` (what makes it actionable), `wrong` (invalidation: the stop), `block` (the scan's do-not-chase line), `target` (+15% mark), `market`.
-- **kind**: `close_above`, `close_below` (a daily close), `price_above`, `price_below` (trades through), `manual`, `static` (a no-buy flag).
-- Same level + same kind from several sources = ONE trigger listing every source and wording.
-- A sentence with no level code can check ("a pullback to the 20-day average") is a **manual check** on ADVANCE and shortlisted names, with the reason; on HOLD names it is counted in the AIC source note, never silently ignored.
-- `valid_until`: the source's own window ("within 5 sessions") or 10 sessions; `active_from`: a level written after a session applies from the next session, so that session's own bar cannot meet it.
+## The Execution List (the only list)
 
-## States (`check.py`)
-Not yet / **Near** (within 1.5% of the level, PM 3 Dec) / Through it now: the close confirms (close-based level, market open; this is GO now when clean, the close is information) / Price through, volume short / **MET** / Expired / Manual check / No price: not checked (LOUD). New on 4 Dec: Opened under the skip line: not skipped (`OPEN_OK`, the open check; never a buy signal) / Already above the buy point before today: not a fresh breakout (`ALREADY_THROUGH`) / Undercut now: reclaim pending (`UNDERCUT`) / Never undercut: no set-up today (`NEVER_UNDERCUT`).
-MET means: acts = actionable, wrong = **INVALIDATED**, block = do not chase, target = reached. A level met stays MET with the time first met (a close-based level until it expires; an intraday touch for that session).
-A stop is "broken" only when price trades strictly under it (a stop set at today's low has not been broken by today's low).
-Volume is measured against the stock's **30-day average** (`ref.avg30_vol`, from the desk's chart file) as a pace for the time of day: volume so far / (30-day average x the share of a typical U-shaped day gone by). Every tile and drawer shows the pace ("volume 1.8x its 30-day pace for this time of day"; premarket and closed have their own words; no average or no volume in the quote says so). **Volume never holds a cross (PM, 4 Dec).** Where a source set a multiple (the Entry Scanner's VCP and High tight flag set-ups, 1.0x; the AIC O'Neil voice on SN, 1.4x) the same 30-day pace is compared with it, whatever the source's own wording ("the day before"), and shown on the GO tile and in the drawer: met = "volume 1.6x its 30-day pace (the source asked 1.4x) ✓"; short = an amber warning, "volume light: 0.43x its 30-day pace for this time of day (the source asked 1.4x)". A clean live cross is GO either way; there is no "Volume short" READY state any more (an older status file's volume-short reading is read as through). A missing reading shows "volume not readable" and neither passes nor blocks. Both sides round the pace the same way (half up, `check.x1` / `trX1`).
-**Every trigger is re-checked against the latest close/quote whatever the age of the source** (PM 3 Dec; the AIC run is dated 1 Dec but its levels are read against 2 Dec's close). The card shows both the time of the reading (the source's session) and the time of the check.
+`daily_scan/execution_list.build(rows, session, money_of, levels_of, reads_of, held, committee, acts_of)` on the Entry Scanner's rows at the close. A name is on it
+when it is a leader in a leading group (`stages.money_for` + the leader layer), one of his set-ups reads complete and waiting (or triggered in
+the last 10 sessions and still within 5% of the buy point), and nothing on his no-buy list applies but the Weather (never) and the stretch /
+chase (checked at the entry). His Undercut and rally waiting for the undercut is on it too (`unr_waiting`: a leader in a leading group
+with no other set-up, clear of the no-buy list, with a gap, swing low or 9/21-day line under the close; PB 394, 520, 570, 583). The PM's
+shortlist is a desk read, not a source (PROCESS.md section 1, 19 Dec). A level gives one GO a session: later re-crosses carry
+`repeat: true` and the reason "already signalled at HH:MM SGT", shown on the desk and not pushed.
+Each name carries `breaks`, `supports`, `range`, `ema50`, `buy` (his buy point, the chase test), `line` (the premarket read's line),
+`stop_rule`, `skip_floor` and `reads` (Weather, committee, Daily Scan, TrendScan, dollar volume, his $1 billion line). The file also carries
+`headline`, `funnel` (how many names passed each rule) and `near` (one rule short, with the rule). Never capped. A list that could not be built
+is `MISSING` with its `reason`; the monitor then pushes an alarm.
 
-## Monitor
-- Hours: US regular session 09:30-16:00 New York = **22:30-05:00 Singapore in winter** (21:30-04:00 in summer). Weekends and US holidays skipped (FMP holiday table; early closes honoured). One settling run in the 45 minutes after the close uses the official end-of-day bar, so close-based levels settle on the real close, not an after-hours print.
-- Prices: FMP `/stable/quote?symbol=` (one call per symbol; **batch quote is not on the plan, 402**), end-of-day bar after the close. **Speed (PM, 11 Dec):** the names are fetched 8 at a time (`WORKERS`) through one shared pacer that keeps every call, retries included, at 4 a second (`RATE_PER_SEC`), inside the shared 300 a minute. ~330 names take about 85 s (it was ~7 minutes one after another, longer than the 5-minute cycle). A name with no quote reads "No price: not checked" and the status says PARTIAL; over half missing = FAILED (job goes red).
-- Run: `python aqev2/triggers/monitor.py` (acts only in market hours) or `--force` (dry run, labelled as last close).
-- Schedule: GitHub Actions cron `3,33 13-21 * * 1-5` UTC (covers winter and summer hours; the script decides). Needs the repository secret `FMP_API_KEY`. GitHub may run a scheduled job minutes late; the page shows the age of the last check.
-- Results: branch `triggers-data`, file `triggers_status.json` (raw URL read by the page). Board only; no push alert (PM 3 Dec).
+### Committee picks (PM, 21 Dec 2026: "Bring in committees advance picks")
 
-## Shortlist
-Ticks on the desk (Entry Scanner, Daily Scan, TrendScan) are saved in the browser (key `shortlist`) and mirrored to the artifact database collection `shortlist` (needs the page to declare `db` and `user`; if the database is unreachable the Today's shortlist tab says "Not saved to the cloud" in red).
-The book is built from a cloud copy: a Claude session lists the collection with ArtifactData, saves the rows as JSON and runs `python aqev2/triggers/shortlist_sync.py rows.json` before the build. Shortlist names that are not in any other source have no levels yet and are shown as such. Names ticked after the last build are not monitored until the next build.
+A name the committee (AIC) ADVANCED, in a run on the list's own session, is on the list as its own source. It needs neither the money test
+nor one of his set-ups. `book.build_execution_list` hands the builder `dist/aic.json` (`committee`) and the "acts" levels the trigger book
+already carries for a name (`acts_of`, from `armed.cand_entry`: the levels the old arm took).
 
-## Tests
-`python -m pytest aqev2/triggers/tests -q` (no network): sentence reading, near/awaiting/partial/met/expired/manual states, stop-at-the-low, sticky MET, next-session activation, winter hours, holiday, early close, summary wording.
+- Every row carries `source` ("His rules" or "Committee pick") and `committee_pick` (`text` "Committee pick, 3 of 7", `advance`, `hold`,
+  `skip`, `voters`, `desk_read` = what the desk's own rules read for it in words, `desk_short` = the same for the push). A his-rules name
+  the committee also advanced is ONE row with `source` "His rules" and its `committee_pick` filled.
+- A pick's `breaks` are its acts levels not yet closed through; its `supports` are the acts levels the close is already through (a
+  take-back). Each level carries its own `buy` (the chase test reads it). 18 Dec close: GKOS breaks 267.72, 274.82, 276.33; GD support
+  362.03, breaks 380.51, 382.46. The desk's standard levels and its own supports are never a pick's level.
+- `no_level` (a reason) on a pick with no such level or no daily bars: listed, `tactics` empty, not checked by the monitor, cannot GO.
+- The list's `committee` block: `status` (OK; STALE = the run is for another session; MISSING = no file or the file is not OK; PARTIAL = a
+  pick with no level), `reason`, `short`, `run_session`, `run_at`, `advance`, `on_list`, `also_his`, `held`, `no_level`, `line` (the
+  sentence the page and `pilot/watch.py arm` print). `count` = `his_count` + `committee_count`. A not-OK block rides into the status
+  file (`execution_list.committee`, `health.committee_picks`) and into the premarket push's health clause ("no committee picks: the
+  last run is for the 17 Dec close").
+- The list is built with the desk. The committee runs after the 07:07 build, so the list carries the picks from the rebuild that follows
+  the committee run (`pilot/RUNBOOK.md` section 6); until then the block reads STALE, which is true.
 
-## Known limits
-- The AIC archive is whatever the last run was; its voices' wording is read, never re-run. AIC-only names carry the chart from that run, which can be one session older than the scan's: the card says so and the monitor reads them live.
-- TrendScan levels have no direction of their own: a drawn level under the close is a "wrong if close below", above it an "acts when it closes back above".
-- No source for the credit spread, 2-year yield or breadth intraday: manual checks.
+## The check and the push
 
+`tactics.read(entry, bars, session, seen, weather)` on the session's finished regular 5-minute bars: a break is a candle CLOSING above a break
+level; a take-back is an undercut of a support, then a candle closing above it and above VWAP. Every signal runs the three tests at the price an
+order would fill (`tactics.tests`; a break at its level, a take-back at the close of its candle, PB 585): stop (the day's low) within one daily range, under 4 ranges above the 50-day, no more than 5% past the buy point.
+All pass: GO (`pushed: true`). Any fails: held with its one `reason` (not pushed). `price` is the tests' price (a break's level, a take-back's candle close), `price_bar` the
+signal candle's close (the push; the record scores from it), `price_now` the last finished bar. Ids: `sig-<ticker>-<session>-<tactic>-<level>[-n]`.
 
-## Control, green rule, Macro watch (PM 3 Dec, later)
-- **Rail:** Control (first), Trigger book, Macro watch, Log. Top of Control and Trigger book: the Macro band (blue/gold, never green), then the green strip ("12 to act on: ADPT above 31.34, stop 29.39" or a calm "Nothing to act on right now" with the time of the last check).
-- **GREEN = actionable now, and only then.** An acts-when level is MET on a confirmed close or touch, the volume test passes, no wrong-if level is hit, the scan's do-not-chase line is not active, the stock is not on a no-buy list, the Entry Scanner's stop fits and its own trigger test is met, the level was crossed within 3% (not extended), a stop exists under the price and is no wider than 10%, the macro backdrop has no contradicting line met, someone firm named the level (Entry Scanner, Daily Scan or an ADVANCE voice, not only a holding voice) and a LIVE check exists. Anything less is amber with the one reason; near = soft amber; not yet = grey; invalidated = small red; muted = faded. Without a live check nothing can be green.
-- **Switches** (Control tab): master on/off; coverage (Shortlist only / Shortlist + AIC advance and hold + Entry Scanner set-ups / Everything; automatic = the middle one when the shortlist is empty, said in words); per-source switches; per-level switches everywhere a level is listed; mute a stock; turn everything on / every level off. Muted levels stay visible, faded, with the reason ("Not being watched, and why").
-- **Where the switches live:** browser + artifact database (collection `triggers_control`, doc `settings`). The GitHub monitor cannot read the artifact database, so it does NOT read the switches: it checks every trigger every time (about 107 calls) and the PAGE applies the switches to the status file, so "Being monitored today" is exactly what the page counts and shows. A red note appears if the database is unreachable (switches then live on that device only).
-- **Macro watch** (class `macro`): the Market read's "what would change the call" levels plus every `consider` line of every Adhoc insight (`sources.insights`). Readable by code: index close levels (S&P 500), SPY vs RSP over 21 sessions (monitor fetches both histories). Everything else is a manual line with its reason (spread and 2-year yield come from a day-late table; group strength has no number). States: Confirms the view / Contradicts the view / Unchanged / Manual check, relative to the source's own call. "Macro: N of M checks changed since yesterday" uses `macro_yesterday` in the status file. A macro state never changes a stock trigger's status (it can only turn a would-be green amber when a contradicting line is MET).
+The status file has ONE push feed, `pushes`:
+`{session_date, items[{id, kind, at, text, ticker, new}], new[ids], by_kind, sent_ids}`. Kinds: `go`, `held_book` (`held.py` alert ids),
+`premarket` (`premarket-<session>`), `alarm` (`alarm-list-`, `alarm-bars-`, `alarm-held-`, `alarm-late-`). Every `text` is under 200 characters.
+An id is pushed once, ever. The alerts session sends `pushes.new`.
 
-## Weather source (PM 3 Dec: "we start with watching WEATHER today")
-- `weather.py` turns the ONE Weather reading's **16 checks** (`weather_one` in `dist/data.json`; rules in `market_v2.py` / `brief.py`) into mechanical records: rule in plain words, threshold, value, Met / Not met / Manual check / No price. Three are **live** (QQQ daily trend, QQQ above a rising 5-day line, VIX under its 20-day average): the monitor reads QQQ and ^VIX price history plus a quote and recomputes them every 5 minutes with the same rules (`weather.evaluate_live`). The other 13 are close-of-day numbers (breadth, stage, relative gaps, credit spread, 2-year yield, the PM's own tape) read from the build, shown "once a day, as of <date>".
-- The numbers are recomputed from the build's own values and compared with its pass/fail: a disagreement is shown as "The check differs" (test: `test_weather_numbers_agree_with_the_build_reading`).
-- Weather sits at the top of the Trigger book and of Control, in the blue/gold band: **never green, never an order cue**. Intraday the live ones read "Met now (the close decides)". Without a live check the live ones show the build-time reading and say so.
-- **Defaults (PM):** the Weather source is ON and every other source starts OFF, so today only the Weather is monitored; the green strip says so. "Turn everything on" switches every source on. Saved choices (browser + db) override the defaults.
+The three id lists and what each holds (they are meant to differ):
+- `items`: every push of THIS session so far (each with `new` true if this check added it). Cleared when the session changes.
+- `new`: the ids THIS check added. Empty at a check that found nothing to push (the settle run usually), not a fault.
+- `sent_ids`: every id ever pushed, across sessions (the last 3,000), so a held-book alert or a GO id is never sent twice. It is longer than
+  `items` from the second session on: in the 18 Dec replay 12 ids against 10 items, the 2 extra being earlier sessions' held-book alerts (DIS under its 21-day line on 16 Dec, HAS giving back its gain on 9 Dec).
+The dispatcher keeps its own sent file and sends what is in `new` and not in it.
 
-## The market flag card (PM 4 Dec: "too heavy, hard to read")
-ONE card at the top of the Trigger book and of Control replaces the Weather band and the Macro band (`flag.py`, `trFlagCard` in the page):
-- **Big word** = the Market read's current call (`house_view` newest day `outlook`): Bullish / Mildly bullish / Neutral / Bearish. Blue bullish, gold neutral, red bearish; never green.
-- **One flag line**: No change / Turned bullish / Turned bearish (the call changed within the last 10 sessions, with the date) / **U-turn** (a watched S&P 500 level broken then recovered, or the reverse, within 3 sessions, the recovery in the last 3 sessions).
-- **Nearest change**: the closest not-yet-crossed level, in plain words and % away. Levels (only these, all from the Market read's wrong-if lines and the Weather checks; a tripwire test fails if the Market read stops carrying them): S&P 500 close vs 7,575 / 7,362 / 7,183 (with fewer than 45% of stocks above their 50-day) / 7,000 / 7,354 (with the junk spread narrowing); junk spread back above 360bp; 2-year yield +10bp or more on the week; stocks above their 50-day under 50% and under 45%; VIX above its 20-day average; QQQ weekly close vs its 30-week average (708).
-- **Level hit: Market read to re-rate** when a watched level is crossed that was NOT already crossed when the current call was written (the baseline is kept in `triggers.json`/`triggers_status.json` and resets when the Market read writes a new call).
-- **Show all checks** (one click) holds the 16 Weather checks and every Macro watch line.
-- Computed twice with the same code: at the build (S&P history from FMP when reachable, daily numbers) and by the monitor every 5 minutes (live S&P quote, live VIX, same daily numbers); without a live status file the card says "No live check". A number that cannot be read is said (`sp_missing`, "not read"), never guessed.
+One sample alarm item (no list at the open, `test_an_alarm_item_is_built_when_the_list_was_not_built` builds it):
 
-## Two pages (PM 4 Dec, very clear)
-Under Triggers in the rail there are exactly TWO pages:
-- **Control**: controls ONLY. Monitoring on/off; "Watch my shortlist only" / "Watch everything" (picked automatically from whether the shortlist is empty until the PM chooses); one switch per source (Weather, Entry Scanner, Daily Scan, AIC, TrendScan, Market read, Adhoc insights); Turn everything on / Turn every level off / Unmute everything I muted. No cards, tables, status text or banners.
-- **Monitor** (was Trigger book): the one-card market flag; the green "act now" strip (or "Nothing to act on" with the last check time); "Getting close" (the 5 nearest names that are not yet met, plus any shortlist name whose wrong-if was hit); ONE line of what is being watched ("Watching 16 Weather checks; 9 met; next check 22:33 SGT"); a single small stale-check / no-live-check line. Everything else (the 16 Weather checks, Macro and Adhoc lines, the full "Being monitored today" list and "Not being watched, and why", the Log, the source table, every stock with its chart, levels and per-level switches) sits behind ONE click, "Details".
-The separate Macro watch and Log rail items are gone; their content lives in Details.
+```json
+{"id": "alarm-list-2026-12-18", "kind": "alarm", "at": "2026-12-18T22:46+08:00", "ticker": null, "new": true,
+ "text": "ALARM: no Execution List for 2026-12-18: dist/execution_list.json is not on the desk: the list was not built at the close. Nothing is watched until it is rebuilt."}
+```
 
-## Monitor's small control card, and the three-block Control page (PM 4 Dec, later)
-- **Monitor**: under the market flag a small card: Monitoring on/off, "Shortlist only" / "Everything", "N of 7 sources on", a **Suggestion pending** chip when the Market read's suggestion differs from what is on, and "More control" to the Control page.
-- **Control** has three clearly separate blocks. **1 Watching now**: counts, master switch, coverage, the 7 source switches, then (collapsed) the Weather checks and every watched stock with its levels and switches. **2 Default today**: what is watched if the PM touches nothing = the 16 Weather checks plus the shortlist names once there are any (the stock sources are on by default but coverage is "shortlist only"; the two macro sources are off); "Go back to the default" resets everything. **3 Suggested by the Market read**: extra watching the current call recommends, each a one-line reason and an **Add** button; **never auto-enabled**.
-- **Suggestion table** (fixed code, `TR_SUGG` in the page, keyed on the call word, no judgment text): Bullish / Mildly bullish -> add every Entry Scanner set-up; add the committee's ADVANCE names near their level (within reach of an acts-when level). Neutral -> keep narrow: shortlist plus the committee's ADVANCE names only (also drops the other extras). Bearish -> watch only the wrong-if levels (stops) on shortlist and held names (held = the Journal's names in TrendScan's held book, when they are in the trigger book); switch off the buy-side extras. A "Level hit: Market read to re-rate" shows a note to re-check the shortlist's wrong-if levels now, with a link. Suggestions recompute whenever the Market read writes a new call (they read the flag's call at render).
-- Settings (`triggers_control/settings` in the db and the browser): `extras` {es, aic_adv, aic_near, held, wrongOnly} were added to the earlier fields. Check: `node aqev2/triggers/tests/ui_suggestions.js <status.json>` (Playwright, mocks each call word).
+Push wording, for the phone (ticker and level first, one decimal on ranges, the Weather LIVE while open, else the close read with its date):
+- Break: "BB through the flag line 11.79 (09:35 ET). GO at 11.79, stop 11.25 (4.6%, 0.9 of a day's range). Now 12.09, already past his stretch limit at this price. Weather neutral."
+- Take-back: "NTSK back above yesterday's low 34.62 (09:35 ET). GO at 34.68, stop 32.87 (5.2%, 0.7 of a day's range). Weather risk off."
+- A stop under 0.25 of a daily range adds "Stop only 0.3% away." (`tactics.CLOSE_STOP_RANGES`, a desk default for the wording only, never a
+  gate: his text gives no minimum stop distance; PB 871-886 favour tight stops).
+- The premarket push names a stock not read ("CHEF not read premarket"; "3 of 9 not read premarket: A, B, C" past 4).
+- A committee pick: "GD back above the scanner's buy point 362.03 (09:45 ET). GO at 363.40, stop 360.90 (0.7%, 0.3 of a day's range).
+  Committee pick, 3 of 7: money is not in its group; not a leader. Weather neutral." When it runs past 199 characters the reasons shorten
+  to the first one ("money is not in its group, 2 more"); the pick and its count always stay (`tactics.text`, FUNNEL.md row 27c).
+  Each signal carries `source` and `pick` (`text`, `reads`, `also`); the GO record keeps `source` and `committee` on every entry and
+  gives `summary.by_source`.
 
-## Plain words, modules, and the market card checklist (PM 4 Dec, after review)
-- **Plain English only** on both pages: saving shows nothing when it works and "Your choices are saved on this device only." when it cannot; no "database", "baseline", "tripwire", "book", "build" or file names reach the PM. `tests/ui_suggestions.js` scans both pages for those words and fails if one appears.
-- **Chip**: "Market read suggests N more watches: review" links to the suggestions block on Control (scrolls to it).
-- **Control is organised per module**, one row each: Weather; Market read levels; Adhoc insights; Entry Scanner; Daily Scan; AIC; TrendScan. A row = a switch + a count + an expandable list of what it watches with a switch on every item. The Market read row lists its 11 levels (S&P 500 close 7,575 / 7,362 / 7,183 with fewer than 45% of stocks above their 50-day / 7,000 / 7,354 with the junk spread narrowing; junk spread above 360bp; 2-year yield +10bp on the week; stocks above their 50-day under 50% and under 45%; VIX above its 20-day average; QQQ weekly close vs its 30-week average) each with its own switch and its state. The Adhoc row lists the "food for consideration" lines. The stock modules list their stocks (collapsed) with a switch on each level and "Mute this stock". Defaults: Weather, Market read levels and the four stock modules on (stocks only for the shortlist); Adhoc insights off.
-- **Monitor's market card** carries a compact two-column checklist of the levels that are on, each "Met" / "Not met" with its current value; "Nearest change" and "Level hit" are worked out from the same list, so switching a level off removes it from all three.
+The tactic follows the set-up (PB 431): a name's `tactics` on the list says what GOes. A break on an Undercut and rally waiting, or a take-back
+on a breakout set-up, is shown on the desk ("a break, not his entry for this set-up (PB 431)", `off_setup: true`), never pushed. A name with
+both set-ups keeps both. The opening gap's edge (yesterday's close, known the night before, PB 411) is a support on a day that opens above it.
 
-## Monitor is read-only (PM 4 Dec, correction)
-The Monitor market card is the call word, the flag line and the nearest change (plus the "Level hit" notice when one is crossed). It does not list the levels. Monitor shows no list of what is watched beyond the single watching line, and no switches: the module rows, the 11 Market read levels with state and value, the Weather checks, the Adhoc lines and every per-stock level switch live only on Control. Monitor's Details holds the price check, the log, and every stock with its chart and read-only levels. `tests/ui_suggestions.js` asserts all of this.
+## The status file (`triggers_status.json` on branch `triggers-data`)
 
-## Control page: one open card per module (PM 4 Dec)
-Control shows seven cards, always open, no dropdowns. Each card header has the module name, a count ("8 of 11 on") and one big switch for the whole module; the body lists every item with its own switch. Weather (16 checks) and Market read levels (11, with state and current value) sit in a two-column grid on desktop (one column on a phone). Adhoc insights scrolls inside a fixed height. The four stock cards (Entry Scanner, Daily Scan, AIC, TrendScan) span the full width, list stocks with a switch each, and say in words when the shortlist leaves none. Control carries no status banner.
+`status`, `reason`, `process`, `checked_at(_iso)`, `phase`, `session_date`, `execution_list`, `signals`, `pushes`, `go_record`, `held_book`,
+`paper`, `premarket_confirm` (the held stops to confirm), `health` (one `{status, reason}` per stage: list, check, held_book, paper, go_record,
+reference, monitor) and `health_line` ("Health: list from the 17 Dec close, 79 names, data OK."), `calls` (FMP calls per stage at this check).
+`quotes_wanted`, `quotes_ok`, `quotes_missing` and `checked_at`: what THIS check asked for and got (the list names' 5-minute bars while open,
+their premarket bars before it, and the held symbols' quotes) and when it ran; the dispatcher's dead-man bell reads them. `weather_now`:
+`{word, met, of, live, at, push, line}`, the Weather word at this check (live while open, by the desk's one rule in `weather_one.py`; otherwise
+the close read with its date) and the word a push carries. Context only: it never blocks.
+The old book's board (`items`, `log`, `names`, `summary`, `gate`, `weather`, `flag`, `live_market`, `vol`, `radius`, `reference`) is priced
+once a day at the settle run (or `--force`) and carried through the day for the desk's **Levels (reference)** tab: no GO, never pushed.
 
-## Monitor is a live board (PM 4 Dec, evening)
-Monitor is one top strip (call word, flag, nearest change, "Price check HH:MM · next HH:MM" with a pulsing dot when the check is under 15 minutes old (the monitor runs every 5 minutes; a check is late after 15 minutes without one while the market is open), grey otherwise), the small control card, one muted "Watching N names · M levels" line, and three tiers of tiles. GO = every green rule met (shows the level held, price now, stop, risk per share, shares for the PM's 1R $620 as arithmetic only, and the do-not-chase line when there is one). READY = within 1.5% of an acts-when level, through it with the Entry Scanner's own entry test not met, back under after a cross, or an Undercut and rally name undercut now with the reclaim pending. A clean live cross is GO now (the close confirms, shown as information). BROKEN = a wrong-if level hit on a watched name. Names that are met but held back (not a firm source, extended, blocked) are not READY: they are in Details > every stock. Tap a tile for a drawer with the chart, every level and who asked for it. The page re-reads the status file every 60 seconds without a reload and flips a tile whose tier changed. Open or closed is decided from the New York clock (`trPhaseNow`), never from the phase the last check wrote. Browser check: `tests/ui_board.js`.
+## The Cockpit block (21 Dec 2026)
+`status["cockpit"]` is built by `aqev2/trade_cockpit/block.py` in step 8 of `monitor.run` (after the pushes): the paper book's tiles, positions
+with the suggestion line, pending paper stops, the focus list (tonight's list by set-up, the held names, SPY/QQQ/IWM/RSP, the shortlist as
+tracking) with each name's stop choices and 20-day average daily range, the activity log and the closed-trade R curve. It reads and does
+arithmetic on the PM's own 1R; it writes no order and never changes `paper.json`. If it cannot be built the key is
+`{status: MISSING, reason}` and the rest of the check is untouched. Its extra calls: about 10 a check while open (5-minute bars for the held
+names and the index funds), about 22 once a session (daily bars for the average daily range). `load_holidays()` now reads FMP's table on top
+of the desk's own calendar (`common.HOLIDAYS`, `common.EARLY_CLOSES`), because FMP's table ended on 27 Nov 2026. Details: `aqev2/trade_cockpit/README.md`.
 
-### The market flag's moving lines are computed, not typed (4 Dec)
-The S&P 500's 50-day and 200-day averages (levels `sp50d` and `sp200d`) are worked out by `flag.ma_levels` from the S&P 500 closes (`fmp_closes`, 330 calendar days) at every book build and every monitor check, so they move daily. If the closes cannot be read, the monitor uses the last build's numbers (`fallback_mas`); with fewer than 200 sessions the level reads "not read" and the card says why (`sp_missing`). The QQQ 30-week average in its wording comes from the Weather numbers. The other S&P numbers (7,183, 7,000, 7,354) are fixed numbers the Market read wrote; a test checks they are still in its wrong-if lines.
+## Data calls (FMP, the shared 300-a-minute limit; paced at 4 a second)
 
-## The gate, the buy levels and the evidence (PM design, 4 Dec night; supersedes the four-source build)
-`funnel.py` reads the published files; the page applies the PM's switches.
-- **Gate** (not a source): a name is watched only if it is in a strong group (industry rank in the top 30%, or the Entry Scanner's groups layer says strong) OR a top-8 theme, AND it is an RS leader (RS rank in the top 20%; the scan's `rs_rank`, else the Entry Scanner's, else the sector table's, else the Entry Scanner's leader layer). Skipped by the committee's ADVANCE names and the Open rebounds lane. Switching a gate filter off removes that requirement; switching the Daily Scan card off removes the whole gate.
-- **Buy levels come from one place:** the Entry Scanner's set-ups (buy point, stop) and the acts-when of the voices on ADVANCE for the committee's ADVANCE names. The scan's own check lines, the trend template, TrendScan's drawn lines and the HOLD voices' levels are no longer buy levels.
-- **Open rebounds lane:** Daily Scan set-ups starting with Flush or Retrace. The trigger kind is `open_gap`: judged once, from that day's own open (`check.evaluate`: never a stale bar). **The open check is a skip filter only, never a buy signal (PM 4 Dec: "opening inside 2% was never ever a condition").** Opening 2% or more over the prior close = skipped for the day; under it = `OPEN_OK` ("not skipped"). A rebound name is GO only on a real buy level (an Entry Scanner set-up, or the voices' acts-when on a committee ADVANCE name) that is met and clean; with none the tile word is "No buy level" and the line reads e.g. "open rebound candidate: no buy level set; opened +1.1% (not skipped); now -0.1% vs today's open 108.06". A name that was GO under the old rule gets a history line starting "the open check is not a buy signal". The card shows "Skip if it opens over X" in a neutral colour and the chart line is "Skip-over". Control filter **Rebound names need the committee and the odds** (`lane_gate`, default ON): a rebound name is never GO while the committee is on HOLD or PASS or the scan's odds lean down; the tile says which ("committee on hold (2 of 7 advance); odds lean down 45% vs 54%"). The monitor keeps each quote's open, low and prior close.
-- **Evidence ranks, never adds:** one dot for the scan's odds leaning up (rise15 > drop10), up to three for committee voices on ADVANCE or HOLD at conviction 4 or 5 (a PASS vote never counts), one for a TrendScan hit (AVWAP test, weekly triangle, Stage 2, broke up) in a top-8 theme. Tiles sort by ADVANCE first, then dots, then distance.
-- **Flip badge:** always for a committee ADVANCE name ("drops to HOLD under X"); for a HOLD name one vote short only if it passes the gate.
-- **GO rule:** the stop must be within 8% of the price (it was 10%).
-- **Control:** four cards, each saying what it contributes (Daily Scan: gate + evidence + lane; TrendScan: evidence; Entry Scanner: buy levels; AIC: buy levels + evidence), with its switches, its validity rule and the names it touches.
-Tests: `tests/test_triggers.py`, `tests/test_live_fix.py`, `tests/ui_suggestions.js`, `tests/ui_board.js`, `tests/ui_parity.js`.
+With 77 list names and 7 held names: about 88 calls an open check (one 5-minute history per list name, a quote and a daily history per held
+name), about 84 at a premarket read (every 30 minutes; 7 otherwise), and about 270 at the settle run (the list's bars, the held book, the GO
+record's daily bars, and the old book's board: about 168 end-of-day bars, the live market read and the Weather checks). Before 19 Dec an
+open check made about 460 (about 360 quotes for the old book, 76 five-minute histories, 11 extended, 17 for the live market).
 
-### Verdict badge, valid-until and expiry (PM, 4 Dec, late)
-- A tile for an AIC name carries the verdict badge with the price state, e.g. "ADVANCE 4/7 · READY · 0.4% to 258.98", and ADVANCE names sort first inside each tier.
-- Every tile says "valid until <date>" (the valid-until date of the level it shows). A level whose date has passed is not watched: its tile drops off the board, and the monitor writes one Log line per stock ("2 levels passed their valid-until date and dropped off the board: ..."). The Details panel (price check and Log) follows every 60-second re-read.
-- Each section card on Control states its validity rule in one line.
-- "Any voice at conviction 4 or 5" counts only voices on ADVANCE or HOLD, never a PASS vote.
+## The desk
 
-## Refresh ticked, and when and why a name changed (PM, 4 Dec, before the open)
-- **Tick and refresh.** Every tile has a tickbox; "Refresh ticked (n)" re-checks only the ticked names from the page, with the viewer's own FMP connector (`claude.use("mcp")`, tool `quote`, no token in the page). The connector takes one symbol per call (a comma batch returns nothing), so the page tries one batch and then falls back to a call per name. `trEvaluate` is a line-by-line JavaScript port of `check.evaluate`; `trStock` then gives the tier by the same rule. A refreshed tile says "checked 22:41 SGT by you" and the rest "by the monitor"; the monitor's next check replaces the reading. Nothing is written to GitHub. Without the connector (outside Claude) the button is greyed and says so; "Run the full check on GitHub" is always there. The page needs this capability declared when published: `mcp: {servers: [{server: "FMP", tools: ["quote"]}]}`.
-- **Same rule in Python and JavaScript.** `tier.py` is the tile rule in Python (the monitor has no PM switches: every module on except Adhoc insights, every stock covered). `tests/ui_parity.js` (with `tests/parity_gen.py`) feeds both rules the same inputs: 28 made-up quotes for the checker, and every stock on the real status and on a status where every level is pushed through every state. They must agree on the word, level, stop, price and reason.
-- **History.** The monitor writes `names[ticker] = {tier, word, since, changes: [{from, to, at, at_iso, session_date, price, level, reason, checks}]}` into triggers_status.json and carries it across runs (it reads the previous file from `triggers-data` first; 30 changes kept per name). `checks` = level, volume, extension, stop, market, live, clean, each `{ok, text}`. The page shows the last change on each tile, a "Changes today" strip (latest first, tap to open), and the full history with ticks and crosses in the drawer.
-- **Filters (viewing only).** One compact row on Monitor, each chip with a count: Show (GO, READY, BROKEN, Waiting), From (Daily Scan, Entry Scanner, TrendScan, AIC, Shortlist), Committee (ADVANCE, HOLD), Strong group only, Ticked only, Changed today, and a search box (ticker or name). Chips inside a group are OR, groups are AND; with no Show chip on, the board shows GO, READY and BROKEN, and the counts follow. They never change what is watched (Control does that) and are remembered in this browser (`aqe.tr-view`) and in the artifact database (collection `triggers_control`, doc `view`) when there is one. "Strong group only" uses the Entry Scanner's desk-wide list (`entry_scanner.json` -> `strong_group.tickers`, copied into the book as `strong_group`) when it exists, and the gate's own strong-group flag until then.
+The Monitor (`#triggers`) leads with tonight's Execution List (the source on each row, levels, stop rule, premarket state, the reads; the
+committee picks' own line, red when no pick was added), today's signals (GO first,
+then held with reasons), the held book and the GO record, then the pushes of the session and the health line. The old trigger book is on
+**Levels (reference)** (`#trig-levels`), for reading only. Page code: `prList`, `prListHtml`, `prSignalsHtml`, `prRecordHtml`,
+`prPushesHtml`, `prHealthHtml`, `prMonitorHtml`, `triggersTab`, `trLevelsTab` in `dist/index.html`.
 
-### One cadence, dates on every time, one RS definition (conductor, 4 Dec, night)
-- **Cadence.** The monitor runs every 5 minutes while the market is open (workflow cron `*/5 13-21 * * 1-5`). The page has ONE constant, `TR_CADENCE_MIN = 5`, used for the next-check time and every "every 5 minutes" line; `TR_LATE_MIN = 15`: a check is late after 15 minutes without one while the market is open (GitHub delays 5-minute schedules), and the pulsing dot is fresh under 15 minutes. History is written only when a name's tier actually changes (30 changes kept per name), so 5-minute runs do not flood it.
-- **Dates.** Every time on screen carries the date: "Price check 4 Dec 22:33 · next 4 Dec 22:38", "checked 4 Dec 22:33 SGT by the monitor", "READY → GO at 4 Dec 23:03 SGT: ...".
-- **RS leader and strong group, one definition across the desk.** Strong group: the Entry Scanner's desk-wide list (`entry_scanner.json` -> `strong_group.tickers`) when published, else the scan row's `strong_group` flag, else industry rank in the top 30% or the groups layer. RS leader: the scan row's `rs_leader` / `rs_pct` when published, else the sector table's desk-wide RS (top 20%), else the Entry Scanner's RS rank, else the scan's coarse `rs_rank`, else the Entry Scanner's leader layer. On 3 Dec (before #174 publishes its fields): 40 names with buy levels, 13 watched, 2 of the 29 Entry Scanner set-ups pass the gate.
+## Modules
 
-### Highlights, intraday money card, Refresh now (conductor, 4 Dec, night)
-- **Highlights card** at the very top of Monitor (above the market flag): GO now (name, why, when), Newly READY in the last hour and BROKEN (only when they have content), Market (the flag's word, and whether a re-rate level was hit), Money today (headline of `money_status.json`), Last check (date and time, by the monitor or by you). Names open the drawer; the Market and Last check lines scroll to the flag and the changes strip; the Money line scrolls to the money card. It redraws on every 60-second re-read.
-- **Where the money is, today** card below the tools: the headline, Into / Out of chips, and one table each for Market, the 11 sectors and the themes, sorted by today's move: since the open, since last close, since last week's close, and rank now against the build ("3rd, was 1st"). Green and red numbers with a legend. Data: `money_status.json` on branch `triggers-data` (raw URL in `TRM_URL`) and `dist/money_live_ref.js` (`window.AQE_MONEY_REF`, optional script). If the file is absent the card says "No intraday money read yet: it starts with the first check after the open" and nothing else breaks. The reference (`money_live_ref.js`, written by `aqev2/money_live.py`) gives `symbols[sym].prev_close` and `.week_close`; rank compares use `build_rank_watched` when present.
-- **Refresh now** button beside Refresh ticked: re-prices every watched name plus SPY, QQQ, IWM, ^VIX and the 11 sector funds through the FMP connector, one symbol per call, paced, with "Refreshing 12 of 51..." progress. It re-applies the same GO rule (`trEvaluate`) to the stocks and recomputes the sector and market rows of the money card from the reference file; themes stay as of the last GitHub check and the note says so. The capability stays `mcp` FMP `quote`.
+In the process: `tactics.py` (the check), `go_record.py` (the record), `monitor.py` (the job), `book.py` (the build step), `held.py` and
+`paper.py` (the held book), `stages.py` (`money_for`), `shortlist_sync.py` (the shortlist, a desk read), `common.py`.
+To retire (the old book's board, still priced once a day for Levels (reference), or still used by the build): `sources.py`, `candidates.py`,
+`check.py`, `tier.py`, `funnel.py`, `review.py`, `radius.py`, `weather.py`, `flag.py`, `live_market.py`, `armed.py` (the arm step is retired:
+`pilot/watch.py arm` only prints the list).
 
-### Premarket (PM, 4 Dec, night): the first sync of each day
-- **Phase.** `monitor.market_phase` has a `premarket` phase, 08:00 to 09:30 New York on trading days (winter 13:00 UTC, summer 12:00 UTC; the workflow cron starts at 12:00 UTC and the monitor skips what is not premarket, open or settle).
-- **Price.** In premarket the monitor reads FMP `aftermarket-quote` (bid and ask) and uses the mid. No bid or ask, a bid above the ask, a spread over 2% of the mid, or a quote from before today's premarket is "no reliable premarket price" and is not used.
-- **Rules.** Premarket never marks a level MET and never turns GO: levels are evaluated on the last close exactly as the previous settle did, `names` history is carried unchanged (premarket is not a tier change), `settled_session` is untouched. The regular `quote` endpoint is not called before the open.
-- **What it writes.** `premarket.names[ticker]`: mid, bid, ask, spread_pct, volume, at / at_iso, last_close, gap_pct, and `levels` (each buy level: dist_pct, above; the open-rebounds lane: `would_skip` when the mid is at or over the skip line). `premarket.summary`: biggest gaps, over_skip, above_buy, unreliable (read by the phone alert watcher).
-- **Page.** A muted line on the tile ("premarket 4 Dec 22:15 SGT: 259.90 (+0.7% vs close), above 258.98, the open and close decide"), a Premarket line on the Highlights card, the money card column reads "Premarket (vs last close)". Refresh now and Refresh ticked read `aftermarket-quote` in premarket (JS port `trPmPrice`, parity-tested); the page needs the FMP tools `quote` and `aftermarket-quote`.
-- **money_live.py.** In premarket sectors and themes are read against the last close from the same mid; the status file carries `premarket: true` and no "since the open" figures.
-- **Last premarket trade (open-rebounds lane only).** When the mid is not reliable, the monitor reads `aftermarket-trade` for names with an open-rebounds level; a trade from the last 15 minutes is written as `last_trade` and shown on the tile as "last premarket trade 10.20 at 4 Dec 22:12 SGT (shown only, never used for the skip test)". `would_skip` stays unknown. The page's Refresh now does not read `aftermarket-trade`.
-- **Plain phase.** In premarket the strip shows "Premarket 4 Dec 22:15 SGT: indicative only"; the Highlights Premarket line starts "indicative only". Premarket is never worded as the market being closed.
+## Tests and replays
 
-## Live crosses, already through, and Undercut and rally (PM 4 Dec)
-- **A live trade through a buy level is GO now** (close_above or price_above), subject to the clean checks (stop within 8% at the current price on every check, not extended, not blocked, a firm source, a live check). The tile reads "THROUGH 258.98 now: 261.65 at 23:26 SGT"; "the close confirms" is shown as information, not a condition. Falling back under drops the name to READY "Back under" with the time and the reason (`thru_session`, `first_thru_at`, `was_thru` in the status item).
-- **Already through at the build** (`through_at_build` on the trigger: the last close was already above the buy point): state `ALREADY_THROUGH`, never GO, never a phone alert; the line reads "already above its 41.20 buy point at the 3 Dec close (43.05): not a fresh breakout". It re-arms after a close back under the level (`rearm_after`). A gap open above a level that was under at the build is a fresh event: GO only if clean (stretch and stop checks).
-- **Undercut and rally** (Entry Scanner set-up family `unr`) is triggered by a reclaim, not a snapshot: the undercut is yesterday's close or today's low under the level, the reclaim is the price back above it. States: "Reclaimed today" and "Reclaimed from under yesterday's close" (GO if clean, with the time first seen), "Undercut now, reclaim pending" (READY), "Never undercut" (never GO). The Entry Scanner's own snapshot gate does not apply to it.
-- **Undercut and rally names are watched only in a strong sector** (PM 4 Dec: "you only need to watch those in the entry scanner and in strong sectors"; PM 5 Dec: strong = the desk's ONE strong-sector test, `market_v2.sector_funnel`; the list is `entry_scanner.json strong_sector.tickers`, copied into the book as `strong_sector`). The others stay in Details with "Undercut and rally set-up not in a strong sector: not watched". With no list in the Entry Scanner file, no UnR is watched and the book says why (`unr_note`). On the 3 Dec book: watched AKR, AON, ASR, MGEE, MRP, PEP, PHG, ROL, WPC, ZTS; not watched CHT, FG, FNF, LBTYK, RCI, TMUS.
-- The page JS mirrors all of it (`trEvaluate`, `trStock`); `tests/ui_parity.js` checks the two agree on the real status and on a status pushed through every state. Python tests: `tests/test_live_fix.py`.
+`python -m pytest aqev2/triggers/tests -q`. The process: `test_process.py` (premarket push with health, GO pushed and held not, missing or
+stale list is an alarm, late monitor and missing bars, push ids once ever, the record at the close and at 5/10/20 sessions),
+`test_tactics.py` (levels, break on a close, take-back over VWAP, the three tests at the level, no usable stop yet, re-cross),
+`test_committee_picks.py` (a pick outside a leading group is listed; another session's run adds nothing and is LOUD; no level = listed,
+cannot GO; break and take-back GO through the three tests; the push text; one row both ways; the record's source), the list in
+`daily_scan/tests/test_valen_momentum_breakout.py`, `test_weather_never_blocks.py`.
+Replays (not part of the daily run): `replay/run_replay.py list | symbols | fetch | run` (`list WORK CLOSE ES DATA [AIC [BOOK]]`: that
+close's committee file and trigger book bring in its committee picks) drives `monitor.run` itself over a past session from that
+close's list; `replay/timeline.py` lists every push. `replay/2026-12-18/` holds the 16-18 Dec replay under this process
+(`TIMELINE.md`: the lists, the pushes by kind, the named cases, the record). Page tests (Playwright): `tests/ui_parity.js STATUS` needs a
+status file whose reference board was priced (a settle run, or `git show 56edb239^:aqev2/triggers/replay/2026-12-18/triggers_status.json`).
 
-## A ticked name is watched on its own module's levels, and ARM ALERTS (PM, 7 Dec)
-PM: "I'm looking at the Monitor page now, it doesn't seem to reflect monitoring my shortlist" (51 of 53 ticks had no level: since the 4 Dec gate only Entry Scanner set-ups, ADVANCE names and the open rebounds carried buy levels). Then: "all we need is a button ... ARM ALERTS which then converts things into a trigger format, and arms it ready for premarket and daily alerts."
-- **Candidate levels** (`candidates.py`): every module's own levels for every name, never invented. Daily Scan: the plan (check line, do-not-chase line, stop, +15% mark). TrendScan triangle or wedge, read at the line's value on the latest bar (the line slopes; the text says so): *forming* = acts on a close above the upper line, wrong on a close below the lower line; *broke up* = wrong on a close back below the upper line, no fresh buy level; *broke down* = no level. Downtrend line broken = wrong on a close back below the line. Drawn horizontal levels (VWAP, 50-week, floor ...) within 12% of the close: the old rule. Every other TrendScan list draws no line: no level, said in words. Entry Scanner: every set-up with a buy point and stop (moving-average set-ups included); a Catalyst-list or daily-routine name with no set-up has no buy point, said in words. AIC: the voices' own acts-when / wrong-if on ADVANCE and HOLD names; a PASS name's voices are not used, said in words.
-- **The book** (`book.py`): `candidates` = {session, names: {ticker: {stock, triggers (compact: no ticker, scope, plain, ref)}}, none, none_reasons, levels_by_module}; about 1 MB for ~580 names and ~1,500 levels. Names on `shortlist.json` at the build get their candidate levels merged into the book (flag `cand`), so they are watched even before anything is armed. A ticked name with no level keeps `no_levels` with one reason per module.
-- **Firm and the gate.** A `cand` level counts as named by the PM (firm). **The RS gate still holds GO** (PM: "I respect the relative strength a lot"): when every met level of a name is a `cand` level and the name fails the gate (strong group or leading theme, AND RS leader; ADVANCE / rebound / UnR exempt), the tile is "Met, not clean" with "the gate holds GO: not an RS leader (RS 69 of 100; the gate needs 80)", and a READY / waiting tile carries the same line (`gate_hold`). The name never vanishes. `tier.gate_hold` = `trGateHold`; parity-tested.
-- **Control**: each stock module card has a "Your ticks: this module's own levels" switch (`armed` filter) and lists the ticked / armed names it gives levels to. Coverage defaults to **Watch my shortlist only** once anything is ticked or armed (until the PM chooses).
-- **ARM ALERTS** (Monitor, the big button under the market flag): matches the ticks to their candidate levels; confirms in words ("Armed 45 names, 127 levels: 51 TrendScan, 44 Daily Scan, 39 AIC, 4 Entry Scanner"; every tick with no level and why; the time armed in SGT; what was added and removed since the last arm); keeps the set in this browser (`aqe.tr-armed`), a backup list of names in the artifact's saved data (`triggers_control/armed`), arms the page's own checks at once (`trArmApply` merges the set into the watch list), and writes **`armed.json` to the branch `triggers-data`** through the PM's GitHub connector (`get_file_contents` for the file's sha, then `create_or_update_file`, owner tongincomewheel, repo aqe, branch triggers-data, fixed path). A refused or impossible write is red: "Not armed on the server: the 5-minute monitor will not see these", with the reason. Re-pressing replaces the set.
-- **Page capability** (declare before publishing): `mcp: {servers: [{server: "FMP", tools: ["quote", "aftermarket-quote"]}, {server: "Github MCP Connector", tools: ["get_file_contents", "create_or_update_file"]}]}` plus the existing `db`, `user`, `comments`.
-- **Monitor** (`armed.py`, `monitor.py`): reads `armed.json` from its checkout of `triggers-data` (next to `--prev`, or `--armed`), expands the compact levels exactly as the page does, merges them on top of the book's lanes (premarket included), and writes `armed` = {status OK / MISSING / STALE, reason, armed_at, session, names, levels, no_level, set} into `triggers_status.json`. Missing or unreadable = MISSING with the reason; levels from an older session than the book = STALE (still watched until each level's own date, but loud). Armed names flow into `names` / `changes`, which the phone alerts read. The workflow's push now replays its status commit on top of an ARM write (pull --rebase, 3 tries).
-- Tests: `tests/test_candidates.py` (forming / broke up / broke down / no line; gate holds GO; every shortlisted name has levels or a reason), `tests/test_armed.py` (the monitor watches exactly the armed levels; missing / stale / unreadable are loud; expansion), `tests/ui_arm.js` + `tests/arm_gen.py` (the button, the connector call shapes, sha on re-arm, red refusal, page expansion and tiles equal the monitor's).
-- Not yet: a name ticked after the build is armed live by the button (its levels come from the book's candidates), but a NEW build changes the candidate levels; the armed set then reads STALE until the PM presses ARM ALERTS again.
-
-## The desk's standard levels, and no PASS voice on a HOLD name (PM, 7 Dec)
-PM on A, DIS, GLOB, MSI, RBLX and ZS (ticked, but no module drew a level): "This makes no sense as I picked them from our available scanners today."
-- **Rule.** A name a module lists (or the PM ticks) but no module gives a level gets three standard levels read from its own daily chart in `aqev2/data/panel_daily.parquet`, bars up to and including the book's session (`candidates.standard_levels`):
-  - *breakout*: acts on a close above its **20-day high** (highest high of the last 20 sessions): "a close above its 20-day high, X: the stock breaking out of its last month's range";
-  - *pullback*: acts on a trade down to its **21-day exponential average** (`ewm(span=21, adjust=False)` on the close), kind `price_below`. **Since 11 Dec (PM: "clean up the stray GOs") the BOUNCE is the entry, not the touch**: `check.evaluate` reads it like an Undercut and rally — under the level now = `UNDERCUT` (READY "At pullback"); a dip under it today (or a close under it yesterday) and back above it now = `AWAITING_CLOSE` with `undercut` set, `MET` on the close; and **a pullback bounce is not GO while the Market read calls the market mildly bearish or bearish** (`tier.BEARISH_CALLS`; the monitor passes the call from its market card, the page from `trFlagData`). On 10 Dec the touch rule lit 22-30 GOs on a -2.9% day and none held at the close;
-  - *wrong-if*: a close below its **50-day simple average**: "wrong on a close below its 50-day average, X".
-  Source "Desk standard levels (no set-up on the chart)" (tag `Desk standard levels`, chip STD). Only for names with no module level: a name with any module level never gets them. They are `cand` levels: firm, and the RS gate holds GO the same way (amber line in words). On the page the source is on whenever a stock module is on (`trSrcOn`); the monitor assumes on (`tier.DEFAULT_ON`).
-- **Pullback wording** (Python `tier` = JS `trStock0`, parity-tested): GO "reclaimed 123.16 today: the low 122.40 was under it, now 123.50"; READY "At pullback": "at or under 123.16, the pullback level, now 122.90: GO on a bounce back above it"; held by the market: "the market is called mildly bearish: a pullback buy is not GO until the call improves"; (before 11 Dec: GO "touched 123.16, the pullback level: now 122.90"); Near "1.0% above 123.16, the pullback level"; touched and bounced = READY "Touched": "touched 123.16 and back above it: now 124.10" ("GO again on a fresh touch"); waiting "next level 46.37, the pullback level, 2.2% away". A pullback level has no extension test.
-- **Compact in the book.** About 1,160 names carry standard levels; each is stored in `candidates.names[tk]` as `std: [[id, level] x3]` (breakout, pullback, wrong-if) with one `candidates.std_meta` (source, session, valid-until, kinds, text templates), and their stock record drops fields at their empty value. `armed.cand_entry` and the page's `trCandEntry` rebuild them identically, so `armed.json` always carries full compact levels. `standard_why` (indexes into `none_reasons`) keeps why no module gave a level.
-- **Charts.** A name no module charts (21 of the 53 ticks on 7 Dec) gets its daily chart from the same price file (`candidates.panel_charts`, 100 bars with the 20/50/150/200-day averages): it sets the last close the tile measures from, and `book.charts[tk]` draws the chart on the card. Names armed later that no module charts are measured from the live price only (no chart in the book).
-- **AIC: a PASS vote's levels are never used** (`candidates.build`): a HOLD name keeps only the levels of voices that voted advance or hold, so a PASS voice's wrong-if can never mark the name BROKEN. A HOLD name whose only levels came from PASS voices says so in words, and gets the standard levels.
-- **Missing price file** = LOUD: `candidates.status["Desk standard levels"]` = MISSING with the reason, and every affected name keeps a `none` reason starting "Desk standard levels:".
-- Tests: `test_candidates.py` (the three numbers on a made-up chart; bars after the session are not read; short or missing history says why; standard levels only for names with no module level, ticked names included; the pullback tile GO / gate hold / Near / Touched; PASS-voice exclusion), `parity_gen.py` (three pullback evaluate cases), `ui_arm.js` (standard-level names arm with their three levels; page expansion equals the monitor's).
-- 7 Dec result: 53 of 53 ticks have levels; 8 of them only the standard levels (A, DIS, GLOB, MSI, PHG, RBLX, SN, ZS). ARM ALERTS: "Armed 53 names, 151 levels: 51 TrendScan, 44 Daily Scan, 39 AIC, 24 Desk standard levels, 4 Entry Scanner". Monitor dry run: 88 FMP calls a run.
-
-## GO review (PM, 12 Dec 2026: "Trigger is push to review for action"; "data glitches unacceptable")
-A GO is a price trigger, never an entry. Every check, `review.py` grades each GO the monitor shows and writes `review` into `triggers_status.json`:
-- **Grade:** ACTION-READY only when all five checks pass, else REVIEW. Every threshold is a constant in `review.py` for the PM to change:
-  - **Conviction (PM, 12 Dec 02:25: "The committee has to review as of newest market info, not just rely on old premarket reads"):** only a LIVE committee sitting on the GO, in today's session, can pass it: 3 of 7 advance or an ADVANCE verdict. The morning AIC read is shown, labelled "morning read (last close, stale)", and is never enough. Live sittings are read from `aic_live.json` on triggers-data: `{reads: {TICKER: {verdict, counts: {ADVANCE, HOLD, SKIP}, voters, at (SGT words), at_iso, session_date}}, source}`. A sitting from an earlier session is ignored. `review.live_committee` lists the GOs that have a live read and those that are still missing one.
-  - **Market:** at least half the weather signals are good, or the desk's call is not bearish.
-  - **Volume:** at or above 1.0x its normal pace for the time of day.
-  - **Book:** the name is not held already; after a half-R entry, its sector stays at or under 2R and the book at or under 6R of open paper risk.
-  - **Source:** more than desk standard levels behind it.
-- **Each name** carries: one plain line (the answer and the failing checks in words); its sector (from `dist/sector_query.json`) with the sector fund's rank of 11; the committee count and the scan's odds; whether it is held already; the sector's and the book's open R now and after the entry; and its history, i.e. how many of the last 3 sessions it was GO (a GO carried over from the day before counts) and today's repeat flips ("count as one signal").
-- **Block level:** `headline` ("4 GO: 0 action-ready, 4 for review; 4 of 4 are Healthcare."), `market.line` (weather, the desk call, the S&P against its 50- and 200-day, the nearest market line), and `book.line` (the paper book's summary plus the trail-rule suggestions).
-- **Page:** the GO review card sits on the Monitor above the money card, and every GO tile carries ACTION-READY or FOR REVIEW with the failing checks. A missing review block is a red band.
-- **Card layout (polish, 12 Dec):** the market is said once at the top ("fails the check for every GO"), never repeated in each name's line; each name's line gives only its own failing reasons, then one muted line: the checks it passes, the committee read, and the sector rank on both bases (the desk's strength order of the 11 sector funds and today's move order, with the fund's day %). A few missing or stale prices are one amber sentence under the headline (`review.quotes_note`), not a PARTIAL on every line. The Book stacks on a phone; held names with a live committee PASS today or a price within 1.5% above the stop are highlighted (`review.book.watch`, also appended to `review.book.line` for the alerts). "Source" reads "more than standard levels".
-- **No glitches:** a name with no answer gets one more fetch inside the run. A name still with no fresh price (missing or from an earlier day) keeps its last tier, flagged `stale` with `stale_note`; a missing quote never changes a tier (`tier.compute_names(no_price=...)`). This was the 01:59 false "MDLN off GO".
-- **Not built, on purpose:** a cap on armed names per sector. The pilot arms the strong sectors by the PM's own definition (where the money is flowing), so the cap sits at the entry (the book check above), not at the watch list. Levels are rebuilt every morning, so no level outlives its session.
-
-## Paper book (PM, 8 Dec 2026: "put the paper trades on the desk", "Update paper book along with every trigger refresh")
-PAPER trades, never orders: nothing here places, sizes or suggests an order. The shares, entry, stop and target are the PM's own; every number is arithmetic on them and his 1R ($620, `aegis_fund.md` -> `one_r_usd`).
-- **One file, `paper.json` on branch `triggers-data`** (the ARM ALERTS pattern):
-  `{version: 1, updated_at (SGT words), updated_at_iso, note, trades: [{id, ticker, shares, entry, entered_at (SGT words), entered_at_iso, stop, stop_on: "trade" | "close", buy_point, target (number or null), first_overhead (number or null), size_note, levels_from (text or null), status: "open" | "closed", exit, exit_at, exit_at_iso, exit_reason, from}]}`.
-  `id` = `TICKER-YYYYMMDD-HHMM` (SGT entry time). `stop_on` "trade" = a trade under the stop; "close" = a session close under it.
-- **Seed** `aqev2/triggers/paper_seed.json` (committed): MORN 29 @ 242.19 (stop 231.82 on a trade, buy point 241.11, first overhead 251.04), DIS 17 @ 133.21 (stop 115.11 on a CLOSE, the desk's 50-day standard level, 13.6% away: over the 8% cap and the row says so; buy point 133.08 the 20-day high), MGNI 138 @ 30.85 (stop 28.61, target 34.79): each ½R ($310) under the PM's rule "no volume confirmation then max entry is half R". GMAB 174 @ 56.82 (PM, 9 Dec; stop 53.26 on a trade, target 64.69, buy point 56.61 = the Daily Scan's own check, cited in `levels_from`): a full 1R ($619) by the PM's choice, the size note says so plainly ("full 1R by your choice; volume had not confirmed").
-- **Monitor** (`monitor.py`, every 5 minutes): reads `paper.json` from its tdata checkout (`--paper`, default next to `--prev`). The workflow passes `--create-paper`: when the file is not on the branch yet, the run writes the seed there (before any skip) and the publish step adds it, so the first run works without anyone pressing anything; the job never changes it otherwise. Open paper names are priced in the same quote loop (one call each unless already watched; ~2-3 extra calls a run) and never count in the trigger checks' tally (`quotes_wanted`, `quotes_missing`). Writes `paper` into `triggers_status.json`: `{status OK | PARTIAL | MISSING, reason, source, created, note, one_r, phase, marked_at, marked_at_iso, updated_at, updated_at_iso, trades, marks: {id: mark}, summary, headline}`. Absent without `--create-paper` = MISSING (the seed is marked, loud); unreadable or misshapen = MISSING, nothing marked, the file is never overwritten; a name with no price = PARTIAL and its row keeps the last mark with its time.
-- **Book** (`book.py`): `book["paper"]` = the same block on the last close (`paper.book_block`, reading `paper.json` from GitHub's raw URL; the seed, LOUD, when it cannot), with every bar since the entry from the chart (so a stop hit or a confirmed close in between is seen). `python aqev2/triggers/paper.py --book` re-marks only the paper block inside the existing `dist/triggers.json/js` (a full rebuild needs the price file, which only the build machine has).
-- **One marking rule** (`paper.mark_trade`; the page's `ppMark` is the same, checked by `tests/ui_paper.js` + `paper_gen.py`): P&L $ = (price - entry) x shares; P&L R = that / 620; risk at entry = (entry - stop) x shares, in $ and R, labelled ½R / 1R when within 0.06 / 0.08; distance to the stop from the live price; over the desk's 8% cap (`tier.GO_STOP_CAP`, measured from the entry) is said in the row. Stop: "trade" = STOP HIT when a trade (the day's low) goes under it; "close" = "Under it now: acts only on the close" during the session, STOP HIT ON THE CLOSE on a session close under it (or the previous close read at the next open). A hit is carried on later checks on the same stop (a changed stop clears it). Confirmed on the close = the entry session's close at or above the buy point ("Not yet" until that session closes; read from the previous close the next day; carried). A price from before the entry session is "not marked yet". Target reached is flagged (day high or price), never closed. Entry session = the New York date of the entry, or the next session after 16:00 or on a shut day. The monitor NEVER closes a trade.
-- **Trail rule (PM, 11 Dec: agreed)** (`paper.trail`, the page's `ppTrail`): once a trade closes at +1R or better on its own risk (entry minus `initial_stop`, else `stop`), the suggested stop is breakeven with the fees of both sides (`FEE_PER_SHARE` 0.0145 a side, `FEE_MIN` $1.99, an estimate from Tiger's BB fills), on a trade; from a close at +2R it is the 21-day average on the last close, on a close under it, never below breakeven. Raise only; a suggestion on the row and in the summary ("the trail rule suggests raising the stop: X to 30.88"), never a change to `paper.json`. The book computes it from the daily bars; the monitor, with no bars, carries the best close and the average from the last mark and adds the day's close once the session is over.
-- **Summary line (answer first)**: "4 paper trades open, together -0.07R (-$43); open risk 2.48R ($1,537) from the entries to the stops." plus stop hits, under-the-stop names, targets reached, names not marked yet, and the closed result.
-- **Page** (Triggers -> Monitor, above the board, `#trb-paper`): "Paper book · PAPER · no orders"; the summary; one row per open trade (shares, entry and when, stop and how it acts, buy point, target or first overhead, price with its time, P&L $ and R, risk at entry with ½R / 1R, distance to the stop, confirmed on the close) and a words line (the sentence, the size note, where the levels come from, a Close button); closed trades in a collapsed list with $ and R. Marks, newest first: the page's own (Refresh now, Refresh ticked, or **Refresh paper prices**, through the FMP `quote` tool) > the monitor's > the book's. **Add paper trade** (ticker, shares, entry, stop, stop acts on trade / close, buy point, target and first overhead optional, entered time in SGT, note) shows the risk in $ and R and the 8% cap as he types; **Close** (exit price, why, note) shows the result. Both read `paper.json` first (to keep a change made elsewhere), then write it with `create_or_update_file` (sha when it exists) through the GitHub connector, exactly as ARM ALERTS writes `armed.json`. No connector or a refused write = red "Not saved: the paper book on GitHub is unchanged", with the reason; the form keeps what was typed. A missing or unreadable paper book is a red band on the card.
-- Tests: `tests/test_paper.py` (seed, risk, P&L and R, trade vs close stop, carry, confirmed on the close, entry session, before the entry, target, bars, closed result, summary with open risk, file created once, missing / unreadable LOUD, the monitor marks every check and keeps its own tally); `tests/ui_paper.js` + `tests/paper_gen.py` (44 marking cases, 10 entry sessions and the summary agree with Python; the panel; Add / Close call shapes and sha; refusal and no connector LOUD; the form survives the 30-second refresh). `tests/ui_board.js` counts the paper names Refresh now prices.
-
-## Trigger terminal and impact radius (PM, 12 Dec 2026: "think of it like a trading terminal with triggers, impact radius on market and weather and execution reviews and levels")
-
-The Monitor opens on one panel, the **Trigger terminal** (`trTerminalHtml` in the page; it replaces the GO review card and sits at the top of the Monitor):
-
-- **Tape:** S&P, distance to its 50- and 200-day, weather (good of all, and how many short of the market check), the desk call, the nearest S&P line below and above, the paper book (open, P&L, open risk), what 1% on the S&P does to the book, and prices live.
-- **Triggers blotter:** every GO, then every READY name on deck (nearest its trigger first, full list). Per name: last, trigger level and distance, volume pace, stop and its distance, shares for 1R and ½R (a stop under 1% away reads "too tight to size"), target in R, the chase line, beta and correlation, what a move to the S&P line below does to a 1R position, the S&P level at which its stop would be reached on beta, and the execution review (GO: grade and failing checks, with the review sentence; READY: what would hold it back if it triggered now, `review.on_deck`).
-- **Impact radius:** the ladder of the desk's S&P lines (Market read) with the S&P now in place, each line's distance, whether it is in force, and the paper book's change in R and the stops reached on a move there; the weather line and the nearest other market lines; and the sector radius (each SPDR fund's 1% move against the names held in it, and their risk to the stops now).
-- **Book:** every open paper trade with shares, entry, last, P&L, stop and distance (amber within 1.5%), target or overhead, beta, the move to the S&P line below, and its stop in S&P terms; held names to look at are flagged; the trail rule's raise shows under the trade.
-
-`radius.py` builds the numbers. `dist/betas.json` (beta and correlation of daily returns against SPY over 120 sessions, and against the stock's own SPDR fund) is rebuilt with the trigger book (`book.build`), and the monitor adds `radius` to the status file on every check (`RD.impact`). A stop that needs more than a 10% S&P fall on beta, or a stock with beta under 0.2, gets no S&P level. Missing betas or no S&P price is LOUD (`radius.status = MISSING`, red line on the panel). Beta is the past, not a forecast; low-correlation names move on their own news.
-
-
-## Live weather, re-arm on reclaim, and the sector check (PM, 17 Dec 2026)
-On 17 Dec the monitor's weather was 13 of 16 signals frozen at the last close (only QQQ daily, QQQ 5-day and the VIX were live) while SPY was +2.3%,
-QQQ +3.1%, SMH +5.9% and XLV +0.5%; every GO that night was Health Care and most fell back under their level within 30-40 minutes; CRWD, DDOG and
-RBRK were marked broken at the 16 Dec close and then ran, and a broken name was never watched again. Three changes:
-
-**(a) Live weather** (`live_market.py`, status block `live_market`). On every check while the market is open (and at the settling run, labelled
-"after the close"), the monitor reads the market again:
-- breadth across the desk's stock list: stocks up 4% or more against down 4% or more today, up against down, the 5-day 4% ratio (the last 4 sessions
-  plus today), new 52-week highs and lows, net new highs (8-day against 20-day average, today included), the share above the 40-day and the 50-day
-  average (today's price inside the average);
-- equal weight against the index today (RSP less SPY, in points) and the three 3-month gaps of the weather (RSP-SPY, SMH-SPY, HYG-LQD) with today's prices;
-- the 11 SPDR sector funds ranked by today's move (1 = up the most), each against the S&P, with each quote's time.
-Same rules as the close-of-day readings (`market_v2.breadth`, `brief._breadth`, `brief._pairs`); on the 16 Dec close the reference reproduces the build's
-205 up / 38 down, ratio 0.40, 27.0% above the 40-day, 22 highs / 95 lows and the 3-month gaps (+6.67, -14.18, -1.92) exactly. **Proxies, said in words:**
-a 52-week high or low is read from the price now (the screener has no day high or low); the 50-day share counts the desk's whole list (the build's
-counts the sector map, so it can differ by a point).
-- **Reference:** `book.py` writes `live_ref` into `triggers.json` (not `triggers.js`): per stock the last close, the sums of the last 39 and 49 closes,
-  the 251-session highest and lowest close and highest high and lowest low; the last 19 sessions' counts; each fund's last close and its close 63
-  sessions back. About 120 KB. A reference from an older session than the last one is **STALE** (the trigger book was not rebuilt): no breadth reading,
-  said in red; the sector rank still works from the quotes.
-- **FMP calls: 17 a check** (the plan has no batch quote, 402): ONE call to the stock screener (`company-screener`, every NYSE/Nasdaq stock over $1B with
-  its live price; the desk's list is picked out of it) and 16 quotes (11 sector funds, SPY, RSP, SMH, HYG, LQD). Open and settling runs only; premarket and
-  a catch-up settle of an older session do not read it.
-- **Weather:** 12 of the 16 checks are now read live (the 3 before plus up4, ratio5, net new highs, 40-day, 50-day, highs against lows, RSP, SMH, HYG),
-  each labelled "Met now (the close decides)" / "Not met now" with "live: read at <time>". The other 4 say why they are not refreshed: QQQ's weekly
-  trend (a weekly reading), the junk spread and the 2-year yield (the tables publish a day late), the last 5 trades (the journal). A failed live read says
-  so on each check it hits ("the live read failed at this check: ..."), never silently stale. `status.weather` adds `live`, `not_refreshed` and `line`
-  ("Weather 6 of 16 signals good: 12 read live at ...; 4 not refreshed ..."). The GO review's market check reads these live numbers.
-- **Page:** a "Market today" block in the Trigger terminal under the tape: the answer line, the weather line, the breadth cells, the 11 funds ranked today
-  with each against the S&P (green ahead / red behind), and the sector-check line. A missing read is red; premarket and closed say "not live".
-
-**(b) Re-arm on reclaim** (`tier.reclaim_read`, `names[tk].broke` / `names[tk].reclaim`; the page's `trReclaimOf`). The monitor remembers the
-highest wrong-if level a name broke and the session it broke in (`broke`, kept 14 calendar days, across books). The rule, in plain words:
-- **During a later session:** the price is back above the level it broke, the stock is up on the day (above yesterday's close), and its volume is at or
-  above its normal pace for the time of day (1.0x the 30-day average, prorated). Then the name goes back on watch: READY **"Reclaimed"** with the reason
-  ("reclaimed 240.95, the wrong-if level it closed under on 16 Dec: now 241.31, +2.6% on the day, volume 1.3x its normal pace for this time of day
-  (first seen ...)"). Once reclaimed it stays reclaimed for that session while the price stays above the level, even if the pace fades; a fall back
-  under it is broken again ("lost the reclaim: back under 240.95 at ..."), and it can reclaim again the same day.
-- **Or a later session closes back above the level** (no volume test): "closed back above 115.02 (116.20), the wrong-if level it closed under on 16 Dec:
-  back on watch", and the break is cleared for good. `check.evaluate` (and `trEvaluate`) clear a broken close-based wrong-if level the same way: a
-  later session's close above it is no longer MET (`reclaimed_close`), so the level is live again and a new close under it breaks it again.
-- Above the level but not strong yet says why ("back above 115.02 but not with strength yet: volume 0.70x its normal pace (it needs 1.0x); a close above
-  it re-arms it"); still under says "still under 213.54 ...". A break today is never reclaimed the same day. A reclaim is a watch, never an entry: the
-  name's own buy levels and the GO rule decide GO. When a reclaimed name has a GO or READY of its own, the reclaim is a note on the tile and in its history.
-  When it would otherwise sit off the board ("Not yet", "Met, not clean"), it is READY "Reclaimed" (with the other reason kept: "; also already 5.6% above
-  110.17: extended"). Tests: `tests/test_live_weather.py` (CRWD-, DDOG- and RBRK-like cases, the sticky break, same-day, the checker), parity cases.
-
-**(c) The sector check in the GO review** (`review.sector_check`, sixth check `sector`). It reads today's live sector rank from (a) and the Where the
-money is short-term read `aqev2/dist/leadership.json` (`{status, reason, as_of, sectors: [{etf, name, chg_1d, chg_3d, chg_5d, rank_3d, rank_5d, rank_long,
-rotation: rising | fading | null}], leaders_short, rotation: {flag, text}}`). A GO **fails** it when its sector fund is in the bottom 3 of the 11 today
-and 1 point or more behind the S&P ("Healthcare is 10th of 11 sector funds today, 1.8 points behind the S&P; the money today is in Technology,
-Communication Services and Consumer Discretionary"), or, while the short-term read flags a rotation, when the sector is fading or ranks 8th of 11 or
-lower over 3 days. With neither read in hand it fails "no sector read at this check". Constants `SECTOR_LIVE_LOW`, `SECTOR_LAG_PTS`, `SECTOR_SHORT_LOW`.
-If `leadership.json` is missing (until the Where the money is PR merges) the review says so (`review.sector_read`, red on the page: "the short-term
-leadership read is unavailable (...), so the check uses today's live rank only"). The review's "today's move order" is now the live one. A failing sector
-check makes the GO "FOR REVIEW" (fails: "sector behind today's money") and the headline says how many GOs fail it.
-The PM ruled on 18 Dec (00:18 SGT): no close confirmation. GO stays intraday (see the funnel below).
-
-## The funnel: no set-up, no GO (PM, 18 Dec 2026: "No setup, no funnel process from weather to money to triggers, stale data. All wtf. Fix it!")
-On 17 Dec seven or more names went GO, all Health Care (10th of 11 sector funds that day, fading over 5 days), none with a committee ADVANCE;
-RVTY, MOH, MRVI and HAE had no set-up at all, only the desk's standard levels. Every name now passes ONE funnel, in order (`stages.py`; the page
-mirrors it in `trFunnelHold`, `tests/ui_parity.js` keeps the two in step):
-
-1. **Weather** (live at every check while the market is open; the close in the book). It narrows the funnel: in a risk-off market (fewer than half
-   the signals good, or the word RISK OFF) only a group leading on the short-term read passes the money stage. A missing weather read counts as risk-off.
-2. **Money** (Where the money is). The sector or one of its theme baskets leads on the short-term read (`dist/leadership.json`: one of the 3 leading
-   sectors over 5 sessions, or a leading theme), OR the sector passes the desk's long strong-sector test and is not fading while the money rotates
-   (and the weather is not risk-off). Live: a sector in the bottom 3 today and 1 point or more behind the S&P fails (the GO review's sector check,
-   same words); a sector in the top 3 today and ahead of the S&P counts as leading now. A missing short-term read fails the stage, LOUD.
-3. **Set-up**: a NAMED set-up with its own stop. Daily Scan Main (check line, the scan's stop); Daily Scan Watch only when its measured odds do not
-   lean down (chance of +15% beats chance of -10%); an Entry Scanner set-up (buy point, stop); a TrendScan triangle or wedge forming (close above
-   the upper line, stop at the lower line). A stop at or above the buy point is not a set-up. The desk's standard levels (20-day high, 21-day and
-   50-day average) and a committee voice's level alone are context only: never GO. A Leadership pass name counts only through its Entry Scanner set-up.
-4. **Committee** (AIC): no SKIP majority. ADVANCE, HOLD or "not reviewed" is said plainly with the counts ("Committee: HOLD (hold 4, skip 3)").
-5. **Trigger** (live, at the cross, `tier.py`): the set-up's own buy point crossed as it happens (intraday GO kept: PM, 18 Dec 00:18 SGT, "intra day
-   triggers occur for a reason. We take the momentum and swing setup as it happens"), not past its do-not-chase line, its own stop within 8%.
-   **Volume is reported on every GO, never a gate** (PM, 18 Dec 00:19 SGT: "Just report the volume").
-- **Data**: a name whose last close on file is not the book's session is STALE: never armed, listed with its date on the board and in the arm report.
-  Cause fixed: `book.refresh_charts` takes each name's chart from `aqev2/data/panel_daily.parquet` at the session close when the module's chart is
-  older (on 17 Dec, 23 names carried TrendScan charts dated 11 Dec).
-
-**What a cross reads.** A name that passes 1-4 and its data is ARMED (able to GO). A GO tile names the set-up and its own stop; the drawer and the
-terminal show one plain line per stage ("Weather: risk-off, 6 of 16 good · Money: Technology 1st on the day, 1st over 5 days · Set-up: Entry Scanner
-tight coil, buy 115.02, stop 108.40 · Committee: HOLD (hold 4, advance 3) · Trigger: ..., volume 1.3x its normal pace; stop 108.40, 5.8% away").
-A cross that fails reads **WATCH** (no set-up, standard levels only, a committee skip majority, stale data) or **TESTING** (a named set-up crossing
-held by the live money read or by a live check: past do-not-chase, stop over 8%, the existing extension, RS and blocking holds) with the failed stage
-in words, in funnel order (data, money, set-up, committee). Both sit in READY; neither is pushed. The Monitor opens with an answer-first banner
-("59 of 287 watched names can GO ...; 24 crosses are held as TESTING or WATCH ...").
-
-**Files.** `triggers.json` -> `stocks[tk].funnel` ({armed, failed, stages [{stage, ok, line}], setups, etf, sector, short_lead, long_ok}),
-`funnel_gate` ({status, reason, money, weather, rule, armed_names, by_stage, stale}) and `gate_close` (the close-of-day gate). The monitor writes
-`status.gate` (live weather, live sector reads, money) before the tier rule and adds "Held by the funnel: TESTING n, WATCH n" to the headline;
-`names[tk].funnel`/`setup` and the GO review's `funnel_line` carry the lines. A book older than the funnel (no `funnel_gate`) holds every cross as
-WATCH and says so. The pilot list's strong-sector group is now the money stage (`watch.py`: "Leading sector RS leader" / "Leading sector, desk
-module"); `watch.py arm` reports able to GO / watch only (with the stage) / stale. Tests: `tests/test_funnel.py`.
+The earlier README and the old funnel audit are in `FUNNEL_HISTORY.md`.

@@ -142,7 +142,7 @@ def test_a_name_in_a_fading_sector_fails_the_money_stage_at_the_close_and_reads_
 def test_money_stage_rules():
     assert SG.money_for("XLK", [], MT, True)["ok"] is True                     # leading short-term: passes even in a risk-off market
     assert SG.money_for("XLI", [], MT, False)["ok"] is True                    # strong on the long test, not fading, risk-on
-    assert SG.money_for("XLI", [], MT, True)["ok"] is False                    # ... but not while the weather is risk-off
+    assert SG.money_for("XLI", [], MT, True)["ok"] is True                     # ... and in a risk-off market too (PM ruled 19 Dec: the Weather never blocks)
     assert SG.money_for("XLV", [], MT, False)["ok"] is False                   # strong but fading while the money rotates
     assert SG.money_for("XLV", ["Semis AI"], MT, True)["ok"] is True           # a leading theme counts
     miss = SG.money_table(None, ["XLV"])
@@ -151,11 +151,13 @@ def test_money_stage_rules():
 
 
 def test_a_sector_leading_today_opens_the_money_stage_live_and_lagging_today_closes_it():
-    trs = _es("INDU")
-    s = _funnel(_stock("INDU"), trs, wx=RISK_OFF)              # risk-off at the close: Industrials (long test only) fails
+    trs = _es("HLTH")
+    s = _funnel(_stock("HLTH"), trs, wx=RISK_OFF)              # Health Care at the close: strong on the long test but fading: fails
     assert s["funnel"]["failed"] == "money"
-    now = {"XLI": {"rank": 2, "of": 11, "text": "2nd of 11 sector funds today (+1.1%)", "leading_now": True, "lagging": False}}
+    now = {"XLV": {"rank": 2, "of": 11, "text": "2nd of 11 sector funds today (+1.1%)", "leading_now": True, "lagging": False}}
     assert _state(s, trs, _cross(trs), _live(now, wx=RISK_OFF))["cls"] == "green"
+    trs = _es("INDU")
+    assert _funnel(_stock("INDU"), trs, wx=RISK_OFF)["funnel"]["failed"] is None   # risk-off holds nothing (PM ruled 19 Dec)
     s2 = _funnel(_stock("INDU"), trs, wx=RISK_ON)
     lag = {"XLI": {"rank": 11, "of": 11, "leading_now": False, "lagging": True, "fail": "Industrials is 11th of 11 sector funds today"}}
     assert _state(s2, trs, _cross(trs), _live(lag))["word"] == "Testing"
@@ -169,7 +171,7 @@ def test_the_pilot_list_holds_back_a_strong_sector_that_is_fading():
 
 
 # ------------------------------------------------------------------ 3. the trigger: chase line and stop limit; the committee; data
-def test_past_the_do_not_chase_line_or_a_stop_over_8_percent_reads_testing():
+def test_past_the_do_not_chase_line_reads_testing_and_a_wide_stop_is_reported_not_held():
     trs = _es("TECH") + [_t("TECH", "block", "price_above", 100.4, "Entry Scanner")]
     s = _funnel(_stock("TECH"), trs)
     items = _cross(trs)
@@ -178,8 +180,10 @@ def test_past_the_do_not_chase_line_or_a_stop_over_8_percent_reads_testing():
     assert r["word"] == "Testing" and "do-not-chase" in r["reason"]
     wide = _es("TECH", buy=100.0, stop=90.0)
     s = _funnel(_stock("TECH"), wide)
-    r = _state(s, wide, _cross(wide), _live())
-    assert r["word"] == "Testing" and "over the 8% cap" in r["reason"]
+    r = _state(s, wide, _cross(wide), _live())   # FUNNEL.md row 16: a stop 10% away is reported, never a gate
+    assert r["word"] == "ACT" and r["checks"]["stop"]["ok"] is True and "cap" not in r["checks"]["stop"]["text"]
+    assert "stop 90.00, " in r["checks"]["stop"]["text"] and "% away" in r["checks"]["stop"]["text"]
+    assert r["funnel_read"]["stopped_at"] is None and r["funnel_read"]["line"].startswith("GO: every stage passes.")
 
 
 def test_a_committee_skip_majority_is_watch():
@@ -238,3 +242,21 @@ def test_the_book_takes_every_reference_from_the_price_file_at_the_session_close
     assert set(pc) == {"OLD"} and charts["OLD"]["d"][-1] == SES and charts["NEW"]["c"][-1] == 4.0   # a module chart already at the session is kept
     ref = BK._chart_ref(charts["OLD"])
     assert ref["close_date"] == SES and ref["avg30_vol"] is not None
+
+
+def test_the_arm_always_carries_the_committee_advance_names_of_the_books_own_session(tmp_path, monkeypatch):
+    """PM, 21 Dec 2026: "Bring in committees advance picks". On 21 Dec GKOS and GD advanced and neither was armed: the arm took only the
+    shortlist and the pilot list. An ADVANCE from a run on another session is never armed, and the arm says so."""
+    import watch as WL
+    C = {"session": SES, "names": {"TECH": {"stock": _funnel(_stock("TECH"), _es("TECH")), "triggers": _es("TECH")},
+                                   "ADV": {"stock": _funnel(_stock("ADV"), _es("ADV")), "triggers": _es("ADV")}}, "none": {}, "none_reasons": []}
+    files = {"triggers.json": {"session": SES, "candidates": C}, "shortlist.json": {"items": []},
+             "pilot_watch.json": {"items": [{"t": "TECH", "src": "Pilot: x"}]},
+             "aic.json": {"session": SES, "names": [{"ticker": "ADV", "verdict": "ADVANCE"}, {"ticker": "TECH", "verdict": "HOLD"}, {"ticker": "GONE", "verdict": "ADVANCE"}]}}
+    monkeypatch.setattr(WL, "_load", lambda name: files.get(name))
+    a = WL.arm(str(tmp_path / "armed.json"))
+    assert "ADV" in a["names"] and a["names"]["ADV"]["from"] == "AIC advance" and a["tickers"] == ["TECH", "ADV", "GONE"]
+    assert a["committee"] == {"status": "OK", "reason": None, "session": SES, "advance": ["ADV", "GONE"], "armed": ["ADV"], "no_level": ["GONE"]}
+    files["aic.json"]["session"] = "2026-12-11"
+    b = WL.arm(str(tmp_path / "armed.json"))
+    assert "ADV" not in b["names"] and b["committee"]["status"] == "MISSING" and "2026-12-11" in b["committee"]["reason"] and b["committee"]["advance"] == []

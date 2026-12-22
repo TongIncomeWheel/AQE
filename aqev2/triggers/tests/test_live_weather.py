@@ -338,7 +338,7 @@ def test_monitor_reads_the_market_live_and_says_what_is_not_refreshed(tmp_path, 
     bp, pp, op = tmp_path / "book.json", tmp_path / "prev.json", tmp_path / "out.json"
     bp.write_text(json.dumps(book))
     pp.write_text(json.dumps({"names": {"CRWD": {"tier": "waiting", "changes": [], "broke": {"level": 240.95, "kind": "close_below", "session_date": PREV}}}}))
-    st = monitor.run(bp, pp, op, False, now=now)
+    st = monitor.run(bp, pp, op, False, now=now, reference=True)
     lm = st["live_market"]
     assert lm["status"] == "OK" and lm["breadth"]["up4"] == 3 and lm["sectors"]["rows"][0]["etf"] == "XLK"
     assert sum(1 for c in calls if c.startswith("company-screener")) == 1 and sum(1 for c in calls if c.split("symbol=")[-1] in LM.FUNDS) == 16
@@ -349,7 +349,6 @@ def test_monitor_reads_the_market_live_and_says_what_is_not_refreshed(tmp_path, 
     assert st["items"]["wx04"]["live"] and st["items"]["wx04"]["label"] == "Met now (the close decides)"
     n = st["names"]["CRWD"]
     assert n["word"] == "Reclaimed" and n["tier"] == "ready" and "reclaimed 240.95" in n["reason"]
-    assert st["review"]["sector_read"]["short_status"] == "MISSING"
 
 
 def test_a_reclaimed_name_held_back_elsewhere_still_comes_back_on_the_board():

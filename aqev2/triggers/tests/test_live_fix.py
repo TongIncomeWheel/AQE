@@ -1,5 +1,5 @@
 """PM fixes of 4 Dec (live US session): the open check is a skip filter only, never a buy signal; a live trade through a buy level is GO the moment it
-happens (the close confirms, it is not a condition); every GO holds only while its stop is within 8% of the CURRENT price; rebound names need the
+happens (GO is intraday: FUNNEL.md row 14; the close is not a condition); the stop's distance at the CURRENT price is reported on every GO (the 8% cap is gone: FUNNEL.md row 16); rebound names need the
 committee and the odds; volume is read against the 30-day average for this time of day, and a volume that cannot be read never reads as "short".
 Run: python -m pytest aqev2/triggers/tests -q   (made-up quotes built from the 23:26 SGT numbers, no network)."""
 import json
@@ -120,13 +120,13 @@ def test_a_rebound_name_with_a_real_buy_level_needs_the_committee_and_the_odds()
 
 
 # ---------------------------------------------------------------- live breakouts and the stop at the current price
-def test_a_live_trade_through_a_close_level_is_go_now_and_the_close_only_confirms():
+def test_a_live_trade_through_a_close_level_is_go_now_intraday():
     rows = [_t("sn", "SN", "close_above", "acts", 258.98, src="AIC oneil (advance)"), _t("snw", "SN", "price_below", "wrong", 245.58, src="AIC oneil (advance)")]
     it = {"sn": check.evaluate(rows[0], {"price": 261.65, "high": 262, "low": 255, "volume": 900_000, "date": "2026-12-04"}, OPEN), "snw": {"state": "NOT_YET"}}
     assert it["sn"]["state"] == "AWAITING_CLOSE"
     s = _stock("SN", verdict="ADVANCE", adv=4, close=255.0)
     r = tier.stock_state(s, rows, it, False)
-    assert r["word"] == "ACT" and r["checks"]["level"]["text"] == "THROUGH 258.98 now: 261.65 (first seen Fri 04 Dec 23:26 SGT); the close confirms" and r["live_thru"]
+    assert r["word"] == "ACT" and r["checks"]["level"]["text"] == "THROUGH 258.98 now: 261.65 (first seen Fri 04 Dec 23:26 SGT)" and r["live_thru"]
     assert r["crossed_at"] == "Fri 04 Dec 23:26 SGT"
     back = {"sn": check.evaluate(rows[0], {"price": 258.2, "high": 262, "low": 255, "volume": 900_000, "date": "2026-12-04"}, OPEN, it["sn"]), "snw": {"state": "NOT_YET"}}
     rb = tier.stock_state(s, rows, back, False)
@@ -145,14 +145,15 @@ def test_an_intraday_touch_that_falls_back_is_not_go():
     assert tier.stock_state(_stock("X"), rows, it, False)["word"] == "Back under"   # ...but the name is not GO while the price is back under
 
 
-def test_a_go_drops_back_when_its_stop_is_over_eight_percent_at_the_current_price():
+def test_a_wide_stop_is_reported_with_its_distance_and_never_holds_a_go():
     rows = [_t("a", "PLSE", "price_above", "acts", 49.0), _t("w", "PLSE", "price_below", "wrong", 44.01)]
     s = _stock("PLSE")
     near_stop = [rows[0], {**rows[1], "level": 46.5}]
     go = tier.stock_state(s, near_stop, {"a": {"state": "MET", "price": 50.0}, "w": {"state": "NOT_YET"}}, False)
     assert go["word"] == "ACT" and round(go["risk"], 1) == 7.0          # (50.00 - 46.50) / 50.00
     wide = tier.stock_state(s, rows, {"a": {"state": "MET", "price": 50.41}, "w": {"state": "NOT_YET"}}, False)   # tonight's PLSE: 50.41 against a stop at 44.01
-    assert wide["word"] == "Met, not clean" and wide["reason"] == "stop 44.01 now 12.7% away, over the 8% cap" and wide["checks"]["stop"]["ok"] is False
+    # FUNNEL.md row 16 (PM, 18 Dec 22:56: "I never recalled 8% rule"): the distance is reported, never a gate
+    assert wide["word"] == "ACT" and wide["checks"]["stop"] == {"ok": True, "text": "stop 44.01, 12.7% away"} and round(wide["risk"], 1) == 12.7
 
 
 def test_a_crossed_buy_point_whose_scanner_test_is_not_met_never_reads_as_volume_short():
@@ -179,7 +180,7 @@ def test_the_monitor_writes_the_pace_for_every_name_and_reads_the_rebound_price_
     bp.write_text(json.dumps(book))
     prev = {"names": {"CAKE": {"tier": "go", "word": "ACT", "changes": []}}, "items": {"gCAKE": {"state": "MET", "decided_on": "2026-12-04", "open": 108.06, "gap_pct": 1.1}}, "log": []}
     pp.write_text(json.dumps(prev))
-    st = monitor.run(bp, pp, op, False, now=datetime(2026, 12, 4, 15, 26, tzinfo=timezone.utc))
+    st = monitor.run(bp, pp, op, False, now=datetime(2026, 12, 4, 15, 26, tzinfo=timezone.utc), reference=True)
     assert st["items"]["gCAKE"]["state"] == "OPEN_OK" and st["items"]["gCAKE"]["price"] == 107.67 and st["items"]["gCAKE"]["vs_open_pct"] == -0.36
     v = st["vol"]["CAKE"]
     assert v["phase"] == "open" and v["avg30"] == 1_300_000 and v["pace"] is not None and 0 < v["frac"] < 0.3
@@ -243,7 +244,7 @@ def test_a_buy_point_already_closed_above_at_the_build_is_never_go_and_rearms_af
         st = next((x for x in b["stocks"] if x["ticker"] == t["ticker"]), {})
         c0 = (st.get("ref") or {}).get("close")
         if t["role"] == "acts" and t["kind"] in ("close_above", "price_above") and t.get("level") is not None and c0 is not None:
-            assert bool(t.get("through_at_build")) == (c0 > t["level"] and t.get("setup_family") != "unr"), t["ticker"]
+            assert bool(t.get("through_at_build")) == (c0 > t["level"] and t.get("setup_family") not in ("unr", "mb")), t["ticker"]
 
 
 def test_an_open_above_a_breakout_level_is_a_gap_with_the_stretch_and_stop_checks():
@@ -251,6 +252,6 @@ def test_an_open_above_a_breakout_level_is_a_gap_with_the_stretch_and_stop_check
     it = {"b": check.evaluate(rows[0], _q(101.5, 100.8, 99.0, op=101.0), OPEN), "bw": {"state": "NOT_YET"}}
     assert it["b"]["gap_open"] == {"open": 101.0, "gap_pct": 2.0}
     r = tier.stock_state(_stock("X"), rows, it, False)
-    assert r["word"] == "ACT" and r["checks"]["level"]["text"] == "opened above 100.00 at 101.00 (gap +2.0%); now 101.50; the close confirms"
+    assert r["word"] == "ACT" and r["checks"]["level"]["text"] == "opened above 100.00 at 101.00 (gap +2.0%); now 101.50"
     far = {"b": check.evaluate(rows[0], _q(104.0, 103.5, 99.0, op=103.6), OPEN), "bw": {"state": "NOT_YET"}}
     assert tier.stock_state(_stock("X"), rows, far, False)["word"] == "Met, not clean"      # 4% past the level: stretched

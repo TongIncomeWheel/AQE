@@ -1,18 +1,25 @@
-"""The monitor (every 5 minutes while the market is open): reads the trigger book, fetches a live quote for each name, marks every trigger and writes
-dist/triggers_status.json. Python only: no AI is involved, so it can run on a plain scheduler.
+"""THE MONITOR (aqev2/PROCESS.md: one list, one check, one push). A GitHub job runs it every 5 minutes; it writes triggers_status.json to the
+branch triggers-data, never to main. Python only, no AI. At each check (see the block above run() for the order):
+  the list       dist/execution_list.json from the close before (missing or stale: an alarm push, never an empty list); it carries the
+                 committee's ADVANCE picks as their own source (PM, 21 Dec), or says why none was added (`committee`: status + reason)
+  premarket      each list name's extended-hours 5-minute bars (at most every 30 minutes, 08:00 to 09:30 New York)
+  the check      while open and at the settle: one historical-chart/5min call per list name -> tactics.read (GO or held)
+  held book      every open paper trade and journal position (quote while open, end-of-day bars after)
+  the record     at the settle run: every GO scored (go_record.py)
+  the pushes     ONE feed, `pushes`: GO signals, held-book alerts, the premarket push, alarms; each id once, ever
+  reference      the old trigger book's board, priced once a day at the settle run, for the desk's Levels (reference) tab; never pushed
 
-    python aqev2/triggers/monitor.py            # only acts when the US market is open (or in the 45 minutes after the close)
-    python aqev2/triggers/monitor.py --force    # check now whatever the clock says (dry run; labelled as last close)
+    python aqev2/triggers/monitor.py            # only acts when the US market is open, in the premarket, or in the 45 minutes after the close
+    python aqev2/triggers/monitor.py --force    # check now whatever the clock says (and price the reference board)
 
-Prices: FMP /stable/quote while the market is open, the official end-of-day bar after it (one call per symbol: the batch quote is not on the plan). one call per name, 8 at a time, paced at 4 a second in all (~280 names: about 75 seconds)
-inside the shared 300-a-minute limit. Live weather (PM, 17 Dec): 17 more calls a check while open (one stock-screener call for breadth, 16 fund quotes:
-live_market.py). Key: FMP_API_KEY from the environment (a GitHub secret); on the desk's cloud sessions the
-proxy supplies it, so the placeholder works there. Never printed.
+About 88 FMP calls an open check with 77 list names and 7 held names (aqev2/triggers/README.md), paced at 4 a second inside the shared
+300-a-minute limit. Key: FMP_API_KEY from the environment (a GitHub secret); on the desk's cloud sessions the proxy supplies it. Never printed.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import sys
 import threading
@@ -28,19 +35,25 @@ import check  # noqa: E402
 import tier as T  # noqa: E402
 import weather as W  # noqa: E402
 import flag as F  # noqa: E402
-import armed as AR  # noqa: E402
 import paper as P  # noqa: E402
 import review as RV  # noqa: E402
 import radius as RD  # noqa: E402
 import live_market as LM  # noqa: E402
 import stages as SG  # noqa: E402
+import held as H  # noqa: E402
+import tactics as TC  # noqa: E402
+import go_record as GR  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import weather_one as WX1  # noqa: E402  (the desk's one Weather rule: the word's thresholds)
 from common import NY, SGT, sgt_stamp  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "daily_scan"))
+import execution_list as EXL  # noqa: E402  (the Execution List built at the last close, and its premarket read)
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 BASE = "https://financialmodelingprep.com/stable"
 SETTLE_MIN = 45  # one settling run is allowed this long after the close
 PREMARKET_FROM = (8, 0)  # ET: the first sync of the day reads the premarket (08:00 to 09:30)
-MAX_SPREAD_PCT = 2.0     # a premarket quote wider than this is not a reliable price
+MAX_SPREAD_PCT = 2.0     # a premarket quote wider than this is not a reliable price (premarket_price, money_live.py)
 
 
 # Speed (PM, 11 Dec: a check of ~280 names took ~7 minutes, longer than the 5-minute cycle). The plan has no batch quote, so the names are
@@ -49,6 +62,7 @@ WORKERS = 8
 RATE_PER_SEC = 4.0
 _pace_lock = threading.Lock()
 _next_slot = [0.0]
+CALLS = {"n": 0}   # FMP requests made in this run (retries included), said per stage in the status file
 
 
 def _pace() -> None:
@@ -56,6 +70,7 @@ def _pace() -> None:
         now = time.monotonic()
         slot = max(now, _next_slot[0])
         _next_slot[0] = slot + 1.0 / RATE_PER_SEC
+        CALLS["n"] += 1
     if slot > now:
         time.sleep(slot - now)
 
@@ -102,6 +117,7 @@ def market_phase(now: datetime, holidays: dict[str, dict]) -> dict:
     return {"phase": "closed", "session_date": day, "minutes": None, "why": "outside US market hours"}
 
 
+# (kept for money_live.py, Where the money is: its premarket read uses this mid)
 def premarket_price(q: dict | None, now: datetime) -> dict:
     """The premarket price from FMP's aftermarket-quote (bid and ask): the mid. Not reliable (and not used) when there is no bid or ask,
     the spread is over MAX_SPREAD_PCT of the mid, or the quote is from before today's premarket (yesterday's after-hours)."""
@@ -127,57 +143,6 @@ def premarket_price(q: dict | None, now: datetime) -> dict:
             "at_iso": at.isoformat(timespec="seconds") if at else None, "at": sgt_stamp(at) if at else None}
 
 
-LAST_TRADE_MAX_MIN = 15  # a last premarket trade older than this is not shown
-
-
-def last_premarket_trade(rows, now: datetime) -> dict | None:
-    """FMP aftermarket-trade (price, size, timestamp): shown, labelled "last premarket trade", only when it is from the last 15 minutes. Never used for the skip test."""
-    r = rows[0] if isinstance(rows, list) and rows else None
-    if not r or not r.get("price") or not r.get("timestamp"):
-        return None
-    ts = float(r["timestamp"]) / (1000.0 if float(r["timestamp"]) > 1e11 else 1.0)
-    at = datetime.fromtimestamp(ts, timezone.utc)
-    if not (timedelta(0) <= now - at <= timedelta(minutes=LAST_TRADE_MAX_MIN)):
-        return None
-    return {"price": round(float(r["price"]), 2), "size": r.get("size"), "at_iso": at.isoformat(timespec="seconds"), "at": sgt_stamp(at)}
-
-
-def premarket_block(book: dict, quotes: dict, pm_q: dict, now: datetime, pm_trade: dict | None = None) -> dict:
-    """Per name: premarket mid, gap against the last close, distance to each buy level, and for the open-rebounds lane whether it would skip at this price.
-    It never marks a level MET and never turns anything GO: the open and the close decide. summary feeds the page and the phone alert watcher."""
-    names: dict = {}
-    for tk in sorted({t["ticker"] for t in book["triggers"] if t["scope"] != "market" and t["kind"] not in ("manual", "static", "relative_return")}):
-        r = premarket_price(pm_q.get(tk), now)
-        lc = (quotes.get(tk) or {}).get("price")
-        rec = {**r, "last_close": lc}
-        if r["reliable"] and lc:
-            rec["gap_pct"] = round((r["mid"] / float(lc) - 1) * 100, 1)
-        lv = []
-        for t in book["triggers"]:
-            if t["ticker"] != tk or t["scope"] == "market" or t.get("level") is None:
-                continue
-            if t["kind"] == "open_gap":
-                lv.append({"id": t["id"], "kind": "open_gap", "level": t["level"], "would_skip": (r["mid"] >= float(t["level"])) if r["reliable"] else None})
-            elif t["role"] == "acts" and t["kind"] in ("close_above", "price_above"):
-                e = {"id": t["id"], "kind": t["kind"], "level": t["level"], "above": None, "dist_pct": None, **({"already_through": True} if t.get("through_at_build") else {})}
-                if r["reliable"]:
-                    e["above"] = r["mid"] > float(t["level"])
-                    e["dist_pct"] = round((float(t["level"]) / r["mid"] - 1) * 100, 1)   # + = still has to rise this far; - = already indicated above
-                lv.append(e)
-        rec["levels"] = lv
-        lt = last_premarket_trade((pm_trade or {}).get(tk), now) if (not r["reliable"] and any(l["kind"] == "open_gap" for l in lv)) else None
-        if lt:
-            rec["last_trade"] = lt   # open-rebounds lane only, when the mid is not reliable: shown, never used for would_skip
-        names[tk] = rec
-    good = {k: v for k, v in names.items() if v["reliable"] and v.get("gap_pct") is not None}
-    watched = {s["ticker"] for s in book["stocks"]}
-    summary = {"read": len(good), "of": len(names), "unreliable": sorted(k for k, v in names.items() if not v["reliable"]),
-               "gaps": [{"ticker": k, "gap_pct": v["gap_pct"], "mid": v["mid"]} for k, v in sorted(good.items(), key=lambda kv: -abs(kv[1]["gap_pct"])) if k in watched][:5],
-               "over_skip": sorted(k for k, v in good.items() if any(l["kind"] == "open_gap" and l.get("would_skip") for l in v["levels"])),
-               "above_buy": sorted(k for k, v in good.items() if any(l["kind"] != "open_gap" and l.get("above") and not l.get("already_through") for l in v["levels"]))}
-    return {"names": names, "summary": summary}
-
-
 def gate_block(book: dict, wx_items: dict, lmb: dict | None, checked: str, live: bool) -> dict:
     """The funnel's live read for this check (stages.gate_ctx). An old book with no funnel is LOUD: every cross is held as WATCH until a rebuild."""
     if not book.get("funnel_gate"):
@@ -199,8 +164,14 @@ def gate_block(book: dict, wx_items: dict, lmb: dict | None, checked: str, live:
 
 
 def load_holidays() -> dict:
+    """FMP's exchange holidays, with the desk's own calendar (common.py) under them: FMP's table ended on 27 Nov 2026 when this was
+    written (21 Dec 2026), so a day FMP does not list is read from common.HOLIDAYS and common.EARLY_CLOSES. FMP wins where it has the day."""
+    import common as CM
+    out = {d: {"closed": True, "close": None} for d in CM.HOLIDAYS}
+    out.update({d: {"closed": False, "close": c} for d, c in CM.EARLY_CLOSES.items()})
     rows = _get("holidays-by-exchange?exchange=NASDAQ") or []
-    return {r["date"]: {"closed": bool(r.get("isFullyClosed")), "close": r.get("adjCloseTime")} for r in rows if r.get("date")}
+    out.update({r["date"]: {"closed": bool(r.get("isFullyClosed")), "close": r.get("adjCloseTime")} for r in rows if r.get("date")})
+    return out
 
 
 def expired_log(triggers: list, pitems: dict, items: dict, session_date: str, checked: str) -> list:
@@ -219,95 +190,354 @@ def expired_log(triggers: list, pitems: dict, items: dict, session_date: str, ch
     return out
 
 
-def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: datetime | None = None, armed_path: Path | None = None,
-        paper_path: Path | None = None, create_paper: bool = False) -> dict | None:
-    now = now or datetime.now(timezone.utc)
-    # the PM's paper book (PM, 8 Dec): paper.json on triggers-data, written by the desk's buttons. The workflow's run creates it from the
-    # committed seed when it is not there yet (create_paper), before any skip, so the first run works without anyone pressing anything.
-    pdoc, pinfo = P.load(paper_path or (prev_path.parent / P.FILE), create=create_paper)
-    book = json.loads(book_path.read_text(encoding="utf-8"))
-    # ARM ALERTS (PM, 7 Dec): the names the PM armed on the Monitor, with their own modules' levels, written by the page to triggers-data/armed.json.
-    # Watched on top of the book's own lanes; a missing or stale armed set is LOUD in the status file.
-    aset, awhy = AR.load(armed_path or (prev_path.parent / "armed.json"))
-    armed_info = AR.apply(book, aset, awhy)
-    book.pop("candidates", None)   # (every module's levels for every name: only the page needs them, to arm)
-    prev = json.loads(prev_path.read_text(encoding="utf-8")) if prev_path.exists() else {}
-    hols = load_holidays()
-    ph = market_phase(now, hols)
-    if ph["phase"] == "closed" and not force:
-        print(f"skip: {ph.get('why')}")
-        return None
-    if ph["phase"] == "settle" and prev.get("settled_session") == ph["session_date"] and not force:
-        print("skip: this session is already settled")
-        return None
+# ======================================================================================================================================
+# THE DAILY PROCESS (aqev2/PROCESS.md, PM 19 Dec: one list, one check, one push). Each check:
+#   1 the list      dist/execution_list.json, written at the night-before close by the build (daily_scan/execution_list.py). Missing or not
+#                   from the session before: an alarm push, never an empty list
+#   2 premarket     each list name read on FMP's extended-hours 5-minute bars (one call per name, at most every PREMARKET_EVERY_MIN)
+#   3 the check     while open and at the settle: one historical-chart/5min call per list name; tactics.read gives the signals; a GO is pushed
+#   4 held book     every open paper trade and journal position: quote (open) or end-of-day bars; its alerts are pushed once each
+#   5 the record    every GO scored at the close and at 5, 10 and 20 sessions (go_record.py; at the settle run)
+#   6 the pushes    ONE feed: GO signals, held-book alerts, the premarket push (with one health clause) and failure alarms
+#   7 reference     the old trigger book's board (six sources, tiers, weather checks): priced ONCE a day at the settle run (or --force)
+#                   and carried through the day for the desk's "Levels (reference)" tab. Never in the push path.
+# ======================================================================================================================================
+PREMARKET_EVERY_MIN = 30   # ours: the premarket read is refreshed at most every 30 minutes (08:00 to 09:30 ET: about 3 reads)
+LATE_MIN = 20              # ours: a check more than 20 minutes after the one before, while open, is an alarm (the cron is every 5 minutes)
+PUSH_MAX = 199             # PROCESS.md section 4: every push is under 200 characters
+SENT_KEEP = 3000           # ids already pushed, kept across sessions so a held-book alert is pushed once
+
+
+def _short(t: str) -> str:
+    t = re.sub(r"\s+", " ", str(t or "")).strip()
+    return t if len(t) <= PUSH_MAX else t[:PUSH_MAX - 3].rstrip() + "..."
+
+
+def prev_session(day: str, hols: dict) -> str:
+    """The trading session before `day` (weekends and full-day holidays skipped)."""
+    d = datetime.fromisoformat(day).date()
+    while True:
+        d -= timedelta(days=1)
+        if d.weekday() < 5 and not (hols.get(d.isoformat()) or {}).get("closed"):
+            return d.isoformat()
+
+
+def load_list(path: Path, session_date: str, hols: dict) -> tuple[dict | None, str | None]:
+    """The Execution List for `session_date`: written at the close of the session before. -> (list, None) or (None, the reason)."""
+    try:
+        el = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    except Exception as exc:  # noqa: BLE001
+        return None, f"dist/execution_list.json could not be read ({type(exc).__name__})"
+    if not el:
+        return None, "dist/execution_list.json is not on the desk: the list was not built at the close"
+    if el.get("status") not in ("OK", "PARTIAL"):
+        return None, el.get("reason") or f"the Execution List reads {el.get('status')}"
+    want = prev_session(session_date, hols)
+    if el.get("session") != want:
+        return None, f"the list is from the {el.get('session')} close, not the {want} close: the build after the close did not run"
+    return el, None
+
+
+def execution_block(el: dict | None, why: str | None, session_date: str, pre: bool, now: datetime, prev_block: dict | None, raw: dict | None = None) -> dict:
+    """The list with its premarket read: {status, reason, session_date, list_session, headline, count, names[{ticker, line, ..., premarket}]}.
+    raw: a dict that is filled with the extended-hours rows read at this check ({ticker: rows}), for the Cockpit's pre-market stop choices."""
+    if el is None:
+        return EXL.status_block(None, session_date, why_missing=why)
+    same = (prev_block or {}).get("session_date") == session_date
+    carried = {n["ticker"]: n.get("premarket") for n in (prev_block or {}).get("names") or []} if same else {}
+    last = (prev_block or {}).get("premarket_read_at_iso") if same else None
+    due = pre and (not last or (now - datetime.fromisoformat(last)).total_seconds() >= PREMARKET_EVERY_MIN * 60)
+    pm, read_at = None, last
+    if due:
+        got = _get_many({x["ticker"]: f"historical-chart/5min?symbol={urllib.parse.quote(x['ticker'])}&from={session_date}&to={session_date}&extended=true"
+                         for x in el.get("names") or []})
+        pm = {}
+        if raw is not None:
+            raw.update({k: v for k, v in got.items() if isinstance(v, list)})
+        for x in el.get("names") or []:
+            rows = got.get(x["ticker"])
+            b = EXL.premarket_bar(rows if isinstance(rows, list) else [], session_date, now.timestamp())
+            pm[x["ticker"]] = None if b is None else {"at": b["at"], "price": b["price"]}
+        read_at = now.isoformat(timespec="seconds")
+    elif carried and any((v or {}).get("price") is not None for v in carried.values()):
+        pm = {k: ({"at": v.get("at"), "price": v.get("price")} if (v or {}).get("price") is not None else None) for k, v in carried.items()}
+    out = EXL.status_block(el, session_date, pm)
+    out["premarket_read_at_iso"] = read_at
+    if pm is None and not pre and not same:
+        out["reason"] = out.get("reason") or "no premarket read for this session (the first check came after the open)"
+    return out
+
+
+def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, prev_block: dict | None, held: set, weather: str | None = None) -> tuple[dict, dict]:
+    """THE CHECK (PROCESS.md sections 2-3) on the list names, every check while open and at the settle: one historical-chart/5min call per
+    name. Signals already given today are carried (each id once). -> (block, {ticker: today's finished bars}) for the record."""
+    ses = ph["session_date"]
+    keep = [x for x in ((prev_block or {}).get("items") or []) if (prev_block or {}).get("session_date") == ses]
+    base = {"session_date": ses, "list_session": (el or {}).get("session"), "rule": TC.RULE, "items": keep}
+    if el is None:
+        return {**base, "status": "MISSING", "reason": why, "watching": 0}, {}
+    names = [e for e in el.get("names") or [] if e["ticker"] not in held and not e.get("held")]   # a held name is never an entry
+    nolv = sorted(e["ticker"] for e in names if e.get("no_level"))   # a committee pick with no level the desk can check: listed, cannot GO
+    names = [e for e in names if not e.get("no_level")]
+    if ph["phase"] not in ("open", "settle"):
+        return {**base, "status": "OK", "reason": "read from the first 5-minute bar after the open", "watching": len(names),
+                **({"no_level": nolv} if nolv else {})}, {}
+    got = _get_many({e["ticker"]: f"historical-chart/5min?symbol={urllib.parse.quote(e['ticker'])}&from={ses}&to={ses}" for e in names})
+    seen = {x["id"] for x in keep}
+    new, missing, bars_of = [], [], {}
+    for e in names:
+        rows = got.get(e["ticker"])
+        if not isinstance(rows, list):
+            missing.append(e["ticker"])
+            continue
+        bars_of[e["ticker"]] = TC.bars_regular(rows, ses, now.timestamp())
+        for sig in TC.read(e, bars_of[e["ticker"]], ses, seen, weather):
+            sig["at"] = TC.sgt_iso(now)
+            new.append(sig)
+            seen.add(sig["id"])
+    allx = keep + new
+    out = {**base, "items": allx, "watching": len(names), "status": "OK" if not missing else "PARTIAL",
+           "reason": None if not missing else f"no 5-minute bars for {', '.join(missing)} at this check", "missing": missing,
+           "go": sum(1 for x in allx if x.get("go")), "held": sum(1 for x in allx if not x.get("go") and not x.get("repeat") and not x.get("off_setup")),
+           "repeats": sum(1 for x in allx if x.get("repeat")),
+           "off_setup": sum(1 for x in allx if x.get("off_setup")),   # a break on a take-back set-up or the reverse: desk only (PB 431)
+           "new": [x["id"] for x in new]}
+    if nolv:
+        out["no_level"] = nolv   # on the list, not watched: no level to check (the list row says why)
+    if (held & {e["ticker"] for e in el.get("names") or []}) or any(e.get("held") for e in el.get("names") or []):
+        out["held_skipped"] = sorted((held & {e["ticker"] for e in el.get("names") or []}) | {e["ticker"] for e in el.get("names") or [] if e.get("held")})   # a held name is managed, never entered again
+    return out, bars_of
+
+
+def premarket_text(exb: dict, cards: dict | None, health: str) -> str:
+    """The ONE premarket push: the list for tonight and the held stops to confirm, with one health clause."""
+    ns = exb.get("names") or []
+    st = [((n.get("premarket") or {}).get("state")) for n in ns]
+    bits = [f"{st.count('confirmed')} through the line"] if st.count("confirmed") else []
+    if st.count("gapped past 5%"):
+        bits.append(f"{st.count('gapped past 5%')} gapped past 5%")
+    nc = len((cards or {}).get("cards") or [])
+    health = health.replace(f", {exb.get('count')} names, data", ", data")   # the count is already said once (199-character push)
+    t = (f"Tonight's Execution List: {len(ns)} name{'s' if len(ns) != 1 else ''}" + (f" ({', '.join(bits)} premarket)" if bits else "") + ". "
+         + (f"{nc} held stop{'s' if nc != 1 else ''} to confirm. " if nc else "") + health)
+    return _short(t)
+
+
+def health_clause(exb: dict, hb: dict | None) -> str:
+    """'list from the 18 Dec close, 9 names, data OK' (PROCESS.md: the premarket push carries one health clause); a name not read is named."""
+    if exb.get("status") == "MISSING":
+        return f"Health: NO LIST ({exb.get('reason')})."
+    d = exb.get("list_session") or ""
+    day = datetime.fromisoformat(d).strftime("%-d %b") if d else "?"
+    ns = exb.get("names") or []
+    nr = [n["ticker"] for n in ns if (n.get("premarket") or {}).get("state") == "not read"]
+    cm = exb.get("committee") or {}   # the committee picks (PM, 21 Dec): a run for another session added nothing, and the push says so
+    bad = ([(f"{', '.join(nr)} not read premarket" if len(nr) <= 4 else f"{len(nr)} of {len(ns)} not read premarket: {', '.join(nr)}")] if nr else []) + \
+          ([f"held book {(hb or {}).get('status')}"] if (hb or {}).get("status") not in ("OK", None) else []) + \
+          ([f"committee picks: {cm.get('short')}" if cm.get("status") == "PARTIAL" else f"no committee picks: {cm.get('short') or cm.get('status')}"]
+           if cm.get("status") not in ("OK", None) else [])
+    return f"Health: list from the {day} close, {exb.get('count')} names, data {'OK' if not bad else 'PARTIAL (' + '; '.join(bad) + ')'}."
+
+
+def push_feed(prev_feed: dict | None, ses: str, cands: list) -> dict:
+    """ONE push feed (PROCESS.md section 4): {session_date, items[{id, kind, at, text, ticker}], new[ids], by_kind, sent_ids}. An id is pushed
+    once, ever (held-book alerts keep their ids across sessions)."""
+    pf = prev_feed or {}
+    items = [dict(x, new=False) for x in (pf.get("items") or []) if pf.get("session_date") == ses]
+    sent = list(pf.get("sent_ids") or [])
+    have = set(sent) | {x["id"] for x in items}
+    new = []
+    for c in cands:
+        if c["id"] in have:
+            continue
+        x = {"id": c["id"], "kind": c["kind"], "at": c["at"], "text": _short(c["text"]), "ticker": c.get("ticker"), "new": True}
+        items.append(x)
+        new.append(x["id"])
+        have.add(x["id"])
+        sent.append(x["id"])
+    by = {}
+    for x in items:
+        by[x["kind"]] = by.get(x["kind"], 0) + 1
+    return {"session_date": ses, "items": items, "new": new, "by_kind": by, "sent_ids": sent[-SENT_KEEP:],
+            "rule": "aqev2/PROCESS.md section 4: a GO at once; held-book alerts once each; one premarket push; failures loud. Held signals are not pushed."}
+
+
+def cockpit_block(now: datetime, ph: dict, el: dict | None, el_why: str | None, pdoc: dict | None, pinfo: dict, hb: dict, quotes: dict, hbars: dict,
+                  bars_of: dict, pre_raw: dict, signals: dict | None, pushes: dict | None, real_pos: list, prev: dict | None, dist: Path,
+                  weather: dict | None = None) -> dict:
+    """THE COCKPIT's block (aqev2/trade_cockpit/block.py; PM, 21 Dec: one screen that sizes a trade from his 1R, on the paper book). The
+    monitor only fetches what the block still needs: while the market is open (and at the settle) one 5-minute call for each held name and
+    each index fund; once a session one daily call for each list name and index fund (the 20-day average daily range); at a premarket read
+    one extended-hours call for each held name and index fund. It writes no order and never changes paper.json."""
+    import trade_cockpit.block as CKB
+    import trade_cockpit.engine as CKE
+    cfg = CKE.load_config()
+    ses, phase = ph["session_date"], ph["phase"]
+    idx = list(cfg["focus"]["index_funds"])
+    held_tk = sorted(set(P.open_tickers(pdoc)) | {p["ticker"] for p in real_pos or [] if p.get("ticker")})
+    list_tk = [n["ticker"] for n in (el or {}).get("names") or [] if not n.get("held")]
+    bars = dict(bars_of or {})
+    q5 = lambda t, ext="": f"historical-chart/5min?symbol={urllib.parse.quote(t)}&from={ses}&to={ses}{ext}"   # noqa: E731
+    if phase in ("open", "settle"):
+        got = _get_many({t: q5(t) for t in held_tk + idx if t not in bars})
+        bars.update({t: TC.bars_regular(v, ses, now.timestamp()) for t, v in got.items() if isinstance(v, list)})
+    pre = {}
+    if phase == "premarket" and pre_raw:
+        raw = {**pre_raw, **{t: v for t, v in _get_many({t: q5(t, "&extended=true") for t in held_tk + idx if t not in pre_raw}).items() if isinstance(v, list)}}
+        pre = {t: CKE.bars_5m(v, ses, now, start=(4, 0), end=(9, 30)) for t, v in raw.items()}
+    pc = (prev or {}).get("adr") or {}
+    adr = dict(pc.get("by") or {}) if pc.get("session_date") == ses else {}
+    need = [t for t in dict.fromkeys(list_tk + idx + held_tk) if t not in adr and not hbars.get(t)]
+    if need:
+        d0, d1 = (now.astimezone(NY) - timedelta(days=45)).date().isoformat(), now.astimezone(NY).date().isoformat()
+        got = _get_many({t: f"historical-price-eod/full?symbol={urllib.parse.quote(t)}&from={d0}&to={d1}" for t in need})
+        for t, v in got.items():
+            b = H.bars_from_fmp(v if isinstance(v, list) else [], before=ses)
+            a = CKE.adr_pct(b, cfg["adr_days"])
+            if b and a is not None:
+                adr[t] = {"pct": a, "as_of": b[-1]["d"], "prev_close": b[-1]["c"]}
+    cq = {}
+    for t in held_tk:
+        q = quotes.get(t)
+        if not q or q.get("stale") or q.get("price") is None:
+            continue
+        live = phase == "open"
+        cq[t] = {"price": q["price"], "date": q.get("date"), "prev_close": q.get("prev_close"),
+                 "at_iso": TC.sgt_iso(now) if live else CKB.close_iso(q.get("date")),
+                 "from": "the quote at this check" if live else f"the {P.day_words(q.get('date'))} close"}
+    try:
+        shortlist = json.loads((dist / "shortlist.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        shortlist = None
+    daily = {t: [b for b in (hbars.get(t) or []) if b["d"] < ses] for t in held_tk if hbars.get(t)}
+    return CKB.build(now, ph, el, el_why, pdoc, pinfo, hb, cq, daily, bars, pre, signals, pushes, shortlist, real_pos, prev, adr, cfg, facts=CKB.load_facts(dist), weather=weather)
+
+
+def weather_now(book: dict, ph: dict, now: datetime, hols: dict) -> tuple[dict, dict]:
+    """THE WEATHER at this check (the desk's one Weather rule, weather_one.py): the live market read (one screener call, the 16 funds) and
+    the book's Weather checks, live where they can be. -> (live market block, {check id: item}). About 21 calls while the market is open."""
     live = ph["phase"] == "open"
-    pre = ph["phase"] == "premarket"
+    checked = sgt_stamp(now)
+    day1 = now.astimezone(NY).date().isoformat()
+    lm_phase = "open" if live else "settle" if ph["phase"] == "settle" else None
+    if lm_phase:
+        try:
+            scr = _get(LM.SCREENER)
+            fq = _get_many({f: "quote?symbol=" + urllib.parse.quote(f) for f in LM.FUNDS})
+            fq = {k: (v[0] if isinstance(v, list) and v else None) for k, v in fq.items()}
+            fq = {k: v for k, v in fq.items() if v and (not v.get("timestamp") or datetime.fromtimestamp(v["timestamp"], NY).date().isoformat() == ph["session_date"])}
+            lmb = LM.evaluate(book.get("live_ref"), scr if isinstance(scr, list) else None, fq, checked, now.isoformat(timespec="seconds"), ph["session_date"], hols,
+                              phase=lm_phase, at_of=lambda q: sgt_stamp(datetime.fromtimestamp(q["timestamp"], timezone.utc)) if q.get("timestamp") else None)
+        except Exception as exc:  # noqa: BLE001
+            lmb = {"status": "MISSING", "reason": f"the live market read failed at this check ({type(exc).__name__}: {exc})", "phase": lm_phase, "at": checked}
+    else:
+        lmb = {"status": "NOT_OPEN", "reason": "the market is not open: the readings are the last close's", "phase": ph["phase"], "at": checked}
+    wx_items = {}
+    wx = book.get("weather") or {}
+    hist_cache, close_cache = {}, {}   # close_cache: the closes BEFORE this session (the Cockpit's last-close side)
+    for rec in wx.get("checks", []):
+        if rec["cadence"] != "live" and rec["key"] in LM.INTRADAY and lmb.get("status") in ("OK", "PARTIAL"):
+            g = LM.weather_item(rec["key"], lmb, checked)
+            if g:
+                wx_items[rec["id"]] = g
+                continue
+        if rec["cadence"] == "live":
+            sym = rec["symbols"][0]
+            if sym not in hist_cache:
+                h = _get(f"historical-price-eod/light?symbol={urllib.parse.quote(sym)}&from={(now.astimezone(NY) - timedelta(days=130)).date().isoformat()}&to={day1}")
+                px = None
+                if live:
+                    r = _get("quote?symbol=" + urllib.parse.quote(sym))
+                    px = r[0].get("price") if r else None
+                closes = [x["price"] for x in (h or [])]
+                hist_cache[sym] = ([px] + closes if (live and px is not None) else None if live else closes) if closes else None
+                close_cache[sym] = [x["price"] for x in (h or []) if str(x.get("date"))[:10] < ph["session_date"]]
+            fresh_ = bool(lm_phase and hist_cache[sym])
+            wx_items[rec["id"]] = {**W.evaluate_live(rec, hist_cache[sym], live, checked), "live": fresh_, "read_at": checked if fresh_ else None,
+                                   "close_value": W.evaluate_live(rec, close_cache.get(sym), False, checked).get("value")}
+            if fresh_:
+                wx_items[rec["id"]]["note"] = f"live: read at {checked}" if live else f"read after the close at {checked}"
+            elif hist_cache[sym]:
+                wx_items[rec["id"]]["not_refreshed"] = lmb.get("reason") or "the market is not open"
+                wx_items[rec["id"]]["note"] = f"not refreshed at this check: {wx_items[rec['id']]['not_refreshed']}"
+        else:
+            base = ((book.get("at_build") or {}).get("items") or {}).get(rec["id"]) or {"state": "MANUAL", "label": "Manual check"}
+            if rec["key"] in LM.NOT_LIVE:
+                why = LM.NOT_LIVE[rec["key"]]
+            elif lmb.get("status") == "NOT_OPEN":
+                why = lmb["reason"]
+            else:
+                why = "the live read failed at this check: " + (((lmb.get("breadth") or {}).get("reason") if rec["key"] not in ("rsp", "smh", "hyg") else None)
+                                                               or lmb.get("reason") or "no live number")
+            wx_items[rec["id"]] = {**base, "last_checked": checked, "live": False, "not_refreshed": why,
+                                   "note": f"not refreshed at this check: {why} (as of {rec.get('as_of')})"}
+    return lmb, wx_items
+
+
+def weather_word(wx_items: dict, live: bool, at: str, close_word: str | None, close_day: str | None) -> dict:
+    """The Weather's word at this check (weather_one: RISK ON at 65% or more of the known checks, RISK OFF at 35% or fewer, NEUTRAL
+    between). Live while the market is open; otherwise, or when nothing was read, the close read with its date."""
+    known = [v for v in (wx_items or {}).values() if v.get("state") in ("MET", "NOT_MET")]
+    met = sum(1 for v in known if v["state"] == "MET")
+    fresh = any(v.get("live") for v in (wx_items or {}).values())
+    if live and known and fresh:
+        sh = met / len(known)
+        w = "risk on" if sh >= WX1.ON else "risk off" if sh <= WX1.OFF else "neutral"
+        return {"word": w, "met": met, "of": len(known), "live": True, "at": at, "push": w,
+                "line": f"Weather {w}: {met} of {len(known)} checks good, read live at {at} (context only: it never blocks)"}
+    cw = str(close_word or "").lower().replace("_", " ") or None
+    return {"word": cw, "met": None, "of": None, "live": False, "at": close_day, "push": (f"{cw} at the {close_day} close" if cw and close_day else cw),
+            "line": (f"Weather {cw} at the {close_day} close (not read live at this check)" if cw else "Weather not read")}
+
+
+def reference_board(book: dict, prev: dict, ph: dict, now: datetime, hols: dict, held_reads: dict, htk: list, hb: dict, wxpre=None) -> dict:
+    """THE OLD TRIGGER BOOK'S BOARD, for the desk's "Levels (reference)" tab only (no GO, no tier wording on the page; never pushed).
+    One end-of-day bar per book name, the relative-return checks, the Weather checks, the market card, the live market read. Priced at the
+    settle run (and --force). -> the status fields it owns."""
+    live, pre = ph["phase"] == "open", ph["phase"] == "premarket"
     frac = check.volume_fraction(ph["minutes"]) if live else 1.0
     if live and ph.get("close_minutes") and ph["close_minutes"] < 390:  # early close: stretch the curve
         frac = check.volume_fraction(ph["minutes"] * 390 / ph["close_minutes"])
     syms = sorted({t["ticker"] for t in book["triggers"] if t["kind"] not in ("manual", "static", "relative_return")}
                   | {x for t in book["triggers"] if t["kind"] == "relative_return" for x in t["symbols"]})
-    ptk = P.open_tickers(pdoc)   # the open paper trades are priced on every check too (one quote each, unless the name is watched already)
     quotes, missing = {}, []
     day0 = (now.astimezone(NY) - timedelta(days=7)).date().isoformat()
     day1 = now.astimezone(NY).date().isoformat()
-    allsyms = sorted(set(syms) | set(ptk))
-    got = _get_many({s: ("quote?symbol=" + urllib.parse.quote(s)) if live else
-                     f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={day0}&to={day1}" for s in allsyms})
-    retry = [s for s in allsyms if not got.get(s)]   # a name with no answer gets one more try inside the run (PM, 12 Dec: no glitches)
+    path_of = lambda s: ("quote?symbol=" + urllib.parse.quote(s)) if live else \
+        f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={day0}&to={day1}"   # noqa: E731
+    got = _get_many({s: path_of(s) for s in syms})
+    retry = [s for s in syms if not got.get(s)]
     if retry:
-        got.update({k: v for k, v in _get_many({s: ("quote?symbol=" + urllib.parse.quote(s)) if live else
-                                                f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={day0}&to={day1}" for s in retry}).items() if v})
-    for s in allsyms:
-        if live:  # regular-hours quote
-            r = got[s]
-            if not r:
-                missing.append(s)
-                continue
+        got.update({k: v for k, v in _get_many({s: path_of(s) for s in retry}).items() if v})
+    for s in syms:
+        r = got[s]
+        if not r:
+            missing.append(s)
+            continue
+        if live:
             q = r[0]
             qdate = datetime.fromtimestamp(q["timestamp"], NY).date().isoformat() if q.get("timestamp") else None
             quotes[s] = {"price": q.get("price"), "high": q.get("dayHigh"), "low": q.get("dayLow"), "volume": q.get("volume"), "date": qdate,
                          "open": q.get("open"), "prev_close": q.get("previousClose")}
             if qdate and qdate != ph["session_date"]:
                 quotes[s]["stale"] = True
-        else:  # after the close the official end-of-day bar settles every close-based level (a quote can carry after-hours prices)
-            r = got[s]
-            if not r:
-                missing.append(s)
-                continue
-            b = r[0]  # newest first
+        else:
+            b = r[0]
             quotes[s] = {"price": b["close"], "high": b["high"], "low": b["low"], "volume": b["volume"], "date": b["date"], "open": b.get("open"),
                          "prev_close": r[1]["close"] if len(r) > 1 else None}
             if ph["phase"] == "settle" and b["date"] != ph["session_date"]:
-                quotes[s]["stale"] = True  # the day's bar is not published yet: do not settle on it
-    pm_q: dict = {}
-    pm_trade: dict = {}
-    if pre:  # premarket: FMP's aftermarket-quote has bid and ask; the last close above is what the gap is measured against
-        pm_syms = [s for s in syms if not s.startswith("^")]
-        got = _get_many({s: "aftermarket-quote?symbol=" + urllib.parse.quote(s) for s in pm_syms})
-        gaps = {t["ticker"] for t in book["triggers"] if t["kind"] == "open_gap"}
-        for s in pm_syms:
-            r = got[s]
-            pm_q[s] = r[0] if isinstance(r, list) and r else None
-        # the open-rebounds lane: fall back to the last trade, for display only
-        pm_trade.update(_get_many({s: "aftermarket-trade?symbol=" + urllib.parse.quote(s) for s in pm_syms
-                                   if s in gaps and not premarket_price(pm_q[s], now)["reliable"]}))
-    pquotes = {s: (None if (quotes.get(s) or {}).get("stale") else quotes.get(s)) for s in ptk}
-    for s in set(ptk) - set(syms):   # a paper-only name never counts in the trigger checks' price tally
-        quotes.pop(s, None)
-    missing = [s for s in missing if s in syms]
+                quotes[s]["stale"] = True
     stale = [s for s, q in quotes.items() if q.get("stale")]
     for s in stale:
         quotes[s] = None
-    # volume pace for every name (PM, 4 Dec): volume so far against its 30-day average stretched to this time of day (the U-curve; on an early close the curve is stretched)
     vols = {}
     for st in book["stocks"]:
         q = quotes.get(st["ticker"]) or {}
         a = (st.get("ref") or {}).get("avg30_vol")
         if not q and not a:
             continue
-        vols[st["ticker"]] = {"phase": ph["phase"] if ph["phase"] in ("open", "premarket") else "closed", "volume": q.get("volume"), "avg30": a,
-                              "frac": round(frac, 4), "pace": None if pre else check.vol_pace(q.get("volume"), a, frac), "price": q.get("price"), "open": q.get("open"),
+        vols[st["ticker"]] = {"phase": ph["phase"] if ph["phase"] in ("open", "premarket") else "closed", "volume": q.get("volume"), "avg30": a, "frac": round(frac, 4),
+                              "pace": None if pre else check.vol_pace(q.get("volume"), a, frac), "price": q.get("price"), "open": q.get("open"),
                               "prev_close": q.get("prev_close")}
     rel = {}
     for t in book["triggers"]:
@@ -320,65 +550,12 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             if not h or len(h) <= t["days"]:
                 rets = None
                 break
-            base_px = h[t["days"] - (1 if live else 0)]["price"]  # newest first: live compares today with the close `days` sessions back (h[0] is yesterday); closed, h[0] is the latest close
+            base_px = h[t["days"] - (1 if live else 0)]["price"]
             rets.append((last if last is not None else h[0]["price"]) / base_px - 1)
         rel[t["id"]] = None if not rets else (rets[0] - rets[1]) * 100
     checked = sgt_stamp(now)
-    # LIVE WEATHER (PM, 17 Dec: 13 of 16 weather signals were frozen at the last close while SPY was +2.3% and SMH +5.9%): breadth, equal weight
-    # against the index, 52-week highs and lows and the 11 sector funds read again on every check (live_market.py; 17 FMP calls). Open and the
-    # settling run only; a catch-up settle of an older session is not read live (today's prices would be the wrong day).
-    lm_phase = "open" if live else "settle" if (ph["phase"] == "settle" and not ph.get("catch_up")) else None
-    if lm_phase:
-        try:
-            scr = _get(LM.SCREENER)
-            fq = _get_many({f: "quote?symbol=" + urllib.parse.quote(f) for f in LM.FUNDS})
-            fq = {k: (v[0] if isinstance(v, list) and v else None) for k, v in fq.items()}
-            fq = {k: v for k, v in fq.items() if v and (not v.get("timestamp") or datetime.fromtimestamp(v["timestamp"], NY).date().isoformat() == ph["session_date"])}
-            lmb = LM.evaluate(book.get("live_ref"), scr if isinstance(scr, list) else None, fq, checked, now.isoformat(timespec="seconds"), ph["session_date"], hols,
-                              phase=lm_phase, at_of=lambda q: sgt_stamp(datetime.fromtimestamp(q["timestamp"], timezone.utc)) if q.get("timestamp") else None)
-        except Exception as exc:  # noqa: BLE001
-            lmb = {"status": "MISSING", "reason": f"the live market read failed at this check ({type(exc).__name__}: {exc})", "phase": lm_phase, "at": checked}
-    else:
-        why = ("premarket: the live market read starts with the first check after the open" if pre else
-               "the market is closed: the readings are the last close's, from the last data refresh")
-        lmb = {"status": "NOT_OPEN", "reason": why, "phase": ph["phase"], "at": checked}
-    wx_items = {}
+    lmb, wx_items = wxpre if wxpre else weather_now(book, ph, now, hols)
     wx = book.get("weather") or {}
-    hist_cache = {}
-    for rec in wx.get("checks", []):
-        if rec["cadence"] != "live" and rec["key"] in LM.INTRADAY and lmb.get("status") in ("OK", "PARTIAL"):
-            got = LM.weather_item(rec["key"], lmb, checked)
-            if got:
-                wx_items[rec["id"]] = got
-                continue
-        if rec["cadence"] == "live":
-            sym = rec["symbols"][0]
-            if sym not in hist_cache:
-                h = _get(f"historical-price-eod/light?symbol={urllib.parse.quote(sym)}&from={(now.astimezone(NY) - timedelta(days=130)).date().isoformat()}&to={day1}")
-                px = None
-                if live:
-                    r = _get("quote?symbol=" + urllib.parse.quote(sym))
-                    px = r[0].get("price") if r else None
-                closes = [x["price"] for x in (h or [])]
-                hist_cache[sym] = ([px] + closes if (live and px is not None) else None if live else closes) if closes else None
-            fresh_ = bool(lm_phase and hist_cache[sym])   # read at this check: a live price while open, the day's closes at the settling run
-            wx_items[rec["id"]] = {**W.evaluate_live(rec, hist_cache[sym], live, checked), "live": fresh_, "read_at": checked if fresh_ else None}
-            if fresh_:
-                wx_items[rec["id"]]["note"] = f"live: read at {checked}" if live else f"read after the close at {checked}"
-            elif hist_cache[sym]:
-                wx_items[rec["id"]]["not_refreshed"] = lmb.get("reason") or "the market is not open"
-                wx_items[rec["id"]]["note"] = f"not refreshed at this check: {wx_items[rec['id']]['not_refreshed']}"
-        else:  # a once-a-day number: carried from the build, and said so with the reason it is not refreshed (LOUD, never silently stale)
-            base = ((book.get("at_build") or {}).get("items") or {}).get(rec["id"]) or {"state": "MANUAL", "label": "Manual check"}
-            if rec["key"] in LM.NOT_LIVE:
-                why = LM.NOT_LIVE[rec["key"]]
-            elif lmb.get("status") == "NOT_OPEN":
-                why = lmb["reason"]
-            else:
-                why = "the live read failed at this check: " + (((lmb.get("breadth") or {}).get("reason") if rec["key"] not in ("rsp", "smh", "hyg") else None)
-                                                               or lmb.get("reason") or "no live number")
-            wx_items[rec["id"]] = {**base, "last_checked": checked, "live": False, "not_refreshed": why,
-                                   "note": f"not refreshed at this check: {why} (as of {rec.get('as_of')})"}
     ctx = {"phase": "open" if live else "closed", "session_date": ph["session_date"], "frac": frac, "checked_at": checked}
     pitems = prev.get("items", {})
     items = {}
@@ -388,16 +565,14 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     log = [e for e in prev.get("log", []) if e.get("session_date") == ph["session_date"]]
     for t in book["triggers"]:
         a, b = (pitems.get(t["id"]) or {}).get("state"), items[t["id"]]["state"]
-        if a != b and not (a is None and b in ("NOT_YET", "MANUAL", "STATIC")) and b not in ("EXPIRED",):  # (expiries are logged below, one line per stock)
+        if a != b and not (a is None and b in ("NOT_YET", "MANUAL", "STATIC")) and b not in ("EXPIRED",):
             log.append({"session_date": ph["session_date"], "at": checked, "ticker": t["ticker"], "role": t["role"], "level": t.get("level"),
                         "from": a or "first check", "to": b, "label": items[t["id"]]["label"], "plain": t["plain"], "price": items[t["id"]].get("price")})
     log += expired_log(book["triggers"], pitems, items, ph["session_date"], checked)
-        # yesterday's macro labels, kept so the page can say "N of M macro checks changed since yesterday"
     mac = [t["id"] for t in book["triggers"] if t.get("cls") == "macro"]
     yest = prev.get("macro_yesterday") or {}
     if prev.get("session_date") and prev["session_date"] != ph["session_date"]:
         yest = {i: (pitems.get(i) or {}).get("label") for i in mac}
-    # the market flag: live S&P 500 (quote while open, last close after) + the daily numbers + live VIX
     mflag = None
     bf = book.get("flag") or {}
     if bf.get("status") == "OK":
@@ -411,8 +586,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
             if sp is None and closes:
                 sp = closes[-1][1]
             nums = dict((book.get("weather") or {}).get("nums") or {})
-            vx = wx_items.get("wx15") or {}
-            nums.update(vx.get("nums") or {})
+            nums.update((wx_items.get("wx15") or {}).get("nums") or {})
             pb = (prev.get("flag") or {}).get("baseline")
             base = pb if (pb and pb.get("call_for") == bf.get("call_for")) else bf.get("baseline")
             mflag = F.compute(hv["days"], closes, sp, nums, baseline=base, now_label=checked, fallback_mas=bf.get("mas"))
@@ -420,78 +594,251 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
                 mflag["sp_missing"] = "the S&P 500 price history could not be read, so U-turns are not checked this time"
         except Exception as exc:  # noqa: BLE001
             mflag = {"status": "MISSING", "reason": f"the market card could not be computed: {type(exc).__name__}: {exc}"}
-    status = {"flag": mflag, "macro_yesterday": yest, "status": "OK", "reason": None, "checked_at": checked, "checked_at_iso": now.isoformat(timespec="seconds"), "phase": ph["phase"],
-              "session_date": ph["session_date"], "forced": bool(force and ph["phase"] == "closed"), "book_built_at": book.get("built_at"),
-              "quotes_ok": len(quotes) - len(stale), "quotes_wanted": len(syms), "quotes_missing": missing, "quotes_stale": stale,
-              "settled_session": ph["session_date"] if (ph["phase"] == "settle" and not (missing or stale)) else prev.get("settled_session"), "items": items, "log": log[-400:]}
-    if missing or stale:
-        status["status"] = "PARTIAL"
-        status["reason"] = f"{len(missing)} stocks had no price and {len(stale)} had a price from an earlier day: {', '.join(missing + stale)[:300]}. Their levels show 'No price'."
-    if len(missing) + len(stale) > 0.5 * max(1, len(syms)):
-        status["status"] = "FAILED"
-    status["summary"] = check.summarise(book, status)
-    # THE FUNNEL (PM, 18 Dec): the live part (weather now, each sector fund today against the short-term read), said once per check; every cross
-    # is judged on it (tier.stock_state -> stages.hold). The page reads the same block (`gate`), so both judge a cross on the same numbers.
-    status["gate"] = gate_block(book, wx_items, lmb, checked, live)
-    # when and why each name changed tier (the monitor is the only one that sees every check): carried from the previous status file
-    if pre and prev.get("names"):
-        status["names"] = prev["names"]   # premarket is not a tier change: the history only records the open and the close
-    else:
-        status["names"] = T.compute_names(book, status["items"], prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=status["status"] != "FAILED", vols=vols,
-                                         call=((mflag or {}).get("call") if (mflag or {}).get("status") == "OK" else (book.get("flag") or {}).get("call")),
-                                         no_price=set(missing) | set(stale), phase=ph["phase"], gate=status["gate"])
-    status["vol"] = vols
-    status["armed"] = {**armed_info, "set": aset}   # the set itself, so the page on any device shows and watches what the monitor watches
-    # the headline leads with the same tiers the tiles show (a live cross or a reclaim is GO without a MET item)
-    by = {k: sorted(n for n, v in (status.get("names") or {}).items() if (v or {}).get("tier") == k) for k in ("go", "ready", "broken")}
-    lead = (f"GO {len(by['go'])}" + (f" ({', '.join(by['go'])})" if by["go"] else "") + f", READY {len(by['ready'])}, BROKEN {len(by['broken'])}"
-            + (f" ({', '.join(by['broken'])})" if by["broken"] else "") + ". ")
-    held = {w: sorted(n for n, v in (status.get("names") or {}).items() if (v or {}).get("word") == w) for w in ("Testing", "Watch")}
-    if held["Testing"] or held["Watch"]:   # crosses the funnel holds (PM, 18 Dec): on the board, never pushed as a GO
-        lead += (f"Held by the funnel: TESTING {len(held['Testing'])}" + (f" ({', '.join(held['Testing'])})" if held["Testing"] else "")
-                 + f", WATCH {len(held['Watch'])}" + (f" ({', '.join(held['Watch'])})" if held["Watch"] else "") + ". ")
-    status["summary"]["headline"] = lead + status["summary"]["headline"]
-    status["summary"]["held"] = held
-    status["summary"]["tiers"] = {k: v for k, v in by.items()}
-    if pre:
-        status["premarket"] = premarket_block(book, quotes, pm_q, now, pm_trade)
+    ref = {"flag": mflag, "macro_yesterday": yest, "items": items, "log": log[-400:], "quotes_ok": len(quotes) - len(stale), "quotes_wanted": len(syms),
+           "quotes_missing": missing, "quotes_stale": stale}
+    tmp = {**ref, "checked_at": checked, "phase": ph["phase"], "session_date": ph["session_date"]}
+    ref["summary"] = check.summarise(book, tmp)
+    ref["gate"] = gate_block(book, wx_items, lmb, checked, live)
+    ref["names"] = T.compute_names(book, items, prev.get("names") or {}, checked, now.isoformat(timespec="seconds"), ph["session_date"], live=True, vols=vols,
+                                   call=((mflag or {}).get("call") if (mflag or {}).get("status") == "OK" else bf.get("call")),
+                                   no_price=set(missing) | set(stale), phase=ph["phase"], gate=ref["gate"], held=held_reads)
+    ref["vol"] = vols
     for k, v in wx_items.items():
-        status["items"][k] = v
-    # the paper book, marked on this check (the monitor flags a stop or a target; it never closes a trade)
-    status["paper"] = P.block(pdoc, pinfo, pquotes, {"phase": "open" if live else "premarket" if pre else "closed", "at": checked, "at_iso": now.isoformat(timespec="seconds")},
-                              prev.get("paper"), book.get("paper"))
-    if wx and any(v["state"] == "NO_QUOTE" for v in wx_items.values()):
-        status["status"] = "PARTIAL" if status["status"] == "OK" else status["status"]
-        status["reason"] = ((status["reason"] + " ") if status.get("reason") else "") + "Some live Weather checks had no price history and read 'No price'."
-    status["live_market"] = lmb
+        ref["items"][k] = v
+    ref["live_market"] = lmb
     if wx:
         lab = {r["id"]: r["label"] for r in wx.get("checks", [])}
         fresh = [k for k, v in wx_items.items() if v.get("live")]
         stale_wx = [{"id": k, "label": lab.get(k), "why": v.get("not_refreshed") or v.get("note")} for k, v in wx_items.items() if not v.get("live")]
         met = sum(1 for v in wx_items.values() if v["state"] == "MET")
-        status["weather"] = {"met": met, "of": len(wx_items), "no_price": [k for k, v in wx_items.items() if v["state"] == "NO_QUOTE"],
-                             "live": len(fresh), "not_refreshed": stale_wx,
-                             "line": (f"Weather {met} of {len(wx_items)} signals good: {len(fresh)} read live at {checked}"
-                                      + (f"; {len(stale_wx)} not refreshed at this check (" + "; ".join(f"{x['label']}: {x['why']}" for x in stale_wx) + ")" if stale_wx else "") + ".")}
-    # the GO review (PM, 12 Dec: "Trigger is push to review for action"): every GO in the desk's context, graded ACTION-READY or REVIEW
+        ref["weather"] = {"met": met, "of": len(wx_items), "no_price": [k for k, v in wx_items.items() if v["state"] == "NO_QUOTE"],
+                          "live": len(fresh), "not_refreshed": stale_wx,
+                          "line": (f"Weather {met} of {len(wx_items)} signals good: {len(fresh)} read live at {checked}"
+                                   + (f"; {len(stale_wx)} not refreshed at this check (" + "; ".join(f"{x['label']}: {x['why']}" for x in stale_wx) + ")" if stale_wx else "")
+                                   + ". Context only: it never blocks.")}
     try:
-        lpath = prev_path.parent / "aic_live.json"   # the live committee sittings on GOs (PM, 12 Dec), when one has been written
-        live = json.loads(lpath.read_text(encoding="utf-8")) if lpath.exists() else None
-        status["review"] = RV.block(book, status.get("names") or {}, vols, status.get("paper"), status.get("weather"), status.get("flag"), ph["session_date"],
-                                    live=live, quotes={"ok": status.get("quotes_ok"), "wanted": status.get("quotes_wanted"),
-                                                       "missing": status.get("quotes_missing"), "stale": status.get("quotes_stale")},
-                                    live_market=lmb, leadership=RV.load_leadership())
+        ref["radius"] = RD.impact(None, mflag, ref.get("weather"), RD.load_betas(), [])
     except Exception as exc:  # noqa: BLE001
-        status["review"] = {"status": "MISSING", "reason": f"The GO review could not be built at this check ({type(exc).__name__}: {exc}).", "names": {}}
-    # the impact radius (PM, 12 Dec: "a trading terminal with triggers, impact radius on market and weather ..."): the desk's S&P lines against
-    # the paper book on beta, the sector-fund radius, and each GO, READY and held name's beta (radius.py; dist/betas.json from the build)
+        ref["radius"] = {"status": "MISSING", "reason": f"The impact radius could not be built ({type(exc).__name__}: {exc})."}
+    ref["reference"] = {"status": "OK" if not (missing or stale) else "PARTIAL", "at": checked, "at_iso": now.isoformat(timespec="seconds"),
+                        "session_date": ph["session_date"],
+                        "reason": None if not (missing or stale) else f"{len(missing) + len(stale)} book names had no price for {ph['session_date']}",
+                        "note": "The old trigger book's levels, priced once a day after the close, for reference only: no GO, never pushed."}
+    return ref
+
+
+REF_KEYS = ("flag", "macro_yesterday", "items", "log", "summary", "gate", "names", "vol",
+            "live_market", "weather", "radius", "reference")
+
+
+def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: datetime | None = None, armed_path: Path | None = None,
+        paper_path: Path | None = None, create_paper: bool = False, list_path: Path | None = None, reference: bool | None = None) -> dict | None:
+    """One check of the daily process (see the block above). armed_path is accepted and ignored (the arm step left the push path, 19 Dec).
+    reference: price the old book's board at this check (default: at the settle run and with --force)."""
+    now = now or datetime.now(timezone.utc)
+    CALLS["n"] = 0
+    pdoc, pinfo = P.load(paper_path or (prev_path.parent / P.FILE), create=create_paper)
+    book = json.loads(book_path.read_text(encoding="utf-8"))
+    book.pop("candidates", None)
+    prev = json.loads(prev_path.read_text(encoding="utf-8")) if prev_path.exists() else {}
+    hols = load_holidays()
+    ph = market_phase(now, hols)
+    if ph["phase"] == "closed" and not force:
+        print(f"skip: {ph.get('why')}")
+        return None
+    if ph["phase"] == "settle" and prev.get("settled_session") == ph["session_date"] and not force:
+        print("skip: this session is already settled")
+        return None
+    live, pre, ses = ph["phase"] == "open", ph["phase"] == "premarket", ph["session_date"]
+    checked, at_iso = sgt_stamp(now), TC.sgt_iso(now)
+    calls = {}
+    status = {"status": "OK", "reason": None, "process": "aqev2/PROCESS.md", "checked_at": checked, "checked_at_iso": now.isoformat(timespec="seconds"),
+              "phase": ph["phase"], "session_date": ses, "forced": bool(force and ph["phase"] == "closed"), "book_built_at": book.get("built_at")}
+    # 1-2 THE LIST and its premarket read
+    el, el_why = load_list(list_path or (DIST / "execution_list.json"), ses, hols)
+    c0 = CALLS["n"]
+    pre_raw: dict = {}
+    status["execution_list"] = execution_block(el, el_why, ses, pre, now, prev.get("execution_list"), pre_raw)
+    calls["premarket"] = CALLS["n"] - c0
+    # 4 THE HELD BOOK (before the check: a held name is managed, never entered again)
+    c0 = CALLS["n"]
+    ptk = P.open_tickers(pdoc)
+    real_pos, jinfo = H.real_from_book(book)
+    hpos = H.positions(pdoc, None) + real_pos
+    htk = H.tickers(hpos)
+    hsyms = sorted(set(ptk) | set(htk))
+    day0 = (now.astimezone(NY) - timedelta(days=7)).date().isoformat()
+    dayh = (now.astimezone(NY) - timedelta(days=H.HIST_DAYS)).date().isoformat()
+    day1 = now.astimezone(NY).date().isoformat()
+    path_of = lambda s: ("quote?symbol=" + urllib.parse.quote(s)) if live else \
+        f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={dayh if s in htk else day0}&to={day1}"   # noqa: E731
+    got = _get_many({s: path_of(s) for s in hsyms})
+    retry = [s for s in hsyms if not got.get(s)]
+    if retry:
+        got.update({k: v for k, v in _get_many({s: path_of(s) for s in retry}).items() if v})
+    hist_raw = {s: got.get(s) for s in htk} if not live else _get_many({s: f"historical-price-eod/full?symbol={urllib.parse.quote(s)}&from={dayh}&to={day1}" for s in htk})
+    hbars = {s: H.bars_from_fmp(hist_raw.get(s), before=ses if live else None) for s in htk}
+    quotes = {}
+    for s in hsyms:
+        r = got.get(s)
+        if not r:
+            continue
+        if live:
+            q = r[0]
+            qdate = datetime.fromtimestamp(q["timestamp"], NY).date().isoformat() if q.get("timestamp") else None
+            quotes[s] = {"price": q.get("price"), "high": q.get("dayHigh"), "low": q.get("dayLow"), "volume": q.get("volume"), "date": qdate,
+                         "open": q.get("open"), "prev_close": q.get("previousClose"), **({"stale": True} if qdate and qdate != ses else {})}
+        else:
+            b = r[0]
+            quotes[s] = {"price": b["close"], "high": b["high"], "low": b["low"], "volume": b["volume"], "date": b["date"], "open": b.get("open"),
+                         "prev_close": r[1]["close"] if len(r) > 1 else None, **({"stale": True} if ph["phase"] == "settle" and b["date"] != ses else {})}
+    pquotes = {s: (None if (quotes.get(s) or {}).get("stale") else ({**quotes[s], "hist": hbars[s]} if quotes.get(s) and hbars.get(s) else quotes.get(s))) for s in ptk}
+    hquotes = {s: (None if (quotes.get(s) or {}).get("stale") else quotes.get(s)) for s in htk}
+    pctx = {"phase": "open" if live else "premarket" if pre else "closed", "at": checked, "at_iso": now.isoformat(timespec="seconds")}
+    status["paper"] = P.block(pdoc, pinfo, pquotes, pctx, prev.get("paper"), book.get("paper"))
     try:
-        nm = status.get("names") or {}
-        status["radius"] = RD.impact(status.get("paper"), status.get("flag"), status.get("weather"), RD.load_betas(),
-                                     [t for t, v in nm.items() if (v or {}).get("tier") in ("go", "ready")])
+        status["held_book"] = H.block(hpos, hbars, {s: ({"price": q["price"], "date": q.get("date")} if live and q else None) for s, q in hquotes.items()},
+                                      {**pctx, "phase": "open" if live else "closed"}, (status["paper"] or {}).get("marks"),
+                                      {"paper": {"status": pinfo.get("status"), "reason": pinfo.get("reason")}, "journal": jinfo}, prev.get("held_book"))
+        status["held_book"]["session_date"] = ses
     except Exception as exc:  # noqa: BLE001
-        status["radius"] = {"status": "MISSING", "reason": f"The impact radius could not be built at this check ({type(exc).__name__}: {exc})."}
-    out_path.write_text(json.dumps(status, indent=1), encoding="utf-8")
+        status["held_book"] = {"status": "MISSING", "reason": f"the held book could not be read at this check ({type(exc).__name__}: {exc})",
+                               "tickers": htk, "names": [], "alerts": []}
+    hb = status["held_book"]
+    held_reads = {x["ticker"]: x for x in hb.get("names") or []}
+    if pre:
+        status["premarket_confirm"] = H.premarket_cards(hb, ses, checked, now.isoformat(timespec="seconds"))
+    elif (prev.get("premarket_confirm") or {}).get("session_date") == ses:
+        status["premarket_confirm"] = prev["premarket_confirm"]
+    calls["held_book"] = CALLS["n"] - c0
+    # 2b THE WEATHER (context in the push, never a gate): read live while the market is open; otherwise the close read with its date
+    c0 = CALLS["n"]
+    wxpre = None
+    if live or ph["phase"] == "settle":
+        try:
+            wxpre = weather_now(book, ph, now, hols)
+        except Exception as exc:  # noqa: BLE001
+            wxpre = None
+            print(f"weather not read: {type(exc).__name__}: {exc}")
+    bw = book.get("weather") or {}
+    cword, cday = bw.get("word"), book.get("session")
+    lw_ = next((((n.get("reads") or {}).get("weather")) for n in (el or {}).get("names") or [] if (n.get("reads") or {}).get("weather")), None)
+    if lw_ and lw_ != "not read":   # the list's own close read, written with the list at its close (the same close as the book's, live)
+        cword, cday = lw_, el.get("session") or cday
+    status["weather_now"] = weather_word((wxpre or ({}, {}))[1], live, checked, cword,
+                                         datetime.fromisoformat(cday).strftime("%-d %b") if cday else None)
+    calls["weather"] = CALLS["n"] - c0
+    # 3 THE CHECK
+    c0 = CALLS["n"]
+    try:
+        status["signals"], bars_of = signals_block(el, el_why, ph, now, prev.get("signals"), set(htk), status["weather_now"].get("push"))
+    except Exception as exc:  # noqa: BLE001
+        bars_of = {}
+        status["signals"] = {"status": "MISSING", "reason": f"the check could not be read ({type(exc).__name__}: {exc})", "session_date": ses,
+                             "items": [x for x in ((prev.get("signals") or {}).get("items") or []) if (prev.get("signals") or {}).get("session_date") == ses]}
+    calls["check"] = CALLS["n"] - c0
+    # 5 THE RECORD (written at the settle run; carried otherwise)
+    c0 = CALLS["n"]
+    grec = prev.get("go_record")
+    if ph["phase"] == "settle" or force:
+        try:
+            gos = [x for x in status["signals"].get("items") or [] if x.get("go")]
+            want = sorted({e["ticker"] for e in GR.pending(grec) if e["session"] < ses})
+            dfrom = (now.astimezone(NY) - timedelta(days=45)).date().isoformat()
+            raw = _get_many({t: f"historical-price-eod/full?symbol={urllib.parse.quote(t)}&from={dfrom}&to={day1}" for t in want})
+            daily = {t: [{"d": b["date"], "l": b["low"], "c": b["close"]} for b in reversed(v)] for t, v in raw.items() if isinstance(v, list) and v}
+            grec = GR.update(grec, gos, bars_of, daily, ses, at_iso, settled=ph["phase"] == "settle")
+        except Exception as exc:  # noqa: BLE001
+            grec = {**(grec or {}), "status": "MISSING", "reason": f"the GO record could not be scored ({type(exc).__name__}: {exc})"}
+    status["go_record"] = grec or {"status": "OK", "reason": None, "entries": [], "line": "No GO yet: the record starts with the first GO."}
+    calls["record"] = CALLS["n"] - c0
+    # 7 REFERENCE (the old book's board): once a day at the settle run, carried otherwise
+    c0 = CALLS["n"]
+    do_ref = reference if reference is not None else (ph["phase"] == "settle" or force or not prev.get("reference"))
+    if do_ref:
+        try:
+            status.update(reference_board(book, prev, ph, now, hols, held_reads, htk, hb, wxpre))
+        except Exception as exc:  # noqa: BLE001
+            status["reference"] = {"status": "MISSING", "reason": f"the reference board could not be priced ({type(exc).__name__}: {exc})", "at": checked}
+    else:
+        status.update({k: prev[k] for k in REF_KEYS if k in prev})
+    calls["reference"] = CALLS["n"] - c0
+    # the dispatcher's dead-man bell reads these three: what THIS check asked for and got (the list names' 5-minute bars or premarket bars,
+    # and the held symbols), and when it ran
+    sg_ = status["signals"]
+    if ph["phase"] in ("open", "settle"):
+        lw, lo = sg_.get("watching") or 0, (sg_.get("watching") or 0) - len(sg_.get("missing") or [])
+    else:
+        exn = status["execution_list"].get("names") or []
+        lw = len(exn) if status["execution_list"].get("premarket_read_at_iso") else 0
+        lo = sum(1 for n in exn if (n.get("premarket") or {}).get("price") is not None) if lw else 0
+    hw, ho = len(hsyms), sum(1 for x in hsyms if got.get(x))
+    status["quotes_wanted"], status["quotes_ok"] = lw + hw, lo + ho
+    status["quotes_missing"] = sorted(set(sg_.get("missing") or []) | {x for x in hsyms if not got.get(x)})
+    # 6 HEALTH and THE PUSHES
+    exb, sg = status["execution_list"], status["signals"]
+    health = {"list": {"status": exb.get("status"), "reason": exb.get("reason")},
+              **({"committee_picks": {"status": exb["committee"].get("status"), "reason": exb["committee"].get("reason")}} if exb.get("committee") else {}),
+              "check": {"status": sg.get("status"), "reason": sg.get("reason")},
+              "held_book": {"status": hb.get("status"), "reason": hb.get("reason")},
+              "paper": {"status": (status["paper"] or {}).get("status"), "reason": (status["paper"] or {}).get("reason")},
+              "go_record": {"status": status["go_record"].get("status"), "reason": status["go_record"].get("reason")},
+              "reference": {"status": (status.get("reference") or {}).get("status"), "reason": (status.get("reference") or {}).get("reason")}}
+    gap = None
+    if live and (prev.get("session_date") == ses) and prev.get("checked_at_iso"):
+        gap = (now - datetime.fromisoformat(prev["checked_at_iso"])).total_seconds() / 60
+        health["monitor"] = {"status": "LATE" if gap > LATE_MIN else "OK", "reason": f"{gap:.0f} minutes since the check before" if gap > LATE_MIN else None}
+    status["health"] = health
+    status["health_line"] = health_clause(exb, hb)
+    cands = []
+    et = now.astimezone(NY).strftime("%H:%M")
+    if exb.get("status") == "MISSING" and ph["phase"] in ("premarket", "open"):
+        cands.append({"id": f"alarm-list-{ses}", "kind": "alarm", "at": at_iso,
+                      "text": f"ALARM: no Execution List for {ses}: {exb.get('reason')}. Nothing is watched until it is rebuilt."})
+    if pre and exb.get("status") != "MISSING" and exb.get("premarket_read_at_iso"):
+        cands.append({"id": f"premarket-{ses}", "kind": "premarket", "at": at_iso,
+                      "text": premarket_text(exb, status.get("premarket_confirm"), status["health_line"])})
+    for x in sg.get("items") or []:
+        if x.get("go") and x.get("pushed"):
+            cands.append({"id": x["id"], "kind": "go", "at": x.get("at") or at_iso, "text": x["text"], "ticker": x["ticker"]})
+    for a in hb.get("alerts") or []:
+        cands.append({"id": a["id"], "kind": "held_book", "at": a.get("at") or at_iso, "text": a.get("text") or f"{a['ticker']} {a['kind']}", "ticker": a.get("ticker")})
+    if sg.get("missing") and live:
+        cands.append({"id": f"alarm-bars-{ses}-{'-'.join(sg['missing'])[:60]}", "kind": "alarm", "at": at_iso,
+                      "text": f"ALARM: no 5-minute bars at {et} ET for {', '.join(sg['missing'])}: their levels are not watched at this check."})
+    if hb.get("status") == "MISSING" and htk:
+        cands.append({"id": f"alarm-held-{ses}", "kind": "alarm", "at": at_iso, "text": f"ALARM: the held book was not read: {hb.get('reason')}."})
+    if gap is not None and gap > LATE_MIN:
+        cands.append({"id": f"alarm-late-{ses}-{et}", "kind": "alarm", "at": at_iso,
+                      "text": f"ALARM: the monitor is late: {gap:.0f} minutes since the check before ({et} ET). Signals in the gap are pushed late."})
+    status["pushes"] = push_feed(prev.get("pushes"), ses, cands)
+    # 8 THE COCKPIT (aqev2/trade_cockpit; PM, 21 Dec): the paper book's tiles, positions and stops, the focus list with its stop choices, the
+    # activity log and the closed-trade R curve, for the desk's Cockpit page. Readings and arithmetic on the PM's own 1R: never an order.
+    c0 = CALLS["n"]
+    try:
+        import trade_cockpit.weather_table as WT
+        try:
+            lead = json.loads((DIST / "leadership.json").read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            lead = None
+        wtab = WT.build(book, (wxpre or (None, None))[1], (wxpre or (None, None))[0], status["weather_now"], ph["phase"], checked, ses, prev_session(ses, hols), lead)
+    except Exception as exc:  # noqa: BLE001
+        wtab = {"status": "MISSING", "reason": f"the market weather table could not be built ({type(exc).__name__}: {exc})", "rows": []}
+    try:
+        status["cockpit"] = cockpit_block(now, ph, el, el_why, pdoc, pinfo, hb, quotes, hbars, bars_of, pre_raw, status["signals"], status["pushes"],
+                                          real_pos, prev.get("cockpit"), (list_path or (DIST / "execution_list.json")).parent, wtab)
+    except Exception as exc:  # noqa: BLE001
+        status["cockpit"] = {"status": "MISSING", "reason": f"the cockpit block could not be built at this check ({type(exc).__name__}: {exc})"}
+    calls["cockpit"] = CALLS["n"] - c0
+    health["cockpit"] = {"status": status["cockpit"].get("status"), "reason": status["cockpit"].get("reason")}
+    bad = [f"{k}: {v['reason']}" for k, v in health.items() if v.get("status") not in ("OK", None) and v.get("reason")]
+    if bad:
+        status["status"] = "PARTIAL"
+        status["reason"] = "; ".join(bad)[:600]
+    calls["total"] = CALLS["n"]
+    status["calls"] = calls
+    status["settled_session"] = ses if (ph["phase"] == "settle" and sg.get("status") == "OK") else prev.get("settled_session")
+    out_path.write_text(json.dumps(status, indent=1, default=str), encoding="utf-8")
     return status
 
 
@@ -499,16 +846,22 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--book", default=str(DIST / "triggers.json"))
+    ap.add_argument("--list", default=None, help="the Execution List (default: dist/execution_list.json)")
     ap.add_argument("--prev", default=str(DIST / "triggers_status.json"))
     ap.add_argument("--out", default=str(DIST / "triggers_status.json"))
-    ap.add_argument("--armed", default=None, help="the armed set written by ARM ALERTS (default: armed.json next to --prev)")
+    ap.add_argument("--armed", default=None, help="ignored (the arm step left the push path, 19 Dec)")
     ap.add_argument("--paper", default=None, help="the PM's paper book (default: paper.json next to --prev)")
     ap.add_argument("--create-paper", action="store_true", help="write the committed seed there when the paper book is absent (the workflow passes it)")
     a = ap.parse_args()
-    s = run(Path(a.book), Path(a.prev), Path(a.out), a.force, armed_path=Path(a.armed) if a.armed else None,
-            paper_path=Path(a.paper) if a.paper else None, create_paper=a.create_paper)
+    s = run(Path(a.book), Path(a.prev), Path(a.out), a.force, paper_path=Path(a.paper) if a.paper else None, create_paper=a.create_paper,
+            list_path=Path(a.list) if a.list else None)
     if s:
-        print(f"{s['status']} · {s['checked_at']} · {s['phase']} · quotes {s['quotes_ok']}/{s['quotes_wanted']} · {s['summary']['headline']}")
-        print(f"paper: {s['paper']['status']} · {s['paper'].get('reason') or ''} {s['paper'].get('headline') or ''}")
-        if s["status"] == "FAILED":
-            sys.exit(1)
+        ex, sg, pf = s["execution_list"], s["signals"], s["pushes"]
+        print(f"{s['status']} · {s['checked_at']} · {s['phase']} · {s['health_line']} · calls {s['calls']}")
+        print(f"list: {ex.get('status')} · {ex.get('headline') or ex.get('reason')}")
+        print(f"check: {sg.get('status')} · watching {sg.get('watching')} · {sg.get('go', 0)} GO, {sg.get('held', 0)} held · {sg.get('reason') or ''}")
+        print(f"pushes this check: {len(pf['new'])} · {pf['by_kind']}")
+        for x in pf["items"]:
+            if x["new"]:
+                print("  PUSH", x["kind"], x["id"], ":", x["text"])
+        print(f"record: {s['go_record'].get('line')}")
