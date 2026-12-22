@@ -86,7 +86,7 @@ def paper_cases():
          "shares_seen": 100, "at_iso": AT, "at_words": WORDS, "kind": "market", "price_at_iso": AT, "buy_point": 11.79, "size_note": "a note"}
     old = {"version": 1, "trades": [{"id": "DIS-1", "ticker": "DIS", "shares": 17, "entry": 133.21, "stop": 115.11, "status": "open", "stop_on": "close"}]}
     seqs = [
-        [("enter", [t]), ("enter", [t]), ("enter", [dict(t, id="BB-20261219-0040", review_id="rv2", shares=50, shares_seen=50, entry=13.6, stop=13.2)]),
+        [("enter", [t]), ("enter", [t]), ("enter", [dict(t, id="BB-20261219-0040", review_id="rv2", shares=50, shares_seen=50, entry=13.6, stop=13.2, thread=CASE)]),
          ("trim", ["BB", 25, 14.0, AT, WORDS]), ("trim", ["BB", 33, 14.1, AT, WORDS]), ("trim", ["BB", 50, 14.2, AT, WORDS]), ("trim", ["BB", 40, 14.2, AT, WORDS]),
          ("breakeven", ["BB", 14.2, AT]), ("breakeven", ["BB", 14.2, AT]), ("move", ["BB", "13.80", 14.2, AT]), ("move", ["BB", 14.5, 14.2, AT]), ("move", ["BB", "x", 14.2, AT]),
          ("trim", ["BB", 10, None, AT, WORDS]), ("close", ["BB", 14.3, AT, WORDS]), ("close", ["BB", 14.3, AT, WORDS])],
@@ -162,6 +162,13 @@ def bars(lo, px, n=24):
     return [{"t": t0 + timedelta(minutes=5 * i), "o": px, "h": px * 1.004, "l": lo if i == 3 else px * 0.995, "c": px, "v": 1000.0 + i} for i in range(n)]
 
 
+MONEY = {"money": {"status": "OK", "reason": None, "as_of": "2026-12-17", "lead_themes": ["Space"], "rotation": {"flag": False, "text": None}, "etfs": {
+    "XLK": {"name": "Technology", "short_lead": True, "long_ok": False, "strong": False, "fading": False, "rank_1d": 4, "rank_5d": 1, "rotation": "rising", "text": "4th of 11 on the day, 1st over 5 days"},
+    "XLV": {"name": "Health Care", "short_lead": False, "long_ok": False, "strong": False, "fading": False, "rank_1d": 6, "rank_5d": 9, "rotation": "fading", "text": "6th of 11 on the day, 9th over 5 days"}}},
+    "sector_of": {"BB": {"etf": "XLK", "sector": "Technology"}, "ALKS": {"etf": "XLV", "sector": "Health Care"}, "DIS": {"etf": "XLV", "sector": "Health Care"}, "NVDA": {"etf": "XLK", "sector": "Technology"}},
+    "themes_of": {"AHR": ["Space"]}}
+CASE = {"session": "2026-12-10", "money": {"side": "with", "line": "Money: Health Care 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading"}, "setup": "Momentum high",
+        "vote": {"verdict": "Advance", "advance": 3, "voters": 7}, "trigger": "the close at 53.50 was above the 53.20 check"}
 FACTS = {"ALKS": {"sector": "Healthcare", "name": "Alkermes", "vote": {"verdict": "Hold", "advance": 2, "voters": 7}}}
 
 
@@ -169,7 +176,7 @@ def status():
     """A mid-session check (Fri 18 Dec 2026, 11:31 New York) with one list name that has a GO, one list name with no price, two paper
     positions (one bought before the Cockpit, one with a raised stop), a closed trade, the index funds and a tracking name."""
     doc = {"version": 1, "updated_at": "Fri 18 Dec 10:00 SGT", "updated_at_iso": "2026-12-18T10:00:00+08:00", "trades": [
-        {"id": "ALKS-20261211-2318", "ticker": "ALKS", "shares": 90, "entry": 53.5, "stop": 53.55, "initial_stop": 50.06, "entered_at_iso": "2026-12-11T23:18:00+08:00", "status": "open", "stop_on": "trade"},
+        {"id": "ALKS-20261211-2318", "ticker": "ALKS", "shares": 90, "entry": 53.5, "stop": 53.55, "initial_stop": 50.06, "entered_at_iso": "2026-12-11T23:18:00+08:00", "status": "open", "stop_on": "trade", "thread": CASE},
         {"id": "DIS-20261208-2300", "ticker": "DIS", "shares": 17, "entry": 133.21, "stop": 115.11, "entered_at_iso": "2026-12-08T23:00:00+08:00", "status": "open", "stop_on": "close"},
         {"id": "MORN-1", "ticker": "MORN", "shares": 10, "entry": 300.0, "stop": 270.0, "status": "closed", "exit": 270.0, "exit_at_iso": "2026-12-12T03:49:00+08:00", "entered_at_iso": "2026-12-08T23:00:00+08:00"}]}
     el = {"session": "2026-12-17", "names": [
@@ -187,7 +194,7 @@ def status():
     adr = {"BB": {"pct": 5.86, "as_of": "2026-12-17", "prev_close": 11.71}, "AHR": {"pct": 2.22, "as_of": "2026-12-17", "prev_close": 63.39}, "SPY": {"pct": 1.84, "as_of": "2026-12-17", "prev_close": 719.14}}
     ph = {"phase": "open", "session_date": "2026-12-18"}
     blk = B.build(NOW, ph, el, None, doc, {"status": "OK"}, {"names": []}, quotes, {"ALKS": daily, "DIS": daily}, bars_of, {}, sig,
-                  {"items": [{"at": "2026-12-18T22:36+08:00", "kind": "go", "text": "BB through the flag line 11.79 (09:35 ET)."}]}, {"items": [{"t": "NVDA", "name": "Nvidia"}]}, [], None, adr, facts=FACTS, weather=WT.build(T.BOOK, T.ITEMS, T.LMB, {"word": "neutral", "live": True}, "open", "Sat 19 Dec 00:31 SGT", "2026-12-18", None, T.LEAD))
+                  {"items": [{"at": "2026-12-18T22:36+08:00", "kind": "go", "text": "BB through the flag line 11.79 (09:35 ET)."}]}, {"items": [{"t": "NVDA", "name": "Nvidia"}]}, [], None, adr, facts=FACTS, weather=WT.build(T.BOOK, T.ITEMS, T.LMB, {"word": "neutral", "live": True}, "open", "Sat 19 Dec 00:31 SGT", "2026-12-18", None, T.LEAD), money=MONEY)
     st = {"version": 1, "status": "OK", "checked_at": blk["at"], "checked_at_iso": NOW.astimezone(timezone.utc).isoformat(), "session_date": "2026-12-18", "phase": "open", "items": {},
           "execution_list": {"names": [{"ticker": n["ticker"]} for n in el["names"]]},
           "pushes": {"session_date": "2026-12-18", "items": [{"id": "sig-BB", "kind": "go", "at": "2026-12-18T22:36+08:00", "text": "BB through the flag line 11.79 (09:35 ET).", "ticker": "BB", "new": True}], "new": [], "by_kind": {}}, "signals": sig, "cockpit": blk}

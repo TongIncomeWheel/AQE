@@ -71,6 +71,8 @@ def enter(doc: dict, t: dict) -> dict:
            "size_note": t.get("size_note"), "status": "open", "exit": None, "exit_at": None, "exit_at_iso": None, "exit_reason": None,
            "from": FROM, "cockpit": True, "entry_kind": t.get("kind"), "price_at_iso": t.get("price_at_iso"), "review_id": t.get("review_id"),
            "add_to": held[0]["id"] if held else None}
+    if t.get("thread"):                                           # the case it was bought on: money, set-up, committee, trigger
+        lot["thread"] = t["thread"]
     doc["trades"].append(lot)
     _log(doc, t.get("at_iso"), "Add" if held else "Buy", tk, k,
          f"{'Added' if held else 'Bought'} on paper: {sh:g} {tk} at {en:.2f}, stop {st:.2f} ({t.get('stop_source') or 'no source given'}).")

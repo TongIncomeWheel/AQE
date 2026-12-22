@@ -304,3 +304,13 @@ def test_the_premarket_push_is_one_line_under_200_characters_and_never_says_stal
               "flags": [{"kind": "stalled", "text": "x"}, {"kind": "giveback", "text": "y"}, {"kind": "near_stop", "text": "z"}]} for i in range(30)]
     txt = H.push_text({"cards": cards, "not_carded": [{"ticker": "Q"}]})
     assert len(txt) < 200 and "\n" not in txt and "stall" not in txt.lower() and txt.startswith("30 stops to confirm")
+
+
+def test_the_premarket_push_names_a_trade_bought_for_tonight():
+    """22 Dec 2026: GKOS and GD were on the paper book, but the push only said "6 held stops to confirm"."""
+    exb = {"count": 1, "names": [{"ticker": "A", "premarket": {"state": "waiting for the take-back"}}]}
+    nc = [{"ticker": t, "first_session": True} for t in ("GKOS", "GD")]
+    t = monitor.premarket_text(exb, {"cards": [{}] * 6, "not_carded": nc}, "Health: OK.")
+    assert t == "Tonight's Execution List: 1 name (1 need a take-back). 6 held stops to confirm, GD, GKOS new tonight. Health: OK."
+    assert "New tonight: GD, GKOS." in monitor.premarket_text(exb, {"cards": [], "not_carded": nc}, "Health: OK.")
+    assert "new tonight" not in monitor.premarket_text(exb, {"cards": [{}], "not_carded": [{"ticker": "X", "first_session": False}]}, "Health: OK.")

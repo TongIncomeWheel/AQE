@@ -37,6 +37,14 @@ Every rule lives in the Python engine, not on the page. The page runs JavaScript
 
 A trim is its own CLOSED record (`trim_of` = the lot's id), so the paper book's marking code is unchanged and R counts the trims in.
 
+## One thread: money, set-up, committee, trigger, position
+PM, 22 Dec 2026: "i can see the sector and where the money is alignment ... it still feels like our process vs trade management is isolated".
+- `block.money_of` gives every name one answer: With the money / Money arriving today / Money leaving today / Not where the money is. It is
+  `stages.money_for` (the rule that puts a name on the Execution List), turned by today's sector ranks with the desk's live rule. A reading, never a hold.
+- `block.money_strip` is the line above the watchlist: who leads, who fades, and how many list names and positions are with it.
+- The ticket shows the thread for the name picked; each position shows today's read beside the case it was bought on. That case is `thread` on the
+  paper trade, written by the Buy click. Trades from before 22 Dec have none, and the page says so.
+
 ## Honest limits (also on the page)
 - Prices are the monitor's 5-minute read, not a live feed. A price older than 12 minutes is greyed, marked old, and cannot be written on.
 - A paper "fill" is written at that read (a limit at its limit). There is no bid and ask: the spread is a typed allowance (default 1 cent).
