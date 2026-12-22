@@ -93,6 +93,10 @@ both set-ups keeps both. The opening gap's edge (yesterday's close, known the ni
 
 ## The status file (`triggers_status.json` on branch `triggers-data`)
 
+The desk page does not read this file inside the Claude app: the GitHub connector refuses a file over about 1 MB. Each check also writes two small files:
+`live_status.json` (everything but `names`; the Cockpit, the Monitor and Mission control read it; kept under 900 KB, and it says so in `page_file_note` when
+it had to drop reading matter) and `live_levels.json` (`names`, the reference levels). `triggers_status.json` stays whole for the next check and the alerts session.
+
 `status`, `reason`, `process`, `checked_at(_iso)`, `phase`, `session_date`, `execution_list`, `signals`, `pushes`, `go_record`, `held_book`,
 `paper`, `premarket_confirm` (the held stops to confirm), `health` (one `{status, reason}` per stage: list, check, held_book, paper, go_record,
 reference, monitor) and `health_line` ("Health: list from the 17 Dec close, 79 names, data OK."), `calls` (FMP calls per stage at this check).

@@ -79,6 +79,7 @@ jobs:
           git config user.name "aqev2-triggers"
           git config user.email "aqev2-triggers@users.noreply.github.com"
           if [ -f triggers_status.json ]; then git add triggers_status.json; fi
+          if [ -f live_status.json ]; then git add live_status.json live_levels.json; fi   # the small files the desk page reads (the connector refuses files over 1 MB)
           if [ -f paper.json ]; then git add paper.json; fi   # (only ever new: created from the seed on the first run)
           if [ -f money_status.json ]; then git add money_status.json; fi
           git commit -q -m "Triggers status $(date -u +%Y-%m-%dT%H:%MZ)"

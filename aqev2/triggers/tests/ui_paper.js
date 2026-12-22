@@ -57,7 +57,7 @@ async function page(b, mode, status) {
   p.on('pageerror', (e) => errs.push(e.message));
   await p.route('http://aqe.local/**', (r) => { const f = path.join(DIST, new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
   await p.route('**/raw.githubusercontent.com/**', (r) => r.abort());
-  await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(status || st) }));
+  await p.route(/\/(live|triggers)_status\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(status || st) }));
   await p.goto('http://aqe.local/index.html#triggers');
   await p.waitForSelector('#tr-paper', { timeout: 10000 });
   await p.waitForTimeout(1500);

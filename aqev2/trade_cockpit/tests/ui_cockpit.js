@@ -35,13 +35,16 @@ function diff(a, b, p = '') {
 async function page(b, mode, status, nowMs) {
   const ctx = await b.newContext({ viewport: { width: 1400, height: 1000 } });
   await ctx.clock.setFixedTime(new Date(nowMs || EXP.now_ms));
-  await ctx.addInitScript(([mode, SHA, seed]) => {
+  await ctx.addInitScript(([mode, SHA, seed, live]) => {
     window.__calls = []; window.__file = JSON.parse(JSON.stringify(seed));
     const mcp = { callTool: async (server, tool, input) => {
       window.__calls.push({ server, tool, input });
       if (server !== 'Github MCP Connector') throw Object.assign(new Error('not mocked'), { code: 'server_unavailable' });
       if (tool === 'get_file_contents') {
         if (input.path === 'paper.json') return { payload: `successfully downloaded text file (SHA: ${SHA})`, content: [{ type: 'text', text: `successfully downloaded text file (SHA: ${SHA})` }, { type: 'resource', resource: { uri: 'repo://x/paper.json', text: JSON.stringify(window.__file) } }] };
+        /* the Claude app: a small file comes back as a resource; a file over 1 MB only as text and a link (the real reply, 22 Dec 2026) */
+        if (mode === 'app' && input.path === 'live_status.json') return { content: [{ type: 'text', text: 'successfully downloaded text file' }, { type: 'resource', resource: { uri: 'repo://x/live_status.json', text: JSON.stringify(live) } }] };
+        if (mode === 'app' && input.path === 'triggers_status.json') return { content: [{ type: 'text', text: 'File triggers_status.json is too large to display (1233574 bytes).' }, { type: 'resource_link', uri: 'repo://x/triggers_status.json', name: 'triggers_status.json' }] };
         throw Object.assign(new Error('404 Not Found'), { code: 'tool_error' });
       }
       if (tool === 'create_or_update_file') {
@@ -53,14 +56,14 @@ async function page(b, mode, status, nowMs) {
       throw new Error('unexpected tool ' + tool);
     } };
     window.claude = { use: async (n) => (n === 'mcp' ? mcp : null) };
-  }, [mode, SHA, PAPER]);
+  }, [mode, SHA, PAPER, status || ST]);
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   await p.route('http://aqe.local/**', (r) => { const f = path.join(DIST, new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
   await p.route('**/raw.githubusercontent.com/**', (r) => r.abort());
   await p.route('**/fonts.googleapis.com/**', (r) => r.abort());
-  await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(status || ST) }));
+  if (mode !== 'app') await p.route(/\/(live|triggers)_status\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(status || ST) }));
   await p.goto('http://aqe.local/index.html#cockpit');
   await p.waitForSelector('#tc-head', { timeout: 10000 });
   await p.waitForFunction(() => window.PPDOC_READY || (document.getElementById('tc-ticket') && document.getElementById('tc-ticket').textContent.length > 0) || document.querySelector('#tc-loud .warn'), null, { timeout: 10000 });
@@ -261,6 +264,12 @@ const settle = async (p) => { await p.waitForFunction(() => !AQE_TC.state.busy, 
     const st = JSON.parse(JSON.stringify(ST)); st.execution_list.names.push({ ticker: 'ZZZ' }); st.pushes.items.push({ id: 'sig-QQ', kind: 'go', at: '2026-12-18T22:40+08:00', text: 'QQ', ticker: 'QQ' });
     const { ctx, p } = await page(b, 'ok', st);
     ok(/OUT OF STEP\. armed but not on this page: ZZZ; a GO alert with no GO on this page: QQ/.test(await txt(p, '#tc-sync')), 'an armed name or a GO alert missing from the page is LOUD');
+    await ctx.close();
+  }
+  {
+    /* PM, 22 Dec: "MISSING. The latest check could not be read": inside the Claude app the direct read is blocked and the connector refuses big files */
+    const { ctx, p, errs } = await page(b, 'app');
+    ok(/In step: all 3 armed names/.test((await txt(p, '#tc-sync')) || '') && !errs.length, 'inside the Claude app the Cockpit fills from the small live file');
     await ctx.close();
   }
   {

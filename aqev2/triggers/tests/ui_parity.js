@@ -30,7 +30,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } else console.l
     const DIST = path.resolve(__dirname, '..', '..', 'dist');   /* the page and its data files are served straight from disk (no local server needed) */
     await p.route('http://aqe.local/**', (r) => { const f = path.join(DIST, new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
     await p.route('**/raw.githubusercontent.com/**', (r) => r.abort());
-    await p.route('**/triggers_status.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
+    await p.route(/\/(live|triggers)_status\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
     await p.goto('http://aqe.local/index.html#trig-levels');
     await p.waitForSelector('#trb-board', { timeout: 8000 });
     await p.waitForTimeout(1200);
