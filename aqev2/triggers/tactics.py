@@ -304,7 +304,7 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
         for lv, tactic, px, S, opened, back in hits:
             L = lv["level"]
             low_under = tactic == "take-back" or low < L
-            if tactic == "break" and low_under and not has_room(px, low, rng) and has_room(b["c"], low, rng):
+            if tactic == "break" and low_under and not S.get("go_at") and not has_room(px, low, rng) and has_room(b["c"], low, rng):
                 px, back = b["c"], "room"   # too close at the level itself, with room at this candle's close: priced there
             sid = f"sig-{tk}-{session}-{tactic}-{L:.2f}" + (f"-{S['n']}" if S["n"] > 1 else "")
             n_now = S["n"]
