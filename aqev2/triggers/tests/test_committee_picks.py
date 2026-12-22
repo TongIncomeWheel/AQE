@@ -200,13 +200,13 @@ def test_a_held_pick_stays_out_of_entries():
 # ------------------------------------------------------------------------------------------------------------- the check and the push
 def test_a_break_goes_on_a_pick_through_the_same_three_tests():
     o = _row(_build(), "OUT")
-    # 09:30 opens under the level and dips; 09:35 closes above 267.72: stop = the day's low 265.10 (0.23 of a range), stretch 1.5, 0% past the level
-    sig = TC.read(o, _bars([(267.0, 267.6, 265.1, 267.3), (267.3, 268.4, 267.2, 268.1)]), NEXT, weather="neutral")
+    # 09:30 opens under the level and dips; 09:35 closes above 267.72: stop = the day's low 264.60 (0.27 of a range), stretch 1.5, 0% past the level
+    sig = TC.read(o, _bars([(267.0, 267.6, 264.6, 267.3), (267.3, 268.4, 267.2, 268.1)]), NEXT, weather="neutral")
     assert [(s["tactic"], s["level"], s["go"]) for s in sig] == [("break", 267.72, True)]
     s = sig[0]
     assert s["source"] == "Committee pick" and s["pick"] == {"text": "Committee pick, 3 of 7", "reads": ["money is not in its group", "no set-up by his rules", "late in the run: base #4"], "also": False}
     assert [t["test"] for t in s["tests"]] == ["stop", "stretch", "chase"] and all(t["ok"] for t in s["tests"])
-    assert s["price"] == 267.72 and s["stop"] == 265.1 and s["tests"][2]["text"].startswith("0.0% past the buy point 267.72")
+    assert s["price"] == 267.72 and s["stop"] == 264.6 and s["tests"][2]["text"].startswith("0.0% past the buy point 267.72")
     # the same level with the day's low more than one daily range under it: held, with the one reason, not pushed
     far = TC.read(o, _bars([(267.0, 267.6, 250.0, 267.3), (267.3, 268.4, 267.2, 268.1)]), NEXT)
     assert not far[0]["go"] and not far[0]["pushed"] and far[0]["reason"].startswith("stop 250.00, 1.53 daily ranges under 267.72 (more than one, PB 985)")

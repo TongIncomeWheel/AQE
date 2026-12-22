@@ -99,14 +99,14 @@ def test_a_gap_open_over_the_line_has_no_usable_stop_until_the_low_comes_under_i
     """PANW 18 Dec: opened 479.69 over the flag line 464.84, low = the open: held "no usable stop yet"; when a later candle's low goes under the
     line and it closes back over it, that is the signal (attempt 2), at the line, stop = the day's low."""
     rows = _bars([("09:30", 479.69, 493.12, 479.69, 493.12, 1_000_000), ("09:35", 493.0, 494.0, 470.0, 471.0, 500_000),
-                  ("09:40", 471.0, 472.0, 463.0, 466.0, 500_000)])
+                  ("09:40", 471.0, 472.0, 458.0, 466.0, 500_000)])
     e = _e("PANW", breaks=[("the flag line", 464.84)], rng=24.3, ema50=392.4, line=464.84)
     bars = TC.bars_regular(rows, SES)
     first = TC.read(e, bars[:1], SES)
     assert len(first) == 1 and not first[0]["go"] and first[0]["reason"].startswith("no usable stop yet") and not first[0]["pushed"]
     later = TC.read(e, bars, SES, {x["id"] for x in first})
     assert [(s["bar"], s["level"], s["go"]) for s in later] == [("09:40", 464.84, True)]
-    assert later[0]["price"] == 464.84 and later[0]["stop"] == 463.0 and later[0]["id"] == f"sig-PANW-{SES}-break-464.84-2"
+    assert later[0]["price"] == 464.84 and later[0]["stop"] == 458.0 and later[0]["id"] == f"sig-PANW-{SES}-break-464.84-2"
 
 
 def test_the_stretch_at_the_level_decides():
@@ -128,7 +128,7 @@ def test_a_candle_that_closes_back_under_its_level_is_not_a_signal_and_a_level_g
     rows = _bars([("09:30", 35.79, 35.85, 35.64, 35.64, 500_000), ("09:35", 35.64, 35.62, 35.55, 35.60, 300_000),
                   ("09:40", 35.60, 35.95, 35.58, 35.90, 300_000), ("09:45", 35.90, 35.92, 35.50, 35.60, 300_000),
                   ("09:50", 35.60, 35.99, 35.58, 35.95, 300_000)])
-    e = _e("PAY", breaks=[("the flag line", 35.65)], rng=1.0, ema50=33.0, line=35.65)
+    e = _e("PAY", breaks=[("the flag line", 35.65)], rng=0.4, ema50=35.0, line=35.65)
     bars = TC.bars_regular(rows, SES)
     assert TC.read(e, bars[:1], SES) == []
     sig = TC.read(e, bars, SES)
@@ -188,11 +188,35 @@ def test_panw_17_dec_takes_back_the_opening_gaps_edge_on_the_first_candle():
     assert [x for x in TC.read(e, TC.bars_regular(rows2, SES), SES) if x["tactic"] == "take-back"] == []
 
 
-def test_a_very_close_stop_is_said_in_words_and_never_holds():
-    rows = _bars([("09:30", 100.0, 100.6, 99.95, 100.5, 1000)])
-    sig = TC.read(_e("C", breaks=[("yesterday's high", 100.2)], rng=4.0, ema50=95.0, buy=100.2), TC.bars_regular(rows, SES), SES)[0]
-    assert sig["go"] and sig["close_stop"] and sig["stop_ranges"] < TC.CLOSE_STOP_RANGES
-    assert "GO at 100.20, stop 99.95 (0.2%, 0.1 of a day's range). Stop only 0.2% away." in sig["text"]
+def _room(rows, **kw):
+    return TC.read(_e("DUOL", rng=8.0, ema50=165.0, **kw), TC.bars_regular(_bars(rows), SES), SES)
+
+
+def test_a_stop_closer_than_a_quarter_of_a_range_is_held_until_a_candle_has_room():
+    """PM, 23 Dec 2026: "Do you want GOs held until the stop is at least a quarter of a day's range away?" "Yes". DUOL 22 Dec: GO at 175.56, stop 175.54."""
+    rows = [("09:30", 176.5, 178.2, 175.54, 176.28, 1000), ("09:35", 176.3, 177.0, 176.1, 176.9, 1000), ("09:40", 176.9, 178.0, 176.8, 177.6, 1000),
+            ("09:45", 177.6, 179.0, 177.5, 178.9, 1000)]
+    sig = _room(rows, breaks=[("the base top", 175.56)], buy=175.56)
+    assert [(s["bar"], s["price"], s["go"], s["pushed"], s["attempt"]) for s in sig] == [("09:30", 175.56, False, False, 1), ("09:40", 177.6, True, True, 2)]
+    assert sig[0]["reason"].startswith("no usable stop yet: the day's low 175.54 is only 0.00 of a day's range under 175.56") and len(sig[0]["text"]) < 200
+    assert sig[1]["stop"] == 175.54 and sig[1]["stop_ranges"] >= TC.MIN_STOP_RANGES and "priced at this candle's close" in sig[1]["note"]
+
+
+def test_a_stop_too_close_at_the_level_with_room_at_the_candles_close_goes_at_the_close():
+    sig = _room([("09:30", 175.0, 178.5, 174.9, 178.0, 1000)], breaks=[("the base top", 175.56)], buy=175.56)
+    assert [(s["price"], s["go"], s["attempt"]) for s in sig] == [(178.0, True, 1)]
+
+
+def test_a_take_back_waits_for_room_too_and_starts_again_when_the_price_closes_back_under():
+    rows = [("09:30", 176.0, 176.5, 175.4, 176.4, 1000), ("09:35", 176.4, 176.4, 175.3, 175.5, 1000), ("09:40", 175.5, 178.0, 175.5, 177.9, 1000)]
+    sig = _room(rows, sups=[("yesterday's low", 175.56)], buy=None, tactics=["take-back"])
+    assert [(s["bar"], s["price"], s["go"], s["stop"]) for s in sig] == [("09:30", 176.4, False, 175.4), ("09:40", 177.9, True, 175.3)]
+
+
+def test_exactly_a_quarter_of_a_range_is_enough_and_the_other_tests_still_run():
+    assert _room([("09:30", 175.0, 176.0, 173.56, 175.9, 1000)], breaks=[("the base top", 175.56)], buy=175.56)[0]["go"]
+    late = _room([("09:30", 175.5, 176.0, 175.5, 175.9, 1000), ("09:35", 175.9, 186.0, 175.8, 185.0, 1000)], breaks=[("the base top", 175.56)], buy=175.56)
+    assert [s["go"] for s in late] == [False, False] and late[1]["reason"].startswith("stop 175.50, 1.19 daily ranges under")
 
 
 def test_ntsk_take_back_push_reads_for_the_phone():
@@ -213,6 +237,7 @@ def test_a_go_first_seen_long_after_its_candle_says_so_and_is_scored_from_the_pr
     import go_record as GR
     rows = [("09:30", 283.86, 285.0, 279.34, 281.14, 60_000), ("09:35", 281.0, 283.0, 280.2, 282.4, 90_000), ("09:40", 282.4, 283.3, 282.2, 282.89, 5_000)]
     e = _e("ZS", sups=[("yesterday's low", 279.37)], rng=16.5, ema50=239.0, buy=None, tactics=["take-back"])
+    e["range"] = 12.0
     def sig_at(h, m):
         now = datetime(2026, 12, 17, h, m, tzinfo=ZoneInfo("America/New_York"))
         bars = TC.bars_regular(_bars(rows), SES, now.timestamp())

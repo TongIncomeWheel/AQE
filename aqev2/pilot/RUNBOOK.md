@@ -106,7 +106,7 @@ funnel process").** One list, one check, one push:
    no-buy list but the Weather (never) and the stretch / chase (checked at the entry). The PM's shortlist is a read, not a source. The Weather, the Daily Scan, TrendScan, volume and liquidity are reads beside each name, never gates. A name the committee ADVANCED on this close is on the list as a committee pick, with the committee's own levels, whatever his rules read for it (PM, 21 Dec); a committee HOLD or SKIP takes nothing off.
 2. **The check** (every 5 minutes, list names only): a 5-minute candle closes above a break level, or takes back a support (closes above it and
    above VWAP after undercutting it).
-3. **The three tests at the level**: the stop (the day's low) within one daily range; under 4 daily ranges above the 50-day; no more than 5%
+3. **The three tests at the level**: the stop (the day's low) at least a quarter of a daily range away and within one; under 4 daily ranges above the 50-day; no more than 5%
    past the buy point. All pass: GO, pushed at once (one level, one push; a level gives one GO a session, later re-crosses are on the
    desk, not pushed). Any fails: held with its one reason, not pushed.
 The status file's ONE push feed is `pushes.items[]` (GO, held-book alerts, the premarket push, alarms); quote each `text` as is.

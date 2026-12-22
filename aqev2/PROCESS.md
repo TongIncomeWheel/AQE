@@ -87,6 +87,9 @@ above VWAP" (PB 585).
 
 1. **Stop**: the day's low so far, and no more than one daily range under the entry price (PB 477, 901, 985).
    If the day's low is not yet under the level, the push waits: "no usable stop yet".
+   It waits the same way while the stop is closer than a quarter of a daily range under the price. The PM's rule, 23 Dec 2026:
+   "Do you want GOs held until the stop is at least a quarter of a day's range away?" "Yes". The level is read again on each candle that
+   closes over it (a take-back: and over VWAP). The first with room is the GO, timed and priced at that candle's close, if tests 2 and 3 pass there.
 2. **Stretch**: under 4 daily ranges above the 50-day line (PB 979).
 3. **Not chased**: no more than 5% past the buy point (PB 979). A committee pick has no single buy point of his: each of its
    levels is the price its writer acts at, so the 5% is measured from the level that traded (desk reading, PM to confirm).

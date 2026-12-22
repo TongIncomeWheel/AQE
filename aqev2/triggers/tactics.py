@@ -16,6 +16,9 @@ its level (a stop order there fills there), a take-back at the close of the take
   1 stop      the day's low so far, no more than one daily range under the level (PB 477, 901, 985). If the day's low is not yet under
               the level (a gap open), "no usable stop yet": read again each bar; when a candle's low goes under the level and it closes
               back over it, that is the signal
+              ROOM (PM, 23 Dec 2026, "Do you want GOs held until the stop is at least a quarter of a day's range away?" "Yes"): the day's low
+              must be at least 0.25 of a daily range under the price. Closer than that is "no usable stop yet": the level is read again on
+              each candle that closes over it (a take-back: and over VWAP), at that candle's close; the first with room is the signal
   2 stretch   under 4 daily ranges above the 50-day line (PB 979; the EMA 50 of his chart, PB 387: our reading)
   3 chase     no more than 5% past the buy point (PB 979)
 All three pass: GO, pushed at once. Any fails: held with the ONE reason, not pushed. Where the price is now is said; a limit passed only at the
@@ -39,15 +42,15 @@ STRETCH_RANGES = 4.0     # PB 979: 4 or more daily ranges above the 50-day (test
 PAST_LINE_PCT = 5.0      # PB 979: more than 5% past the buy point (test 3)
 VOL_GATE = ((5, 20.0), (30, 40.0))   # PB 345, 654: 20% of a normal day by 09:35, 40% by 10:00 (minutes after 09:30): reported only
 GAP_LOOKBACK = 20        # ours: the gap is the latest unfilled up-gap in the last 20 sessions
-CLOSE_STOP_RANGES = 0.25 # desk default, WORDING ONLY (never a gate): a stop under a quarter of a day's range is said in words; his text gives
-                         # no minimum stop distance (PB 871-886 favour a tight stop: "A tight stop comes at a price: it gets hit more often")
+MIN_STOP_RANGES = 0.25   # test 1, the PM's rule (23 Dec 2026): a stop closer than a quarter of a day's range is not usable yet. His text gives
+                         # no minimum (PB 871-886 favour a tight stop: "A tight stop comes at a price: it gets hit more often")
 LATE_MIN = 15            # ours, WORDING ONLY: a GO first seen more than this long after its candle says so (the price feed corrects old candles)
 OFF_SETUP = "not his entry for this set-up (PB 431)"
 GAP_EDGE = "the opening gap's edge (yesterday's close)"
 RULE = ("The check (aqev2/PROCESS.md): for each Execution List name, every 5 minutes from 09:35 New York to the close. A break: a 5-minute "
         "candle closes above a break level (his buy point, the base top, yesterday's high). A take-back: the day's low undercuts a support "
         "(yesterday's low, the gap, the swing low, the 9- and 21-day lines) and a candle closes back above it and above VWAP (PB 517-536). "
-        "Three tests at the level: the stop (the day's low) within one daily range (PB 985); under 4 daily ranges above the 50-day; no more "
+        "Three tests at the level: the stop (the day's low) at least a quarter of a daily range away (PM, 23 Dec) and no more than one (PB 985); under 4 daily ranges above the 50-day; no more "
         "than 5% past the buy point (PB 979). All pass: GO, pushed. Any fails: held with the reason, not pushed.")
 SHORT_NAME = {"the flag trendline": "the flag line", "the Entry Scanner's buy point": "the scanner's buy point"}   # the push's shorter words
 PREVIEW_RE = re.compile(r"daily ranges stretched above its 50-day|% past the buy point \d")
@@ -205,6 +208,11 @@ def _vol_line(vol: float, avg: float | None, mins: int) -> dict:
         " (reported only)")}
 
 
+def has_room(px: float, low: float, rng: float | None) -> bool:
+    """The PM's minimum (23 Dec 2026): the day's low at least a quarter of a daily range under the price."""
+    return bool(rng) and (px - low) / rng >= MIN_STOP_RANGES - 1e-9
+
+
 def tests(px: float, stop: float, low_under: bool, rng: float | None, ema50: float | None, line: float | None) -> list:
     """The three tests at the entry price (a break: its level; a take-back: the candle close). -> [{test, ok, text}] in order (stop, stretch, chase)."""
     out = []
@@ -214,8 +222,12 @@ def tests(px: float, stop: float, low_under: bool, rng: float | None, ema50: flo
         out.append({"test": "stop", "ok": False, "text": "no daily range in hand, so the stop cannot be measured"})
     else:
         rr = (px - stop) / rng
-        out.append({"test": "stop", "ok": rr <= STOP_RANGES, "value": round(rr, 2),
-                    "text": f"stop {stop:.2f}, {rr:.2f} daily ranges under {px:.2f}" + ("" if rr <= STOP_RANGES else " (more than one, PB 985)")})
+        if rr < MIN_STOP_RANGES - 1e-9:
+            out.append({"test": "stop", "ok": False, "room": True, "value": round(rr, 2),
+                        "text": f"no usable stop yet: the day's low {stop:.2f} is only {rr:.2f} of a day's range under {px:.2f} (it needs {MIN_STOP_RANGES}, PM 23 Dec; read again each bar)"})
+        else:
+            out.append({"test": "stop", "ok": rr <= STOP_RANGES, "value": round(rr, 2),
+                        "text": f"stop {stop:.2f}, {rr:.2f} daily ranges under {px:.2f}" + ("" if rr <= STOP_RANGES else " (more than one, PB 985)")})
     if ema50 and rng:
         st = (px - ema50) / rng
         out.append({"test": "stretch", "ok": st < STRETCH_RANGES, "value": round(st, 2),
@@ -268,6 +280,11 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                     hits.append((lv, "break", L, S, False, True))
                 else:
                     S["mode"] = "armed"
+            elif S["mode"] == "room":   # crossed, but the stop was too close: read again at each candle's close
+                if b["c"] < L:
+                    S["mode"] = "armed"
+                elif b["c"] > L and has_room(b["c"], low, rng):
+                    hits.append((lv, "break", b["c"], S, False, "room"))
             elif S["mode"] == "done" and b["c"] < L:   # closed back under after a signal: a later re-cross is the next attempt (pushed only if the level has not given its GO)
                 S["mode"], S["n"] = "armed", S["n"] + 1
         for lv in sup:
@@ -276,12 +293,19 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                 S["under"] = True
             if S["mode"] == "armed" and S["under"] and b["c"] > L and b["c"] > vwap:
                 hits.append((lv, "take-back", b["c"], S, False, False))   # tested at the take-back candle's close, where "Buy the close above VWAP" fills (PB 585; PROCESS.md section 3)
+            elif S["mode"] == "room":
+                if b["c"] < L:
+                    S["mode"] = "armed"
+                elif b["c"] > L and b["c"] > vwap and has_room(b["c"], low, rng):
+                    hits.append((lv, "take-back", b["c"], S, False, "room"))
             elif S["mode"] == "done" and b["c"] < L:
                 S["mode"], S["n"] = "armed", S["n"] + 1
         bar_end = b["t"] + timedelta(minutes=5)
         for lv, tactic, px, S, opened, back in hits:
             L = lv["level"]
             low_under = tactic == "take-back" or low < L
+            if tactic == "break" and low_under and not S.get("go_at") and not has_room(px, low, rng) and has_room(b["c"], low, rng):
+                px, back = b["c"], "room"   # too close at the level itself, with room at this candle's close: priced there
             sid = f"sig-{tk}-{session}-{tactic}-{L:.2f}" + (f"-{S['n']}" if S["n"] > 1 else "")
             n_now = S["n"]
             if tactic == "break" and not low_under:
@@ -291,8 +315,12 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
             lbuy = _f(lv["buy"]) if "buy" in lv else line   # a committee pick's level is its own buy point; his names have one buy point
             t3 = tests(px, low, low_under, rng, ema50, lbuy)
             fail = next((x for x in t3 if not x["ok"]), None)
+            if (fail or {}).get("room") and tactic in allowed and not S.get("go_at"):
+                S["mode"], S["n"] = "room", S["n"] + 1   # held once; the first candle with room is the next attempt
             off = tactic not in allowed                # PB 431: a tactic his set-up does not go in on is shown, never pushed
             spent = S.get("go_at")                     # PROCESS.md section 3: once a level has given its GO, it is done for the session
+            if spent and (fail or {}).get("room"):
+                fail = None                            # the level has given its GO: a re-cross is a repeat, whatever its stop
             if fail is None and not spent and not off:
                 S["go_at"] = sgt_hm(bar_end)
             if sid in seen:
@@ -300,13 +328,14 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
             seen.add(sid)
             now_t = tests(now, low, True, rng, ema50, lbuy) if not fail else []
             now_flag = next((x for x in now_t[1:] if not x["ok"]), None)
-            notes = ([f"opened above {L:.2f}"] if opened else []) + (["the low came back under the level, so the stop is usable now"] if back else [])
+            notes = ([f"opened above {L:.2f}"] if opened else []) + (["the stop has room now: priced at this candle's close"] if back == "room" else
+                                                                       ["the low came back under the level, so the stop is usable now"] if back else [])
             go = fail is None and not spent and not off
             sr = _r((px - low) / rng) if rng else None
             sig = {"id": sid, "ticker": tk, "session": session, "tactic": tactic, "level": L, "level_name": lv["name"], "level_cite": lv.get("cite"),
                    "attempt": n_now, "bar": b["t"].strftime("%H:%M"), "bar_end_iso": bar_end.isoformat(timespec="minutes"),
                    "price": round(px, 2), "price_now": round(now, 2), "price_bar": round(b["c"], 2), "stop": round(low, 2), "stop_pct": _r((px - low) / px * 100, 1),
-                   "stop_ranges": sr, "close_stop": bool(sr is not None and 0 <= sr < CLOSE_STOP_RANGES), "vwap": round(vwap, 2), "tests": t3,
+                   "stop_ranges": sr, "vwap": round(vwap, 2), "tests": t3,
                    "go": go,
                    "reason": (f"a {tactic}, {OFF_SETUP}" if off else fail["text"] if fail is not None
                               else f"already signalled at {spent} SGT: this level gave its GO today" if spent else None),
@@ -335,7 +364,7 @@ def mark_late(sig: dict, bars: list, now: datetime) -> dict:
 
 def text(sig: dict) -> str:
     """The push, under 200 characters, for the phone: the ticker and the level first, the candle's time, GO at the entry price, the stop with
-    its distance (one decimal of a day's range), a very close stop said in words, where it is now when that differs (and a limit passed only
+    its distance (one decimal of a day's range), where it is now when that differs (and a limit passed only
     there), the Weather. No advice: AQE makes no decision. A signal that is not pushed has the same head and its one reason.
     A committee pick says so after the stop: "Committee pick, 3 of 7: money is not in its group; no set-up by his rules." (PM, 21 Dec). When
     the push runs long the desk's reasons shorten first (the first one and how many more), then the Weather goes; the pick and its count stay."""
@@ -345,7 +374,7 @@ def text(sig: dict) -> str:
     head = f"{sig['ticker']} {'through' if sig['tactic'] == 'break' else 'back above'} {nm} {sig['level']:.2f} ({sig['bar_end_iso'][11:16]} ET{late})."
     if sig["go"]:
         dist = f" ({sig['stop_pct']:.1f}%, {sig['stop_ranges']:.1f} of a day's range)" if sig.get("stop_ranges") is not None else ""
-        body = f" GO {'was ' if lm else ''}at {sig['price']:.2f}, stop {sig['stop']:.2f}{dist}." + (f" Stop only {sig['stop_pct']:.1f}% away." if sig.get("close_stop") else "")
+        body = f" GO {'was ' if lm else ''}at {sig['price']:.2f}, stop {sig['stop']:.2f}{dist}."
         moved = bool(lm) or abs(sig["price_now"] - sig["price"]) >= 0.005
         lims = {"stretch": ("already past his stretch limit at this price", "past his stretch limit"),
                 "chase": ("already more than 5% past his buy point at this price", "over 5% past his buy point")}.get(sig.get("now_limit"), ("", ""))

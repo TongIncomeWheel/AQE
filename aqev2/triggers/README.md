@@ -78,8 +78,8 @@ One sample alarm item (no list at the open, `test_an_alarm_item_is_built_when_th
 Push wording, for the phone (ticker and level first, one decimal on ranges, the Weather LIVE while open, else the close read with its date):
 - Break: "BB through the flag line 11.79 (09:35 ET). GO at 11.79, stop 11.25 (4.6%, 0.9 of a day's range). Now 12.09, already past his stretch limit at this price. Weather neutral."
 - Take-back: "NTSK back above yesterday's low 34.62 (09:35 ET). GO at 34.68, stop 32.87 (5.2%, 0.7 of a day's range). Weather risk off."
-- A stop under 0.25 of a daily range adds "Stop only 0.3% away." (`tactics.CLOSE_STOP_RANGES`, a desk default for the wording only, never a
-  gate: his text gives no minimum stop distance; PB 871-886 favour tight stops).
+- A stop closer than 0.25 of a daily range is "no usable stop yet": held, read again on each candle, and a GO at the first candle close with
+  room (`tactics.MIN_STOP_RANGES`; the PM, 23 Dec 2026; his text gives no minimum, PB 871-886).
 - The premarket push names a stock not read ("CHEF not read premarket"; "3 of 9 not read premarket: A, B, C" past 4).
 - A committee pick: "GD back above the scanner's buy point 362.03 (09:45 ET). GO at 363.40, stop 360.90 (0.7%, 0.3 of a day's range).
   Committee pick, 3 of 7: money is not in its group; not a leader. Weather neutral." When it runs past 199 characters the reasons shorten
