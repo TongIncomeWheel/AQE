@@ -101,6 +101,8 @@ Once a level has given its GO, that level is done for the session: later re-cros
   stop, stop distance, and the Weather as two words of context (the live read while the market is open,
   otherwise the last close's read with its date). If the price now has run past a limit that passed
   at the level, the push says so.
+- **A late GO**: the price feed can correct an old candle. A GO first seen more than 15 minutes after its candle is still pushed, says how
+  late it is and the price now, and is scored from that price.
 - **GO on a committee pick**: the same push, and after the stop it says "Committee pick, 3 of 7" and what the desk's own rules
   read for it, in words. When the push runs long the reasons shorten to the first one ("2 more"); the pick and its count always stay.
 - **Held**: not pushed. On the desk, with its reason.

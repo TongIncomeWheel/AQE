@@ -206,3 +206,23 @@ def test_no_signal_before_the_first_finished_bar():
     rows = _bars([("09:30", 100, 101, 99, 100.5, 1000)])
     t = datetime(2026, 12, 17, 9, 33, tzinfo=ZoneInfo("America/New_York")).timestamp()
     assert TC.bars_regular(rows, SES, t) == []
+
+
+def test_a_go_first_seen_long_after_its_candle_says_so_and_is_scored_from_the_price_at_that_check():
+    """ZS, 22 Dec 2026: the feed corrected the day's low from above 279.37 to 279.34, and the 10:00 GO came out at 11:41."""
+    import go_record as GR
+    rows = [("09:30", 283.86, 285.0, 279.34, 281.14, 60_000), ("09:35", 281.0, 283.0, 280.2, 282.4, 90_000), ("09:40", 282.4, 283.3, 282.2, 282.89, 5_000)]
+    e = _e("ZS", sups=[("yesterday's low", 279.37)], rng=16.5, ema50=239.0, buy=None, tactics=["take-back"])
+    def sig_at(h, m):
+        now = datetime(2026, 12, 17, h, m, tzinfo=ZoneInfo("America/New_York"))
+        bars = TC.bars_regular(_bars(rows), SES, now.timestamp())
+        return TC.mark_late(TC.read(e, bars, SES, weather="risk off")[0], bars, now), bars
+    on_time, _ = sig_at(9, 46)
+    assert "late_min" not in on_time and "seen" not in on_time["text"]
+    sig, bars = sig_at(11, 41)
+    end = datetime.fromisoformat(sig["bar_end_iso"])
+    assert sig["go"] and sig["pushed"] and sig["late_min"] == (datetime(2026, 12, 17, 11, 41, tzinfo=end.tzinfo) - end).seconds // 60
+    assert "late). GO was at" in sig["text"] and "Now 282.89." in sig["text"] and len(sig["text"]) < 200
+    r = GR.entry_of(sig)
+    assert r["entry"] == 282.89 and r["bar_end_iso"].startswith("2026-12-17T09:45") and r["late_min"] == sig["late_min"]
+    assert GR.entry_of(on_time)["entry"] == on_time["price_bar"]

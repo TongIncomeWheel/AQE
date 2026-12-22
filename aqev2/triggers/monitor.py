@@ -293,6 +293,7 @@ def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, pre
         bars_of[e["ticker"]] = TC.bars_regular(rows, ses, now.timestamp())
         for sig in TC.read(e, bars_of[e["ticker"]], ses, seen, weather):
             sig["at"] = TC.sgt_iso(now)
+            TC.mark_late(sig, bars_of[e["ticker"]], now)
             new.append(sig)
             seen.add(sig["id"])
     allx = keep + new
