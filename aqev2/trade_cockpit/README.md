@@ -46,6 +46,8 @@ A trim is its own CLOSED record (`trim_of` = the lot's id), so the paper book's 
 - The watchlist (PM, 22 Dec 2026) replaced the grouped focus list: one table filtered and sorted by state, sector, set-up, source list and
   committee vote. States: GO, Watch (on the Execution List), GO stop hit (a later 5-minute candle traded at or under the GO's own stop), You
   hold, Tracking (your shortlist, not priced). Sector and vote of held and shortlist names come from the last committee run.
+- The Cockpit is the ONE screen for market hours (PM, 22 Dec 2026): its Alerts view shows the monitor's one feed (`pushes.items`), word for word, and
+  the page says OUT OF STEP when an armed name or a GO alert is not on it. Any alert sent to the phone must come from that feed.
 - Committee picks (PM, 21 Dec 2026) are on the Execution List as their own source, so they are in the focus list as their own group
   ("Committee pick", with the count, their levels and the same stop choices as any list name).
 - Shortlist names are listed as tracking and are not priced by the monitor: type the entry and the stop to size one (it cannot be written).

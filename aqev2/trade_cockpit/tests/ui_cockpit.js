@@ -142,6 +142,8 @@ const settle = async (p) => { await p.waitForFunction(() => !AQE_TC.state.busy, 
     await p.click('[data-tc=view][data-v=market]'); const mk = await txt(p, '#tc-focus');
     ok(/Turned good/.test(mk) && /Turned bad/.test(mk) && /QQQ 650/.test(mk) && /QQQ 600/.test(mk) && /Treasury yield table publishes a day late/.test(mk), 'the market weather table shows the close against now and says why a signal is not live');
     ok((await p.locator('#tc-sec tbody tr').count()) === 1 && /up 3/.test(await txt(p, '#tc-sec')) && (await p.locator('#tc-focus tr[data-tk=SPY]').count()) === 1, 'sectors show places gained, and the index funds are there');
+    await p.click('[data-tc=view][data-v=alerts]');
+    ok((await p.locator('#tc-al tr').count()) === 1 && /BB through the flag line 11\.79/.test(await txt(p, '#tc-al')) && /In step: all 3 armed names are on this page, and so is every GO alert \(1\)/.test(await txt(p, '#tc-sync')), 'the alerts view shows the phone text, and the page says it is in step');
     await p.click('[data-tc=view][data-v=watch]');
     /* the ticket */
     ok(await p.evaluate(() => AQE_TC.state.tk === 'BB' && AQE_TC.state.stopKey === 'day'), 'the ticket opens on the first GO name with the day low as the stop');
@@ -253,6 +255,12 @@ const settle = async (p) => { await p.waitForFunction(() => !AQE_TC.state.busy, 
     st.cockpit.focus.groups.forEach((g) => g.names.forEach((n) => { if (n.ticker === 'BB') n.go[0].stop_hit_iso = '2026-12-18T23:00+08:00'; }));
     const { ctx, p } = await page(b, 'ok', st);
     ok(/0 GO, 2 on watch, 1 stopped after a GO/.test(await txt(p, '#tc-focus')) && /GO, stop hit/.test(await txt(p, '#tc-focus tr[data-tk=BB]')) && (await p.evaluate(() => AQE_TC.state.tk)) !== 'BB', 'a GO whose stop was hit is not counted, shown or opened as a live GO');
+    await ctx.close();
+  }
+  {
+    const st = JSON.parse(JSON.stringify(ST)); st.execution_list.names.push({ ticker: 'ZZZ' }); st.pushes.items.push({ id: 'sig-QQ', kind: 'go', at: '2026-12-18T22:40+08:00', text: 'QQ', ticker: 'QQ' });
+    const { ctx, p } = await page(b, 'ok', st);
+    ok(/OUT OF STEP\. armed but not on this page: ZZZ; a GO alert with no GO on this page: QQ/.test(await txt(p, '#tc-sync')), 'an armed name or a GO alert missing from the page is LOUD');
     await ctx.close();
   }
   {

@@ -4361,9 +4361,23 @@ const TC_SORT={ticker:r=>r.n.ticker,state:r=>TC_STATES.findIndex(x=>x[0]===r.st)
 function tcSortRows(R,f){const k=TC_SORT[f.sort]||TC_SORT.state,cmp=(x,y)=>typeof x==='string'?x.localeCompare(y):x-y;
   return R.slice().sort((a,b)=>{const x=k(a),y=k(b);if(x==null||y==null){if(x!=null)return-1;if(y!=null)return 1}else{const c=cmp(x,y);if(c)return f.desc?-c:c}
     return TC_SORT.state(a)-TC_SORT.state(b)||a.n.ticker.localeCompare(b.n.ticker)})}
+/* ---- in step with the phone: the one alert feed the monitor writes (pushes.items) and the names it is armed on, checked against this page ---- */
+function tcAlerts(){const b=tcB(),P=TRS&&TRS.pushes;return P&&Array.isArray(P.items)&&(!P.session_date||P.session_date===b.session_date)?P.items:[]}
+function tcSync(b){const bad=[],by={},goIds=new Set();b.focus.groups.forEach(g=>g.names.forEach(n=>{if(g.key!=='tracking')by[n.ticker]=1;(n.go||[]).forEach(x=>goIds.add(x.id))}));
+  const L=TRS&&TRS.execution_list,armed=L&&Array.isArray(L.names)?L.names.map(n=>n.ticker):null;
+  const miss=(armed||[]).filter(t=>!by[t]);if(miss.length)bad.push(`armed but not on this page: ${miss.join(', ')}`);
+  const sent=tcAlerts().filter(x=>x.kind==='go'),lost=sent.filter(x=>!goIds.has(x.id)).map(x=>x.ticker||x.id);if(lost.length)bad.push(`a GO alert with no GO on this page: ${[...new Set(lost)].join(', ')}`);
+  if(!TRS||!TRS.pushes)bad.push('the alert feed is not in the last check');if(!armed)bad.push('the armed list is not in the last check');
+  return{ok:!bad.length,why:bad.join('; '),armed:armed?armed.length:null,go:sent.length,n:tcAlerts().length}}
+const TC_AK={go:'GO',held_book:'You hold',premarket:'Premarket',alarm:'ALARM'};
+function tcAlertView(b){const A=tcAlerts().slice().sort((x,y)=>ppT(y.at)-ppT(x.at)),y=tcSync(b),ix=tcIx();
+  const st=x=>{const g=((ix[x.ticker]||{}).go||[]).find(k=>k.id===x.id);return g&&g.stop_hit_iso?`<small class="tc-dn">stop hit ${E(tcWhenT(g.stop_hit_iso))}</small>`:''};
+  return`<p class="small" style="margin:0 0 6px"><b>${A.length} alert${A.length===1?'':'s'} this session.</b> <span class="mute">Each line is the exact text the monitor hands to your phone, newest first.</span></p>${tcSyncHtml(y)}
+   ${A.length?`<div class="tc-flist"><table style="min-width:0" id="tc-al"><tbody>${A.map(x=>`<tr${ix[x.ticker]?` class="tc-w" data-tc="pick" data-tk="${E(x.ticker)}"`:''}><td style="white-space:nowrap">${E(tcWhenT(x.at))}</td><td><span class="tc-pill ${x.kind==='go'?'go':x.kind==='alarm'?'bad':x.kind==='held_book'?'held':''}">${E(TC_AK[x.kind]||x.kind)}</span></td><td style="min-width:0">${E(x.text)}${st(x)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small">Nothing has been sent yet this session.</p>'}`}
+const tcSyncHtml=y=>y.ok?`<p class="small" style="margin:0 0 6px;color:var(--gfg)" id="tc-sync">In step: all ${y.armed} armed names are on this page, and so is every GO alert (${y.go}).</p>`:`<div class="warn" style="margin:6px 0" id="tc-sync"><b>OUT OF STEP.</b> ${E(y.why)}.</div>`;
 function tcFocus(b,bk){const M=b.market,el=$('tc-focus'),old=el.querySelector('.tc-flist'),top=old?old.scrollTop:0,mw=M&&(M.now||M.close),turn=M?(M.better||0)+(M.worse||0):0;
   const tab=(k,t)=>`<button type="button" class="tc-tab${TC.view===k?' sel':''}" data-tc="view" data-v="${k}" aria-pressed="${TC.view===k}">${t}</button>`;
-  el.innerHTML=`<div class="tc-tabs">${tab('watch','Watchlist')}${tab('market','Market weather'+(mw&&mw.word?': '+E(mw.word)+(M.now&&turn?`, ${turn} turned`:''):''))}</div>${TC.view==='market'?tcMarket(b):tcWatch(b)}`;
+  el.innerHTML=`<div class="tc-tabs">${tab('watch','Watchlist')}${tab('alerts',`Alerts (${tcAlerts().length})`)}${tab('market','Market weather'+(mw&&mw.word?': '+E(mw.word)+(M.now&&turn?`, ${turn} turned`:''):''))}</div>${TC.view==='market'?tcMarket(b):TC.view==='alerts'?tcAlertView(b):tcWatch(b)}`;
   const nw=el.querySelector('.tc-flist');if(nw)nw.scrollTop=top}
 function tcWatch(b){const F=b.focus,f=TC.f,all=tcWatchRows(b),R=tcSortRows(all.filter(r=>tcPass(r,f)),f),hm=tcWhenT;
   const n=st=>all.filter(r=>r.st===st&&tcPass(r,f,'state')).length,tot=all.filter(r=>tcPass(r,f,'state')).length;
@@ -4383,6 +4397,7 @@ function tcWatch(b){const F=b.focus,f=TC.f,all=tcWatchRows(b),R=tcSortRows(all.f
      <td>${E(r.vote)}${x.vote&&x.vote.advance!=null&&x.vote.voters?`<small>${x.vote.advance} of ${x.vote.voters} advance</small>`:''}</td></tr>`};
   const on=Object.keys(TC_FK).some(k=>f[k]),pr=all.filter(r=>r.st!=='track'),np=pr.filter(r=>r.n.price!=null).length;
   return`<p class="small" style="margin:0 0 6px"><b>${n('go')} GO, ${n('watch')} on watch, ${n('stopped')?n('stopped')+' stopped after a GO, ':''} ${n('held')} held${n('track')?`, ${n('track')} tracking`:''}.</b> <span class="mute">${np} of ${pr.length} priced, read ${E(tcWhenS(b.at_iso))} SGT. Click a name to size it.</span></p>
+   ${tcSyncHtml(tcSync(b))}
    ${F.status!=='OK'?`<div class="warn" style="margin:6px 0;font-size:12px"><b>${E(F.status)}.</b> ${E(F.reason||'')}</div>`:''}
    <div class="tc-tabs">${chip('','All',tot)}${TC_STATES.map(([k,t])=>chip(k,t,n(k))).join('')}</div>
    <div class="tc-fbar">${sel('sector','Sector')}${sel('setup','Set-up')}${sel('source','Source list')}${sel('vote','Committee')}${on?'<button type="button" class="tc-btn" data-tc="fclear">Clear filters</button>':''}<span class="small mute" id="tc-fcount">Showing ${R.length} of ${all.length}</span></div>

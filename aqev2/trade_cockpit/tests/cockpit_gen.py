@@ -189,7 +189,8 @@ def status():
     blk = B.build(NOW, ph, el, None, doc, {"status": "OK"}, {"names": []}, quotes, {"ALKS": daily, "DIS": daily}, bars_of, {}, sig,
                   {"items": [{"at": "2026-12-18T22:36+08:00", "kind": "go", "text": "BB through the flag line 11.79 (09:35 ET)."}]}, {"items": [{"t": "NVDA", "name": "Nvidia"}]}, [], None, adr, facts=FACTS, weather=WT.build(T.BOOK, T.ITEMS, T.LMB, {"word": "neutral", "live": True}, "open", "Sat 19 Dec 00:31 SGT", "2026-12-18", None, T.LEAD))
     st = {"version": 1, "status": "OK", "checked_at": blk["at"], "checked_at_iso": NOW.astimezone(timezone.utc).isoformat(), "session_date": "2026-12-18", "phase": "open", "items": {},
-          "pushes": {"items": [], "new": [], "by_kind": {}}, "signals": sig, "cockpit": blk}
+          "execution_list": {"names": [{"ticker": n["ticker"]} for n in el["names"]]},
+          "pushes": {"session_date": "2026-12-18", "items": [{"id": "sig-BB", "kind": "go", "at": "2026-12-18T22:36+08:00", "text": "BB through the flag line 11.79 (09:35 ET).", "ticker": "BB", "new": True}], "new": [], "by_kind": {}}, "signals": sig, "cockpit": blk}
     bb = blk["focus"]["groups"][0]["names"][0]
     day = [s for s in bb["stops"] if s["key"] == "day"][0]
     exp = {"ticker": "BB", "price": bb["price"], "day_low": day["price"], "budget": blk["risk"]["budget"],
