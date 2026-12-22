@@ -39,12 +39,12 @@ import json
 import re
 from pathlib import Path
 
-import setups as SU
+import buy_range as BR  # (never import setups here: the live monitor loads this file on GitHub, where there is no numpy)
 
 SOURCE = ("aqev2/PROCESS.md section 1; his Execution List (PB 22, 220), set-ups (Entry Scanner graders), no-buy list (PB 976-987); "
           "committee picks (PM, 21 Dec 2026)")
-PAST_WINDOW = SU.MB_PAST_LOOKBACK   # desk default (ours, 10 sessions): his text gives no window for "triggered and still in the buy range"
-PAST_BUY_PCT = SU.MB_PAST_BUY_PCT   # PB 979: more than 5% past the buy point is a no-buy
+PAST_WINDOW = BR.MB_PAST_LOOKBACK   # desk default (ours, 10 sessions): his text gives no window for "triggered and still in the buy range"
+PAST_BUY_PCT = BR.MB_PAST_BUY_PCT   # PB 979: more than 5% past the buy point is a no-buy
 PREVIEW_RE = re.compile(r"daily ranges stretched above its 50-day|% past the buy point \d")   # checked at the entry (PB 979, 986)
 WEATHER_RE = re.compile(r"(the )?market (reads )?risk[- ]off", re.I)                     # never a block (PM ruled 19 Dec)
 STRETCH_CHECK = "Not stretched"   # his MB checklist's PB 979 line (read at the close on the 50-day: checked at the entry instead)

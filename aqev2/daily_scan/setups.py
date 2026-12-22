@@ -554,15 +554,14 @@ MB_BASE_LOOKBACK = 130        # ours, 18 Dec fix: how far back a base's top may 
                               # length for a momentum breakout base ("A strong stock rests in a base, then clears the top of
                               # it", PB 406), so the reading is long enough not to miss a long base (BB: 13 Jul to 27 Nov).
                               # Was 25 sessions, which made BB's 5-month base invisible.
-MB_PAST_LOOKBACK = 10         # ours: after a base's line is crossed, how many sessions the grade keeps naming that base
-                              # (PAST_PIVOT) instead of reading nothing. 18 Dec fix: BB read "no base" on the days it broke out.
+from buy_range import MB_PAST_BUY_PCT, MB_PAST_LOOKBACK  # noqa: E402  (buy_range.py: plain Python, shared with the live monitor)
+# MB_PAST_LOOKBACK: past the line the grade keeps naming the base (PAST_PIVOT) instead of reading nothing. 18 Dec fix: BB read "no base" on the days it broke out.
 MB_NARROW_MIN = 3             # MB 60 "Tightening series - >=3 visibly narrow-range days pre-trigger"; PB 436
 MB_TRIGGER_RANGE_PCT = 4.0    # MB 69 "Day-1 range expansion >=4%"; PB 436 "the range expands 4% or more"
 MB_TRIGGER_BIGGER_THAN = 5    # MB 69 "bar visibly bigger than last 5-10" (the shorter count, 5)
 MB_MAX_UP_DAYS = 2            # MB 70 "<=2 up-days before the trigger (not buying day 3)"
 MB_CLOSE_TOP = 0.70           # MB 71 "Closed >=70% of the day's range"; PB 436 "the close lands in the top 30%"
 MB_STRETCH_ATR = 4.0          # PB 979 no-buy: "4 or more daily ranges above the 50-day"
-MB_PAST_BUY_PCT = 5.0         # PB 979 no-buy: "or more than 5% past the buy point"
 MB_STOP_MAX_ATR = 1.0         # PB 985 no-buy: "The stop is more than one daily range away"; PB 388 "At 100%, I skip"
 MB_LOD_BEST_ATR = 0.65        # PB 388 "I want it under 60-70% when I buy, for the best results" (a reading)
 MB_HL_BARS = 3                # the OLD higher-lows reading (variant "last3"): the last 3 sessions' lows each higher than the
