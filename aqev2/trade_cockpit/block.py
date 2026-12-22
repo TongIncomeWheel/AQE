@@ -22,6 +22,8 @@ from . import paperbook as PB
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "triggers"))
 import paper as P  # noqa: E402  (entry_session: the US session a paper trade belongs to)
+import review as RV  # noqa: E402  (the live sector rule's numbers)
+import stages as SG  # noqa: E402  (THE desk's one money rule)
 
 PHASE = {"phase": "A", "broker": "the pretend broker (the paper book)", "live_orders": False,
          "not_built": ["live orders", "any broker connection", "shorting on the page (the engine and its tests carry both sides)",
@@ -112,6 +114,67 @@ SECTOR_WORDS = {"Healthcare": "Health Care", "Financial Services": "Financials",
                 "Consumer Cyclical": "Consumer Discretionary", "Consumer Defensive": "Consumer Staples"}
 
 
+MONEY_WORDS = {"with": "With the money", "arriving": "Money arriving today", "leaving": "Money leaving today", "not": "Not where the money is"}
+
+
+def load_money(dist: Path) -> dict | None:
+    """What the money rule needs, as the last close left it: the sector table, each stock's sector fund and its themes (stages.context: the
+    same inputs the Execution List was built with, so the Cockpit can never give a name a second answer). None = not readable, said LOUD."""
+    try:
+        return SG.context(Path(dist))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def money_of(tk: str, ctx: dict | None, live: dict | None) -> dict:
+    """Is this name where the money is? -> {side, word, line, today, etf, sector, rank_5d, rank_now}. The close is stages.money_for, the rule that puts a
+    name on the list; `live` = {ETF: this check's sector row} turns it with the desk's live rule: a sector in the bottom 3 of 11 today and a
+    point or more behind the S&P is leaving; one in the top 3 and ahead of the S&P is arriving. Not read = side None and the reason."""
+    mt = (ctx or {}).get("money") or {}
+    sec = ((ctx or {}).get("sector_of") or {}).get(tk) or {}
+    etf = sec.get("etf")
+    th = ((ctx or {}).get("themes_of") or {}).get(tk) or []
+    out = {"side": None, "word": "Not read", "line": None, "today": None, "etf": etf, "sector": sec.get("sector"), "rank_5d": None, "rank_now": None}
+    if mt.get("status") != "OK":
+        return {**out, "line": f"the money read is missing ({mt.get('reason') or 'Where the money is was not on the desk at this check'})"}
+    if not etf and not any(t in set(mt.get("lead_themes") or []) for t in th):
+        return {**out, "word": "Sector not known", "line": "the desk has no sector for this stock"}
+    m = SG.money_for(etf, th, mt)
+    r = (mt.get("etfs") or {}).get(etf) or {}
+    out.update(side="with" if m["ok"] else "not", line=re.sub(r"^Money: ", "", m["line"]), rank_5d=r.get("rank_5d"))
+    lv = (live or {}).get(etf) or {}
+    rk, vs = lv.get("rank"), lv.get("vs_spy_pts")
+    if rk is not None:
+        out["rank_now"] = rk
+        out["today"] = f"{SG._ord(rk)} of 11 now" + (f", {abs(vs):.1f} points {'ahead of' if vs >= 0 else 'behind'} the S&P" if vs is not None else "")
+        if vs is not None:
+            if m["ok"] and rk > 11 - RV.SECTOR_LIVE_LOW and vs <= -RV.SECTOR_LAG_PTS:
+                out["side"] = "leaving"
+            elif not m["ok"] and rk <= SG.LIVE_TOP and vs > 0:
+                out["side"] = "arriving"
+    out["word"] = MONEY_WORDS[out["side"]]
+    return out
+
+
+def money_strip(ctx: dict | None, sectors: list, groups: list) -> dict:
+    """The one line above the watchlist: which sectors and themes lead, which are moving up or fading, and how the list and the book line up."""
+    mt = (ctx or {}).get("money") or {}
+    if mt.get("status") != "OK":
+        return {"status": "MISSING", "reason": mt.get("reason") or "Where the money is was not on the desk at this check", "leaders": [], "themes": [], "fading": [], "list": None, "held": None}
+    now = {r.get("etf"): r.get("rank") for r in sectors or []}
+    rows = sorted(({"etf": e, **{k: v.get(k) for k in ("name", "rank_5d", "rotation", "short_lead")}, "rank_now": now.get(e)} for e, v in (mt.get("etfs") or {}).items()),
+                  key=lambda r: r["rank_5d"] or 99)
+
+    def tally(key):
+        ns = [n for g in groups if g["key"] == key for n in g["names"]]
+        by: dict = {}
+        for n in ns:
+            by.setdefault((n.get("money") or {}).get("side") or "unknown", []).append(n["ticker"])
+        return {"n": len(ns), "by": by}
+    return {"status": "OK", "reason": None, "as_of": mt.get("as_of"), "leaders": [r for r in rows if r["short_lead"]], "themes": mt.get("lead_themes") or [],
+            "fading": [r["name"] for r in rows if r["rotation"] == "fading"], "list": tally("list"), "held": tally("held")}
+
+
 def _stop_hit(sig: dict, bars: list | None) -> str | None:
     """When a finished 5-minute candle AFTER the GO first traded at or under the GO's own stop (None = it has not): a stopped GO must not
     read as a live one on the watchlist."""
@@ -172,7 +235,7 @@ def _levels(n: dict) -> list:
 def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_doc: dict | None, paper_info: dict, held_book: dict | None,
           quotes: dict, daily: dict, bars: dict, pre_bars: dict, signals: dict | None, pushes: dict | None, shortlist: dict | None,
           real_positions: list | None, prev: dict | None, adr: dict | None = None, cfg: dict | None = None, root: Path | None = None,
-          facts: dict | None = None, weather: dict | None = None) -> dict:
+          facts: dict | None = None, weather: dict | None = None, money: dict | None = None) -> dict:
     """quotes = {ticker: {price, date, prev_close, at_iso, from}} (the monitor's own read of the held names; None = no price);
     daily = {ticker: finished daily bars [{d, h, l, c}]}; bars / pre_bars = {ticker: this session's FINISHED regular / pre-market
     5-minute bars}; adr = {ticker: {pct, as_of}} read once a session for the names with no daily bars in hand; prev = the last block."""
@@ -292,7 +355,19 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
     facts = facts or {}
     entry_of = {n["ticker"]: n for n in (el or {}).get("names") or []}
     tracked = {x.get("t") for x in (shortlist or {}).get("items") or []}
-    tags = lambda tk, held_from=None: _tags(tk, entry_of.get(tk), facts.get(tk), tk in tracked, held_from)   # noqa: E731
+    sec_rows = (((weather or {}).get("sectors") or {}).get("rows")) or []
+    live_sec = {x.get("etf"): x for x in sec_rows}
+
+    def tags(tk, held_from=None):
+        t = _tags(tk, entry_of.get(tk), facts.get(tk), tk in tracked, held_from)
+        m = money_of(tk, money, live_sec)
+        t["sector"] = t["sector"] or SECTOR_WORDS.get(m["sector"], m["sector"])
+        return {**t, "money": m}
+
+    def on_list(tk):
+        """A name you hold that is on tonight's list too: its set-up, so the position shows the same case the list makes."""
+        s = (entry_of.get(tk) or {}).get("setup") or {}
+        return {"setup": s.get("name"), "setup_status": s.get("status")} if s.get("name") else {}
     fstat, fwhy = "OK", None
     if el is None:
         fstat, fwhy = "MISSING", f"tonight's Execution List is not on the desk ({el_why or 'not built'}): the focus list shows only what you hold, the index funds and your shortlist"
@@ -317,12 +392,12 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
     hold = {"key": "held", "label": "You hold", "note": "the paper book, then the journal's real positions (read only)", "names": []}
     for tk, lots in sorted(by_tk.items()):
         seen.add(tk)
-        hold["names"].append(focus_name(tk, ses, now, src(tk), {"name": (entry_of.get(tk) or facts.get(tk) or {}).get("name"), **tags(tk, "Paper book"), "held": {"book": "paper", "shares": sum(float(x["shares"]) for x in lots)}, "levels": [], "go": []}))
+        hold["names"].append(focus_name(tk, ses, now, src(tk), {"name": (entry_of.get(tk) or facts.get(tk) or {}).get("name"), **tags(tk, "Paper book"), **on_list(tk), "held": {"book": "paper", "shares": sum(float(x["shares"]) for x in lots)}, "levels": [], "go": []}))
     for p in real_positions or []:
         tk = p.get("ticker")
         if tk and tk not in seen:
             seen.add(tk)
-            hold["names"].append(focus_name(tk, ses, now, src(tk), {"name": (entry_of.get(tk) or facts.get(tk) or {}).get("name"), **tags(tk, "Trade journal"), "held": {"book": "real", "shares": p.get("shares")}, "levels": [], "go": []}))
+            hold["names"].append(focus_name(tk, ses, now, src(tk), {"name": (entry_of.get(tk) or facts.get(tk) or {}).get("name"), **tags(tk, "Trade journal"), **on_list(tk), "held": {"book": "real", "shares": p.get("shares")}, "levels": [], "go": []}))
     if hold["names"]:
         groups.append(hold)
     idx = {"key": "index", "label": "Index funds", "note": "the market today", "names": []}
@@ -337,6 +412,15 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
                                   "prev_close": None, "change_pct": None, "adr_pct": None, "stops": [], "levels": [], "go": [], "tracking": True} for x in sl]})
     elif shortlist is None:
         groups.append({"key": "tracking", "label": "Tracking (your shortlist)", "note": "the shortlist file is not on the desk at this check", "names": []})
+    out["money"] = money_strip(money, sec_rows, groups)
+    if out["money"]["status"] != "OK":
+        loud.append(f"Where the money is: {out['money']['reason']}")
+    # one thread per position: the case it was bought on (kept on the trade), beside the same reads today
+    held_row = {n["ticker"]: n for n in hold["names"]}
+    for r in rows:
+        n = held_row.get(r["ticker"]) or {}
+        r["thread"] = {"entry": next((x["thread"] for x in by_tk[r["ticker"]] if x.get("thread")), None),
+                       "now": {"money": n.get("money"), "vote": n.get("vote"), "setup": n.get("setup")}}
     missing = [n["ticker"] for g in groups if g["key"] != "tracking" for n in g["names"] if n.get("price") is None]
     if missing:
         fstat = "PARTIAL" if fstat == "OK" else fstat
