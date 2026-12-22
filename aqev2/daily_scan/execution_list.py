@@ -110,6 +110,8 @@ def setup_read(r: dict) -> dict | None:
     st, buy = r.get("setup_status"), _f(r.get("pivot"))
     if not r.get("setup") or not buy:
         return None
+    if st == "READY" and close and close > buy * (1 + PAST_BUY_PCT / 100):
+        return None   # "waiting" on a line the price left behind (22 Dec: LSCC, 190.08 on a 127.74 weekly line) is past the buy point, PB 979
     if st == "READY":
         return {"name": r["setup"], "status": "READY", "buy": round(buy, 2), "why": f"{r['setup']} reads complete and waiting on its grader"}
     if st == "TRIGGERED" and close and close <= buy * (1 + PAST_BUY_PCT / 100):
@@ -371,11 +373,19 @@ def build(rows: list[dict], session: str, money_of, levels_of, reads_of=None, he
 def premarket_state(x: dict, q: float | None) -> tuple[str, str]:
     """One listed name against its premarket price. -> (state, line). States: confirmed (at or through the line, not more than 5% past it),
     not yet (under the line), gapped past 5% (more than 5% past the line: skip, PB 979), under the skip floor (more than one daily range under
-    the line: a trigger-day low there puts the stop too far away, PB 985), not read (LOUD)."""
+    the line: a trigger-day low there puts the stop too far away, PB 985), not read (LOUD). A name that was more than 5% past at the last close
+    did not gap: already past. An Undercut and rally has no line to break: its trigger is a dip under a support and back, so it is waiting."""
+    sup = [b for b in x.get("supports") or [] if _f(b.get("level"))]
+    if q is not None and x.get("tactics") == ["take-back"] and not x.get("buy") and sup:
+        s = min(sup, key=lambda b: abs(b["level"] - q))
+        return "waiting for the take-back", (f"{q:.2f} premarket; " + (f"needs a dip under {s['name']} {s['level']:.2f}, then a close back above it" if s["level"] <= q
+                                             else f"already under {s['name']} {s['level']:.2f}: needs a close back above it"))
     trig, fl = x.get("line") or x.get("trigger"), x.get("skip_floor")
     lim = x.get("past_buy_limit") or (round(trig * (1 + PAST_BUY_PCT / 100), 2) if trig else None)
     if q is None or trig is None:
         return "not read", "no premarket price read: check by hand"
+    if lim is not None and q > lim and (_f(x.get("close")) or 0) > lim:
+        return "already past", f"{q:.2f} premarket, and already more than 5% past the line {trig:.2f} at the last close: skip (PB 979)"
     if lim is not None and q > lim:
         return "gapped past 5%", f"{q:.2f} premarket, more than 5% past the line {trig:.2f}: skip (PB 979)"
     if q >= trig:
@@ -391,7 +401,7 @@ def premarket_confirm(exec_list: dict, quotes: dict[str, float | None]) -> list[
     for x in exec_list.get("names") or []:
         st, line = premarket_state(x, quotes.get(x["ticker"]))
         out.append({"ticker": x["ticker"], "state": st, "line": f"{x['ticker']}: {line}.", "premarket": quotes.get(x["ticker"])})
-    order = {"confirmed": 0, "not yet": 1, "gapped past 5%": 2, "under the skip floor": 3, "not read": 4}
+    order = {"confirmed": 0, "not yet": 1, "waiting for the take-back": 2, "gapped past 5%": 3, "already past": 4, "under the skip floor": 5, "not read": 6}
     return sorted(out, key=lambda y: (order[y["state"]], y["ticker"]))
 
 

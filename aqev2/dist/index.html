@@ -329,11 +329,14 @@ body.tc-on .wrap{max-width:none;padding:0 14px}
 .tc-flist th{padding:4px 6px 6px}.tc-flist th button{font:inherit;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer;min-height:24px}.tc-flist th[aria-sort] button{color:var(--goldb);font-weight:700}
 .tc-flist td small{display:block;font-size:11px;color:var(--mute);line-height:1.3}
 .tc-w{cursor:pointer}.tc-w:hover td{background:var(--hi)}.tc-w.sel td{background:var(--goldd)}.tc-w.sel td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
-.tc-w .tk{font:700 13.5px var(--font);color:inherit;background:none;border:0;padding:0;min-height:0;cursor:pointer;text-align:left}
+.tc-w .tk,#tc-pos .tk{font:700 13.5px var(--font);color:inherit;background:none;border:0;padding:0;min-height:0;cursor:pointer;text-align:left}
 .tc-fbar{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:flex-end;margin:8px 0}
 .tc-fbar label{flex:1 1 130px;max-width:190px;display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--mute)}.tc-fbar select{min-height:34px;width:100%;font-size:13px;padding:4px 8px}
 .tc-pill{display:inline-block;font:700 10.5px var(--font);border-radius:999px;padding:1px 8px;white-space:nowrap;border:1px solid var(--border);color:var(--mute)}
 .tc-pill.tc-go{margin:0;vertical-align:0}.tc-pill.stopped.tc-go{background:transparent}.tc-pill.go{background:var(--g);border-color:var(--g);color:#06210f}.tc-pill.stopped{border-color:var(--red);color:var(--rfg)}.tc-pill.watch{border-color:var(--gold);color:var(--goldb)}.tc-pill.held{border-color:var(--purple);color:var(--purple)}
+.tc-pill.m-with,.tc-pill.m-arriving{border-color:var(--g);color:var(--gfg)}.tc-pill.m-leaving{border-color:var(--gold);color:var(--goldb)}.tc-pill.m-not{border-color:var(--red);color:var(--rfg)}
+.tc-th{margin:8px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;font-size:12.5px;border-top:1px solid var(--border);padding-top:7px}.tc-th dt{color:var(--mute)}.tc-th dd{margin:0;min-width:0}
+.tc-ms{border:1px solid var(--border);border-radius:8px;padding:7px 10px;margin:0 0 8px;font-size:12.5px;line-height:1.5}
 .tc-pill.good{border-color:var(--g);color:var(--gfg)}.tc-pill.bad{border-color:var(--red);color:var(--rfg)}
 .tc-mk tr.tc-turn td{background:var(--hi)}.tc-mk td{font-size:12.5px}.tc-mk td small{display:block;font-size:11px;color:var(--mute);line-height:1.3}
 .tc-mk .grp td{font:600 11px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding-top:12px}
@@ -3391,7 +3394,7 @@ const PR_SGT=iso=>{if(!iso)return'–';const d=new Date(iso);return isNaN(d)?E(i
 function prListHtml(){const{L,S,pm}=prList();
   if(!L||!['OK','PARTIAL'].includes(L.status))return`<div class="warn" style="margin:6px 0"><b>No Execution List tonight.</b> ${E((L&&L.reason)||(S&&S.reason)||'The trigger book carries no Execution List: the build after the close did not write it.')} Nothing is watched until it is rebuilt; the monitor pushes an alarm.</div>`;
   const his=L.names||[],lv=a=>(a||[]).map(x=>`${E(x.name)} <b>${trNum(x.level)}</b>`).join('<br>')||'<span class="mute">none</span>';
-  const pmc=n=>{const p=pm[n.ticker];if(!p)return'<span class="mute">read from 08:00 New York (21:00 SGT)</span>';const c=p.state==='confirmed'?'var(--green,#2e7d32)':p.state==='not yet'?'':p.state==='not read'?'var(--o,#e08a00)':'var(--red)';return`<b style="color:${c}">${E(p.state)}</b><div class="small">${E(p.line||'')}</div>`};
+  const pmc=n=>{const p=pm[n.ticker];if(!p)return'<span class="mute">read from 08:00 New York (21:00 SGT)</span>';const c=p.state==='confirmed'?'var(--green,#2e7d32)':p.state==='not yet'||p.state==='waiting for the take-back'?'':p.state==='not read'?'var(--o,#e08a00)':'var(--red)';return`<b style="color:${c}">${E(p.state)}</b><div class="small">${E(p.line||'')}</div>`};
   const rd=n=>{const r=n.reads||{};return[r.weather?'Weather at the '+PR_DAY(L.session)+' close: '+r.weather:'',r.committee?'Committee: '+r.committee:'',r.daily_scan,r.trendscan,r.liquidity?'Liquidity: '+r.liquidity:''].filter(Boolean).map(E).join('<br>')};
   const isPick=n=>n.source==='Committee pick',cp=n=>n.committee_pick||null;
   const srcCell=n=>isPick(n)?`<b style="color:var(--o,#e08a00)">${E(cp(n)?cp(n).text:'Committee pick')}</b><div>not on the list by his rules</div>`:`<b>His rules</b>${cp(n)?`<div>also a ${E(String(cp(n).text||'').replace(/^C/,'c'))}</div>`:''}`;
@@ -4156,7 +4159,7 @@ function tcPaperEnter(doc,t){doc=tcClone(doc);doc.trades=doc.trades||[];
   const u=v=>v==null?null:v;
   doc.trades.push({id:k,ticker:tk,side:'long',shares:sh,entry:en,entered_at:u(t.at_words),entered_at_iso:u(t.at_iso),stop:st,initial_stop:st,stop_shares:sh,initial_shares:sh,stop_on:'trade',
     stop_source:u(t.stop_source),shares_seen:u(t.shares_seen),buy_point:u(t.buy_point),target:null,first_overhead:null,levels_from:null,size_note:u(t.size_note),status:'open',exit:null,exit_at:null,
-    exit_at_iso:null,exit_reason:null,from:TC_FROM,cockpit:true,entry_kind:u(t.kind),price_at_iso:u(t.price_at_iso),review_id:u(t.review_id),add_to:held.length?held[0].id:null});
+    exit_at_iso:null,exit_reason:null,from:TC_FROM,cockpit:true,entry_kind:u(t.kind),price_at_iso:u(t.price_at_iso),review_id:u(t.review_id),add_to:held.length?held[0].id:null,...(t.thread?{thread:t.thread}:{})});
   tcLog(doc,u(t.at_iso),held.length?'Add':'Buy',tk,k,`${held.length?'Added':'Bought'} on paper: ${tcG(sh)} ${tk} at ${en.toFixed(2)}, stop ${st.toFixed(2)} (${t.stop_source||'no source given'}).`);
   return doc}
 function tcPaperTrim(doc,tk,pct,px,at,words,pcts){
@@ -4358,12 +4361,41 @@ function tcNeeds(n){if(n.tracking||n.held)return{txt:'',d:null};const px=n.price
   if(tac.includes('break'))L.filter(l=>l.kind==='break'&&l.level>px).forEach(l=>add(l,`5-minute close above ${trNum(l.level)}`));
   if(tac.includes('take-back'))L.filter(l=>l.kind==='support').forEach(l=>add(l,l.level<=px?`dip under ${trNum(l.level)}, then back above it`:`5-minute close back above ${trNum(l.level)}`));
   c.sort((x,y)=>x.d-y.d);return c[0]||{txt:L.length?'already above every level on the list':'no level on the list',d:null}}
+/* where the money is: one answer per name (block.money_of: the rule that puts a name on the list, turned by today's sector ranks) */
+const TC_MO=['With the money','Money arriving today','Money leaving today','Not where the money is','Sector not known','Not read'];
+const tcMoOf=n=>(n.money&&n.money.word)||'Not read';
+const tcMoPill=m=>`<span class="tc-pill ${m&&m.side?'m-'+m.side:''}">${E((m&&m.word)||'Money not read')}</span>`;
+const tcMoRank=m=>m&&m.rank_5d!=null?`${trOrd(m.rank_5d)} over 5 days${m.rank_now!=null?`, ${trOrd(m.rank_now)} now`:''}`:'';
+const tcAnd=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+function tcMoneyStrip(b){const M=b.money;if(!M)return'<div class="tc-ms mute" id="tc-ms">Where the money is: not in the last check. It fills in at the next one.</div>';
+  if(M.status!=='OK')return`<div class="warn" id="tc-ms" style="margin:0 0 8px"><b>MISSING.</b> Where the money is: ${E(M.reason||'not read')}.</div>`;
+  const nm=x=>`<b>${E(x.name)}</b>${x.rank_now!=null?` (${trOrd(x.rank_now)} now)`:''}`,g=(T,k)=>(T.by[k]||[]);
+  const L=M.list,H=M.held,lw=g(L,'with').length+g(L,'arriving').length,hn=g(H,'not').concat(g(H,'leaving')),hw=g(H,'with').length+g(H,'arriving').length,un=g(L,'unknown').concat(g(H,'unknown'));
+  return`<div class="tc-ms" id="tc-ms"><b>Where the money is.</b> Leading over 5 days: ${tcAnd(M.leaders.map(nm))}.${M.fading.length?` Fading: ${E(tcAnd(M.fading))}.`:''}${M.themes.length?` <span class="mute">Leading themes: ${E(tcAnd(M.themes))}.</span>`:''}<br>
+   ${L.n?`${lw} of ${L.n} names on the list are with it. `:''}${H.n?`<b class="${hn.length>hw?'tc-dn':''}">${hw} of ${H.n} positions you hold are with it</b>${hn.length?`; outside it: ${E(hn.join(', '))}`:''}.`:''}${un.length?` <span class="mute">Not known: ${E(un.join(', '))}.</span>`:''}</div>`}
+const tcCaseDay=c=>c&&c.session?` (${new Date(c.session+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})} read)`:'';
+/* the one thread for a name, in the desk's own order: money, set-up, committee, trigger, position */
+function tcThread(tk,n){const bk=tcBook(),row=bk.rows.find(x=>x.ticker===tk),th=(row&&row.block&&row.block.thread)||{},lot=((bk.by[tk]||[]).find(x=>x.thread)||{}).thread||th.entry,m=n.money,nd=tcNeeds(n),go=n.go||[],lg=go[go.length-1];
+  const was=x=>`<div class="mute">Bought on${tcCaseDay(lot)}: ${x}</div>`,out=[];
+  out.push(['Money',`${tcMoPill(m)} ${E((m&&m.line)||'')}${m&&m.today?`; ${E(m.today)}`:''}${lot&&lot.money&&lot.money.line?was(E(String(lot.money.line).replace(/^Money: /,''))):''}`]);
+  out.push(['Set-up',`${n.setup?`${E(n.setup)}${n.setup_status?` (${E(String(n.setup_status).toLowerCase())})`:''}`:'none on tonight’s list'}${lot&&lot.setup?was(E(lot.setup)):''}`]);
+  out.push(['Committee',`${E(tcVoteTxt(n.vote))}${lot&&lot.vote?was(E(tcVoteTxt(lot.vote)+(lot.vote.who?` (${lot.vote.who})`:''))):''}`]);
+  out.push(['Trigger',`${lg?`GO ${E(tcWhenT(lg.at))} at ${trNum(lg.price)}, stop ${trNum(lg.stop)}`:n.held?(lot&&lot.trigger?'':'not recorded when bought'):n.tracking?'not armed: on your shortlist only':`waiting: ${E(nd.txt)}${nd.d!=null?` (${E(nd.name)}, ${nd.d.toFixed(1)}% away)`:''}`}${lot&&lot.trigger?was(E(lot.trigger)):''}`]);
+  out.push(['Position',row?`${tcSh(row.shares)} shares from ${trNum(row.entry)}, ${row.stop!=null?`stop ${trNum(row.stop)}`:'<b class="tc-dn">no single stop</b>'}, ${row.r!=null?`<b>${(row.r>0?'+':'')+row.r.toFixed(2)}R</b>`:'R not known'}`:n.held?'held in your real book (journal)':'none yet: the ticket below sizes it']);
+  return`<dl class="tc-th" id="tc-th">${out.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`}
+/* the same thread in one line, under each open position */
+function tcPosThread(r){const bp=r.block,t=(bp&&bp.thread)||{},n=t.now||{},e=(((tcBook().by[r.ticker]||[]).find(x=>x.thread)||{}).thread)||t.entry;if(!bp)return'<span class="mute">Money and committee: read at the next check.</span>';
+  const side=m=>(m&&m.sector?`${m.sector}${tcMoRank(m)?' '+tcMoRank(m):''}`:'');
+  return`<span id="tc-pt-${E(r.ticker)}">${tcMoPill(n.money)} <b>Today:</b> ${E([side(n.money),n.setup?`on tonight’s list (${n.setup})`:'',`committee: ${tcVoteTxt(n.vote)}`].filter(Boolean).join('; '))}. <span class="mute"><b>Bought on${tcCaseDay(e)}:</b> ${e?E([e.setup,e.vote?`committee ${tcVoteTxt(e.vote)}`:'',e.money&&e.money.line?String(e.money.line).replace(/^Money: /,'').split(':')[0]:'',e.trigger].filter(Boolean).join('; '))+'.':'the case was not kept when this trade was written.'}</span></span>`}
+/* what a new paper trade keeps of its case */
+const tcCase=(n,ses)=>{const go=n.go||[],g=go[go.length-1];return{session:ses||null,money:n.money&&n.money.line?{side:n.money.side,line:n.money.line+(n.money.today?`; ${n.money.today}`:'')}:null,setup:n.setup||null,vote:n.vote||null,trigger:g?String(g.text||'').slice(0,160):'bought with no GO'}};
 function tcWatchRows(b){const out=[];b.focus.groups.forEach(g=>{if(g.key==='index')return;g.names.forEach(n=>{const st=tcStateOf(n,g),nd=tcNeeds(n);
-  out.push({n,st,sector:n.sector||'Not known',setup:n.setup||(st==='held'?'Held position':'No set-up on the list'),sources:n.sources&&n.sources.length?n.sources:['Not known'],vote:tcVoteOf(n),nd})})});return out}
-const TC_FK={state:r=>[r.st],sector:r=>[r.sector],setup:r=>[r.setup],source:r=>r.sources,vote:r=>[r.vote]};
+  out.push({n,st,sector:n.sector||'Not known',setup:n.setup||(st==='held'?'Held position':'No set-up on the list'),sources:n.sources&&n.sources.length?n.sources:['Not known'],vote:tcVoteOf(n),money:tcMoOf(n),nd})})});return out}
+const TC_FK={state:r=>[r.st],sector:r=>[r.sector],setup:r=>[r.setup],source:r=>r.sources,vote:r=>[r.vote],money:r=>[r.money]};
 const tcPass=(r,f,skip)=>Object.keys(TC_FK).every(k=>k===skip||!f[k]||TC_FK[k](r).includes(f[k]));
 const TC_VO=['Advance','Hold','Skip','Not reviewed'];
 const TC_SORT={ticker:r=>r.n.ticker,state:r=>TC_STATES.findIndex(x=>x[0]===r.st),change:r=>r.n.change_pct==null?null:-r.n.change_pct,needs:r=>r.nd.d,setup:r=>r.setup,sector:r=>r.sector,source:r=>r.sources.join(', '),
+  money:r=>TC_MO.indexOf(r.money)*100+((r.n.money&&(r.n.money.rank_now||r.n.money.rank_5d))||50),
   vote:r=>TC_VO.indexOf(r.vote)*100-((r.n.vote&&r.n.vote.advance)||0)};
 function tcSortRows(R,f){const k=TC_SORT[f.sort]||TC_SORT.state,cmp=(x,y)=>typeof x==='string'?x.localeCompare(y):x-y;
   return R.slice().sort((a,b)=>{const x=k(a),y=k(b);if(x==null||y==null){if(x!=null)return-1;if(y!=null)return 1}else{const c=cmp(x,y);if(c)return f.desc?-c:c}
@@ -4390,7 +4422,7 @@ function tcWatch(b){const F=b.focus,f=TC.f,all=tcWatchRows(b),R=tcSortRows(all.f
   const n=st=>all.filter(r=>r.st===st&&tcPass(r,f,'state')).length,tot=all.filter(r=>tcPass(r,f,'state')).length;
   const chip=(k,t,c)=>`<button type="button" class="tc-tab${f.state===k?' sel':''}" data-tc="fstate" data-v="${k}" aria-pressed="${f.state===k}">${t} (${c})</button>`;
   const sel=(k,lab)=>{const cnt={};all.forEach(r=>{if(tcPass(r,f,k))TC_FK[k](r).forEach(v=>{cnt[v]=(cnt[v]||0)+1})});if(f[k]&&!cnt[f[k]])cnt[f[k]]=0;
-    const ks=Object.keys(cnt).sort(k==='vote'?(x,y)=>TC_VO.indexOf(x)-TC_VO.indexOf(y):undefined);
+    const ks=Object.keys(cnt).sort(k==='vote'?(x,y)=>TC_VO.indexOf(x)-TC_VO.indexOf(y):k==='money'?(x,y)=>TC_MO.indexOf(x)-TC_MO.indexOf(y):undefined);
     return`<label>${lab}<select data-tcf="${k}"><option value="">All</option>${ks.map(v=>`<option value="${E(v)}"${f[k]===v?' selected':''}>${E(v)} (${cnt[v]})</option>`).join('')}</select></label>`};
   const th=(k,t,c)=>`<th${c?' class="num"':''}${f.sort===k?` aria-sort="${f.desc?'descending':'ascending'}"`:''}><button type="button" data-tc="fsort" data-v="${k}">${t}${f.sort===k?(f.desc?' ▼':' ▲'):''}</button></th>`;
   const row=r=>{const x=r.n,go=(x.go||[]),live=go.filter(g=>!g.stop_hit_iso),last=(live.length?live:go)[(live.length?live:go).length-1];
@@ -4400,15 +4432,15 @@ function tcWatch(b){const F=b.focus,f=TC.f,all=tcWatchRows(b),R=tcSortRows(all.f
      <td><button type="button" class="tk" data-tc="pick" data-tk="${E(x.ticker)}">${E(x.ticker)}</button><small>${E(x.name||'')}</small></td>
      <td><span class="tc-pill ${r.st}${last?' tc-go':''}">${TC_STATES.find(s=>s[0]===r.st)[1]}${go.length>1?' ×'+go.length:''}</span></td>
      <td class="num">${x.price==null?(r.st==='track'?'–':`<span style="color:var(--o)">no price for ${E(x.ticker)}</span>`):`<span class="tc-pxv">${trNum(x.price)}</span><small><span class="${tcCls(x.change_pct)}">${tcPct(x.change_pct,2,true)}</span> ${E(hm(x.price_at_iso))}<i class="tc-oldw"> old</i></small>`}</td>
-     <td>${what}</td><td>${E(r.setup)}${x.setup_status&&!last?`<small>${E(String(x.setup_status).toLowerCase())}</small>`:''}</td><td>${E(r.sector)}</td><td>${E(r.sources.join(', '))}</td>
+     <td>${what}</td><td>${E(r.setup)}${x.setup_status&&!last?`<small>${E(String(x.setup_status).toLowerCase())}</small>`:''}</td><td>${tcMoPill(x.money)}<small>${E(tcMoRank(x.money))}</small></td><td>${E(r.sector)}</td><td>${E(r.sources.join(', '))}</td>
      <td>${E(r.vote)}${x.vote&&x.vote.advance!=null&&x.vote.voters?`<small>${x.vote.advance} of ${x.vote.voters} advance</small>`:''}</td></tr>`};
   const on=Object.keys(TC_FK).some(k=>f[k]),pr=all.filter(r=>r.st!=='track'),np=pr.filter(r=>r.n.price!=null).length;
   return`<p class="small" style="margin:0 0 6px"><b>${n('go')} GO, ${n('watch')} on watch, ${n('stopped')?n('stopped')+' stopped after a GO, ':''} ${n('held')} held${n('track')?`, ${n('track')} tracking`:''}.</b> <span class="mute">${np} of ${pr.length} priced, read ${E(tcWhenS(b.at_iso))} SGT. Click a name to size it.</span></p>
-   ${tcSyncHtml(tcSync(b))}
+   ${tcMoneyStrip(b)}${tcSyncHtml(tcSync(b))}
    ${F.status!=='OK'?`<div class="warn" style="margin:6px 0;font-size:12px"><b>${E(F.status)}.</b> ${E(F.reason||'')}</div>`:''}
    <div class="tc-tabs">${chip('','All',tot)}${TC_STATES.map(([k,t])=>chip(k,t,n(k))).join('')}</div>
-   <div class="tc-fbar">${sel('sector','Sector')}${sel('setup','Set-up')}${sel('source','Source list')}${sel('vote','Committee')}${on?'<button type="button" class="tc-btn" data-tc="fclear">Clear filters</button>':''}<span class="small mute" id="tc-fcount">Showing ${R.length} of ${all.length}</span></div>
-   ${R.length?`<div class="tc-flist"><table><thead><tr>${th('ticker','Stock')}${th('state','State')}${th('change','Price',1)}${th('needs','Trigger')}${th('setup','Set-up')}${th('sector','Sector')}${th('source','Source')}${th('vote','Committee')}</tr></thead><tbody>${R.map(row).join('')}</tbody></table></div>`:'<p class="small">No name matches these filters. Clear one to see more.</p>'}`}
+   <div class="tc-fbar">${sel('money','Money')}${sel('sector','Sector')}${sel('setup','Set-up')}${sel('source','Source list')}${sel('vote','Committee')}${on?'<button type="button" class="tc-btn" data-tc="fclear">Clear filters</button>':''}<span class="small mute" id="tc-fcount">Showing ${R.length} of ${all.length}</span></div>
+   ${R.length?`<div class="tc-flist"><table><thead><tr>${th('ticker','Stock')}${th('state','State')}${th('change','Price',1)}${th('needs','Trigger')}${th('setup','Set-up')}${th('money','Money')}${th('sector','Sector')}${th('source','Source')}${th('vote','Committee')}</tr></thead><tbody>${R.map(row).join('')}</tbody></table></div>`:'<p class="small">No name matches these filters. Clear one to see more.</p>'}`}
 /* ---- the market weather: the last close against now ---- */
 function tcMarket(b){const M=b.market;if(!M||M.status==='MISSING'||!(M.rows||[]).length)return`<div class="warn"><b>MISSING.</b> ${E((M&&M.reason)||'This check did not carry the market weather.')}</div>`;
   const day=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}):'',liveH=M.phase==='settle'?'After the close':'Live now';
@@ -4434,7 +4466,7 @@ function tcPos(b,bk){const R=bk.rows,t=bk.totals;
   else head=`${R.length} paper position${R.length===1?' is':'s are'} open: `+(t.missing.length?`open profit is not totalled (no price for ${t.missing.join(', ')}).`:`open profit ${tcUsdS(t.open_pnl_usd)}${t.open_pnl_pct!=null?` (${tcPct(t.open_pnl_pct,2,true)} of the account)`:''}.`)
     +(t.no_limit?` Open risk has no limit: ${t.unstopped.join(', ')} has shares with no stop.`:` If every stop fills you keep ${tcUsdS(t.at_stop_usd)} of it${t.at_stop_pct!=null?` (${tcPct(t.at_stop_pct,2,true)})`:''}.`);
   const tr=r=>{const bp=r.block,same=bp&&bp.stop===r.stop&&bp.shares===r.shares,sug=same&&bp.suggestion?bp.suggestion:null,ref=(bp&&bp.engine_refuses)||[];
-    return`<tr><td><b>${E(r.ticker)}</b><small>${r.days!=null?'day '+r.days:'new'}, long</small></td>
+    return`<tr><td><button type="button" class="tk" data-tc="pick" data-tk="${E(r.ticker)}">${E(r.ticker)}</button><small>${r.days!=null?'day '+r.days:'new'}, long</small></td>
      <td class="num">${tcSh(r.shares)}<small>${r.trimmed_pct}%</small></td>
      <td class="num">${trNum(r.entry)}<small>${r.original_stop!=null?trNum(r.original_stop):'– unknown'}</small></td>
      <td class="num">${r.no_stop?'<b style="color:var(--red)">no stop</b>':r.stop!=null?trNum(r.stop):r.stops.map(s=>trNum(s)).join(' / ')}<small>${r.to_stop_pct!=null?tcPct(r.to_stop_pct,1):'–'}</small></td>
@@ -4443,7 +4475,7 @@ function tcPos(b,bk){const R=bk.rows,t=bk.totals;
      <td class="num"><b>${r.r!=null?(r.r>0?'+':'')+r.r.toFixed(2)+'R':'–'}</b><small>${r.give_back_usd!=null?tcUsd(r.give_back_usd):'–'}</small></td>
      <td class="num">${r.risk_usd!=null?tcUsd(r.risk_usd):'<b style="color:var(--red)">No limit</b>'}<small>${r.risk_r!=null?r.risk_r.toFixed(2)+'R':'–'}, ${tcPct(r.risk_pct)}</small></td>
      <td class="num">${tcUsd(r.exposure_usd)}<small>${tcPct(r.exposure_pct,1)}</small></td></tr>
-     <tr class="tc-sug${sug&&sug.alert?' alert':''}"><td colspan="9"><div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><span>${sug?E(sug.text):E(b.rule_set.label)+': read at the next 5-minute check (this position changed since the last one).'}${ref.map(x=>`<div class="tc-ref">The engine refuses this trade: ${E(x)}</div>`).join('')}</span>
+     <tr class="tc-sug${sug&&sug.alert?' alert':''}"><td colspan="9"><div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><span>${tcPosThread(r)}<br>${sug?E(sug.text):E(b.rule_set.label)+': read at the next 5-minute check (this position changed since the last one).'}${ref.map(x=>`<div class="tc-ref">The engine refuses this trade: ${E(x)}</div>`).join('')}</span>
       <button type="button" class="tc-btn" data-tc="manage" data-tk="${E(r.ticker)}" style="flex:none">${TC.manage===r.ticker?'Managing':'Manage'}</button></div></td></tr>`};
   $('tc-pos').innerHTML=`<h3>Open positions <span class="trp" style="border:1px solid var(--purple);color:var(--purple);vertical-align:2px">PAPER</span></h3><p class="small" style="margin:0 0 6px"><b>${E(head)}</b></p>
    ${R.length?`<div class="scroll"><table><thead><tr><th>Stock<small>session held</small></th><th class="num">Shares<small>% trimmed</small></th><th class="num">Entry<small>original stop</small></th><th class="num">Stop<small>% away</small></th><th class="num">Price<small>read at (SGT) · change today</small></th><th class="num">P&amp;L<small>% of account, $</small></th><th class="num">R<small>give back</small></th><th class="num">Risk<small>R, % of account</small></th><th class="num">Exposure<small>% of account</small></th></tr></thead><tbody>${R.map(tr).join('')}</tbody></table></div>
@@ -4530,7 +4562,7 @@ function tcTicketStatic(){const nm=tcIx()[TC.tk]||{},el=$('tc-t-lv');if(!el)retu
   $('tc-t-name').textContent=[nm.name,nm.setup?`${nm.setup}${nm.setup_status?' ('+String(nm.setup_status).toLowerCase()+')':''}`:nm.groupLabel].filter(Boolean).join(' · ');
   const lv=(nm.levels||[]).map(l=>`<span>${E(l.name)} <b>${trNum(l.level)}</b></span>`).join('');
   const go=(nm.go||[]).map((g,i)=>`<div class="small" style="margin-top:4px;border-left:3px solid var(--g);padding-left:8px"><b>GO</b> ${E(g.text||'')} ${g.stop_hit_iso?`<b class="tc-dn">Stop hit ${E(tcWhenT(g.stop_hit_iso))}.</b> `:''}${g.stop!=null?`<button type="button" class="tc-mini" data-tc="gostop" data-i="${i}">Use this stop (${trNum(g.stop)})</button>`:''}</div>`).join('');
-  el.innerHTML=(lv?`<div class="tc-lv">${lv}</div>`:'')+go}
+  el.innerHTML=tcThread(TC.tk,nm)+(lv?`<div class="tc-lv" style="margin-top:8px">${lv}</div>`:'')+go}
 function tcSet(id,html){const el=$(id);if(el&&el.innerHTML!==html)el.innerHTML=html}
 function tcTicketLive(){const el=$('tc-buy');if(!el||!TC.tk)return;const b=tcB(),ms=Date.now(),c=tcCalc(ms);if(!c)return;
   const p=c.p;
@@ -4573,7 +4605,7 @@ async function tcBuy(){const b=tcB();if(!b||TC.busy||!TC.tk)return;
   TC.busy=true;TC.last[tk]=ms;TC.msg='<p class="small mute" style="margin:6px 0">Writing the paper trade…</p>';tcTicketLive();
   const iso=tcSgtIso(ms),nm=c.nm||{},loss=tcRnd(tcLoss('long',rv.shares,fresh.entry,fresh.stop,c.size.spread,b.fees));
   const t={id:`${tk}-${iso.slice(0,10).replace(/-/g,'')}-${iso.slice(11,16).replace(':','')}`,review_id:seen.id,ticker:tk,shares:rv.shares,entry:fresh.entry,stop:fresh.stop,stop_source:`${c.stopLabel}: ${c.stopSrc}`,shares_seen:seen.shares,
-    at_iso:iso,at_words:trWhen(iso).replace(/,/g,''),kind:TC.kind,price_at_iso:c.p.at_iso,buy_point:nm.buy!=null?nm.buy:null,
+    at_iso:iso,at_words:trWhen(iso).replace(/,/g,''),kind:TC.kind,price_at_iso:c.p.at_iso,buy_point:nm.buy!=null?nm.buy:null,thread:tcCase(nm,b.session_date),
     size_note:`loss if stopped $${tcF2(loss)} with fees and spread (${(loss/b.fund.one_r).toFixed(2)}R of your $${b.fund.one_r.toLocaleString('en-US')}); sized by the Cockpit from a $${tcF2(c.bk.risk.budget)} budget (${c.bk.risk.mode} risk)`};
   try{await ppWrite(d=>tcPaperEnter(d,t),`Cockpit paper trade: ${rv.shares} ${tk} at ${fresh.entry} (stop ${fresh.stop})`);
     TC.msg=tcOk(`Written to your paper book: ${tcSh(rv.shares)} ${E(tk)} at ${trNum(fresh.entry)}, stop ${trNum(fresh.stop)} (${E(c.stopLabel)}). Loss if stopped ${tcUsd(loss,2)}.`)+'<p class="small mute" style="margin:0">The entry and its stop were written together. The monitor reads it at its next 5-minute check.</p>'}

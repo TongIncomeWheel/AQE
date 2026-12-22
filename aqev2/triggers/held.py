@@ -448,7 +448,8 @@ def premarket_cards(hb: dict | None, session_date: str, at: str, at_iso: str) ->
     for x in hb.get("names") or []:
         if x.get("status") == "MISSING" or x.get("state") in ("not read", "not started") or x.get("stop") is None:
             out["not_carded"].append({"ticker": x["ticker"], "trade_id": x.get("id"),
-                                      "reason": x.get("reason") or ("no stop on file" if x.get("stop") is None else x.get("sentence"))})
+                                      "reason": x.get("reason") or ("no stop on file" if x.get("stop") is None else x.get("sentence")),
+                                      "first_session": x.get("state") == "not started" and x.get("stop") is not None})
             continue
         tk, stop, tr = x["ticker"], x["stop"], x.get("trail") or {}
         prop = tr.get("suggest")

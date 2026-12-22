@@ -37,10 +37,18 @@ SIG = {"session_date": "2026-12-18", "items": [{"id": "sig-BB", "ticker": "BB", 
                                                 "price": 11.79, "stop": 11.25, "at": "2026-12-18T22:36+08:00", "text": "BB through the flag line 11.79."}]}
 
 
+MONEY = {"money": {"status": "OK", "reason": None, "as_of": "2026-12-17", "lead_themes": ["Space"], "rotation": {"flag": False, "text": None}, "etfs": {
+    "XLK": {"name": "Technology", "short_lead": True, "long_ok": False, "strong": False, "fading": False, "rank_1d": 4, "rank_5d": 1, "rotation": "rising", "text": "4th of 11 on the day, 1st over 5 days"},
+    "XLV": {"name": "Health Care", "short_lead": False, "long_ok": False, "strong": False, "fading": False, "rank_1d": 6, "rank_5d": 9, "rotation": "fading", "text": "6th of 11 on the day, 9th over 5 days"}}},
+    "sector_of": {"BB": {"etf": "XLK", "sector": "Technology"}, "ALKS": {"etf": "XLV", "sector": "Health Care"}, "DIS": {"etf": "XLV", "sector": "Health Care"}, "NVDA": {"etf": "XLK", "sector": "Technology"}},
+    "themes_of": {"AHR": ["Space"]}}
+
+
 def build(doc=None, quotes=None, el=EL, bars_of=None, shortlist=None, info=None, **k):
     doc = {"updated_at_iso": "2026-12-18T10:00:00+08:00", "trades": [trade()]} if doc is None else doc
     quotes = {"ALKS": {"price": 68.44, "prev_close": 69.01, "at_iso": AT, "from": "the quote at this check"}} if quotes is None else quotes
     bars_of = {"BB": bars(), "AHR": bars(63.0), "SPY": bars(), "QQQ": bars(), "IWM": bars(), "RSP": bars(), "ALKS": bars(68.0)} if bars_of is None else bars_of
+    k.setdefault("money", MONEY)
     return B.build(NOW, PH, el, None if el else "not built", doc, info or {"status": "OK"}, {"names": []}, quotes, {"ALKS": daily(c=60.0)}, bars_of, {},
                    SIG, {"items": [{"at": "2026-12-18T22:36+08:00", "kind": "go", "text": "BB through the flag line."}]},
                    shortlist if shortlist is not None else {"items": [{"t": "NVDA", "name": "Nvidia"}, {"t": "BB"}]}, [], None,
@@ -180,3 +188,45 @@ def test_a_committee_pick_on_the_list_is_in_the_focus_list_with_its_own_group_an
     by = {s["key"]: s for s in gd["stops"]}
     assert list(by) == ["day", "c5", "c15", "c30", "vwap5", "premarket"] and gd["default_stop"] == "day" and by["day"]["ok"] and by["day"]["price"] == 366.0
     assert g[0]["names"][0]["source"] == "His rules" and g[0]["names"][0]["committee"] is None and "source" not in g[1]["names"][0]   # an older list row is untouched
+
+
+def _names(out):
+    return {n["ticker"]: n for g in out["focus"]["groups"] for n in g["names"]}
+
+
+def test_every_name_says_whether_it_is_where_the_money_is_and_fills_its_sector():
+    """PM, 22 Dec 2026: "I still not sure i can see the sector and where the money is alignment"."""
+    n = _names(build())
+    assert (n["BB"]["money"]["side"], n["BB"]["money"]["word"], n["BB"]["sector"]) == ("with", "With the money", "Technology")
+    assert "one of the 3 sectors leading over the last 5 days, moving up" in n["BB"]["money"]["line"]
+    assert (n["ALKS"]["money"]["side"], n["ALKS"]["sector"]) == ("not", "Health Care")
+    assert n["AHR"]["money"]["side"] == "with" and "leading theme (Space)" in n["AHR"]["money"]["line"]   # a leading theme counts without a sector
+    gm = _names(build(shortlist={"items": [{"t": "ZZZ", "name": "Unknown"}]}))["ZZZ"]["money"]
+    assert gm["side"] is None and gm["word"] == "Sector not known"
+
+
+def test_todays_sector_ranks_turn_the_read_by_the_desks_live_rule():
+    f = lambda tk, etf, rank, vs: B.money_of(tk, MONEY, {etf: {"etf": etf, "rank": rank, "vs_spy_pts": vs}})["side"]   # noqa: E731
+    assert f("BB", "XLK", 11, -1.4) == "leaving" and f("BB", "XLK", 11, -0.4) == "with" and f("BB", "XLK", 8, -1.4) == "with"
+    assert f("ALKS", "XLV", 2, 0.6) == "arriving" and f("ALKS", "XLV", 2, -0.1) == "not" and f("ALKS", "XLV", 4, 0.6) == "not"
+    assert B.money_of("ALKS", MONEY, {"XLV": {"rank": 2, "vs_spy_pts": 0.6}})["today"] == "2nd of 11 now, 0.6 points ahead of the S&P"
+
+
+def test_the_strip_lines_up_the_list_and_the_book_with_the_money():
+    m = build()["money"]
+    assert m["status"] == "OK" and [x["name"] for x in m["leaders"]] == ["Technology"] and m["fading"] == ["Health Care"]
+    assert m["list"] == {"n": 2, "by": {"with": ["BB", "AHR"]}} and m["held"] == {"n": 1, "by": {"not": ["ALKS"]}}
+
+
+def test_a_missing_money_read_is_loud_and_never_reads_as_aligned():
+    out = build(money=None)
+    assert out["money"]["status"] == "MISSING" and "Where the money is" in out["reason"] and out["status"] != "OK"
+    assert all(n["money"]["side"] is None for n in _names(out).values() if "money" in n)
+
+
+def test_a_position_keeps_the_case_it_was_bought_on_beside_todays_read():
+    """PM, 22 Dec 2026: "it still feels like our process vs trade management is isolated proceses"."""
+    case = {"session": "2026-12-10", "setup": "Momentum high", "vote": {"verdict": "Advance", "advance": 3, "voters": 7}, "money": {"side": "with", "line": "Health Care 1st"}, "trigger": "GO"}
+    p = build(doc={"trades": [trade(thread=case)]}, facts={"ALKS": {"vote": {"verdict": "Hold", "advance": 0, "voters": 7}}})["positions"][0]["thread"]
+    assert p["entry"] == case and p["now"]["money"]["side"] == "not" and p["now"]["vote"]["verdict"] == "Hold"
+    assert build()["positions"][0]["thread"]["entry"] is None
