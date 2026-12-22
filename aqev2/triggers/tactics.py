@@ -41,6 +41,7 @@ VOL_GATE = ((5, 20.0), (30, 40.0))   # PB 345, 654: 20% of a normal day by 09:35
 GAP_LOOKBACK = 20        # ours: the gap is the latest unfilled up-gap in the last 20 sessions
 CLOSE_STOP_RANGES = 0.25 # desk default, WORDING ONLY (never a gate): a stop under a quarter of a day's range is said in words; his text gives
                          # no minimum stop distance (PB 871-886 favour a tight stop: "A tight stop comes at a price: it gets hit more often")
+LATE_MIN = 15            # ours, WORDING ONLY: a GO first seen more than this long after its candle says so (the price feed corrects old candles)
 OFF_SETUP = "not his entry for this set-up (PB 431)"
 GAP_EDGE = "the opening gap's edge (yesterday's close)"
 RULE = ("The check (aqev2/PROCESS.md): for each Execution List name, every 5 minutes from 09:35 New York to the close. A break: a 5-minute "
@@ -320,6 +321,18 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
     return out
 
 
+def mark_late(sig: dict, bars: list, now: datetime) -> dict:
+    """A GO first seen long after its candle: the price feed corrected an old candle (ZS, 22 Dec 2026: the day's low moved a few cents under the
+    level 1h 41m later) or checks were missed. It is still pushed (the PM is told of every signal), but the push says how late and the record scores
+    it from the price at this check, the first one the PM could act on."""
+    mins = int((now - datetime.fromisoformat(sig["bar_end_iso"])).total_seconds() // 60)
+    if sig.get("go") and mins > LATE_MIN and bars:
+        sig["late_min"] = mins
+        sig["seen_bar_end_iso"] = (bars[-1]["t"] + timedelta(minutes=5)).isoformat(timespec="minutes")
+        sig["text"] = text(sig)
+    return sig
+
+
 def text(sig: dict) -> str:
     """The push, under 200 characters, for the phone: the ticker and the level first, the candle's time, GO at the entry price, the stop with
     its distance (one decimal of a day's range), a very close stop said in words, where it is now when that differs (and a limit passed only
@@ -327,11 +340,13 @@ def text(sig: dict) -> str:
     A committee pick says so after the stop: "Committee pick, 3 of 7: money is not in its group; no set-up by his rules." (PM, 21 Dec). When
     the push runs long the desk's reasons shorten first (the first one and how many more), then the Weather goes; the pick and its count stay."""
     nm = SHORT_NAME.get(sig["level_name"], sig["level_name"])
-    head = f"{sig['ticker']} {'through' if sig['tactic'] == 'break' else 'back above'} {nm} {sig['level']:.2f} ({sig['bar_end_iso'][11:16]} ET)."
+    lm = sig.get("late_min")
+    late = f", seen {f'{lm // 60}h {lm % 60}m' if lm >= 60 else f'{lm} min'} late" if lm else ""
+    head = f"{sig['ticker']} {'through' if sig['tactic'] == 'break' else 'back above'} {nm} {sig['level']:.2f} ({sig['bar_end_iso'][11:16]} ET{late})."
     if sig["go"]:
         dist = f" ({sig['stop_pct']:.1f}%, {sig['stop_ranges']:.1f} of a day's range)" if sig.get("stop_ranges") is not None else ""
-        body = f" GO at {sig['price']:.2f}, stop {sig['stop']:.2f}{dist}." + (f" Stop only {sig['stop_pct']:.1f}% away." if sig.get("close_stop") else "")
-        moved = abs(sig["price_now"] - sig["price"]) >= 0.005
+        body = f" GO {'was ' if lm else ''}at {sig['price']:.2f}, stop {sig['stop']:.2f}{dist}." + (f" Stop only {sig['stop_pct']:.1f}% away." if sig.get("close_stop") else "")
+        moved = bool(lm) or abs(sig["price_now"] - sig["price"]) >= 0.005
         lims = {"stretch": ("already past his stretch limit at this price", "past his stretch limit"),
                 "chase": ("already more than 5% past his buy point at this price", "over 5% past his buy point")}.get(sig.get("now_limit"), ("", ""))
         now, now2 = ((f" Now {sig['price_now']:.2f}" + (f", {x}" if x else "") + ".") if moved else "" for x in lims)
