@@ -181,6 +181,12 @@ def _hist_from_fmp(sym, years=3):
     return _trim(_cached(("fmp", sym), fetch))
 
 
+def _band(pct) -> str:
+    """HIGH / LOW / USUAL RANGE against five years. A rank of 0 is the lowest, not a missing one."""
+    p = 50 if pct is None else pct
+    return "HIGH" if p >= 90 else "LOW" if p <= 10 else "USUAL RANGE"
+
+
 def _pct_rank(series: pd.Series, value):
     s = series.dropna()
     if s.empty or value is None:
@@ -388,7 +394,7 @@ def _pairs(panel):
         now = _num(x.iloc[-1])
         pct = _pct_rank(x.tail(252 * 5), now)
         out.append({"pair": f"{a} - {b}", "label": label, "gap_3m": now, "gap_3m_1w": _num(x.iloc[-6]), "gap_3m_1m": _num(x.iloc[-22]),
-                    "pctile_5y": pct, "band": "HIGH" if (pct or 50) >= 90 else "LOW" if (pct or 50) <= 10 else "USUAL RANGE"})
+                    "pctile_5y": pct, "band": _band(pct)})
     return out
 
 
