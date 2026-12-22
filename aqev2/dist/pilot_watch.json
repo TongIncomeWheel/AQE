@@ -20,7 +20,7 @@
   "names": 59
  },
  "session": "2026-12-21",
- "built_at": "Tue 22 Dec 08:11 SGT",
+ "built_at": "Tue 22 Dec 08:19 SGT",
  "strong_sectors": [],
  "strong_etfs": [],
  "money_etfs": [
@@ -34,10 +34,10 @@
   "XLK": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up"
  },
  "held_back": {},
- "weather": "Weather: risk-off, 7 of 15 signals good (at the last close)",
+ "weather": "Weather: risk-off, 7 of 15 signals good (at the last close); context only",
  "money_status": "OK",
  "money_reason": null,
- "rule": "1. Sectors where the money is (PM, 18 Dec: the funnel's money stage, aqev2/triggers/stages.py, nothing re-decided here): a sector\n     fund that is one of the 3 leading over the last 5 sessions on the short-term read (dist/leadership.json), or that passes the\n     desk's ONE strong-sector test (dist/data.json brief.sectors.strong_etfs) while it is not fading as the money rotates and the\n     close's weather is not risk-off. (17 Dec: Health Care passed the slow test while 10th of 11 on the day and fading over 5 days;\n     every GO that day was Health Care.) A missing short-term read is LOUD and no sector passes on it.\n  2. In those sectors: every name a desk module gives a level (Daily Scan, Entry Scanner, TrendScan, AIC), and every RS leader:\n     strength rank 80 or better, trend Rising or Basing (a trend with legs, or a base building), no more than 20% above its\n     50-day (not stretched), within 25% of its 52-week high (room, and near leadership).\n  3. Special watch (PM, 10 Dec): every stock of the Gambling, Gambling Online, Advertising Technology and Cyber Security\n     theme baskets, whatever their sector.\n  4. Leadership pass (PM, 17 Dec): every name of the day's Leadership pass (dist/entry_scanner.json leadership_pass,\n     daily_scan/leadership.py): the strong stocks (rising or basing stage, 12-month strength 80+, 6+ of 8 trend checks, ahead of\n     the S&P 500 over 3 sessions) of the sector funds and theme baskets leading over the last 3 and 5 sessions, whatever the slow\n     strong-sector test says. Their own group, so the trigger book gives them levels (an Entry Scanner set-up's, else the desk's\n     standard levels) and the arm watches them. A GO on them needs an Entry Scanner set-up: standard levels are context only.\n  5. Names pinned by an agreed deal are left out (they cannot run); the list and reason are in config.json.\n  The PM's own shortlist is always armed as well. AQE makes no decision and sets no size: these are levels to watch.\n  ARMED = able to GO (PM, 18 Dec): a watched name is armed only when it passes the funnel at the close (money, a named set-up with its own\n  stop, no committee skip majority, a last close from the book's session). The rest are watched as context and read WATCH on a cross,\n  with the stage they failed; a stale name is listed with its date. The arm report gives both counts and every name.",
+ "rule": "1. Sectors where the money is (PM, 18 Dec: the funnel's money stage, aqev2/triggers/stages.py, nothing re-decided here): a sector\n     fund that is one of the 3 leading over the last 5 sessions on the short-term read (dist/leadership.json), or that passes the\n     desk's ONE strong-sector test (dist/data.json brief.sectors.strong_etfs) while it is not fading as the money rotates (the weather\n     is context only and narrows nothing: PM ruled 19 Dec, \"Drop weather as block\"). (17 Dec: Health Care passed the slow test while 10th of 11 on the day and fading over 5 days;\n     every GO that day was Health Care.) A missing short-term read is LOUD and no sector passes on it.\n  2. In those sectors: every name a desk module gives a level (Daily Scan, Entry Scanner, TrendScan, AIC), and every RS leader:\n     strength rank 80 or better, trend Rising or Basing (a trend with legs, or a base building), no more than 20% above its\n     50-day (not stretched), within 25% of its 52-week high (room, and near leadership).\n  3. Special watch (PM, 10 Dec): every stock of the Gambling, Gambling Online, Advertising Technology and Cyber Security\n     theme baskets, whatever their sector.\n  4. Leadership pass (PM, 17 Dec): every name of the day's Leadership pass (dist/entry_scanner.json leadership_pass,\n     daily_scan/leadership.py): the strong stocks (rising or basing stage, 12-month strength 80+, 6+ of 8 trend checks, ahead of\n     the S&P 500 over 3 sessions) of the sector funds and theme baskets leading over the last 3 and 5 sessions, whatever the slow\n     strong-sector test says. Their own group, so the trigger book gives them levels (an Entry Scanner set-up's, else the desk's\n     standard levels) and the arm watches them. A GO on them needs an Entry Scanner set-up: standard levels are context only.\n  5. Names pinned by an agreed deal are left out (they cannot run); the list and reason are in config.json.\n  The PM's own shortlist is always armed as well. AQE makes no decision and sets no size: these are levels to watch.\n  THE COMMITTEE'S ADVANCE NAMES (PM, 21 Dec 2026: \"Bring in committees advance picks\"): on the daily process they are on tonight's Execution\n  List as \"Committee pick\" (daily_scan/execution_list.py; `arm` prints the list's committee line). The retired `arm-old` also adds them to\n  its armed set, from a committee run on the book's own session only.\n  ARMED = able to GO (PM, 18 Dec): a watched name is armed only when it passes the funnel at the close (money, a named set-up with its own\n  stop, no committee skip majority, a last close from the book's session). The rest are watched as context and read WATCH on a cross,\n  with the stage they failed; a stale name is listed with its date. The arm report gives both counts and every name.",
  "pilot": {
   "start": "2026-12-10",
   "end": "2026-12-23",
@@ -53,8 +53,8 @@
   "PEN": "price pinned by an agreed deal (AIC, 9 Dec)"
  },
  "counts": {
-  "names": 288,
-  "Leading sector, desk module": 213,
+  "names": 383,
+  "Leading sector, desk module": 329,
   "Leading sector RS leader": 95,
   "Leadership pass": 59,
   "Special watch": 46
@@ -68,20 +68,34 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 1,
    "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "ACIW",
+   "name": "ACI Worldwide, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 34,
+   "stage": "Topping",
    "in_price_file": true
   },
   {
    "t": "ACN",
    "name": "Accenture plc",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 80, trend Rising, -8.8% from its 50-day, -24.9% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 80, trend Rising, -8.8% from its 50-day, -24.9% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 80,
    "stage": "Rising",
    "in_price_file": true
@@ -113,6 +127,32 @@
    "in_price_file": true
   },
   {
+   "t": "AKAM",
+   "name": "Akamai Technologies, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 61,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "ALAB",
+   "name": "Astera Labs, Inc. Common Stock",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 51,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "ALGM",
    "name": "Allegro MicroSystems, Inc.",
    "sector": "Technology",
@@ -120,7 +160,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 46,
    "stage": "Falling",
    "in_price_file": true
@@ -142,11 +182,12 @@
    "t": "AMC",
    "name": "AMC Entertainment Holdings, Inc.",
    "sector": "Communication Services",
-   "src": "Pilot: Leading sector RS leader: Communication Services",
+   "src": "Pilot: Leading sector RS leader: Communication Services; Leading sector, desk module: Communication Services",
    "groups": [
-    "Leading sector RS leader: Communication Services"
+    "Leading sector RS leader: Communication Services",
+    "Leading sector, desk module: Communication Services"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 98, trend Rising, +10.5% from its 50-day, -9.9% from its high",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 98, trend Rising, +10.5% from its 50-day, -9.9% from its high. Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner",
    "rs": 98,
    "stage": "Rising",
    "in_price_file": true
@@ -159,7 +200,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 95,
    "stage": "Topping",
    "in_price_file": true
@@ -227,7 +268,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 0,
    "stage": "Falling",
    "in_price_file": true
@@ -250,11 +291,12 @@
    "t": "APPN",
    "name": "Appian Corporation",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 98, trend Rising, +5.4% from its 50-day, -7.1% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 98, trend Rising, +5.4% from its 50-day, -7.1% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 98,
    "stage": "Rising",
    "in_price_file": true
@@ -312,6 +354,19 @@
    "in_price_file": true
   },
   {
+   "t": "AROC",
+   "name": "Archrock, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 22,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "ARW",
    "name": "Arrow Electronics, Inc.",
    "sector": "Technology",
@@ -338,6 +393,19 @@
    "in_price_file": true
   },
   {
+   "t": "ASTS",
+   "name": "AST SpaceMobile, Inc.",
+   "sector": "Communication Services",
+   "src": "Pilot: Leading sector, desk module: Communication Services",
+   "groups": [
+    "Leading sector, desk module: Communication Services"
+   ],
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner",
+   "rs": 1,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "ATEN",
    "name": "A10 Networks, Inc.",
    "sector": "Technology",
@@ -347,7 +415,7 @@
     "Special watch: Cyber",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan, Entry Scanner. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 98,
    "stage": "Rising",
    "in_price_file": true
@@ -364,6 +432,32 @@
    "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from AIC, Daily Scan. Communication leads over the last 3 and 5 sessions; levels from Desk standard levels",
    "rs": 100,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "AUR",
+   "name": "Aurora Innovation, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 4,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "AVGO",
+   "name": "Broadcom Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 72,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -387,7 +481,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 50,
    "stage": "Falling",
    "in_price_file": true
@@ -463,24 +557,39 @@
    "t": "BILL",
    "name": "Bill.com Holdings, Inc.",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 94, trend Rising, +10.7% from its 50-day, -7.2% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 94, trend Rising, +10.7% from its 50-day, -7.2% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 94,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "BLSH",
+   "name": "Bullish",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 4,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
    "t": "BOX",
    "name": "Box, Inc.",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 95, trend Rising, +2.9% from its 50-day, -11.4% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 95, trend Rising, +2.9% from its 50-day, -11.4% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 95,
    "stage": "Rising",
    "in_price_file": true
@@ -566,6 +675,19 @@
    "in_price_file": true
   },
   {
+   "t": "CBRS",
+   "name": "Cerebras Systems Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": null,
+   "stage": null,
+   "in_price_file": true
+  },
+  {
    "t": "CCC",
    "name": "CCC Intelligent Solutions Holdings Inc.",
    "sector": "Technology",
@@ -576,6 +698,19 @@
    "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 86, trend Rising, +0.6% from its 50-day, -10.8% from its high",
    "rs": 86,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CCJ",
+   "name": "Cameco Corporation",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 4,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -630,7 +765,7 @@
     "Special watch: Cyber",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 84, trend Rising, +13.7% from its 50-day, -9.1% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 84, trend Rising, +13.7% from its 50-day, -9.1% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 84,
    "stage": "Rising",
    "in_price_file": true
@@ -665,11 +800,12 @@
    "t": "CHYM",
    "name": "Chime Financial, Inc. Class A Common Stock",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 94, trend Rising, +3.9% from its 50-day, -10.0% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 94, trend Rising, +3.9% from its 50-day, -10.0% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 94,
    "stage": "Rising",
    "in_price_file": true
@@ -682,7 +818,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 20,
    "stage": "Falling",
    "in_price_file": true
@@ -695,7 +831,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 0,
    "stage": "Falling",
    "in_price_file": true
@@ -704,11 +840,12 @@
    "t": "CLBT",
    "name": "Cellebrite DI Ltd.",
    "sector": "Technology",
-   "src": "Pilot: Special watch: Cyber",
+   "src": "Pilot: Leading sector, desk module: Technology; Special watch: Cyber",
    "groups": [
+    "Leading sector, desk module: Technology",
     "Special watch: Cyber"
    ],
-   "why": "Cyber special watch (Cyber Security basket)",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner. Cyber special watch (Cyber Security basket)",
    "rs": 24,
    "stage": "Falling",
    "in_price_file": true
@@ -736,7 +873,7 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 16,
    "stage": "Falling",
    "in_price_file": true
@@ -755,6 +892,19 @@
    "in_price_file": true
   },
   {
+   "t": "COHR",
+   "name": "Coherent, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 57,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "COHU",
    "name": "Cohu, Inc.",
    "sector": "Technology",
@@ -764,6 +914,19 @@
    ],
    "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
    "rs": 52,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "CORZ",
+   "name": "Core Scientific, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 2,
    "stage": "Falling",
    "in_price_file": true
   },
@@ -791,6 +954,32 @@
    "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan",
    "rs": 99,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CRGY",
+   "name": "Crescent Energy Company",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 27,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "CRK",
+   "name": "Comstock Resources, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 3,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -830,7 +1019,7 @@
     "Special watch: Cyber",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 96, trend Rising, +7.1% from its 50-day, -10.8% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 96, trend Rising, +7.1% from its 50-day, -10.8% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 96,
    "stage": "Rising",
    "in_price_file": true
@@ -843,7 +1032,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 3,
    "stage": "Falling",
    "in_price_file": true
@@ -863,14 +1052,67 @@
    "in_price_file": true
   },
   {
+   "t": "CSQR",
+   "name": "Csquare Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": null,
+   "stage": null,
+   "in_price_file": true
+  },
+  {
+   "t": "CTSH",
+   "name": "Cognizant Technology Solutions Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 54,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "CVE",
+   "name": "Cenovus Energy Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 57,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "CVI",
+   "name": "CVR Energy, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 6,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "CVLT",
    "name": "Commvault Systems, Inc.",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 95, trend Rising, +10.9% from its 50-day, -1.7% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 95, trend Rising, +10.9% from its 50-day, -1.7% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 95,
    "stage": "Rising",
    "in_price_file": true
@@ -931,12 +1173,26 @@
    "t": "DDOG",
    "name": "Datadog, Inc.",
    "sector": "Technology",
-   "src": "Pilot: Special watch: Cyber",
+   "src": "Pilot: Leading sector, desk module: Technology; Special watch: Cyber",
    "groups": [
+    "Leading sector, desk module: Technology",
     "Special watch: Cyber"
    ],
-   "why": "Cyber special watch (Cyber Security basket)",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner. Cyber special watch (Cyber Security basket)",
    "rs": 69,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "DELL",
+   "name": "Dell Technologies Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 94,
    "stage": "Topping",
    "in_price_file": true
   },
@@ -948,7 +1204,7 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 85,
    "stage": "Topping",
    "in_price_file": true
@@ -977,6 +1233,19 @@
    "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 85, trend Rising, +8.7% from its 50-day, -2.7% from its high",
    "rs": 85,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "DK",
+   "name": "Delek US Holdings, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 80,
+   "stage": "Topping",
    "in_price_file": true
   },
   {
@@ -1013,7 +1282,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 36,
    "stage": "Falling",
    "in_price_file": true
@@ -1026,7 +1295,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 24,
    "stage": "Falling",
    "in_price_file": true
@@ -1035,13 +1304,27 @@
    "t": "DOCU",
    "name": "DocuSign, Inc.",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 93, trend Rising, -0.4% from its 50-day, -14.7% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 93, trend Rising, -0.4% from its 50-day, -14.7% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 93,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "DTM",
+   "name": "DT Midstream, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 36,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -1069,9 +1352,22 @@
     "Leading sector, desk module: Technology",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 89, trend Rising, -0.8% from its 50-day, -11.1% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC. Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 89, trend Rising, -0.8% from its 50-day, -11.1% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner. Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 89,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "EC",
+   "name": "Ecopetrol S.A.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 20,
+   "stage": "Topping",
    "in_price_file": true
   },
   {
@@ -1090,6 +1386,19 @@
    "in_price_file": true
   },
   {
+   "t": "EEFT",
+   "name": "Euronet Worldwide, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 53,
+   "stage": "Basing",
+   "in_price_file": true
+  },
+  {
    "t": "EFXT",
    "name": "Enerflex Ltd.",
    "sector": "Energy",
@@ -1097,7 +1406,7 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 70,
    "stage": "Falling",
    "in_price_file": true
@@ -1112,6 +1421,19 @@
    ],
    "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner",
    "rs": 37,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "ENPH",
+   "name": "Enphase Energy, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 1,
    "stage": "Falling",
    "in_price_file": true
   },
@@ -1137,7 +1459,7 @@
     "Leading sector, desk module: Technology",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC. Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner. Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 91,
    "stage": "Rising",
    "in_price_file": true
@@ -1176,7 +1498,7 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": null,
    "stage": null,
    "in_price_file": true
@@ -1192,6 +1514,19 @@
    "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
    "rs": 22,
    "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "ESTC",
+   "name": "Elastic N.V.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 74,
+   "stage": "Rising",
    "in_price_file": true
   },
   {
@@ -1250,6 +1585,19 @@
    "in_price_file": true
   },
   {
+   "t": "FIG",
+   "name": "Figma, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 2,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "FISV",
    "name": "Fiserv, Inc.",
    "sector": "Technology",
@@ -1257,7 +1605,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 32,
    "stage": "Falling",
    "in_price_file": true
@@ -1302,6 +1650,19 @@
    "in_price_file": true
   },
   {
+   "t": "FN",
+   "name": "Fabrinet",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 11,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "FOUR",
    "name": "Shift4 Payments, Inc.",
    "sector": "Technology",
@@ -1309,7 +1670,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 34,
    "stage": "Basing",
    "in_price_file": true
@@ -1330,6 +1691,45 @@
    "in_price_file": true
   },
   {
+   "t": "FRSH",
+   "name": "Freshworks Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 46,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "FSLR",
+   "name": "First Solar, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 5,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "FSLY",
+   "name": "Fastly, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 67,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "FTNT",
    "name": "Fortinet, Inc.",
    "sector": "Technology",
@@ -1339,7 +1739,7 @@
     "Special watch: Cyber",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan, Entry Scanner. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 96,
    "stage": "Rising",
    "in_price_file": true
@@ -1348,11 +1748,12 @@
    "t": "FWONA",
    "name": "Formula One Group",
    "sector": "Communication Services",
-   "src": "Pilot: Leading sector RS leader: Communication Services",
+   "src": "Pilot: Leading sector RS leader: Communication Services; Leading sector, desk module: Communication Services",
    "groups": [
-    "Leading sector RS leader: Communication Services"
+    "Leading sector RS leader: Communication Services",
+    "Leading sector, desk module: Communication Services"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 87, trend Rising, +9.6% from its 50-day, -6.1% from its high",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 87, trend Rising, +9.6% from its 50-day, -6.1% from its high. Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner",
    "rs": 87,
    "stage": "Rising",
    "in_price_file": true
@@ -1361,11 +1762,12 @@
    "t": "G",
    "name": "Genpact Limited",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 80, trend Rising, +1.9% from its 50-day, -12.5% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 80, trend Rising, +1.9% from its 50-day, -12.5% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 80,
    "stage": "Rising",
    "in_price_file": true
@@ -1379,8 +1781,21 @@
     "Leading sector RS leader: Technology",
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 95, trend Rising, +8.4% from its 50-day, -6.5% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan, TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 95, trend Rising, +8.4% from its 50-day, -6.5% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan, Entry Scanner, TrendScan",
    "rs": 95,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "GDDY",
+   "name": "GoDaddy Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 61,
    "stage": "Rising",
    "in_price_file": true
   },
@@ -1394,7 +1809,7 @@
     "Leading sector, desk module: Technology",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 87, trend Rising, +11.5% from its 50-day, -2.4% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC. Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 87, trend Rising, +11.5% from its 50-day, -2.4% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner. Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 87,
    "stage": "Rising",
    "in_price_file": true
@@ -1420,7 +1835,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 12,
    "stage": "Falling",
    "in_price_file": true
@@ -1475,9 +1890,22 @@
     "Leading sector, desk module: Technology",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 96, trend Rising, +5.7% from its 50-day, -8.3% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, TrendScan. Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 96, trend Rising, +5.7% from its 50-day, -8.3% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner, TrendScan. Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 96,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "HAL",
+   "name": "Halliburton Company",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 28,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -1488,7 +1916,7 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 39,
    "stage": "Falling",
    "in_price_file": true
@@ -1507,6 +1935,32 @@
    "in_price_file": true
   },
   {
+   "t": "HP",
+   "name": "Helmerich & Payne, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 45,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "HPE",
+   "name": "Hewlett Packard Enterprise Company",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 91,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
    "t": "HPQ",
    "name": "HP Inc.",
    "sector": "Technology",
@@ -1516,8 +1970,34 @@
     "Leading sector, desk module: Technology",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 85, trend Rising, +3.4% from its 50-day, -14.2% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, TrendScan. Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 85, trend Rising, +3.4% from its 50-day, -14.2% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner, TrendScan. Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 85,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "HUBS",
+   "name": "HubSpot, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 4,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "IBM",
+   "name": "International Business Machines Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 67,
    "stage": "Rising",
    "in_price_file": true
   },
@@ -1533,6 +2013,45 @@
    "rs": null,
    "stage": null,
    "in_price_file": false
+  },
+  {
+   "t": "IMAX",
+   "name": "IMAX Corporation",
+   "sector": "Communication Services",
+   "src": "Pilot: Leading sector, desk module: Communication Services",
+   "groups": [
+    "Leading sector, desk module: Communication Services"
+   ],
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner",
+   "rs": 69,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "INFQ",
+   "name": "Infleqtion Inc",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": null,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "INGM",
+   "name": "Ingram Micro Holding Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 60,
+   "stage": "Falling",
+   "in_price_file": true
   },
   {
    "t": "INTA",
@@ -1568,7 +2087,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 17,
    "stage": "Falling",
    "in_price_file": true
@@ -1589,6 +2108,32 @@
    "in_price_file": true
   },
   {
+   "t": "IPGP",
+   "name": "IPG Photonics Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 9,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "IT",
+   "name": "Gartner, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 44,
+   "stage": "Rising",
+   "in_price_file": true
+  },
+  {
    "t": "JBL",
    "name": "Jabil Inc.",
    "sector": "Technology",
@@ -1596,9 +2141,22 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 63,
    "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "JKHY",
+   "name": "Jack Henry & Associates, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 45,
+   "stage": "Topping",
    "in_price_file": true
   },
   {
@@ -1636,7 +2194,7 @@
     "Leading sector, desk module: Technology",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC. Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner. Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 89,
    "stage": "Rising",
    "in_price_file": true
@@ -1662,7 +2220,7 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 24,
    "stage": "Falling",
    "in_price_file": true
@@ -1707,6 +2265,19 @@
    "in_price_file": true
   },
   {
+   "t": "KSPI",
+   "name": "Joint Stock Company Kaspi.kz",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 52,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
    "t": "KVYO",
    "name": "Klaviyo, Inc.",
    "sector": "Technology",
@@ -1715,9 +2286,22 @@
     "Leading sector, desk module: Technology",
     "Special watch: Ad Tech"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan. Ad Tech special watch (Advertising Technology basket)",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan. Ad Tech special watch (Advertising Technology basket)",
    "rs": 64,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "LASR",
+   "name": "nLIGHT, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 42,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -1741,20 +2325,34 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 2,
    "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "LDOS",
+   "name": "Leidos Holdings, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 53,
+   "stage": "Basing",
    "in_price_file": true
   },
   {
    "t": "LFTO",
    "name": "Liftoff Mobile, Inc. Common Stock",
    "sector": "Communication Services",
-   "src": "Pilot: Special watch: Ad Tech",
+   "src": "Pilot: Leading sector, desk module: Communication Services; Special watch: Ad Tech",
    "groups": [
+    "Leading sector, desk module: Communication Services",
     "Special watch: Ad Tech"
    ],
-   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner. Ad Tech special watch (Advertising Technology basket)",
    "rs": null,
    "stage": null,
    "in_price_file": true
@@ -1801,6 +2399,19 @@
    "in_price_file": true
   },
   {
+   "t": "LITE",
+   "name": "Lumentum Holdings Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 56,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "LLYVK",
    "name": "Liberty Live Group",
    "sector": "Communication Services",
@@ -1841,6 +2452,32 @@
    "in_price_file": true
   },
   {
+   "t": "LPL",
+   "name": "LG Display Co., Ltd.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 6,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "LRCX",
+   "name": "Lam Research Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 7,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "LSCC",
    "name": "Lattice Semiconductor Corporation",
    "sector": "Technology",
@@ -1849,7 +2486,7 @@
     "Leading sector, desk module: Technology",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan, TrendScan. Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan, Entry Scanner, TrendScan. Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 98,
    "stage": "Basing",
    "in_price_file": true
@@ -1862,7 +2499,7 @@
    "groups": [
     "Leading sector, desk module: Communication Services"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from TrendScan",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner, TrendScan",
    "rs": 8,
    "stage": "Falling",
    "in_price_file": true
@@ -1881,14 +2518,28 @@
    "in_price_file": true
   },
   {
+   "t": "LYFT",
+   "name": "Lyft, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 46,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
    "t": "LYV",
    "name": "Live Nation Entertainment, Inc.",
    "sector": "Communication Services",
-   "src": "Pilot: Leading sector RS leader: Communication Services",
+   "src": "Pilot: Leading sector RS leader: Communication Services; Leading sector, desk module: Communication Services",
    "groups": [
-    "Leading sector RS leader: Communication Services"
+    "Leading sector RS leader: Communication Services",
+    "Leading sector, desk module: Communication Services"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 81, trend Rising, +5.3% from its 50-day, -3.4% from its high",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 81, trend Rising, +5.3% from its 50-day, -3.4% from its high. Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner",
    "rs": 81,
    "stage": "Rising",
    "in_price_file": true
@@ -1901,7 +2552,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 99,
    "stage": "Rising",
    "in_price_file": true
@@ -1927,7 +2578,7 @@
    "groups": [
     "Leading sector, desk module: Communication Services"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from TrendScan",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner, TrendScan",
    "rs": 78,
    "stage": "Rising",
    "in_price_file": true
@@ -1966,8 +2617,21 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 8,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "META",
+   "name": "Meta Platforms, Inc.",
+   "sector": "Communication Services",
+   "src": "Pilot: Leading sector, desk module: Communication Services",
+   "groups": [
+    "Leading sector, desk module: Communication Services"
+   ],
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner",
+   "rs": 66,
    "stage": "Topping",
    "in_price_file": true
   },
@@ -2027,14 +2691,28 @@
    "in_price_file": false
   },
   {
+   "t": "MNDY",
+   "name": "monday.com Ltd.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 8,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
    "t": "MPC",
    "name": "Marathon Petroleum Corporation",
    "sector": "Energy",
-   "src": "Pilot: Leadership pass: Energy",
+   "src": "Pilot: Leading sector, desk module: Energy; Leadership pass: Energy",
    "groups": [
+    "Leading sector, desk module: Energy",
     "Leadership pass: Energy"
    ],
-   "why": "Energy leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner. Energy leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 93,
    "stage": "Rising",
    "in_price_file": true
@@ -2068,14 +2746,28 @@
    "in_price_file": true
   },
   {
+   "t": "MRVL",
+   "name": "Marvell Technology, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 80,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "MSGE",
    "name": "Madison Square Garden Entertainment Corp.",
    "sector": "Communication Services",
-   "src": "Pilot: Leading sector RS leader: Communication Services",
+   "src": "Pilot: Leading sector RS leader: Communication Services; Leading sector, desk module: Communication Services",
    "groups": [
-    "Leading sector RS leader: Communication Services"
+    "Leading sector RS leader: Communication Services",
+    "Leading sector, desk module: Communication Services"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 80, trend Rising, -0.9% from its 50-day, -11.5% from its high",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 80, trend Rising, -0.9% from its 50-day, -11.5% from its high. Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner",
    "rs": 80,
    "stage": "Rising",
    "in_price_file": true
@@ -2107,6 +2799,19 @@
    "in_price_file": true
   },
   {
+   "t": "MSTR",
+   "name": "Strategy Inc",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 0,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "MTCH",
    "name": "Match Group, Inc.",
    "sector": "Communication Services",
@@ -2122,6 +2827,19 @@
    "in_price_file": true
   },
   {
+   "t": "MTDR",
+   "name": "Matador Resources Company",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 21,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "MTSI",
    "name": "MACOM Technology Solutions Holdings, Inc.",
    "sector": "Technology",
@@ -2129,7 +2847,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 58,
    "stage": "Falling",
    "in_price_file": true
@@ -2142,7 +2860,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 94,
    "stage": "Topping",
    "in_price_file": true
@@ -2155,8 +2873,21 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 12,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "MXL",
+   "name": "MaxLinear, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 96,
    "stage": "Falling",
    "in_price_file": true
   },
@@ -2169,9 +2900,35 @@
     "Leading sector RS leader: Technology",
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 99, trend Rising, +15.8% from its 50-day, -9.0% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 99, trend Rising, +15.8% from its 50-day, -9.0% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan, Entry Scanner",
    "rs": 99,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "NBIS",
+   "name": "Nebius Group N.V.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 3,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "NESR",
+   "name": "National Energy Services Reunited Corp.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 24,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -2258,6 +3015,19 @@
    "in_price_file": true
   },
   {
+   "t": "NOVT",
+   "name": "Novanta Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 58,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "NSIT",
    "name": "Insight Enterprises, Inc.",
    "sector": "Technology",
@@ -2273,6 +3043,19 @@
    "in_price_file": true
   },
   {
+   "t": "NTAP",
+   "name": "NetApp, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 93,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
    "t": "NTCT",
    "name": "NetScout Systems, Inc.",
    "sector": "Technology",
@@ -2280,7 +3063,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 73,
    "stage": "Falling",
    "in_price_file": true
@@ -2298,6 +3081,19 @@
    "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
    "rs": 100,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "NVDA",
+   "name": "NVIDIA Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 5,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -2321,7 +3117,7 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 7,
    "stage": "Falling",
    "in_price_file": true
@@ -2347,9 +3143,35 @@
    "groups": [
     "Leading sector, desk module: Communication Services"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from TrendScan",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner, TrendScan",
    "rs": 69,
    "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "NXT",
+   "name": "Nextpower Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 11,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "OII",
+   "name": "Oceaneering International, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 33,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -2376,7 +3198,7 @@
     "Special watch: Cyber",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 98, trend Rising, +10.6% from its 50-day, -8.5% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 98, trend Rising, +10.6% from its 50-day, -8.5% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan, Entry Scanner. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 98,
    "stage": "Rising",
    "in_price_file": true
@@ -2402,8 +3224,34 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 46,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "ONDS",
+   "name": "Ondas Holdings Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 2,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "ORCL",
+   "name": "Oracle Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 8,
    "stage": "Falling",
    "in_price_file": true
   },
@@ -2415,7 +3263,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 49,
    "stage": "Topping",
    "in_price_file": true
@@ -2456,7 +3304,7 @@
     "Leading sector, desk module: Technology",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 97, trend Rising, +18.0% from its 50-day, -12.9% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, TrendScan. Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 97, trend Rising, +18.0% from its 50-day, -12.9% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner, TrendScan. Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 97,
    "stage": "Rising",
    "in_price_file": true
@@ -2503,6 +3351,19 @@
    "in_price_file": true
   },
   {
+   "t": "PARR",
+   "name": "Par Pacific Holdings, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 72,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
    "t": "PATH",
    "name": "UiPath Inc.",
    "sector": "Technology",
@@ -2510,7 +3371,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 6,
    "stage": "Topping",
    "in_price_file": true
@@ -2519,11 +3380,12 @@
    "t": "PAY",
    "name": "Paymentus Holdings, Inc.",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 90, trend Rising, +8.1% from its 50-day, -20.2% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 90, trend Rising, +8.1% from its 50-day, -20.2% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 90,
    "stage": "Rising",
    "in_price_file": true
@@ -2542,6 +3404,19 @@
    "in_price_file": true
   },
   {
+   "t": "PAYP",
+   "name": "PayPay Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": null,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "PBF",
    "name": "PBF Energy Inc.",
    "sector": "Energy",
@@ -2555,14 +3430,41 @@
    "in_price_file": true
   },
   {
+   "t": "PBR",
+   "name": "Petr\u00f3leo Brasileiro S.A. - Petrobras",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 36,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "PBR-A",
+   "name": "Petr\u00f3leo Brasileiro S.A. - Petrobras",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 31,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "PCOR",
    "name": "Procore Technologies, Inc.",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 93, trend Rising, +5.4% from its 50-day, -10.1% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 93, trend Rising, +5.4% from its 50-day, -10.1% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 93,
    "stage": "Rising",
    "in_price_file": true
@@ -2578,6 +3480,32 @@
    "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 91, trend Rising, -0.5% from its 50-day, -9.4% from its high",
    "rs": 91,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "PEGA",
+   "name": "Pegasystems Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 5,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "PENG",
+   "name": "Penguin Solutions, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 90,
+   "stage": "Topping",
    "in_price_file": true
   },
   {
@@ -2616,7 +3544,7 @@
    "groups": [
     "Leading sector, desk module: Communication Services"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from TrendScan",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner, TrendScan",
    "rs": 50,
    "stage": "Topping",
    "in_price_file": true
@@ -2632,7 +3560,7 @@
     "Special watch: Cyber",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 87, trend Rising, +14.7% from its 50-day, -2.8% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 87, trend Rising, +14.7% from its 50-day, -2.8% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 87,
    "stage": "Rising",
    "in_price_file": true
@@ -2663,6 +3591,19 @@
    "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
    "rs": 25,
    "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "PSN",
+   "name": "Parsons Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 75,
+   "stage": "Rising",
    "in_price_file": true
   },
   {
@@ -2707,6 +3648,19 @@
    "in_price_file": true
   },
   {
+   "t": "PTRN",
+   "name": "Pattern Group Inc. Series A Common Stock",
+   "sector": "Communication Services",
+   "src": "Pilot: Leading sector, desk module: Communication Services",
+   "groups": [
+    "Leading sector, desk module: Communication Services"
+   ],
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner",
+   "rs": 90,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
    "t": "PUBM",
    "name": null,
    "sector": null,
@@ -2727,7 +3681,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 1,
    "stage": "Falling",
    "in_price_file": true
@@ -2755,7 +3709,7 @@
     "Leading sector, desk module: Technology",
     "Special watch: Cyber"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 97, trend Rising, +12.1% from its 50-day, -8.6% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan. Cyber special watch (Cyber Security basket)",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 97, trend Rising, +12.1% from its 50-day, -8.6% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan, Entry Scanner. Cyber special watch (Cyber Security basket)",
    "rs": 97,
    "stage": "Rising",
    "in_price_file": true
@@ -2772,6 +3726,19 @@
    "rs": null,
    "stage": null,
    "in_price_file": false
+  },
+  {
+   "t": "QNT",
+   "name": "Quantinuum Inc. Class A Common Stock",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": null,
+   "stage": null,
+   "in_price_file": true
   },
   {
    "t": "RAL",
@@ -2812,7 +3779,7 @@
     "Special watch: Cyber",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan, Entry Scanner. Cyber special watch (Cyber Security basket). Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 97,
    "stage": "Rising",
    "in_price_file": true
@@ -2825,7 +3792,7 @@
    "groups": [
     "Leading sector, desk module: Communication Services"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from TrendScan",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner, TrendScan",
    "rs": 4,
    "stage": "Falling",
    "in_price_file": true
@@ -2838,9 +3805,48 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Daily Scan, Entry Scanner",
    "rs": 95,
    "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "RGTI",
+   "name": "Rigetti Computing, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 5,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "RIG",
+   "name": "Transocean Ltd.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 34,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "RMBS",
+   "name": "Rambus Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 32,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -2851,7 +3857,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Daily Scan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Daily Scan, Entry Scanner",
    "rs": 95,
    "stage": "Rising",
    "in_price_file": true
@@ -2894,6 +3900,19 @@
    "rs": null,
    "stage": null,
    "in_price_file": false
+  },
+  {
+   "t": "RRC",
+   "name": "Range Resources Corporation",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 79,
+   "stage": "Rising",
+   "in_price_file": true
   },
   {
    "t": "RRR",
@@ -2945,7 +3964,7 @@
     "Leading sector RS leader: Technology",
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 92, trend Rising, +1.1% from its 50-day, -14.9% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 92, trend Rising, +1.1% from its 50-day, -14.9% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 92,
    "stage": "Rising",
    "in_price_file": true
@@ -2978,6 +3997,19 @@
    "in_price_file": true
   },
   {
+   "t": "SEI",
+   "name": "Solaris Energy Infrastructure, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 79,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
    "t": "SGHC",
    "name": "Super Group (SGHC) Limited",
    "sector": "Consumer Discretionary",
@@ -3007,11 +4039,12 @@
    "t": "SHOP",
    "name": "Shopify Inc.",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 87, trend Rising, +12.2% from its 50-day, -4.0% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 87, trend Rising, +12.2% from its 50-day, -4.0% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 87,
    "stage": "Rising",
    "in_price_file": true
@@ -3050,7 +4083,7 @@
    "groups": [
     "Leading sector, desk module: Communication Services"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from TrendScan",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner, TrendScan",
    "rs": 14,
    "stage": "Falling",
    "in_price_file": true
@@ -3063,8 +4096,34 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 39,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "SM",
+   "name": "SM Energy Company",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 61,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "SMTC",
+   "name": "Semtech Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 65,
    "stage": "Falling",
    "in_price_file": true
   },
@@ -3089,7 +4148,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 82,
    "stage": "Topping",
    "in_price_file": true
@@ -3102,7 +4161,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 63,
    "stage": "Falling",
    "in_price_file": true
@@ -3120,6 +4179,19 @@
    "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 90, trend Rising, +17.0% from its 50-day, -0.1% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC. Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
    "rs": 90,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "SPHR",
+   "name": "Sphere Entertainment Co.",
+   "sector": "Communication Services",
+   "src": "Pilot: Leading sector, desk module: Communication Services",
+   "groups": [
+    "Leading sector, desk module: Communication Services"
+   ],
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner",
+   "rs": 62,
+   "stage": "Basing",
    "in_price_file": true
   },
   {
@@ -3172,7 +4244,7 @@
     "Leading sector, desk module: Communication Services",
     "Leadership pass: Communication"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 96, trend Rising, +5.7% from its 50-day, -9.7% from its high. Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from AIC, TrendScan. Communication leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 96, trend Rising, +5.7% from its 50-day, -9.7% from its high. Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from AIC, Entry Scanner, TrendScan. Communication leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 96,
    "stage": "Rising",
    "in_price_file": true
@@ -3277,7 +4349,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 63,
    "stage": "Rising",
    "in_price_file": true
@@ -3290,7 +4362,7 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 49,
    "stage": "Falling",
    "in_price_file": true
@@ -3303,7 +4375,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 65,
    "stage": "Topping",
    "in_price_file": true
@@ -3345,8 +4417,21 @@
    "groups": [
     "Leading sector, desk module: Communication Services"
    ],
-   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from TrendScan",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner, TrendScan",
    "rs": 27,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "TER",
+   "name": "Teradyne, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 10,
    "stage": "Falling",
    "in_price_file": true
   },
@@ -3371,7 +4456,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 74,
    "stage": "Rising",
    "in_price_file": true
@@ -3384,7 +4469,7 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 7,
    "stage": "Falling",
    "in_price_file": true
@@ -3431,14 +4516,28 @@
    "in_price_file": true
   },
   {
+   "t": "TSM",
+   "name": "Taiwan Semiconductor Manufacturing Company Limited",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 33,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "TTD",
    "name": "The Trade Desk, Inc.",
    "sector": "Communication Services",
-   "src": "Pilot: Special watch: Ad Tech",
+   "src": "Pilot: Leading sector, desk module: Communication Services; Special watch: Ad Tech",
    "groups": [
+    "Leading sector, desk module: Communication Services",
     "Special watch: Ad Tech"
    ],
-   "why": "Ad Tech special watch (Advertising Technology basket)",
+   "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from Entry Scanner. Ad Tech special watch (Advertising Technology basket)",
    "rs": 16,
    "stage": "Falling",
    "in_price_file": true
@@ -3457,6 +4556,32 @@
    "in_price_file": true
   },
   {
+   "t": "TTMI",
+   "name": "TTM Technologies, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 4,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "TWLO",
+   "name": "Twilio Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 42,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
    "t": "TXN",
    "name": "Texas Instruments Incorporated",
    "sector": "Technology",
@@ -3464,7 +4589,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 88,
    "stage": "Topping",
    "in_price_file": true
@@ -3477,7 +4602,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 79,
    "stage": "Rising",
    "in_price_file": true
@@ -3493,7 +4618,7 @@
     "Special watch: Ad Tech",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 97, trend Rising, +15.3% from its 50-day, -3.7% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC. Ad Tech special watch (Advertising Technology basket). Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 97, trend Rising, +15.3% from its 50-day, -3.7% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner. Ad Tech special watch (Advertising Technology basket). Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 97,
    "stage": "Rising",
    "in_price_file": true
@@ -3508,6 +4633,19 @@
    ],
    "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
    "rs": 15,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "UGP",
+   "name": "Ultrapar Participa\u00e7\u00f5es S.A.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 55,
    "stage": "Falling",
    "in_price_file": true
   },
@@ -3528,11 +4666,12 @@
    "t": "VEEV",
    "name": "Veeva Systems Inc.",
    "sector": "Technology",
-   "src": "Pilot: Leading sector RS leader: Technology",
+   "src": "Pilot: Leading sector RS leader: Technology; Leading sector, desk module: Technology",
    "groups": [
-    "Leading sector RS leader: Technology"
+    "Leading sector RS leader: Technology",
+    "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 87, trend Rising, -7.5% from its 50-day, -17.5% from its high",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 87, trend Rising, -7.5% from its 50-day, -17.5% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
    "rs": 87,
    "stage": "Rising",
    "in_price_file": true
@@ -3564,6 +4703,19 @@
    "in_price_file": true
   },
   {
+   "t": "VG",
+   "name": "Venture Global, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 56,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "VIA",
    "name": "Via Transportation, Inc.",
    "sector": "Technology",
@@ -3586,8 +4738,21 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 79,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "VIST",
+   "name": "Vista Energy, S.A.B. de C.V.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 12,
    "stage": "Falling",
    "in_price_file": true
   },
@@ -3614,7 +4779,7 @@
     "Leading sector, desk module: Energy",
     "Leadership pass: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 94, trend Rising, -3.1% from its 50-day, -21.8% from its high. Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC. Energy leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 94, trend Rising, -3.1% from its 50-day, -21.8% from its high. Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner. Energy leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 94,
    "stage": "Rising",
    "in_price_file": true
@@ -3731,9 +4896,22 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 51,
    "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "WDC",
+   "name": "Western Digital Corporation",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 63,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -3757,7 +4935,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 68,
    "stage": "Rising",
    "in_price_file": true
@@ -3770,9 +4948,35 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 39,
    "stage": "Falling",
+   "in_price_file": true
+  },
+  {
+   "t": "WHD",
+   "name": "Cactus, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 56,
+   "stage": "Topping",
+   "in_price_file": true
+  },
+  {
+   "t": "WIT",
+   "name": "Wipro Limited",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 51,
+   "stage": "Rising",
    "in_price_file": true
   },
   {
@@ -3783,7 +4987,7 @@
    "groups": [
     "Leading sector, desk module: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 12,
    "stage": "Topping",
    "in_price_file": true
@@ -3809,7 +5013,7 @@
    "groups": [
     "Leading sector, desk module: Energy"
    ],
-   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from TrendScan",
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner, TrendScan",
    "rs": 57,
    "stage": "Falling",
    "in_price_file": true
@@ -3840,6 +5044,32 @@
    "why": "Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; RS 87, trend Rising, -1.8% from its 50-day, -9.1% from its high. Money: Communication 1st of 11 on the day, 2nd over 5 days: one of the 3 sectors leading over the last 5 days; levels from AIC. Communication leads over the last 3 and 5 sessions; levels from Desk standard levels",
    "rs": 87,
    "stage": "Rising",
+   "in_price_file": true
+  },
+  {
+   "t": "WSE",
+   "name": "Wise plc",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": null,
+   "stage": null,
+   "in_price_file": true
+  },
+  {
+   "t": "WTTR",
+   "name": "Select Water Solutions, Inc.",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 44,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -3878,9 +5108,22 @@
     "Leading sector, desk module: Technology",
     "Leadership pass: Technology"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 89, trend Basing, +10.4% from its 50-day, -17.3% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, TrendScan. Technology leads over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; RS 89, trend Basing, +10.4% from its 50-day, -17.3% from its high. Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner, TrendScan. Technology leads over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 89,
    "stage": "Basing",
+   "in_price_file": true
+  },
+  {
+   "t": "YPF",
+   "name": "YPF Sociedad An\u00f3nima",
+   "sector": "Energy",
+   "src": "Pilot: Leading sector, desk module: Energy",
+   "groups": [
+    "Leading sector, desk module: Energy"
+   ],
+   "why": "Money: Energy 2nd of 11 on the day, 3rd over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 14,
+   "stage": "Falling",
    "in_price_file": true
   },
   {
@@ -3915,6 +5158,19 @@
    "in_price_file": true
   },
   {
+   "t": "ZM",
+   "name": "Zoom Communications, Inc.",
+   "sector": "Technology",
+   "src": "Pilot: Leading sector, desk module: Technology",
+   "groups": [
+    "Leading sector, desk module: Technology"
+   ],
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from Entry Scanner",
+   "rs": 48,
+   "stage": "Falling",
+   "in_price_file": true
+  },
+  {
    "t": "ZS",
    "name": "Zscaler, Inc.",
    "sector": "Technology",
@@ -3924,7 +5180,7 @@
     "Special watch: Cyber",
     "Leadership pass: Technology, Edge Cloud"
    ],
-   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC. Cyber special watch (Cyber Security basket). Technology, Edge Cloud lead over the last 3 and 5 sessions; levels from Desk standard levels",
+   "why": "Money: Technology 4th of 11 on the day, 1st over 5 days: one of the 3 sectors leading over the last 5 days, moving up; levels from AIC, Entry Scanner. Cyber special watch (Cyber Security basket). Technology, Edge Cloud lead over the last 3 and 5 sessions; levels from Entry Scanner set-up",
    "rs": 96,
    "stage": "Rising",
    "in_price_file": true
