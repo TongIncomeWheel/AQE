@@ -13,7 +13,7 @@ End product: a ranked proposal of capabilities (what, which stage, evidence, wha
 | Objective | State |
 |---|---|
 | 1 Audit | First version done: `aqev2/backtest/AUDIT.md` |
-| 2 Methods | Two tests run; UNCHECKED in `aqev2/backtest/RESULTS.md` |
+| 2 Methods | Two tests run and reproduced by the conductor; no rule change; in `aqev2/backtest/RESULTS.md` |
 | 3 Where they apply | Not started |
 | 4 Proposal | Not started |
 
@@ -46,3 +46,4 @@ No instalments to the PM. This agent broke that on 23 Dec: it sent survivor-only
 - 2026-12-23: set up card, memory and first audit. No backtest run. Two price checks: the six earlier committee picks, and the delisted-stock endpoints.
 - 2026-12-23: the PM's first material arrived through the conductor. Nothing tested yet.
 - 2026-12-23 (later): scan-edge and in-process tests run on a list with failed companies. FMP market values are unusable after reverse splits: use traded prices (non-split-adjusted) and dollar volume. Neither mark for a change to the process was met. Waiting for the conductor's reproduction.
+- 2026-12-23 (evening): the conductor reproduced both tests; verdicts stand. No new test until the PM asks for one.

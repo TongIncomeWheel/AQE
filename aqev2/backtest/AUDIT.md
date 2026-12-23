@@ -5,7 +5,9 @@ the six earlier committee picks, and whether our data plan serves delisted stock
 
 > **Corrections, later on 23 Dec.** (1) Sell-offs are not where the scan's lead comes from. Against volatile stocks on the *same day* they show no lead; the
 > figures below are against the S&P 500 and mostly reflect buying after market falls. The lead comes from pullbacks in strong stocks and from heavy buying near highs
-> (`scan_edge/`). (2) The data plan's delisted list holds only the latest 100 names. A wider set of inactive names comes from its stock screener; its completeness is unknown.
+> (`scan_edge/`), and even that is not shown once failed companies are included (`RESULTS.md`). (2) The data plan's delisted list holds only the latest 100 names. A wider set of inactive names comes from its stock screener; its completeness is unknown.
+
+> **Stops, corrected 23 Dec:** the tests do not show that the tight stop costs profit. The arithmetic on cost and position size below stands (`RESULTS.md`).
 
 ## Answer first
 

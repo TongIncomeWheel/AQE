@@ -1,6 +1,11 @@
-# Combined result of the two tests (23 Dec 2026): UNCHECKED
+# Combined result of the two tests (23 Dec 2026): REPRODUCED
 
-**Not for the PM until the conductor has reproduced it** (`README.md`). Plans, with every change and when it was made: `scan_edge/PLAN.md`, `in_process/PLAN.md`.
+**The conductor reproduced this with separate code on 23 Dec and the verdicts stand. No rule change follows.** Their notes:
+- **Main list:** own price pull and own list (the day's top 1,940 by dollar volume, traded price $5+, no market values): +0.26 (-0.57 to 1.17), movement-matched +0.42 (-0.46 to 1.33), 31,205 cases, against
+  +0.45 and +0.72 here on B3. Pullback ranks matched +1.47 (0.14 to 2.89), but +0.77 (-0.43 to 1.99) with a two-range stop. **The market-value list B1, which carried the mark, was not rebuilt.**
+- **GO trades:** 240 rebuilt from raw 5-minute bars (120 scanner, 60 list, 60 matched). Every GO, tactic, entry and stop agrees; 239 of 240 results within 0.1 point. EAT on 25 Mar 2021 differs by 0.8, not explained.
+- **Tight stop on scanner GOs:** survives stop fills 0.25% worse (+0.92, 0.05 to 1.64), not 0.5% worse, and is ahead in only 3 of 6 years, the falling ones. Read it as protection in weak markets, not an edge.
+ Plans, with every change and when it was made: `scan_edge/PLAN.md`, `in_process/PLAN.md`.
 
 ## Reading, against the marks set in advance
 | Question | Mark | Reading |
