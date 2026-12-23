@@ -132,16 +132,41 @@ def lead(d, sel, col, q=2000):
     return dict(lead=round(m, 2), lo=round(np.percentile(b, 5), 2), hi=round(np.percentile(b, 95), 2), cases=int(x["size"].sum()), days=len(x), quarters=len(g), no_best_q=round(no, 2),
                 years=" ".join(f"{k}:{v:+.1f}" for k, v in y.items()))
 
+KNOWN = "SIVB FRC SBNY BBBY NKLA RIDE WISH TWTR ATVI SGEN SPLK VMW XLNX TUP SAVE WE PRTY REV SI CVNA PTON AMC WKHS FSR QS LCID UPST SPCE HZO ENDP MNK AVYA CANO RAD".split()
+
+def _dv(a):
+    raw, t = a
+    try: j = json.loads((Path(raw) / "raw" / f"{t.replace('/', '_')}.json").read_text())
+    except FileNotFoundError: return None
+    z = pd.DataFrame(j, columns=["date", "px", "v"]).drop_duplicates("date").sort_values("date")
+    if len(z) < 30: return None
+    dv = (z.px.astype(float) * z.v.astype(float)).rolling(50, min_periods=30).mean(); dv = dv.where((z.px.astype(float) >= 5) & (dv < 300e9))
+    return pd.Series(dv.to_numpy(np.float32), index=pd.to_datetime(z.date).to_numpy().astype("datetime64[ns]"), name=t)
+
+def topn(work, raw, n="1940"):
+    """The nth-highest 50-session dollar volume each day, over every name pulled."""
+    names = json.loads((Path(raw) / "rawnames.json").read_text())
+    with Pool(4) as p: x = [z for z in p.map(_dv, [(raw, t) for t in names], chunksize=32) if z is not None]
+    m = pd.concat(x, axis=1); a = -np.sort(-m.fillna(0).to_numpy(), axis=1)[:, int(n) - 1]
+    pd.DataFrame({"date": m.index, "cut": a}).to_parquet(Path(work) / "topn.parquet"); print("names", m.shape[1], "| nth dollar volume $M by year", (pd.Series(a, m.index).groupby(m.index.year).median() / 1e6).round(1).to_dict())
+
+def datacheck(work, raw):
+    L = json.loads((Path(raw) / "list.json").read_text()); d = pd.read_parquet(Path(work) / "used_B1.parquet"); d["gone"] = [L.get(t, {}).get("active_flag") != "true" for t in d.ticker]
+    y = d.groupby([d.date.dt.year, "gone"]).ticker.nunique().unstack(fill_value=0); y.columns = ["still trading", "since gone"]; print(y.to_string())
+    print("largest market values used, $B", (d[~d.later_rs].groupby("ticker").cap.max() / 1e9).sort_values().tail(8).round(0).to_dict()); print("largest dollar volumes after a reverse split, $M", (d[d.later_rs].groupby("ticker").dv50.max() / 1e6).sort_values().tail(12).round(0).to_dict())
+    h = set(d.ticker); print("known names present", [t for t in KNOWN if t in h]); print("known names NOT in the movers used", {t: ("not served" if t not in L else "served, never passed") for t in KNOWN if t not in h})
+
 def cutoff(d):
     k = d[~d.later_rs & d.cap.notna() & d.dv50.notna()]; return float(np.sort(k.dv50.to_numpy())[::-1][int((k.cap >= 2e9).sum()) - 1])
 
 def report(work, which):
-    """which: A, B1 (market value, dollar volume after reverse splits) or B2 (dollar volume for all)."""
+    """which: A, B3 (the day's 1,940 most traded), B1 (market value, dollar volume after reverse splits) or B2 (dollar volume for all)."""
     d = pd.read_parquet(Path(work) / f"rows_{which[0]}.parquet"); 
     if which != "A":
         cut = cutoff(d); k = d[~d.later_rs & d.cap.notna()]; both = ((k.cap >= 2e9) & (k.dv50 >= cut)).sum(); print("dollar-volume cut-off $M", round(cut / 1e6, 1), "| agrees with the $2B test on", round(100 * both / (k.cap >= 2e9).sum()), "%")
         print("left out: no traded price", int(d.px.isna().sum()), "| no size", int((~d.later_rs & d.cap.isna()).sum()), "| impossible volume", int((d.later_rs & (d.dv50 > 30e9)).sum()))
-        d = d[size_ok(d, cut, which == "B2")]; print("names", d.ticker.nunique(), "| stock-days on a dollar-volume stand-in", int(d.later_rs.sum())); d.to_parquet(Path(work) / f"used_{which}.parquet")
+        if which == "B3": d = d.merge(pd.read_parquet(Path(work) / "topn.parquet"), on="date", how="left"); d = d[d.px.notna() & (d.dv50 >= d["cut"]) & ~(d.later_rs & (d.dv50 > 30e9))]
+        else: d = d[size_ok(d, cut, which == "B2")]; print("names", d.ticker.nunique(), "| stock-days on a dollar-volume stand-in", int(d.later_rs.sum())); d.to_parquet(Path(work) / f"used_{which}.parquet")
     print("stock-days", len(d), "| scale fault", int((d.bad & ~d.ended).sum()), "| stopped trading in window", int((d.ended & d.full).sum()))
     d = rank(d.reset_index(drop=True)); d = d[d.full & d.entry.notna() & ~(d.bad & ~d.ended)].reset_index(drop=True)
     d["ret2"] = np.where(d.ended & (d.ret < -50), -100, d.ret)

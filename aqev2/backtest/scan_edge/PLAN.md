@@ -56,3 +56,8 @@ Hundreds of penny stocks passed the $2B test, and adjusted prices also let them 
 - A stock-day with neither is left out and counted. Stock-days with a traded price or volume that cannot be right (average dollar volume over $30B a day outside the ten largest companies) are left out and counted.
 - **Second version, so the verdict does not hang on market values at all:** the same cut-off on dollar volume for every stock.
 - The pass mark is unchanged and applies to the first version. The movement-matched row must also have its lower end above zero before anything is proposed.
+
+## Fourth addition (23 Dec, before the re-run; asked for by the conductor)
+- **Third version (B3):** no market values at all. Each day, the 1,940 stocks with the highest 50-session dollar volume (the live list's size with prices on file) among those trading at $5 or more as traded.
+- **Data check, printed with the result:** names on the list by year, how many of them later stopped trading, the largest values that pass, and which of a fixed list of known failures and takeovers are present.
+  The list: SIVB, FRC, SBNY, BBBY, NKLA, RIDE, WISH, TWTR, ATVI, SGEN, SPLK, VMW, XLNX, TUP, SAVE, WE, PRTY, REV, SI, CVNA, PTON, AMC, WKHS, FSR, QS, LCID, UPST, SPCE, HZO, ENDP, MNK, AVYA, CANO, RAD.
