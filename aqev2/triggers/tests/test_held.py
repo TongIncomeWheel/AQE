@@ -190,8 +190,8 @@ def test_a_raised_stop_is_never_hit_by_bars_from_before_the_raise():
     nodate = {**alks, "levels_from": "stop raised by hand"}
     assert P.stop_session(nodate, "2026-12-11") is None
     assert P.mark_trade(nodate, q, {"phase": "closed", "at": "x"}, [], 620.0)["stop_state"] == "OK"
-    # the first stop is still tested on every bar since the entry
-    first = {**alks, "stop": 52.7, "initial_stop": None}
+    # the first stop is still tested on every bar after the entry day (that day: only prices after the entry, PM 24 Dec)
+    first = {**alks, "stop": 53.0, "initial_stop": None}
     assert P.mark_trade(first, q, {"phase": "closed", "at": "x"}, [], 620.0)["stop_state"] == "HIT"
 
 

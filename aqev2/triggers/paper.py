@@ -215,6 +215,27 @@ def stop_session(t: dict, es: str | None) -> str | None:
         return None
 
 
+def counts_from(t: dict, voids: dict | None = None, session: str | None = None) -> datetime | None:
+    """The time the current stop starts to count (PM, 24 Dec 2026: FOX's stop was called hit on a low made three hours before the entry): the
+    entry, the raise when it wrote its time, or the correction of a false stop hit, whichever is latest. None when that is not inside a session's
+    regular hours (then whole sessions count, stop_session). session = only when it falls in that session."""
+    st, ist = _f(t.get("stop")), _f(t.get("initial_stop"))
+    v = (voids or {}).get(f"stop-{t.get('id')}-{st:.2f}") if st is not None else None
+    at = []
+    for iso in (t.get("entered_at_iso"), t.get("stop_set_at_iso") if None not in (st, ist) and st > ist + 0.005 else None, (v or {}).get("at_iso")):
+        try:
+            d = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        at.append(d if d.tzinfo else d.replace(tzinfo=SGT))
+    if not at:
+        return None
+    et = max(at).astimezone(NY)
+    if not is_session(et.date()) or not (9, 30) <= (et.hour, et.minute) < (16, 0) or (session and et.date().isoformat() != session):
+        return None
+    return et
+
+
 def _prior(priors, pred):
     for p in priors or []:
         if p and pred(p):
@@ -222,10 +243,12 @@ def _prior(priors, pred):
     return None
 
 
-def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None = None) -> dict:
+def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None = None, voids: dict | None = None) -> dict:
     """One trade's mark. q = {price, high, low, date, prev_close, bars?} (bars = finished daily bars [{d, h, l, c}], oldest first, when the
     caller has them: book.py). ctx = {phase: open | premarket | closed, at (SGT words), at_iso}. priors = earlier marks of this trade
-    (the last check's, then the book's): a stop hit, a confirmed close and a reached target are carried, on the same levels only."""
+    (the last check's, then the book's): a stop hit, a confirmed close and a reached target are carried, on the same levels only.
+    On the day the stop starts to count (counts_from) only the 5-minute candles that began after it are read (q["m5"], [{t, h, l}]) and the price
+    now; without them, the price now alone: never the whole day's high and low."""
     r1 = float(r1 or ONE_R_FALLBACK)
     tk = str(t.get("ticker", "")).upper()
     sh, en, stop = _f(t.get("shares")), _f(t.get("entry")), _f(t.get("stop"))
@@ -261,8 +284,16 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
         return m
     hi, lo, pc = _f(q.get("high")), _f(q.get("low")), _f(q.get("prev_close"))
     bars = [b for b in (q.get("bars") or []) if not es or b["d"] >= es]
+    cf = counts_from(t, voids)
+    cd = cf.date().isoformat() if cf else None
+    if cd and qd == cd:
+        after = [b for b in q.get("m5") or [] if b["t"] >= cf]
+        hi, lo = max([b["h"] for b in after] + [px]), min([b["l"] for b in after] + [px])
     ss = stop_session(t, es) or qd   # the stop is tested only on sessions since it was set (a raised stop of unknown date: this quote's own session)
-    sbars = [b for b in bars if not ss or b["d"] >= ss]
+    sbars = [b for b in bars if (not ss or b["d"] >= ss) and (not cd or (b["d"] >= cd if on == "close" else b["d"] > cd))]
+    vd = (voids or {}).get(f"stop-{t.get('id')}-{stop:.2f}") if stop is not None else None
+    if vd:   # a stop hit that was corrected is not carried
+        priors = [p for p in priors or [] if not (p and p.get("stop_hit") and str(p.get("marked_at_iso") or "") and datetime.fromisoformat(str(p["marked_at_iso"])) <= datetime.fromisoformat(vd["at_iso"]))]
     ok_on = lambda h: not ss or not isinstance(h.get("on"), str) or h["on"][:2] != "20" or h["on"] >= ss   # noqa: E731
     pnl = (px - en) * sh
     m.update({"state": "open", "price": rnd(px), "price_date": qd, "basis": {"open": "live", "premarket": "last close"}.get(ctx.get("phase"), "close"),
@@ -291,6 +322,8 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
         if p:
             hit = dict(p.get("stop_hit") or {})
             hit["state"] = p["stop_state"]
+    if hit and vd:
+        m["stop_again"] = True   # a new hit after a corrected one: its alert needs its own id
     if hit:
         p = _prior(priors, lambda p: same_stop(p) and p.get("stop_state") == hit["state"] and p.get("stop_hit"))
         m["stop_state"] = hit["state"]
@@ -323,7 +356,7 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
     if tg is not None:
         m["target"] = tg
         m["target_dist_pct"] = rnd((tg / px - 1) * 100, 1)
-        bh = next((b for b in bars if b.get("h") is not None and b["h"] >= tg), None)
+        bh = next((b for b in bars if b.get("h") is not None and b["h"] >= tg and b["d"] != cd), None)
         if bh or (hi is not None and hi >= tg) or px >= tg:
             m["target_hit"] = {"on": bh["d"] if bh else qd, "price": rnd(bh["h"] if bh else max(hi or px, px))}
         else:
@@ -457,7 +490,7 @@ def summarise(trades: list, marks: dict) -> dict:
     return out
 
 
-def block(doc: dict | None, info: dict, quotes: dict, ctx: dict, prev_block: dict | None = None, book_block_: dict | None = None, r1: float | None = None) -> dict:
+def block(doc: dict | None, info: dict, quotes: dict, ctx: dict, prev_block: dict | None = None, book_block_: dict | None = None, r1: float | None = None, voids: dict | None = None) -> dict:
     """The `paper` block of the status file (and of the book): the trades as read, one mark per trade, the summary. LOUD when the file is missing."""
     r1 = r1 or one_r()
     out = {"status": info.get("status", "OK"), "reason": info.get("reason"), "source": info.get("source"), "created": bool(info.get("created")),
@@ -470,7 +503,7 @@ def block(doc: dict | None, info: dict, quotes: dict, ctx: dict, prev_block: dic
     bm = (book_block_ or {}).get("marks") or {}
     for t in doc.get("trades", []):
         tk = str(t.get("ticker", "")).upper()
-        out["marks"][t.get("id")] = mark_trade(t, quotes.get(tk), ctx, [pm.get(t.get("id")), bm.get(t.get("id"))], r1)
+        out["marks"][t.get("id")] = mark_trade(t, quotes.get(tk), ctx, [pm.get(t.get("id")), bm.get(t.get("id"))], r1, voids)
     out["summary"] = summarise(doc.get("trades", []), out["marks"])
     out["headline"] = out["summary"]["headline"]
     no_px = [x["ticker"] for t in doc.get("trades", []) if t.get("status", "open") == "open" for x in [out["marks"][t.get("id")]] if x.get("state") == "no_price" or x.get("stale")]

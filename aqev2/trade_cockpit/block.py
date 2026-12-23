@@ -433,7 +433,7 @@ def build(now: datetime, ph: dict, el: dict | None, el_why: str | None, paper_do
     if weather and weather.get("status") == "MISSING":
         loud.append(f"the market weather table: {out['market'].get('reason')}")
     # ---- activity: the session's pushes and every paper-book event
-    act = [{"at_iso": x.get("at"), "kind": {"go": "GO", "held_book": "Held book", "premarket": "Premarket", "alarm": "ALARM"}.get(x.get("kind"), x.get("kind")), "text": x.get("text")}
+    act = [{"at_iso": x.get("at"), "kind": {"go": "GO", "held_book": "Held book", "premarket": "Premarket", "alarm": "ALARM", "correction": "Correction"}.get(x.get("kind"), x.get("kind")), "text": x.get("text")}
            for x in ((pushes or {}).get("items") or [])]
     for e in (paper_doc or {}).get("cockpit_log") or []:
         act.append({"at_iso": e.get("at_iso"), "kind": "Cockpit", "text": e.get("text")})

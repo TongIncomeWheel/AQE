@@ -288,7 +288,7 @@ def read(pos: dict, bars: list, px=None, px_date=None, phase: str = "closed", ma
     if hit and stop is not None:   # STOP HIT (19 Dec): pushed once per stop; the monitor never closes a trade
         h = (mark or {}).get("stop_hit") or {}
         lo = h.get("price") if h.get("price") is not None else px
-        out["alerts"].append({"id": f"stop-{pos['id']}-{stop:.2f}", "kind": "stop", "ticker": tk, "trade_id": pos["id"], "book": book,
+        out["alerts"].append({"id": f"stop-{pos['id']}-{stop:.2f}" + ("-again" if (mark or {}).get("stop_again") else ""), "kind": "stop", "ticker": tk, "trade_id": pos["id"], "book": book,
                               "price": _r(px), "level": stop, "traded": _r(lo),
                               "text": f"{tk} stop {stop:.2f} hit: it traded {lo:.2f}, {(stop - lo) / stop * 100:.1f}% under it"
                                       + (f"; {px:.2f} {'now' if live else 'at the close'}" if abs(px - lo) >= 0.005 else "")

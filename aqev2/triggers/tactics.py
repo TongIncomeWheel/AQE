@@ -44,6 +44,8 @@ VOL_GATE = ((5, 20.0), (30, 40.0))   # PB 345, 654: 20% of a normal day by 09:35
 GAP_LOOKBACK = 20        # ours: the gap is the latest unfilled up-gap in the last 20 sessions
 MIN_STOP_RANGES = 0.25   # test 1, the PM's rule (23 Dec 2026): a stop closer than a quarter of a day's range is not usable yet. His text gives
                          # no minimum (PB 871-886 favour a tight stop: "A tight stop comes at a price: it gets hit more often")
+FROZEN_MIN = 5            # a candle is still a draft at the check seconds after it ends (SAIL, 23 Dec: 27.81, then 28.00 five minutes later); from its second read it is frozen
+FRESH_MIN = 10            # a GO is given only on a candle that ended at most this long before the check: the newest candle and the one just settled
 LATE_MIN = 15            # ours, WORDING ONLY: a GO first seen more than this long after its candle says so (the price feed corrects old candles)
 OFF_SETUP = "not his entry for this set-up (PB 431)"
 GAP_EDGE = "the opening gap's edge (yesterday's close)"
@@ -51,7 +53,7 @@ RULE = ("The check (aqev2/PROCESS.md): for each Execution List name, every 5 min
         "candle closes above a break level (his buy point, the base top, yesterday's high). A take-back: the day's low undercuts a support "
         "(yesterday's low, the gap, the swing low, the 9- and 21-day lines) and a candle closes back above it and above VWAP (PB 517-536). "
         "Three tests at the level: the stop (the day's low) at least a quarter of a daily range away (PM, 23 Dec) and no more than one (PB 985); under 4 daily ranges above the 50-day; no more "
-        "than 5% past the buy point (PB 979). All pass: GO, pushed. Any fails: held with the reason, not pushed.")
+        "than 5% past the buy point (PB 979). All pass: GO, pushed. Any fails: held with the reason, not pushed. A signal found in a candle that ended more than 10 minutes before the check is for review only.")
 SHORT_NAME = {"the flag trendline": "the flag line", "the Entry Scanner's buy point": "the scanner's buy point"}   # the push's shorter words
 PREVIEW_RE = re.compile(r"daily ranges stretched above its 50-day|% past the buy point \d")
 
@@ -198,6 +200,40 @@ def bars_regular(rows, session: str, now_ts: float | None = None) -> list:
     return out
 
 
+def freeze(store: dict, tk: str, bars: list, now: datetime) -> list:
+    """THE CANDLES AS FIRST SETTLED (PM, 24 Dec 2026: a later rewrite by the price feed must not change a finished candle). store = this
+    session's {"by": {ticker: {"HH:MM": "o,h,l,c,v"}}, "rewritten": {ticker: [HH:MM]}}, changed in place. A candle is taken as the feed gives it
+    until it has been finished for FROZEN_MIN minutes (the first copy, seconds after it ends, is a draft); that copy is then kept for the
+    session. A candle older than the newest frozen one that turns up later is not let in. -> the bars every rule reads."""
+    fz = store.setdefault("by", {}).setdefault(tk, {})
+    rw = store.setdefault("rewritten", {})
+    last = max(fz) if fz else ""
+    out, seen = [], set()
+    for b in bars:
+        k = b["t"].strftime("%H:%M")
+        line = ",".join(f"{b[x]:g}" if x == "v" else repr(round(b[x], 4)) for x in ("o", "h", "l", "c", "v"))
+        if k in fz:
+            old = [float(x) for x in fz[k].split(",")]
+            if any(abs(o - b[x]) >= 0.005 for o, x in zip(old, ("o", "h", "l", "c"))) and k not in rw.get(tk, []):
+                rw.setdefault(tk, []).append(k)
+        elif k < last:
+            if k not in rw.get(tk, []):
+                rw.setdefault(tk, []).append(k)
+            continue
+        elif (now - b["t"] - timedelta(minutes=5)).total_seconds() >= FROZEN_MIN * 60:
+            fz[k] = line
+        else:
+            out.append(b)
+        seen.add(k)
+    if bars or fz:
+        day = (bars[0]["t"] if bars else now.astimezone(NY)).replace(second=0, microsecond=0)
+        for k, v in fz.items():
+            o, h, lo, c, vol = (float(x) for x in v.split(","))
+            out.append({"t": day.replace(hour=int(k[:2]), minute=int(k[3:])), "o": o, "h": h, "l": lo, "c": c, "v": vol})
+    out.sort(key=lambda b: b["t"])
+    return out
+
+
 def _vol_line(vol: float, avg: float | None, mins: int) -> dict:
     if not avg:
         return {"pct_of_day": None, "text": "volume: no 50-day average in hand (reported only)"}
@@ -243,9 +279,14 @@ def tests(px: float, stop: float, low_under: bool, rng: float | None, ema50: flo
     return out
 
 
-def read(entry: dict, bars: list, session: str, seen: set | None = None, weather: str | None = None) -> list:
+def read(entry: dict, bars: list, session: str, seen: set | None = None, weather: str | None = None,
+         open_px: float | None = None, given: set | None = None, now_t: datetime | None = None) -> list:
     """The signals one Execution List name gives on the session's finished regular bars, oldest first. `seen` = ids already given (each id
-    is given once). id = sig-<ticker>-<session>-<tactic>-<level>[-n]. weather = the Weather's word, context only."""
+    is given once). id = sig-<ticker>-<session>-<tactic>-<level>[-n]. weather = the Weather's word, context only.
+    THE LIVE CHECK (PM, 24 Dec 2026) also passes open_px = the session's official open (it decides the opening gap; the first candle's open when
+    absent), given = the ids that were really sent as a GO, and now_t = the time of the check. A GO is then given only on a candle that ended at
+    most FRESH_MIN minutes before now_t; one found in an older candle goes on the review list (`review`: True, go False), is never sent, and does
+    not use up its level. Without `given` (tests, back-tests) every candle counts, as before."""
     seen = set(seen or ())
     out = []
     if not bars:
@@ -253,7 +294,7 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
     tk, rng, ema50 = entry["ticker"], _f(entry.get("range")), _f(entry.get("ema50"))
     line = _f(entry["buy"]) if "buy" in entry else _f(entry.get("line"))   # his buy point (the chase test); an Undercut and rally waiting has none
     brk = list(entry.get("breaks") or [])
-    sup = [x for x in entry.get("supports") or [] if not x.get("if_opens_above") or bars[0]["o"] > x["level"]]
+    sup = [x for x in entry.get("supports") or [] if not x.get("if_opens_above") or (open_px or bars[0]["o"]) > x["level"]]
     allowed = set(entry.get("tactics") or ("break", "take-back"))   # PB 431: the tactic follows the set-up
     src = entry.get("source") or "His rules"            # "Committee pick" for a name the committee advanced that is not on the list by his rules
     cp = entry.get("committee_pick") or None            # {text 'Committee pick, 3 of 7', desk_short [...]}: also on a his-rules name the committee advanced
@@ -321,16 +362,19 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
             spent = S.get("go_at")                     # PROCESS.md section 3: once a level has given its GO, it is done for the session
             if spent and (fail or {}).get("room"):
                 fail = None                            # the level has given its GO: a re-cross is a repeat, whatever its stop
-            if fail is None and not spent and not off:
+            ok = fail is None and not spent and not off
+            old = given is not None and sid not in given and (sid in seen or (now_t - bar_end).total_seconds() > FRESH_MIN * 60)
+            if ok and not old:
                 S["go_at"] = sgt_hm(bar_end)
             if sid in seen:
                 continue
             seen.add(sid)
-            now_t = tests(now, low, True, rng, ema50, lbuy) if not fail else []
-            now_flag = next((x for x in now_t[1:] if not x["ok"]), None)
+            at_now = tests(now, low, True, rng, ema50, lbuy) if not fail else []
+            now_flag = next((x for x in at_now[1:] if not x["ok"]), None)
             notes = ([f"opened above {L:.2f}"] if opened else []) + (["the stop has room now: priced at this candle's close"] if back == "room" else
                                                                        ["the low came back under the level, so the stop is usable now"] if back else [])
-            go = fail is None and not spent and not off
+            go = ok and not old
+            review = ok and old
             sr = _r((px - low) / rng) if rng else None
             sig = {"id": sid, "ticker": tk, "session": session, "tactic": tactic, "level": L, "level_name": lv["name"], "level_cite": lv.get("cite"),
                    "attempt": n_now, "bar": b["t"].strftime("%H:%M"), "bar_end_iso": bar_end.isoformat(timespec="minutes"),
@@ -338,11 +382,14 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                    "stop_ranges": sr, "vwap": round(vwap, 2), "tests": t3,
                    "go": go,
                    "reason": (f"a {tactic}, {OFF_SETUP}" if off else fail["text"] if fail is not None
-                              else f"already signalled at {spent} SGT: this level gave its GO today" if spent else None),
+                              else f"already signalled at {spent} SGT: this level gave its GO today" if spent
+                              else f"for review only: found at {sgt_hm(now_t)} SGT in a candle that ended at {sgt_hm(bar_end)} SGT" if review else None),
                    "now_limit": now_flag["test"] if now_flag else None,
                    "now_flag": (f"now {now:.2f}: " + now_flag["text"].split(" at ")[0] + ", past his limit at this price") if now_flag else None,
                    "note": "; ".join(notes) or None, "volume": _vol_line(vv, entry.get("avg_vol"), mins),
                    "weather": weather, "pushed": go, "repeat": bool(spent) and not off and fail is None, "off_setup": off}
+            if review:
+                sig["review"] = True
             if "source" in entry:   # a list built since the committee picks came in: the source is kept on the signal, the push and the record
                 sig["source"], sig["pick"] = src, pick
             sig["text"] = text(sig)
@@ -353,7 +400,8 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
 def mark_late(sig: dict, bars: list, now: datetime) -> dict:
     """A GO first seen long after its candle: the price feed corrected an old candle (ZS, 22 Dec 2026: the day's low moved a few cents under the
     level 1h 41m later) or checks were missed. It is still pushed (the PM is told of every signal), but the push says how late and the record scores
-    it from the price at this check, the first one the PM could act on."""
+    it from the price at this check, the first one the PM could act on. (Live, from 24 Dec: such a GO is for review only, FRESH_MIN; this wording
+    is for replays of the older rule.)"""
     mins = int((now - datetime.fromisoformat(sig["bar_end_iso"])).total_seconds() // 60)
     if sig.get("go") and mins > LATE_MIN and bars:
         sig["late_min"] = mins
@@ -381,7 +429,7 @@ def text(sig: dict) -> str:
         now, now2 = ((f" Now {sig['price_now']:.2f}" + (f", {x}" if x else "") + ".") if moved else "" for x in lims)
     else:
         why = sig["reason"] if sig.get("off_setup") else sig["reason"].split(" (")[0]
-        body, now = (f" Not pushed: {why}." if sig.get("off_setup") or sig.get("repeat") else f" Held: {why}."), ""
+        body, now = (f" Not pushed: {why}." if sig.get("off_setup") or sig.get("repeat") or sig.get("review") else f" Held: {why}."), ""
         now2 = now
     w = sig.get("weather")
     wx = f" Weather {w}." if w else ""
