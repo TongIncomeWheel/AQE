@@ -1854,6 +1854,20 @@ function entryScannerTab(){const el=$('v-entry-scanner'),M=ESD();if(!M){el.inner
    name; a QA seat challenges; code tallies; the Chair writes the CIO write-up. Voices are inputs to ONE consensus call.
    Readings and conditions only: AQE makes no decision and sets no size. */
 const AICD=()=>window.AQE_AIC||null;
+/* the CIO view of a committee name (PM 23 Dec: "still don't give enough cio commentary, it's just rule reading"): the Chair's call, never a retelling of the checks */
+const cioOf=(t,ses)=>{const A=AICD();if(!A||(ses&&String(A.session).slice(0,10)!==String(ses).slice(0,10)))return null;const n=((A.chair||{}).advance_notes||[]).find(x=>x.ticker===t);return n&&n.cio?{...n.cio,of:(A.chair.advance_notes||[]).length,facts:((A.cio_facts||{}).names||{})[t]||null}:null};
+const cioBody=c=>`<p style="margin:6px 0 4px;font-size:16px"><b>${E(c.call)}</b></p><p style="margin:0 0 6px">${E(c.read)}</p><p style="margin:0 0 4px"><b>What you are paid.</b> ${E(c.payoff)}</p><p style="margin:0 0 4px"><b>I would drop it if.</b> ${E(c.drop_if)}</p>`;
+const cioShort=(t,ses)=>{const c=cioOf(t,ses);return c?`<div style="margin:2px 0 6px"><b>CIO view, ${c.rank} of ${c.of}:</b> ${E(c.call)}</div>`:''};
+/* the full cases, above tonight's Execution List: the PM reads them on the screen he trades from */
+const cioList=ses=>{const A=AICD(),c=A&&A.chair&&A.chair.cio;if(!c||String(A.session).slice(0,10)!==String(ses).slice(0,10))return'';const ns=(A.chair.advance_notes||[]).filter(n=>n.cio).sort((a,b)=>a.cio.rank-b.cio.rank);
+  return`<div class="panel" style="border-left:3px solid var(--gold);margin:8px 0"><h3 style="margin:0 0 6px">Committee picks: the CIO view</h3><p style="margin:0 0 8px"><b>${E(c.headline)}</b></p>${ns.map(n=>`<details style="border-top:1px solid var(--line,#8884);padding:6px 0"${n.cio.rank<=2?' open':''}><summary style="cursor:pointer">${n.cio.rank}. <b>${E(n.ticker)}</b>: ${E(n.cio.call)}</summary><p style="margin:6px 0 4px">${E(n.cio.read)}</p><p style="margin:0 0 4px"><b>What you are paid.</b> ${E(n.cio.payoff)}</p><p style="margin:0 0 4px"><b>I would drop it if.</b> ${E(n.cio.drop_if)}</p></details>`).join('')}<p class="small" style="margin:8px 0 0"><b>What they do to our book.</b> ${E(c.book)}</p></div>`};
+function cioTop(A){const C=A.chair||{},c=C.cio,F=A.cio_facts||{},ns=(C.advance_notes||[]).filter(n=>n.cio).sort((a,b)=>a.cio.rank-b.cio.rank);if(!c)return'';
+  const row=n=>{const f=(F.names||{})[n.ticker]||{},p=f.payoff||{};return`<tr><td class="num"><b>${n.cio.rank}</b></td><td><b>${E(n.ticker)}</b>${f.held?'<div class="small mute">held</div>':''}</td><td>${E(n.cio.call)}</td><td class="num">${p.buy!=null?N(p.buy,2):'–'}</td><td class="num">${p.stop!=null?N(p.stop,2):'–'}</td><td class="num">${p.risk_pct!=null?N(p.risk_pct,1)+'%':'–'}</td><td class="num">${p.room_to_high_r==null?'–':p.clear_air?'at the high':N(p.room_to_high_r,1)+'x the risk'}</td></tr>`};
+  return`<div class="panel" style="border-left:3px solid var(--gold);margin-top:12px"><h3 style="margin:0 0 6px">The CIO view</h3><p style="margin:0 0 10px;font-size:17px"><b>${E(c.headline)}</b></p>
+    <div class="scroll"><table><thead><tr><th class="num">Order</th><th>Name</th><th>The call</th><th class="num">Acts above</th><th class="num">Wrong below</th><th class="num">Risk</th><th class="num">Room to old high</th></tr></thead><tbody>${ns.map(row).join('')}</tbody></table></div>
+    <p style="margin:10px 0 4px"><b>What they do to our book.</b> ${E(c.book)}</p><p style="margin:0"><b>Can you trust these picks?</b> ${E(c.record)}</p>
+    ${F.status&&F.status!=='OK'?`<div class="warn">Some facts behind this view are missing: ${E(F.reason||'')}</div>`:''}
+    <p class="small mute" style="margin:8px 0 0">The order is the CIO's opinion. It changes no vote, no list and no alert. Levels are readings, not orders.</p></div>`}
 const AIC_MISSING=`<h2>AIC</h2><div class="warn"><b>No committee run is on the desk yet (dist/aic.js did not load).</b> The AIC runs on demand: say "run the AIC" in chat. It reviews the Daily Scan Main and Watch names and the Entry Scanner's set-up names, then the file appears here.</div>`;
 const AVW={ADVANCE:["c-g","Advance"],HOLD:["c-y","Hold"],SKIP:["c-r","Skip"],PASS:["c-r","Skip"]};   /* PM, 12 Dec: "pass" is now "skip"; older files still say PASS */
 const avSkip=c=>(c&&(c.SKIP!=null?c.SKIP:c.PASS))||0;
@@ -1893,20 +1907,23 @@ function aicBar(A){const c=A.counts,t=A.total||1;return`<div style="display:flex
   <div class="small"><span style="color:var(--gfg)">■</span> Advance ${c.ADVANCE} · <span style="color:var(--y)">■</span> Hold ${c.HOLD} · <span style="color:var(--rfg)">■</span> Skip ${avSkip(c)}</div>`}
 function aicWrite(){const el=$("v-aic"),A=AICD();if(!A){el.innerHTML=AIC_MISSING;return}
   const C=A.chair||{};let h=aicHead()+aicTabs("aic");
-  h+=`<div class="panel" style="border-left:3px solid var(--gold)"><p style="margin:0 0 6px;font-size:17px"><b>${E(C.verdict)}</b></p><p class="small" style="margin:0">${E(A.counts_sentence)}</p>${aicBar(A)}</div>`;
+  h+=cioTop(A);
+  h+=`${C.cio?'<h3 style="margin:18px 0 6px">How the committee voted</h3>':''}<div class="panel"${C.cio?'':' style="border-left:3px solid var(--gold)"'}><p style="margin:0 0 6px;font-size:${C.cio?15:17}px"><b>${E(C.verdict)}</b></p><p class="small" style="margin:0">${E(A.counts_sentence)}</p>${aicBar(A)}</div>`;
   h+=`<h3 style="margin:18px 0 6px">The market behind the vote</h3><p class="small" style="margin:0">${E(C.market_context)}</p>`;
-  const adv=A.names.filter(n=>n.verdict==="ADVANCE");
+  const cr=t=>{const c=cioOf(t);return c?c.rank:99},adv=A.names.filter(n=>n.verdict==="ADVANCE").sort((a,b)=>cr(a.ticker)-cr(b.ticker));
   h+=`<h3 style="margin:20px 0 6px">${adv.length?`The ${adv.length} name${adv.length>1?"s":""} that advance`:"No name advances"}</h3>`;
   if(!adv.length)h+=`<p class="small">No name reached ${A.rules.advance_need||3} of 7 voices on advance with every serious challenge answered. The holds and the nearest misses are below.</p>`;
   h+=adv.map(n=>{const note=(C.advance_notes||[]).find(x=>x.ticker===n.ticker)||{};
     const best=Object.entries(n.stances).filter(([v,s])=>s.stance==="ADVANCE").sort((a,b)=>b[1].conviction-a[1].conviction);
-    return`<div class="panel" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div>${avChip("ADVANCE")} <b style="font-size:18px">${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")} · ${E(n.industry||"")}</span> ${slBox(n.ticker,n.name,`AIC CIO write-up: ADVANCE ${n.counts.ADVANCE} of ${n.voters}`,note.why_agreed||"")}</div><div class="small"><b>${n.counts.ADVANCE} of ${n.voters}</b> voices on advance · ${E(n.strength)}${n.avg_conviction!=null?` · average sureness ${N(n.avg_conviction,1)} of 5`:""}</div></div>${aicOrigin(n)}
-    <div class="small mute" style="margin:2px 0 4px">${E(n.from.join(" · "))}</div>
+    const cv=cioOf(n.ticker);
+    return`<div class="panel" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><div>${avChip("ADVANCE")} <b style="font-size:18px">${E(n.ticker)}</b> <span class="small mute">${E(n.name||"")} · ${E(n.industry||"")}</span> ${slBox(n.ticker,n.name,`AIC CIO write-up: ADVANCE ${n.counts.ADVANCE} of ${n.voters}`,note.why_agreed||"")}</div><div class="small"><b>${n.counts.ADVANCE} of ${n.voters}</b> voices on advance · ${E(n.strength)}${n.avg_conviction!=null?` · average sureness ${N(n.avg_conviction,1)} of 5`:""}</div></div>${cv?cioBody(cv):""}
     ${aicChart(n,true)}
+    ${cv?`<details style="margin-top:8px"><summary style="cursor:pointer">▸ <b>What the committee said: the vote, the dissent and each voice</b></summary>`:""}${aicOrigin(n)}
+    <div class="small mute" style="margin:2px 0 4px">${E(n.from.join(" · "))}</div>
     <p style="margin:8px 0 2px"><b>Why they agreed.</b> ${E(note.why_agreed||"")}</p><p style="margin:2px 0"><b>The dissent.</b> ${E(note.dissent||"")}</p>
     ${aicStrip(n)}
     <div class="small" style="margin-top:6px"><b>Acts when</b> (${E(aicVN(best[0][0]))}): ${E(best[0][1].acts_when)}<br><b>Wrong if</b> (${E(aicVN(best[0][0]))}): ${E(best[0][1].wrong_if)}</div>
-    ${aicLevelLine(n)}${aicChallenges(n)}${aicVoiceLines(n)}</div>`}).join("");
+    ${aicLevelLine(n)}${aicChallenges(n)}${aicVoiceLines(n)}${cv?"</details>":""}</div>`}).join("");
   const near=A.names.filter(n=>n.verdict==="HOLD"&&n.counts.ADVANCE>=Math.max(2,(A.rules.advance_need||3)-1));
   if(adv.length||near.length)h+=`<h3 style="margin:20px 0 6px">The holds, and the nearest misses</h3>`;
   h+=`<p class="small" style="margin:0 0 6px">${E(C.hold_note)}</p>`;
@@ -3398,10 +3415,10 @@ function prListHtml(){const{L,S,pm}=prList();
   const rd=n=>{const r=n.reads||{};return[r.weather?'Weather at the '+PR_DAY(L.session)+' close: '+r.weather:'',r.committee?'Committee: '+r.committee:'',r.daily_scan,r.trendscan,r.liquidity?'Liquidity: '+r.liquidity:''].filter(Boolean).map(E).join('<br>')};
   const isPick=n=>n.source==='Committee pick',cp=n=>n.committee_pick||null;
   const srcCell=n=>isPick(n)?`<b style="color:var(--o,#e08a00)">${E(cp(n)?cp(n).text:'Committee pick')}</b><div>not on the list by his rules</div>`:`<b>His rules</b>${cp(n)?`<div>also a ${E(String(cp(n).text||'').replace(/^C/,'c'))}</div>`:''}`;
-  const pickCell=n=>{const c=cp(n)||{},dr=c.desk_read||[];return`<b>${E(c.text||'Committee pick')}</b>: ${E(String(c.advance??'?'))} of ${E(String(c.voters??'?'))} committee voices advanced it on the ${E(PR_DAY(c.run_session||L.session))} close (${E(String(c.hold??'?'))} hold, ${E(String(c.skip??'?'))} skip).<div><b>What the desk's own rules read for it:</b>${dr.length?`<ul style="margin:2px 0 2px 16px;padding:0">${dr.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:' it passes them.'}</div>${n.no_level?`<div style="color:var(--red)"><b>Cannot GO: ${E(n.no_level)}.</b></div>`:(!n.held&&n.tactics_why?`<div><b>${E(n.tactics_why)}</b></div>`:'')}`};
+  const pickCell=n=>{const c=cp(n)||{},dr=c.desk_read||[],cv=cioShort(n.ticker,c.run_session||L.session);return`${cv}${cv?'<details><summary style="cursor:pointer">▸ The vote and the desk rules</summary>':''}<b>${E(c.text||'Committee pick')}</b>: ${E(String(c.advance??'?'))} of ${E(String(c.voters??'?'))} committee voices advanced it on the ${E(PR_DAY(c.run_session||L.session))} close (${E(String(c.hold??'?'))} hold, ${E(String(c.skip??'?'))} skip).<div><b>What the desk's own rules read for it:</b>${dr.length?`<ul style="margin:2px 0 2px 16px;padding:0">${dr.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:' it passes them.'}</div>${cv?'</details>':''}${n.no_level?`<div style="color:var(--red)"><b>Cannot GO: ${E(n.no_level)}.</b></div>`:(!n.held&&n.tactics_why?`<div><b>${E(n.tactics_why)}</b></div>`:'')}`};
   const row=n=>`<tr${n.held?' style="opacity:.75"':''}><td data-l=""><b>${E(n.ticker)}</b><div class="small mute">${E(n.name||'')}</div>${n.held?`<div class="small"><b>${E(n.held_why||'held: managed in the held book, not an entry')}</b></div>`:''}</td>
     <td data-l="source" class="small">${srcCell(n)}</td>
-    <td data-l="set-up" class="small">${isPick(n)?pickCell(n):n.setup?`<b>${E(n.setup.name)} ${E(n.setup.status==='WAITING FOR THE UNDERCUT'?'waiting for the undercut':n.setup.status)}</b>${n.setup.buy!=null?` at ${trNum(n.setup.buy)}`:''}<div>${E(n.setup.why)}</div>${!n.held&&n.tactics_why?`<div><b>${E(n.tactics_why)}</b></div>`:''}`:'<span class="mute">no set-up of his</span>'}</td>
+    <td data-l="set-up" class="small">${isPick(n)?pickCell(n):n.setup?`${cp(n)?cioShort(n.ticker,cp(n).run_session||L.session):''}<b>${E(n.setup.name)} ${E(n.setup.status==='WAITING FOR THE UNDERCUT'?'waiting for the undercut':n.setup.status)}</b>${n.setup.buy!=null?` at ${trNum(n.setup.buy)}`:''}<div>${E(n.setup.why)}</div>${!n.held&&n.tactics_why?`<div><b>${E(n.tactics_why)}</b></div>`:''}`:'<span class="mute">no set-up of his</span>'}</td>
     <td data-l="break levels" class="small">${lv(n.breaks)}</td><td data-l="support levels" class="small">${lv(n.supports)}</td>
     <td data-l="stop" class="small">${E(n.stop_rule)}${n.range?`<div>1 daily range = ${trNum(n.range)}${n.skip_floor!=null?`; skip floor ${trNum(n.skip_floor)}`:''}</div>`:''}</td>
     <td data-l="premarket" class="small">${n.held?'<span class="mute">not read: held, managed in the held book</span>':n.no_level?'<b style="color:var(--red)">no level to read against</b>':pmc(n)}</td><td data-l="reads (never a gate)" class="small">${rd(n)}</td></tr>`;
@@ -3409,7 +3426,7 @@ function prListHtml(){const{L,S,pm}=prList();
   const F=L.funnel||{},near=L.near||[],CM=L.committee||null;
   const cmHtml=!CM?'<p class="small" style="color:var(--red);margin:2px 0"><b>Committee picks: not read.</b> This list was built before the committee picks came in (PM, 21 Dec): the next build after the close adds them.</p>'
     :`<p class="small" style="margin:2px 0;${CM.status==='OK'?'':'color:var(--red)'}"><b>${E(CM.line||'')}</b>${CM.status!=='OK'&&CM.reason&&!(CM.line||'').toLowerCase().includes(String(CM.reason).toLowerCase())?` ${E(CM.reason)}.`:''} <span class="mute">A committee pick is on the list on the committee's word alone (PM, 21 Dec: "Bring in committees advance picks"): it needs neither the money test nor one of his set-ups; its levels are the ones the committee's voices and the desk's modules already wrote for it; the same check and the same three tests decide a GO.</span></p>`;
-  return`<h3 style="margin:10px 0 4px">Tonight's Execution List · from the ${E(PR_DAY(L.session))} close</h3>
+  return`<h3 style="margin:10px 0 4px">Tonight's Execution List · from the ${E(PR_DAY(L.session))} close</h3>${cioList(L.session)}
   <p style="margin:2px 0"><b>${E(L.headline||'')}</b></p>
   <p class="small" style="margin:2px 0">How the list is made (his rules, aqev2/PROCESS.md section 1): of ${F.entry_scanner_rows??'–'} Entry Scanner names, ${F.with_a_set_up??'–'} have one of his set-ups complete and waiting (or triggered and still within 5% of the buy point), ${F.and_money??'–'} of those are leaders in a leading group, and ${F.and_no_no_buy??'–'} are also clear of his no-buy list.${F.unr_waiting?` ${F.unr_waiting} more are leaders in a leading group, clear of the no-buy list, with no other set-up but his supports marked under the close: his Undercut and rally waiting for the undercut (he marks the level the night before and waits for the take-back, PB 520, 583).`:''} His word is "a handful" (PB 220); his Execution Table holds up to twenty (PB 658). Your shortlist is a read on Today's shortlist, not a source of this list.</p>
   ${cmHtml}
@@ -3902,7 +3919,7 @@ function dshNews(){let h='';const hv=dshHV(),[,dd]=dshLast(hv&&hv.days),[,mm]=ds
   return dshCard('News and macro',h,'','#daily','quotes')}
 function dshDesk(){const hv=dshHV(),[wk,ww]=dshLast(hv&&hv.weeks),[dk,dd]=dshLast(hv&&hv.days),[mk,mm]=dshLast(hv&&hv.money),A=window.AQE_AIC;let h='';
   if(A&&A.status==='OK'){const v=String((A.chair&&A.chair.verdict)||'');const one=v.split(/(?<=\.)\s/)[0]||v;
-    h+=`<h4>AIC <span class="mute">(${E(dshDay(A.session))} close, run ${E(A.run_at)})</span></h4><p class="small" style="margin:2px 0 4px"><b>${E(one)}</b></p><p class="dsh-sub">${E(A.counts_sentence||'')}</p>`}
+    h+=`<h4>AIC <span class="mute">(${E(dshDay(A.session))} close, run ${E(A.run_at)})</span></h4><p class="small" style="margin:2px 0 4px"><b>${E(one)}</b></p>${A.chair&&A.chair.cio?`<p class="small" style="margin:2px 0 4px">${E(A.chair.cio.headline)}</p>`:''}<p class="dsh-sub">${E(A.counts_sentence||'')}</p>`}
   else h+=`<div class="dsh-loud">The AIC file did not load or failed: ${E((A&&A.reason)||'aic.js missing')}.</div>`;
   if(dd)h+=`<h4 style="margin-top:10px">Daily house view <span class="mute">(${E(dshDay(dk))})</span></h4><p class="small" style="margin:2px 0">${E(dd.headline)}</p>${dd.outlook_why?`<p class="dsh-sub">${E(dd.outlook_why)}</p>`:''}`;
   if(mm)h+=`<h4 style="margin-top:10px">Where the money went <span class="mute">(${E(dshDay(mk))})</span></h4><p class="small" style="margin:2px 0">${E(mm.headline)}</p>`;
@@ -4379,7 +4396,8 @@ function tcThread(tk,n){const bk=tcBook(),row=bk.rows.find(x=>x.ticker===tk),th=
   const was=x=>`<div class="mute">Bought on${tcCaseDay(lot)}: ${x}</div>`,out=[];
   out.push(['Money',`${tcMoPill(m)} ${E((m&&m.line)||'')}${m&&m.today?`; ${E(m.today)}`:''}${lot&&lot.money&&lot.money.line?was(E(String(lot.money.line).replace(/^Money: /,''))):''}`]);
   out.push(['Set-up',`${n.setup?`${E(n.setup)}${n.setup_status?` (${E(String(n.setup_status).toLowerCase())})`:''}`:'none on tonight’s list'}${lot&&lot.setup?was(E(lot.setup)):''}`]);
-  out.push(['Committee',`${E(tcVoteTxt(n.vote))}${lot&&lot.vote?was(E(tcVoteTxt(lot.vote)+(lot.vote.who?` (${lot.vote.who})`:''))):''}`]);
+  const cv=cioShort(tk,n.vote&&n.vote.session);
+  out.push(['Committee',`${E(tcVoteTxt(n.vote))}${cv}${lot&&lot.vote?was(E(tcVoteTxt(lot.vote)+(lot.vote.who?` (${lot.vote.who})`:''))):''}`]);
   out.push(['Trigger',`${lg?`GO ${E(tcWhenT(lg.at))} at ${trNum(lg.price)}, stop ${trNum(lg.stop)}`:n.held?(lot&&lot.trigger?'':'not recorded when bought'):n.tracking?'not armed: on your shortlist only':`waiting: ${E(nd.txt)}${nd.d!=null?` (${E(nd.name)}, ${nd.d.toFixed(1)}% away)`:''}`}${lot&&lot.trigger?was(E(lot.trigger)):''}`]);
   out.push(['Position',row?`${tcSh(row.shares)} shares from ${trNum(row.entry)}, ${row.stop!=null?`stop ${trNum(row.stop)}`:'<b class="tc-dn">no single stop</b>'}, ${row.r!=null?`<b>${(row.r>0?'+':'')+row.r.toFixed(2)}R</b>`:'R not known'}`:n.held?'held in your real book (journal)':'none yet: the ticket below sizes it']);
   return`<dl class="tc-th" id="tc-th">${out.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`}

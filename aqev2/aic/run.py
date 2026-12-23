@@ -5,6 +5,7 @@
     python aqev2/aic/run.py contest  <date>        round-1 tally -> contested.json (names QA must examine)
     python aqev2/aic/run.py asks     <date>        read challenges.json -> asks per voice (round 2)
     python aqev2/aic/run.py digest   <date>        what the Chair reads to write the CIO write-up (tally + voices' own words)
+    python aqev2/aic/run.py facts    <date>        what the CIO view is built from: payoff, overlap with the book, the business, the picks' record
     python aqev2/aic/run.py assemble <date>        final tally by code; check chair.json; write dist/aic.json + aic.js + archive
 """
 from __future__ import annotations
@@ -17,6 +18,7 @@ from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import cio_facts as CF  # noqa: E402
 import packet as PK  # noqa: E402
 import tally as TL  # noqa: E402
 import validate as V  # noqa: E402
@@ -251,6 +253,24 @@ def run_charts(tickers, ses):
     return out, None
 
 
+def cmd_facts(ses):
+    d = run_dir(ses)
+    pk, _, _, _, final, fat, *_ = final_state(ses)
+    tl = TL.tally(final, fat)
+    adv = [t for t in tl if tl[t]["verdict"] == "ADVANCE"]
+    lv = jload(d / "cio_levels.json") if (d / "cio_levels.json").exists() else {}
+    bag = num_bag(pk)
+    for t, x in lv.items():
+        b = V.bad_numbers(f"{x['buy']} {x['stop']}", bag)
+        if b:
+            print(f"cio_levels.json {t}: figure not in the packet: {', '.join(b)}")
+            sys.exit(1)
+    f = CF.build(ses, pk, adv, lv, fetch=CF.fmp)
+    jdump(d / "cio_facts.json", f)
+    print(f"CIO facts {ses} {f['status']}{': ' + f['reason'] if f['reason'] else ''}")
+    print(json.dumps(f, ensure_ascii=False))
+
+
 def cmd_assemble(ses):
     d = run_dir(ses)
     pk, ok, bad, r1, final, fat, reb, rbad, ch = final_state(ses)
@@ -262,11 +282,13 @@ def cmd_assemble(ses):
     total = len(tl)
     tally_nums = num_bag({"counts": cnt, "total": total, "voters": len(ok), "per": tl})
     chair = jload(d / "chair.json")
-    iss = V.check_chair(ses, chair, num_bag(pk), tally_nums)
+    facts = jload(d / "cio_facts.json") if (d / "cio_facts.json").exists() else None
+    iss = V.check_chair(ses, chair, num_bag(pk), tally_nums | (num_bag(facts) if facts else set()))
     adv = [t for t in tl if tl[t]["verdict"] == "ADVANCE"]
     have = [n["ticker"] for n in chair.get("advance_notes", [])]
     if sorted(adv) != sorted(have):
         iss.append(f"advance_notes must cover exactly the ADVANCE names {sorted(adv)}; has {sorted(have)}")
+    iss += V.check_cio(chair, adv, facts)
     if iss:
         print("chair.json has issues:")
         for i in iss:
@@ -324,7 +346,7 @@ def cmd_assemble(ses):
                "Strength: for an advance, 6 or 7 of 7 is Strong, 5 is Majority and 3 or 4 is Narrow; for a hold or skip, 6 or 7 is Strong, 4 or 5 is Majority, fewer is Split."],
                "advance_need": TL.NEED_ADVANCE, "skip_need": TL.NEED_SKIP,
                "scope": sc["rule"], "cadence": "On demand: runs only when the PM says run the AIC."},
-           "market": pk["market"], "chair": chair, "voices": voices_out,
+           "market": pk["market"], "chair": chair, "cio_facts": facts, "voices": voices_out,
            "qa": {"id": "steenbarger", "name": VOICE_NAMES["steenbarger"], "note": ch.get("qa_note"), "challenges": ch["challenges"]},
            "names": names_out}
     charts, why = run_charts([n["ticker"] for n in names_out], ses)
@@ -356,6 +378,8 @@ def main():
         cmd_contest(ses)
     elif cmd == "asks":
         cmd_asks(ses)
+    elif cmd == "facts":
+        cmd_facts(ses)
     elif cmd == "digest":
         cmd_digest(ses)
     elif cmd == "assemble":

@@ -200,10 +200,25 @@ def check_chair(session, doc, packet_numbers, tally_numbers):
              ("pass_note", doc["pass_note"]), ("qa_note", doc.get("qa_note", "")), ("what_changes_the_call", doc["what_changes_the_call"])]
     for n in doc["advance_notes"]:
         texts += [(n["ticker"] + " why_agreed", n["why_agreed"]), (n["ticker"] + " dissent", n["dissent"])]
+        texts += [(f"{n['ticker']} cio.{k}", v) for k, v in (n.get("cio") or {}).items() if isinstance(v, str)]
+    texts += [(f"cio.{k}", v) for k, v in (doc.get("cio") or {}).items() if isinstance(v, str)]
     for k, t in texts:
         b = bad_numbers(t, ok)
         if b:
             iss.append(f"{k}: figure(s) not in the packet or the tally: {', '.join(b)}")
+    return iss
+
+
+def check_cio(doc, adv, facts):
+    """The CIO view (PM, 23 Dec 2026): required when a name advances; one rank each, 1 to n; the facts step must have run."""
+    if not adv:
+        return []
+    iss = [] if facts else ["cio_facts.json is missing: run `run.py facts <date>` first"]
+    if not doc.get("cio"):
+        iss.append("cio is missing: the CIO's call across the names (headline, book, record)")
+    ranks = [(n.get("cio") or {}).get("rank") for n in doc["advance_notes"]]
+    if sorted(r or 0 for r in ranks) != list(range(1, len(adv) + 1)):
+        iss.append(f"every ADVANCE name needs a cio view with its own rank, 1 to {len(adv)}; has {ranks}")
     return iss
 
 
