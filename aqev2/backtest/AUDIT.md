@@ -3,6 +3,10 @@
 Read from the documents, the code and the committed results. No new backtest was run. Two small checks were made with live prices:
 the six earlier committee picks, and whether our data plan serves delisted stocks.
 
+> **Corrections, later on 23 Dec.** (1) Sell-offs are not where the scan's lead comes from. Against volatile stocks on the *same day* they show no lead; the
+> figures below are against the S&P 500 and mostly reflect buying after market falls. The lead comes from pullbacks in strong stocks and from heavy buying near highs
+> (`scan_edge/`). (2) The data plan's delisted list holds only the latest 100 names. A wider set of inactive names comes from its stock screener; its completeness is unknown.
+
 ## Answer first
 
 **The desk is well built and honest about what it does not know, but nothing in the path that sends an alert has shown an edge.** The parts
