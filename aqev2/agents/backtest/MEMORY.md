@@ -47,3 +47,4 @@ No instalments to the PM. This agent broke that on 23 Dec: it sent survivor-only
 - 2026-12-23: the PM's first material arrived through the conductor. Nothing tested yet.
 - 2026-12-23 (later): scan-edge and in-process tests run on a list with failed companies. FMP market values are unusable after reverse splits: use traded prices (non-split-adjusted) and dollar volume. Neither mark for a change to the process was met. Waiting for the conductor's reproduction.
 - 2026-12-23 (evening): the conductor reproduced both tests; verdicts stand. No new test until the PM asks for one.
+- 2026-12-23 (night): whole-funnel replay (`aqev2/backtest/funnel/`), 300 nights, 2,820 trades: -0.245% a trade after costs, -0.390% less the S&P 500 fund; mark not met; the conductor reproduced it. Do NOT score any night outside the 300: reserved for one change chosen by the PM.

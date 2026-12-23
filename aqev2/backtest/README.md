@@ -16,3 +16,4 @@ Until then a result goes to the conductor only, marked "unchecked". The PM gets 
 | `checks/EDGE_PAGE.md` | Check of the page "Where is our edge" | Done |
 | `scan_edge/` | Do the scan's Main names beat similar stocks, failed companies included? | Reproduced, mark not met: `RESULTS.md` |
 | `in_process/` | Do scanner names improve the Execution List, and does the GO entry and stop help? | Reproduced, mark not met: `RESULTS.md`, one line per stock-day in `ip_trades_B.csv` |
+| `funnel/` | Does the whole daily process, list to exit, make money after costs and beat the S&P 500? | Reproduced, mark not met: `funnel/DECIDING.md`. Stage readings to follow, description only. Four sessions in five are reserved: `funnel/PLAN.md` |

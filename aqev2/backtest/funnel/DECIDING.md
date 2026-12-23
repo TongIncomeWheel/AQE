@@ -1,5 +1,10 @@
-# Funnel test: deciding row, UNCHECKED (23 Dec 2026)
-Not for the PM until the conductor has reproduced it with separate code (`aqev2/backtest/README.md`). Rules and mark: `PLAN.md`, amended before any pull.
+# Funnel test: deciding row, REPRODUCED by the conductor (23 Dec 2026)
+Rules and mark: `PLAN.md`, amended before any pull.
+
+**The conductor's check (their figures).** Trade file re-scored with their own statistics: -0.245% (-0.478 to 0.018), less the S&P 500 fund -0.390 (-0.563 to -0.202), R -0.178, same years. Then 16 evenly spaced nights rebuilt with their own
+price download and stock list (top 1,940 by traded dollars, not B1): 588 names against 611 here, 506 on both. On the 483 common names with usable bars GO or no GO agrees on every one; all 127 common GOs agree on entry and stop, 126 on the result.
+The one that differs is BGC, night of 18 Mar 2024. On 22 Mar the 21-day average was 7.947 and breakeven with fees 7.96, so `paper.trail` keeps the breakeven stop here; a breakeven a cent or two lower gives the 21-day line instead
+(likely cause; the conductor's breakeven figure was not seen).
 
 - 300 nights, 10,355 list names, 2,820 trades. **Verdict by the mark: not shown.** All four parts fail, and average R is below zero.
 - Average per trade after costs -0.245% (luck range -0.473 to 0.000); less the S&P 500 fund -0.390% (-0.561 to -0.208); average R -0.18. Before costs -0.04%.
