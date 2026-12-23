@@ -1,16 +1,14 @@
 """The readings in PLAN.md that describe and do not decide.   python3 stages.py RAW FN   (after score.py and "pull5.py FN compare"). Writes FN/stages.json.
 Same GO, size, cost and exit code as score.py. Held-back signals: names with no GO that session, their first signal a test held, day's low under the price.
-The scan's place covers only the ranks scan_edge/prep.py rebuilds (printed at the run), not every pullback and momentum rank named in the plan."""
+The scan's place uses every rank, from scan_nights.py (run it first)."""
 import json, sys
 from collections import Counter
 from datetime import datetime
 from multiprocessing import Pool
 import numpy as np, pandas as pd
 import score as SC
-sys.path.insert(0, str(SC.AQ / "backtest/scan_edge"))
-import run_test as RT  # noqa: E402
 from score import FN, RAW, TC
-PULL, MOM = {3, 4, 7, 8}, {5, 10, 11, 12}
+PULL, MOM = {3, 4, 7, 10}, {5, 8, 11, 12}   # retrace ranks; momentum-high ranks (scan.reason)
 
 def alt(x):
     """(held-back trade or None, the GO taken one candle later or None)"""
@@ -52,7 +50,7 @@ def main():
         for z in sorted({t[key] for t in L}): o[f"{key}: {z}"] = row([t for t in L if t[key] == z])
     W = pd.read_parquet(RAW.parent / "healthy.parquet"); W = dict(zip(W["date"].astype(str).str[:10], W["healthy"]))
     for z in (True, False): o[f"Weather price half {'healthy' if z else 'not healthy'}"] = row([t for t in L if bool(W.get(t["night"])) == z])
-    U = RT.rank(pd.read_parquet(RAW.parent / "used_B1.parquet").reset_index(drop=True)); U = U[U["rank"] > 0]; print("scan ranks rebuilt", U["rank"].value_counts().sort_index().to_dict()); K = {(a, str(b)[:10]): c for a, b, c in zip(U["ticker"], U["date"], U["rank"])}
+    K = {(t, f.stem): r for f in (FN / "scan").glob("*.json") for t, r in json.loads(f.read_text()).items()}; assert len(list((FN / "scan").glob("*.json"))) == len(N)
     k = [K.get((t["ticker"], t["night"])) for t in L]; o["scan: pullback type"] = row([t for t, c in zip(L, k) if c in PULL]); o["scan: momentum type"] = row([t for t, c in zip(L, k) if c in MOM])
     o["scan: either"] = row([t for t, c in zip(L, k) if c in PULL | MOM]); o["scan: not carried"] = row([t for t, c in zip(L, k) if c not in PULL | MOM])
     (FN / "stages.json").write_text(json.dumps(o, indent=1, default=float))
