@@ -29,11 +29,31 @@ as-it-stood one if `scan_edge` finishes with it, otherwise today's list, and the
 ## Measures
 - Percent of price per trade (comparable between stop widths), and R (what a fixed $620 risk earns). Both are shown; **percent decides question 1 and 2**, R is shown beside it.
 - How often a stock-day gives a GO, and the result per stock-day on the list with no GO counted as zero.
-- Question 2 is paired: the same stock-days that gave a GO, GO entry against next open.
+- Question 2 is decided by comparisons that could have been traded (amended, below), not by the paired one.
 - Luck range: middle 90% of 2,000 re-draws of whole quarters.
 
 ## Pass marks
 - Question 1, "improves the GOs": Scanner GOs beat both List-today GOs and Matched GOs in percent per trade, lower end above zero against each, and lead in at least 4 of 6 years.
-- Question 2, "our entry helps" or "hurts": the paired difference has a range that does not include zero. Otherwise "no difference shown".
-- Under 300 GOs in a group: "too few to say".
+- Question 2: see the amendment. A mark that is not met reads "not shown", with its range. It does not read "no edge".
+- Under 300 GOs in a group: add stock-days in the same hash order, 500 at a time, up to 5,000. The count of GOs alone triggers this; results are not looked at first.
+  Still under 300 at 5,000: "too few to say".
 Reported whatever they show, plus R2 and M3 apart, break and take-back apart, and which of the three tests holds the names back (description only).
+
+## Amendment before any data was pulled (23 Dec, on the conductor's objection, which is right)
+The first version paired each GO with the open of the same day. Nobody knows at the open that a GO will come, and a break GO exists only on days the price has already risen, so that comparison hands
+the open entry a free gain. Question 2 is now decided this way, on the Scanner group:
+
+- **(a) Policy against policy, over all stock-days.** "Buy only on a GO" against "buy every one at the next open, stop two ranges". Shown per trade taken and per stock-day (no GO = zero).
+  Per trade decides, because the PM's capital and attention are limited; per stock-day is shown beside it, since trading less often also earns less in a rising market.
+- **(b) Does the GO carry information?** Each GO against a Scanner stock-day in the same daily-range band that had no GO by that clock time, bought at that same time, on the nearest date available (20
+  sessions at most, each used once), with the same stop width in ranges and the same exit.
+- **Entry apart from stop**, four cells, all with the live exit:
+
+| | Tight stop | Stop two ranges away |
+|---|---|---|
+| GO entry | the day's low, as live | two ranges under the GO price |
+| Next-open entry | the group's median GO stop width in ranges (the day's low is not known at the open) | two ranges under the open |
+
+- **"The GO entry helps" or "hurts":** (a) per trade and (b) point the same way and both ranges exclude zero. **"The tight stop helps" or "hurts":** GO entry, tight against two ranges, on the same
+  trades, range excludes zero; this pairing is fair because both are chosen at the same moment. Anything else: "not shown".
+- The paired same-day figure is still printed, labelled "knows the GO in advance: description only".
