@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated_at": "Thu 24 Dec 02:45 SGT",
-  "updated_at_iso": "2026-12-24T02:45:25+08:00",
+  "updated_at": "Thu 24 Dec 03:32 SGT",
+  "updated_at_iso": "2026-12-24T03:32:23+08:00",
   "note": "PAPER trades, not orders. Seeded 8-9 Dec 2026 from the PM's words. MORN, DIS and MGNI are sized at half R ($310) under the PM's rule: no volume confirmation, so the most risked on the entry is half of 1R. GMAB is a full 1R by the PM's own choice, over that rule.",
   "trades": [
     {
@@ -465,7 +465,7 @@
       "entered_at_iso": "2026-12-24T02:45:25+08:00",
       "stop": 64.72,
       "initial_stop": 64.72,
-      "stop_shares": 739.0,
+      "stop_shares": null,
       "initial_shares": 739.0,
       "stop_on": "trade",
       "stop_source": "the GO's stop: the day's low so far",
@@ -475,11 +475,11 @@
       "first_overhead": null,
       "levels_from": "tonight's take-back of yesterday's close 65.37 (the opening gap's edge): GO 65.38 at 11:50 ET, stop 64.72",
       "size_note": "half R: loss if stopped $309.64 with fees and spread (0.50R of $620), from the $310 budget",
-      "status": "open",
-      "exit": null,
-      "exit_at": null,
-      "exit_at_iso": null,
-      "exit_reason": null,
+      "status": "closed",
+      "exit": 64.76,
+      "exit_at": "Thu 24 Dec 03:32 SGT",
+      "exit_at_iso": "2026-12-24T03:32:23+08:00",
+      "exit_reason": "Closed on the PM's word (\"Cut FOX now\", 24 Dec): the take-back of 65.37 had failed, at the live bid, before the 64.72 stop",
       "from": "PM, 24 Dec 2026 02:43 SGT, in the alerts session (\"i wn tto go for U, FOX and SAIL, paper trades. size it and enter\"), on the standing half-R terms",
       "cockpit": true,
       "entry_kind": "market",
@@ -545,6 +545,13 @@
       "ticker": "FOX",
       "trade_id": "FOX-20261224-0245",
       "text": "Bought on paper: 739 FOX at 65.10, stop 64.72 (the GO's stop: the day's low so far)."
+    },
+    {
+      "at_iso": "2026-12-24T03:32:23+08:00",
+      "kind": "Close",
+      "ticker": "FOX",
+      "trade_id": "FOX-20261224-0245",
+      "text": "Closed on paper: 739 FOX at 64.76."
     }
   ]
 }
