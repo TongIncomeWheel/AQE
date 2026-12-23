@@ -43,3 +43,16 @@ Asked for by the conductor, whose own figures on list A are: 1,699 signals, +15%
 A stock that moves more reaches +15% more often whether or not the signal is any good, and near-high names must move over 7% a day while the same-day movers need only 4%. So every main
 row is also shown against same-day movers **of similar movement**: daily range 4-5%, 5-7%, 7-10% or 10-15% of price (at least 3 others in the group, else the case is left out). If the
 lead disappears there, it was payment for volatility, not selection. This does not replace the pass mark; if the two disagree, both are reported and the stricter one is used in any proposal.
+
+## Third addition (23 Dec): list B was run once and is VOID; the repair rule
+**What went wrong.** The source's past market values are wrong for companies that later did reverse splits: its share counts are partly adjusted and partly not (one tiny company reads $65 trillion in June 2021).
+Hundreds of penny stocks passed the $2B test, and adjusted prices also let them pass the $5 price test. Found by looking at the added names, not at the verdict; but the void run's results had been seen
+(its main row read -0.08, below the pass mark). They are not used.
+
+**The repair, fixed before the re-run:**
+- The $5 price test uses the price as actually traded that day (the source's unadjusted series), for today's list and the as-it-stood list alike. The live scan uses the day's real price, so this is closer to it.
+- **Size.** No later reverse split: the source's market value, $2B or more, as before. A later reverse split (adjusted price over 1.2 times the traded price that day): market value is not usable, so the
+  50-session average dollar volume stands in. The cut-off is set on the names with usable values only, as the level that keeps the same number of stock-days as the $2B test does, before any return is read.
+- A stock-day with neither is left out and counted. Stock-days with a traded price or volume that cannot be right (average dollar volume over $30B a day outside the ten largest companies) are left out and counted.
+- **Second version, so the verdict does not hang on market values at all:** the same cut-off on dollar volume for every stock.
+- The pass mark is unchanged and applies to the first version. The movement-matched row must also have its lower end above zero before anything is proposed.
