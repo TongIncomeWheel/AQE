@@ -278,6 +278,11 @@ const settle = async (p) => { await p.waitForFunction(() => !AQE_TC.state.busy, 
     const st = JSON.parse(JSON.stringify(ST)); st.execution_list.names.push({ ticker: 'ZZZ' }); st.pushes.items.push({ id: 'sig-QQ', kind: 'go', at: '2026-12-18T22:40+08:00', text: 'QQ', ticker: 'QQ' });
     const { ctx, p } = await page(b, 'ok', st);
     ok(/OUT OF STEP\. armed but not on this page: ZZZ; a GO alert with no GO on this page: QQ/.test(await txt(p, '#tc-sync')), 'an armed name or a GO alert missing from the page is LOUD');
+    const own = ST.paper.trades.find((t) => (t.status || 'open') === 'open').ticker;   /* PM, 24 Dec: a GO he bought sits with his positions, not on the watchlist: that is in step */
+    const st2 = JSON.parse(JSON.stringify(ST)); st2.pushes.items.push({ id: 'sig-own', kind: 'go', at: '2026-12-18T22:40+08:00', text: own, ticker: own });
+    const two = await page(b, 'ok', st2);
+    ok(/^In step/.test(await txt(two.p, '#tc-sync')), `a GO alert on a name now held (${own}) is in step`);
+    await two.ctx.close();
     await ctx.close();
   }
   {

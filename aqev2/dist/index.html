@@ -4416,7 +4416,7 @@ function tcAlerts(){const b=tcB(),P=TRS&&TRS.pushes;return P&&Array.isArray(P.it
 function tcSync(b){const bad=[],by={},goIds=new Set();b.focus.groups.forEach(g=>g.names.forEach(n=>{if(g.key!=='tracking')by[n.ticker]=1;(n.go||[]).forEach(x=>goIds.add(x.id))}));
   const L=TRS&&TRS.execution_list,armed=L&&Array.isArray(L.names)?L.names.map(n=>n.ticker):null;
   const miss=(armed||[]).filter(t=>!by[t]);if(miss.length)bad.push(`armed but not on this page: ${miss.join(', ')}`);
-  const sent=tcAlerts().filter(x=>x.kind==='go'),lost=sent.filter(x=>!x.corrected&&!goIds.has(x.id)).map(x=>x.ticker||x.id);if(lost.length)bad.push(`a GO alert with no GO on this page: ${[...new Set(lost)].join(', ')}`);
+  const sent=tcAlerts().filter(x=>x.kind==='go'),own=tcBook().by||{},lost=sent.filter(x=>!x.corrected&&!goIds.has(x.id)&&!(own[x.ticker]||[]).length).map(x=>x.ticker||x.id);if(lost.length)bad.push(`a GO alert with no GO on this page: ${[...new Set(lost)].join(', ')}`);
   if(!TRS||!TRS.pushes)bad.push('the alert feed is not in the last check');if(!armed)bad.push('the armed list is not in the last check');
   return{ok:!bad.length,why:bad.join('; '),armed:armed?armed.length:null,go:sent.length,n:tcAlerts().length}}
 const TC_AK={go:'GO',held_book:'You hold',premarket:'Premarket',alarm:'ALARM',correction:'Correction'};
