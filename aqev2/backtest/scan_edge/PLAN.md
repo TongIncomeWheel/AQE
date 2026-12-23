@@ -61,3 +61,7 @@ Hundreds of penny stocks passed the $2B test, and adjusted prices also let them 
 - **Third version (B3):** no market values at all. Each day, the 1,940 stocks with the highest 50-session dollar volume (the live list's size with prices on file) among those trading at $5 or more as traded.
 - **Data check, printed with the result:** names on the list by year, how many of them later stopped trading, the largest values that pass, and which of a fixed list of known failures and takeovers are present.
   The list: SIVB, FRC, SBNY, BBBY, NKLA, RIDE, WISH, TWTR, ATVI, SGEN, SPLK, VMW, XLNX, TUP, SAVE, WE, PRTY, REV, SI, CVNA, PTON, AMC, WKHS, FSR, QS, LCID, UPST, SPCE, HZO, ENDP, MNK, AVYA, CANO, RAD.
+
+## Fifth addition (23 Dec, before the B1 verdict row was read; one B3 row had been seen)
+The data check showed a known failure missing (Cano Health). Cause: a shortcut in `prep.py` that skipped names by today's share count. Names it skipped that still traded $23.8M+ a day at $5 or more while moving
+4%+ are put back, unless they are a renamed twin of a name already on the list (`prep2.py`). Cano itself and Bed Bath & Beyond (its ticker now belongs to another company) remain gaps, as does Signature Bank.

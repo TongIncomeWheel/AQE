@@ -196,4 +196,4 @@ def report(work, which):
     for k, v in R.items(): print(f"{k:46s}", {a: (float(b) if isinstance(b, np.floating) else b) for a, b in v.items()} if isinstance(v, dict) else v)
 
 if __name__ == "__main__":
-    build(*sys.argv[2:]) if sys.argv[1] == "build" else report(*sys.argv[2:])
+    globals()[sys.argv[1]](*sys.argv[2:])
