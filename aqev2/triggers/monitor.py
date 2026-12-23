@@ -277,7 +277,7 @@ def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, pre
     official open. voided = {id: correction}: a GO corrected in corrections.json is no GO any more. -> (block, {ticker: today's finished bars})."""
     ses = ph["session_date"]
     keep = [x for x in ((prev_block or {}).get("items") or []) if (prev_block or {}).get("session_date") == ses]
-    given = {x["id"] for x in keep if x.get("go") or x.get("corrected")}   # a corrected GO was sent: its level has given its alert
+    given = {x["id"]: TC.sgt_hm(datetime.fromisoformat(x["bar_end_iso"])) for x in keep if x.get("go") or x.get("corrected")}   # a corrected GO was sent: its level has given its alert
     keep = [{**x, "go": False, "pushed": False, "corrected": voided[x["id"]]["text"], "reason": voided[x["id"]]["text"]} if x["id"] in (voided or {}) else x for x in keep]
     store = candles if candles is not None else {}
     base = {"session_date": ses, "list_session": (el or {}).get("session"), "rule": TC.RULE, "items": keep}

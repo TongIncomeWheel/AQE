@@ -90,6 +90,29 @@ def test_a_go_seen_when_its_candle_settles_five_minutes_later_is_still_given(mon
     assert a["items"] == [] and [x["go"] for x in b["items"]] == [True] and b["items"][0]["bar"] == "11:20"
 
 
+def test_a_signal_held_on_a_draft_candle_is_read_again_when_the_candle_settles(monkeypatch):
+    """RBRK, 23 Dec: the 09:40 candle's first copy closed at 140.74 (stop too close: held, and its id was used up), the settled one at 141.85: a GO
+    the old rule never sent."""
+    store, lst = {}, {"status": "OK", "session": "2026-12-22", "names": [{"ticker": "RBRK", "breaks": [{"name": "the base top", "level": 139.92, "cite": "c"}], "supports": [],
+                                                                         "range": 8.96, "ema50": 120.0, "avg_vol": 1e6, "line": 135.11, "buy": 135.11, "tactics": ["break"]}]}
+    base = [row("09:30", 139.4, 139.9, 139.01, 139.46), row("09:35", 139.22, 139.9, 139.07, 139.6)]
+    a, _ = check(monkeypatch, base + [row("09:40", 139.51, 140.9, 139.5, 140.74)], at(9, 45), None, store, lst=lst)
+    b, _ = check(monkeypatch, base + [row("09:40", 139.51, 142.04, 139.5, 141.85), row("09:45", 141.5, 141.5, 140.2, 140.65)], at(9, 50), a, store, lst=lst)
+    assert a["items"] == [] and [(x["bar"], x["go"]) for x in b["items"]] == [("09:40", True)]
+
+
+def test_a_go_given_on_a_draft_candle_spends_its_level_even_when_the_settled_candle_takes_it_back(monkeypatch):
+    """CVLT, 23 Dec: the GO came on a first copy that closed at 182.00; the settled candle closed at 181.56 and its stop was too close. The next
+    candle must not send a second GO for the same level."""
+    store = {}
+    lst = {"status": "OK", "session": "2026-12-22", "names": [{**ZS["names"][0], "ticker": "CVLT", "range": 7.6, "ema50": 170.0,
+                                                               "supports": [{"name": TC.GAP_EDGE, "level": 180.0, "cite": "c", "if_opens_above": True}]}]}
+    r0 = row("09:30", 181.47, 181.47, 179.95, 179.98)   # closes under the level, so the next candle is the first take-back
+    a, _ = check(monkeypatch, [r0, row("09:35", 181.56, 182.0, 181.56, 182.0)], at(9, 40), None, store, quote=181.47, lst=lst)
+    b, _ = check(monkeypatch, [r0, row("09:35", 181.56, 181.56, 181.56, 181.56), row("09:40", 182, 182.47, 182, 182.25)], at(9, 45), a, store, quote=181.47, lst=lst)
+    assert a["go"] == 1 and b["go"] == 1
+
+
 def test_a_corrected_go_is_no_go_any_more_and_its_level_stays_spent(monkeypatch):
     a, _ = check(monkeypatch, zs(283.27), at(9, 45), None, {}, quote=283.27)
     i = a["items"][0]["id"]

@@ -3,6 +3,8 @@ ends, with the old rule and the new one, and list each one's GOs. Read-only; pri
 
   python aqev2/triggers/replay/frozen_check.py <session> <execution_list.json> [bars.json]   (bars.json = a cache, written when absent)
 
+--draft TICKER=CLOSE@HH:MM plays the feed's first copy of the candle that began at HH:MM (read once, then its value now); --live live_status.json adds
+every first copy that night's own signals recorded.
 --rewrite TICKER=OPEN@HH:MM plays a feed that showed OPEN as the first candle's open until HH:MM New York, then its value now (ZS, 23 Dec)."""
 from __future__ import annotations
 
@@ -24,6 +26,8 @@ def main() -> None:
     ap.add_argument("list")
     ap.add_argument("cache", nargs="?")
     ap.add_argument("--rewrite", action="append", default=[])
+    ap.add_argument("--draft", action="append", default=[])
+    ap.add_argument("--live")
     ap.add_argument("--end", default="16:00", help="the close, New York")
     a = ap.parse_args()
     el = json.loads(Path(a.list).read_text(encoding="utf-8"))
@@ -41,16 +45,29 @@ def main() -> None:
         tk, rest = x.split("=")
         px, hm = rest.split("@")
         rw[tk] = (float(px), hm)
+    drafts = {}
+    if a.live:
+        for s in json.loads(Path(a.live).read_text(encoding="utf-8"))["signals"]["items"]:
+            lag = (datetime.fromisoformat(s["at"]) - datetime.fromisoformat(s["bar_end_iso"])).total_seconds()
+            if s["session"] == a.session and 0 <= lag < 240:
+                drafts[(s["ticker"], s["bar"])] = s["price_bar"]
+    for x in a.draft:
+        tk, rest = x.split("=")
+        px, hm = rest.split("@")
+        drafts[(tk, hm)] = float(px)
     t0 = datetime.fromisoformat(f"{a.session}T09:35:30").replace(tzinfo=TC.NY)
     end = datetime.fromisoformat(f"{a.session}T{a.end}:59").replace(tzinfo=TC.NY)
     old, new, review = {}, {}, {}
     for n in names:
         tk, full, st = n["ticker"], rows.get(n["ticker"]) or [], {}
-        seen_o, seen_n, given, now, open_px = set(), set(), set(), t0, None
+        seen_o, seen_n, given, now, open_px = set(), set(), {}, t0, None
         while now <= end:
             bars = TC.bars_regular(full, a.session, now.timestamp())
             if tk in rw and bars and now.strftime("%H:%M") < rw[tk][1]:
                 bars = [{**bars[0], "o": rw[tk][0]}] + bars[1:]
+            if bars and (now - bars[-1]["t"]).total_seconds() < 600 and (tk, bars[-1]["t"].strftime("%H:%M")) in drafts:
+                c = drafts[(tk, bars[-1]["t"].strftime("%H:%M"))]
+                bars = bars[:-1] + [{**bars[-1], "c": c, "h": max(c, bars[-1]["o"]), "l": min(c, bars[-1]["o"], max(bars[-1]["l"], c))}]
             open_px = open_px or (bars[0]["o"] if bars else None)
             for s in TC.read(n, bars, a.session, seen_o):
                 seen_o.add(s["id"])
@@ -63,7 +80,7 @@ def main() -> None:
                     continue
                 seen_n.add(s["id"])
                 if s["go"]:
-                    given.add(s["id"])
+                    given[s["id"]] = TC.sgt_hm(datetime.fromisoformat(s["bar_end_iso"]))
                     new[s["id"]] = (now, s)
                 elif s.get("review"):
                     review[s["id"]] = (now, s)

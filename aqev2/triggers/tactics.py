@@ -280,11 +280,12 @@ def tests(px: float, stop: float, low_under: bool, rng: float | None, ema50: flo
 
 
 def read(entry: dict, bars: list, session: str, seen: set | None = None, weather: str | None = None,
-         open_px: float | None = None, given: set | None = None, now_t: datetime | None = None) -> list:
+         open_px: float | None = None, given: dict | None = None, now_t: datetime | None = None) -> list:
     """The signals one Execution List name gives on the session's finished regular bars, oldest first. `seen` = ids already given (each id
     is given once). id = sig-<ticker>-<session>-<tactic>-<level>[-n]. weather = the Weather's word, context only.
     THE LIVE CHECK (PM, 24 Dec 2026) also passes open_px = the session's official open (it decides the opening gap; the first candle's open when
-    absent), given = the ids that were really sent as a GO, and now_t = the time of the check. A GO is then given only on a candle that ended at
+    absent), given = {id: time} of the GOs really sent (such a level is spent, even when the settled candle
+    no longer shows that GO: CVLT, 23 Dec), and now_t = the time of the check. A GO is then given only on a candle that ended at
     most FRESH_MIN minutes before now_t; one found in an older candle goes on the review list (`review`: True, go False), is never sent, and does
     not use up its level. Without `given` (tests, back-tests) every candle counts, as before."""
     seen = set(seen or ())
@@ -302,6 +303,11 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
     now = bars[-1]["c"]                       # the price now: the close of the last finished bar
     st = {("break", b["level"]): {"n": 1, "mode": "armed"} for b in brk}
     st.update({("take-back", s["level"]): {"n": 1, "mode": "armed", "under": False} for s in sup})
+    for (tactic, L), S in st.items():
+        k = f"sig-{tk}-{session}-{tactic}-{L:.2f}"
+        at = next((v for g, v in (given or {}).items() if g == k or g.startswith(k + "-")), None)
+        if at:
+            S["go_at"] = at
     pv = vv = 0.0
     low = math.inf
     for i, b in enumerate(bars):
