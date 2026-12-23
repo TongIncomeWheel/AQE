@@ -35,3 +35,7 @@ Scan name less not one: +0.15 (-0.44 to +0.86). Weather healthy less not: +0.28 
 - Stops differ in width between groups (median 1.38% funnel, 1.07% to 1.77% elsewhere), so compare percent first and R second. The stop test's held-back signals have very tight stops, so their R looks far worse than their percent.
 - The gaps are about a quarter to half a percent wide either way: a small help from a step could be hidden here. A large one is unlikely, less so for the set-up step (815 trades).
 - Not every comparison name had usable 5-minute bars (5% to 7% did not).
+
+## The rows
+`stage_trades.csv`: one line per name and night, with its group. `list`, `no_money`, `no_leader`, `no_setup`, `floor` hold every name with its status; `held_back` and `one_candle_later` hold only the trades those readings use. `counted` = 1 is a trade in the averages
+(0 = a GO on a name that group already held). `spy_pct` is the S&P 500 fund, open of the session to close of the exit day. `scan_rank` is for list names; blank = not on the scan that night. Exits are on split-adjusted prices.

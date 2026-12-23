@@ -52,7 +52,7 @@ def one(x):
     if sh < 1: return {**r, "status": "no GO", "why": "one share is over the size"}
     d, px, how = manage(e, stop, [y for y in b if y["t"] >= T], k, a, m, i, sh / ratio)
     cost = 2 * SLIP + 2 * fees(sh) / (sh * true_e); pct = (px / e - 1 - cost) * 100
-    return {**r, "status": "GO", "tactic": g["tactic"], "level": g["level_name"], "go_time": T.strftime("%H:%M"), "entry": e, "stop": stop, "exit_date": d, "exit": round(px, 4), "how": how, "pct": pct, "R": pct / ((e - stop) / e * 100), "risk_pct": (e - stop) / e * 100,
+    return {**r, "status": "GO", "tactic": g["tactic"], "level": g["level_name"], "level_price": g["level"], "go_time": T.strftime("%H:%M"), "entry": e, "stop": stop, "exit_date": d, "exit": round(px, 4), "how": how, "pct": pct, "R": pct / ((e - stop) / e * 100), "risk_pct": (e - stop) / e * 100,
             "cost_pct": cost * 100, "shares": sh, "traded_entry": true_e, "days": k.index(d) - i, "path": [round(float(z), 4) for z in a[i:k.index(d) + 1, 3]]}
 
 def rng(v, day):

@@ -82,3 +82,6 @@ printed as description.
 The 300 nights used are every 5th session from 4 Jan 2021. **The other four sessions in five are not to be scored, for any reason,** until the PM has chosen one change to test. They are kept for that one test, whose rule and mark are committed first.
 This replaces "nights are then added by the next offset", which was not needed (2,810 closed trades). All stage readings use the 300 nights only. Two limits: the reserved nights share the same market years and often the same moves, so they are a
 fresh sample, not a fresh market; and the `scan_edge/` and `in_process/` tests already read returns on many of those dates, though not of this funnel.
+
+## Themes-on run: dropped (23 Dec, agreed with the conductor)
+Dropped before it was scored. Its lists had been started and were stopped; none was finished, no price was pulled for it and no return was read. Reason: it is flattered by design (today's theme members were chosen knowing what rose) and cannot change the verdict.
