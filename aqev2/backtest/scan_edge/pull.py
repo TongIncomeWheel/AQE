@@ -1,5 +1,5 @@
 """Pull prices (2019-06 on) for every NYSE/Nasdaq stock, active and inactive, then daily market value. Resumable; output outside git.
-    python3 pull.py DIR prices|caps [TICKERS.json]"""
+    python3 pull.py DIR prices|caps|raw [TICKERS.json]"""
 import json, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -36,6 +36,9 @@ def one(t):
     if what == "prices":
         j = get("historical-price-eod/full", symbol=t, **{"from": "2019-06-01"})
         j = [[x["date"], x["open"], x["high"], x["low"], x["close"], x["volume"]] for x in j] if isinstance(j, list) else j
+    elif what == "raw":
+        j = get("historical-price-eod/non-split-adjusted", symbol=t, **{"from": "2020-08-01"})
+        j = [[x["date"], x["adjClose"], x["volume"]] for x in j] if isinstance(j, list) else []
     else:
         j = []
         for a, b in (("2020-06-01", "2023-08-31"), ("2023-09-01", "2026-12-23")):

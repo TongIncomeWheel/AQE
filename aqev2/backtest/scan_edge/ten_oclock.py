@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np, pandas as pd, requests
 import run_test as RT
 W, which, CA = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]); CA.mkdir(parents=True, exist_ok=True)
-d = pd.read_parquet(W / f"rows_{which}.parquet"); d = d[d["cap"].notna()] if which == "B" else d
+d = pd.read_parquet(W / ("used_B1.parquet" if which == "B" else "rows_A.parquet"))
 d = RT.rank(d.reset_index(drop=True)); d = d[d.full & d.entry.notna() & ~d.bad].reset_index(drop=True)
 d["hx"] = [hashlib.md5(f"{t}|{x.date()}".encode()).hexdigest() for t, x in zip(d.ticker, d.date)]
 m = d[d["rank"].between(1, 7)].sort_values("hx").head(1500); o = d[d["rank"] == 0].sort_values("hx").groupby("date").head(40)

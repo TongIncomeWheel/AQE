@@ -1,4 +1,4 @@
-"""The test in PLAN.md.   python3 run_test.py build A|B WORK [RAW]   (rows per stock-day, cached)   |   python3 run_test.py report WORK A|B
+"""The test in PLAN.md.   python3 run_test.py build A|B WORK RAW   (rows per stock-day, cached)   |   python3 run_test.py report WORK A|B1|B2
 Uses the live scan's own code (indicators, setups, assign, AQE fields, divergence, 30-week slope); nothing here re-implements a scan rule."""
 import json, re, sys
 from multiprocessing import Pool
@@ -15,6 +15,24 @@ def frame(j, t):
     d = pd.DataFrame(j, columns=["date", "open", "high", "low", "close", "volume"]); d["date"] = pd.to_datetime(d["date"]).astype("datetime64[ns]")
     d = d[(d.date <= END) & (d.date.dt.dayofweek < 5)].dropna(subset=["close"]).drop_duplicates("date").sort_values("date").reset_index(drop=True); d.insert(0, "ticker", t)
     return d[(d[["open", "high", "low", "close"]] > 0).all(axis=1)].reset_index(drop=True)
+
+def sizes(raw, t, d):
+    """Per date of d (adjusted bars): the price as traded, 50-session average dollar volume, whether a reverse split came later, market value."""
+    rd = lambda k: json.loads((Path(raw) / k / f"{t.replace('/', '_')}.json").read_text())
+    try: z = pd.DataFrame(rd("raw"), columns=["date", "px", "v"])
+    except FileNotFoundError: z = pd.DataFrame(columns=["date", "px", "v"])
+    z["date"] = pd.to_datetime(z["date"]).astype("datetime64[ns]"); z = z.drop_duplicates("date").sort_values("date")
+    z["dv50"] = (z.px.astype(float) * z.v.astype(float)).rolling(50, min_periods=30).mean()
+    q = d[["date", "close"]].merge(z[["date", "px", "dv50"]], on="date", how="left"); q["px"] = q["px"].astype(float); q["later_rs"] = q["close"].astype(float) / q["px"] > 1.2
+    try: c = pd.DataFrame(rd("caps"), columns=["date", "cap"])
+    except FileNotFoundError: c = pd.DataFrame(columns=["date", "cap"])
+    c["date"] = pd.to_datetime(c["date"]).astype("datetime64[ns]"); c["cap"] = c["cap"].astype(float); c = c.dropna().drop_duplicates("date").sort_values("date")
+    q["cap"] = pd.merge_asof(q[["date"]], c, on="date", tolerance=pd.Timedelta(days=7))["cap"].to_numpy() if len(c) else np.nan
+    return q
+
+def size_ok(q, cut, dollar_only=False):
+    junk = q.later_rs & (q.dv50 > 30e9); by_dv = q.dv50 >= cut
+    return (by_dv if dollar_only else np.where(q.later_rs, by_dv, q.cap >= 2e9)) & ~junk & q.px.notna()
 
 def exits(P, m21, e, rg):
     """Three exits on a 2-range stop. P = o,h,l,c arrays (cases x 20). -> returns in % after cost."""
@@ -41,15 +59,15 @@ def one(t):
     cal, spy = G["cal"], G["spy"]
     try: p = SC.indicators(d.copy(), pd.DataFrame({"ticker": [t], "industry": ["NA"]}))   # industry rank feeds ranks 8 and 11 only
     except Exception as ex: return ("ERR", t, repr(ex)[:80])
+    Z = sizes(G["raw"], t, d); p["px"], p["dv50"], p["later_rs"], p["cap"] = (Z[k].to_numpy() for k in ("px", "dv50", "later_rs", "cap"))
+    p["eligible"] = (p["px"] >= SP.MIN_PRICE) & p["atr_pct"].between(SP.ATR_PCT_FLOOR, SP.ATR_PCT_CAP)   # the $5 test on the price as traded
     p = pd.concat([p, SC.setups(p)], axis=1).reset_index(drop=True)
     want = p["mover"] & (p["date"] >= START)
-    cap = G["cap"](t)
-    if cap is not None: p["cap"] = pd.merge_asof(p[["date"]], cap, on="date", tolerance=pd.Timedelta(days=7))["cap"].to_numpy(); want &= ~(p["cap"] < 2e9)
-    else: p["cap"] = np.nan
+    if G["which"] != "A": want &= (p["cap"] >= 2e9) | (p["dv50"] >= 5e6)
     ix = np.flatnonzero(want)
     if not len(ix): return None
     c = p["close"].astype(float)
-    r = p.loc[ix, ["ticker", "date", "atr", "close", "F1", "F2", "R2", "R3", "M3", "cap"]].copy()
+    r = p.loc[ix, ["ticker", "date", "atr", "close", "F1", "F2", "R2", "R3", "M3", "cap", "px", "dv50", "later_rs"]].copy()
     sig = (p["R2"] | p["M3"]).to_numpy(); r["fresh"] = (sig & ~np.r_[False, sig[:-1]])[ix]
     r["rs"] = F.rs_spy_score_v2(c, p["date"].map(spy).astype(float)).to_numpy()[ix]
     r["accum"] = F.accum_score_v2(p["high"].astype(float), p["low"].astype(float), c, p["volume"].astype(float)).to_numpy()[ix]
@@ -83,7 +101,7 @@ def build(which, work, raw=None):
     u = set(json.loads((AQ / "data/universe.json").read_text())["tickers"]); cw = pan[pan.ticker.isin(u)].drop_duplicates(["date", "ticker"], keep="last").pivot(index="date", columns="ticker", values="close").reindex(s.index)
     m50 = cw.rolling(50).mean(); br = (cw > m50).where(m50.notna()).mean(axis=1)
     ((s > s.rolling(200).mean()) & (br >= .5)).rename("healthy").rename_axis("date").reset_index().to_parquet(Path(work) / "healthy.parquet")
-    G.update(cal=s.index, spy=s, cap=lambda t: None)
+    G.update(cal=s.index, spy=s, which=which, raw=raw)
     if which == "A":
         uni = set(json.loads((AQ / "data/universe.json").read_text())["tickers"])
         by = {t: g[["date", "open", "high", "low", "close", "volume"]].to_numpy().tolist() for t, g in pan[pan.ticker.isin(uni)].groupby("ticker")}
@@ -92,10 +110,6 @@ def build(which, work, raw=None):
         raw = Path(raw); names = json.loads((raw / "keep.json").read_text())
         rd = lambda k, t: json.loads((raw / k / f"{t.replace('/', '_')}.json").read_text())
         G["get"] = lambda t: frame(rd("prices", t), t)
-        def cap(t):
-            z = pd.DataFrame(rd("caps", t), columns=["date", "cap"]); z["date"] = pd.to_datetime(z["date"]).astype("datetime64[ns]"); z["cap"] = z["cap"].astype(float)
-            return z.dropna().drop_duplicates("date").sort_values("date").reset_index(drop=True)
-        G["cap"] = cap
     with Pool(4) as pool: res = pool.map(one, names, chunksize=8)
     err = [x for x in res if isinstance(x, tuple)]; df = pd.concat([x for x in res if isinstance(x, pd.DataFrame)], ignore_index=True)
     print(which, "names", len(names), "errors", len(err), err[:3], "stock-days", len(df)); df.to_parquet(Path(work) / f"rows_{which}.parquet")
@@ -118,10 +132,17 @@ def lead(d, sel, col, q=2000):
     return dict(lead=round(m, 2), lo=round(np.percentile(b, 5), 2), hi=round(np.percentile(b, 95), 2), cases=int(x["size"].sum()), days=len(x), quarters=len(g), no_best_q=round(no, 2),
                 years=" ".join(f"{k}:{v:+.1f}" for k, v in y.items()))
 
+def cutoff(d):
+    k = d[~d.later_rs & d.cap.notna() & d.dv50.notna()]; return float(np.sort(k.dv50.to_numpy())[::-1][int((k.cap >= 2e9).sum()) - 1])
+
 def report(work, which):
-    d = pd.read_parquet(Path(work) / f"rows_{which}.parquet")
-    print("stock-days", len(d), "| no market value", int(d["cap"].isna().sum()) if which == "B" else "n/a", "| scale fault", int((d.bad & ~d.ended).sum()), "| stopped trading in window", int((d.ended & d.full).sum()))
-    if which == "B": d = d[d["cap"].notna()]
+    """which: A, B1 (market value, dollar volume after reverse splits) or B2 (dollar volume for all)."""
+    d = pd.read_parquet(Path(work) / f"rows_{which[0]}.parquet"); 
+    if which != "A":
+        cut = cutoff(d); k = d[~d.later_rs & d.cap.notna()]; both = ((k.cap >= 2e9) & (k.dv50 >= cut)).sum(); print("dollar-volume cut-off $M", round(cut / 1e6, 1), "| agrees with the $2B test on", round(100 * both / (k.cap >= 2e9).sum()), "%")
+        print("left out: no traded price", int(d.px.isna().sum()), "| no size", int((~d.later_rs & d.cap.isna()).sum()), "| impossible volume", int((d.later_rs & (d.dv50 > 30e9)).sum()))
+        d = d[size_ok(d, cut, which == "B2")]; print("names", d.ticker.nunique(), "| stock-days on a dollar-volume stand-in", int(d.later_rs.sum())); d.to_parquet(Path(work) / f"used_{which}.parquet")
+    print("stock-days", len(d), "| scale fault", int((d.bad & ~d.ended).sum()), "| stopped trading in window", int((d.ended & d.full).sum()))
     d = rank(d.reset_index(drop=True)); d = d[d.full & d.entry.notna() & ~(d.bad & ~d.ended)].reset_index(drop=True)
     d["ret2"] = np.where(d.ended & (d.ret < -50), -100, d.ret)
     cols = ["ret", "ret2", "x_stop", "x_cond", "x_live", "hit15"]

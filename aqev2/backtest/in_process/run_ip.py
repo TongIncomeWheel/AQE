@@ -27,7 +27,7 @@ def prices(which, raw):
     return pd.concat(fr), funds, {t: (feed.SECTOR_FUND.get(L[t]["sector"] or "") or (None,))[0] for t in keep}
 
 def sample(which, work, raw=None):
-    W = Path(work); d = pd.read_parquet(W / f"rows_{which}.parquet"); d = d[d["cap"].notna()] if which == "B" else d
+    W = Path(work); d = pd.read_parquet(W / ("used_B1.parquet" if which == "B" else "rows_A.parquet"))
     P, FU, sec = prices(which, raw); P = P[P.date <= RT.END]
     C, H = (P.pivot(index="date", columns="ticker", values=k).sort_index().astype(float) for k in ("close", "high"))
     cal = FU[FU.ticker == "SPY"].date.sort_values(); cal = pd.DatetimeIndex(cal[cal <= RT.END]); C, H = C.reindex(cal), H.reindex(cal)
@@ -38,14 +38,10 @@ def sample(which, work, raw=None):
     top = pd.DataFrame({t: (F5[s[t]] <= 3) if s[t] in F5 else False for t in C.columns}, index=cal)
     last = cal[-1 - HOLD]; z = (ok & top); z = z[(z.index >= RT.START) & (z.index <= last)].stack(); z = z[z].reset_index(); z.columns = ["date", "ticker", "x"]
     if which == "B":
-        import warnings; caps = {}
-        for t in z.ticker.unique():
-            j = json.loads((Path(raw) / "caps" / f"{t.replace('/', '_')}.json").read_text()); caps[t] = pd.Series({a: b for a, b in j}).sort_index() if j else None
-        def big(t, x):
-            c = caps[t]
-            if c is None: return False
-            i = c.index.searchsorted(str(x.date()), "right") - 1; return i >= 0 and c.iloc[i] is not None and float(c.iloc[i]) >= 2e9
-        z = z[[big(t, x) for t, x in zip(z.ticker, z.date)]]
+        cut = RT.cutoff(pd.read_parquet(W / "rows_B.parquet")); keep = []
+        for t, g in z.groupby("ticker"):
+            q = RT.sizes(raw, t, P[P.ticker == t].sort_values("date").reset_index(drop=True)); keep.append(g[g.date.isin(q.date[RT.size_ok(q, cut) & (q.px >= 5)])])
+        z = pd.concat(keep)
     d = d[(d.date <= last) & d.entry.notna() & ~(d.bad & ~d.ended)].copy(); d["vb"] = np.digitize(d.atr / d.close * 100, [5, 7, 10])
     d["h"] = [hx(t, x.date()) for t, x in zip(d.ticker, d.date)]; z["h"] = [hx(t, x.date()) for t, x in zip(z.ticker, z.date)]
     A = d[d.R2 | d.M3].sort_values("h").head(5000).assign(group="scanner"); A["kind"] = np.where(A.R2, "R2", "M3"); B = z.sort_values("h").head(6500).assign(group="list")
