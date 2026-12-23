@@ -3,7 +3,7 @@
     python aqev2/aic/packet.py [YYYY-MM-DD]      (default: the session in dist/scan.json)
 
 In scope (PM 2 Dec 2026): every Daily Scan Main + Watch name, plus every Entry Scanner stock that clears the
-Set-up layer (layers.setup.ok), plus (PM 17 Dec 2026) every name of the Leadership pass (entry_scanner.json `leadership_pass`:
+Set-up layer (layers.setup.ok; a Momentum breakout still forming, with no other set-up, is left out: 22 Dec 2026), plus (PM 17 Dec 2026) every name of the Leadership pass (entry_scanner.json `leadership_pass`:
 the strong stocks of the short-term leading sector funds and theme baskets, daily_scan/leadership.py). Union, de-duplicated,
 each name tagged with where it came from. A missing or failed Leadership pass makes the packet PARTIAL (LOUD), never FAILED.
 Writes aqev2/aic/runs/<session>/packet.json (everything) and slices/<voice>.json (only that voice's fields).
@@ -191,6 +191,14 @@ IND_KEYS = {
 }
 
 
+def forming_only(r: dict) -> bool:
+    """A Momentum breakout still forming (WATCH) and no other set-up on the name: not a set-up for the committee yet (22 Dec 2026: 660 names)."""
+    if not r["layers"]["setup"]["ok"]:
+        return False
+    fams = r.get("setups_all") or [{"family": r.get("setup"), "status": r.get("setup_status")}]
+    return all(x.get("family") == "Momentum breakout" and x.get("status") == "WATCH" for x in fams)
+
+
 def build(session=None):
     scan, e1 = load("scan.json")
     es, e2 = load("entry_scanner.json")
@@ -237,8 +245,9 @@ def build(session=None):
     names = {}
     for r in scan["rows"]:
         names[r["ticker"]] = {"scan_row": r}
+    forming = {r["ticker"] for r in es["rows"] if forming_only(r)}
     for r in es["rows"]:
-        if r["layers"]["setup"]["ok"]:
+        if r["layers"]["setup"]["ok"] and r["ticker"] not in forming:
             names.setdefault(r["ticker"], {})["es_row"] = r
     for t in lp_rows:
         names.setdefault(t, {})["lp_row"] = lp_rows[t]
@@ -364,7 +373,9 @@ def build(session=None):
                       "leadership_pass": sum(1 for r in out if r["in_lists"]["leadership"]),
                       "leadership_only": sum(1 for r in out if r["in_lists"]["leadership"] and not (r["in_lists"]["scan"] or r["in_lists"]["entry_scanner"])),
                       "names": len(out),
-                      "rule": "Daily Scan Main + Watch, plus Entry Scanner stocks that clear the Set-up layer, plus the Leadership pass "
+                      "forming_left_out": sum(1 for t in forming if t not in names),
+                      "rule": "Daily Scan Main + Watch, plus Entry Scanner stocks that clear the Set-up layer (a Momentum breakout still forming, with no "
+                              "other set-up, is left out), plus the Leadership pass "
                               "(the strong stocks of the short-term leading sector funds and theme baskets); union, de-duplicated"},
             "market": mkt, "names": out}
 
@@ -416,6 +427,8 @@ def main():
             (dv / f"chunk{i + 1:02d}.json").write_text(json.dumps({"voice": v, "chunk": i + 1, "of": head["chunks"], "names": part}, ensure_ascii=False, separators=(",\n", ":")), encoding="utf-8")
     sz = {v: (d / "slices" / f"{v}.json").stat().st_size // 1024 for v in VOICES + [QA]}
     print(f"packet {pk['session']} {pk['status']}: {pk['scope']['names']} names ({pk['scope']['daily_scan']} scan, {pk['scope']['entry_scanner_setup']} entry set-up, {pk['scope']['both']} both, {pk['scope']['leadership_pass']} leadership pass, {pk['scope']['leadership_only']} of them only there); slices KB {sz}")
+    if pk["scope"]["forming_left_out"]:
+        print(f"left out: {pk['scope']['forming_left_out']} names whose only set-up is a Momentum breakout still forming")
     if pk["reason"]:
         print("NOTE:", pk["reason"])
 

@@ -1,7 +1,7 @@
 # AIC: the AI Committee (AQEv2)
 
 Seven independent voices and one QA seat review every Daily Scan Main + Watch name, every Entry Scanner stock that clears the
-Set-up layer, and every Leadership pass name (PM 17 Dec; about 310 names on the 16 Dec close). Code tallies. The Chair (the orchestrator) writes the CIO write-up from the tally and the voices'
+Set-up layer (not a Momentum breakout that is still forming and has no other set-up), and every Leadership pass name (PM 17 Dec; about 310 names on the 16 Dec close). Code tallies. The Chair (the orchestrator) writes the CIO write-up from the tally and the voices'
 own words. Shown on the desk under **AIC**: CIO write-up, Verdicts, Voices.
 **On demand only (PM 2 Dec 2026):** it runs when the PM says "run the AIC" in chat. Nothing is scheduled. Nothing runs on the PM's laptop.
 Readings and plain conditions only: AQE makes no decision and sets no size. Everything is v2: no `aegis/output`, no v1 file.
