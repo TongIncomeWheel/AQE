@@ -31,3 +31,10 @@ All four: (1) lower end of the range above zero; (2) lead positive in at least 5
 
 ## What this cannot settle
 No untouched past data is left: only the live record is truly new. The screener's inactive list may itself be incomplete. Industry labels are today's.
+
+## Addition (23 Dec, after list A was seen, before any list B result)
+Asked for by the conductor, whose own figures on list A are: 1,699 signals, +15% before the stop 46% against 32%, lead +2.10; +3.06 in a healthy market, +0.27 otherwise.
+- **Fresh signal:** R2 or M3 today and neither the session before (simple grades, no AQE removals). Also shown for full ranks 3, 4, 5 and 7.
+- **+15% before the stop:** within 20 sessions the high reaches 15% over the entry before the low touches a stop two daily ranges under it. Both on one day counts as the stop.
+- **Healthy market:** the S&P 500 fund above its 200-day average and at least half of today's-list stocks above their 50-day average, at the signal's close.
+- These are extra readings chosen after seeing list A. They describe; the pass mark above still decides.

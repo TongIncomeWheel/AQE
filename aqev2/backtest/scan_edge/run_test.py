@@ -50,6 +50,7 @@ def one(t):
     if not len(ix): return None
     c = p["close"].astype(float)
     r = p.loc[ix, ["ticker", "date", "atr", "close", "F1", "F2", "R2", "R3", "M3", "cap"]].copy()
+    sig = (p["R2"] | p["M3"]).to_numpy(); r["fresh"] = (sig & ~np.r_[False, sig[:-1]])[ix]
     r["rs"] = F.rs_spy_score_v2(c, p["date"].map(spy).astype(float)).to_numpy()[ix]
     r["accum"] = F.accum_score_v2(p["high"].astype(float), p["low"].astype(float), c, p["volume"].astype(float)).to_numpy()[ix]
     r["fip"] = F.fip_quality_v2(c).to_numpy()[ix]
@@ -68,6 +69,9 @@ def one(t):
     prev = np.concatenate([a[k][:, 3:4], cl[:, :-1]], axis=1); gap = X[:, :, 0] / prev - 1
     r["bad"] = ((gap > 3) | (gap < -.9)).any(axis=1)
     r["under21"] = (r["close"].to_numpy() < pad[k][:, 4])
+    sp = (e - 2 * r["atr"].to_numpy(float))[:, None]; far = np.full(len(r), 99)
+    fst = lambda m: np.where(m.any(1), m.argmax(1), far)
+    r["hit15"] = np.where(np.isfinite(e), (fst(X[:, :, 1] >= 1.15 * e[:, None]) < fst(X[:, :, 2] <= sp)) * 100.0, np.nan)
     for nm, v in exits([X[:, :, i] for i in range(4)], X[:, :, 4], e, r["atr"].to_numpy(float)).items(): r["x_" + nm] = v
     return r
 
@@ -76,6 +80,9 @@ def build(which, work, raw=None):
     dp = pd.read_parquet(AQ / "data/panel_deep.parquet"); dp["date"] = pd.to_datetime(dp["date"]).astype("datetime64[ns]")
     dp = dp[dp["date"] < dp["ticker"].map(pan.groupby("ticker")["date"].min())]; pan = pd.concat([dp, pan])
     s = pan[pan.ticker == "SPY"].drop_duplicates("date").set_index("date")["close"].astype(float).sort_index(); s = s[s.index <= END]
+    u = set(json.loads((AQ / "data/universe.json").read_text())["tickers"]); cw = pan[pan.ticker.isin(u)].drop_duplicates(["date", "ticker"], keep="last").pivot(index="date", columns="ticker", values="close").reindex(s.index)
+    m50 = cw.rolling(50).mean(); br = (cw > m50).where(m50.notna()).mean(axis=1)
+    ((s > s.rolling(200).mean()) & (br >= .5)).rename("healthy").rename_axis("date").reset_index().to_parquet(Path(work) / "healthy.parquet")
     G.update(cal=s.index, spy=s, cap=lambda t: None)
     if which == "A":
         uni = set(json.loads((AQ / "data/universe.json").read_text())["tickers"])
@@ -117,21 +124,25 @@ def report(work, which):
     if which == "B": d = d[d["cap"].notna()]
     d = rank(d.reset_index(drop=True)); d = d[d.full & d.entry.notna() & ~(d.bad & ~d.ended)].reset_index(drop=True)
     d["ret2"] = np.where(d.ended & (d.ret < -50), -100, d.ret)
-    cols = ["ret", "ret2", "x_stop", "x_cond", "x_live"]
+    cols = ["ret", "ret2", "x_stop", "x_cond", "x_live", "hit15"]
     for c in cols: d["base_" + c] = d.groupby("date")[c].transform("mean")
     full, simple = d["rank"].between(1, 7), d[["F1", "R2", "M3"]].any(axis=1)
     R = {"base mover, average %": {c: round(d.groupby("date")[c].mean().mean(), 2) for c in cols}}
     for nm, s in {"FULL Main": full, "simple Main": simple, "F1": d.F1, "R2": d.R2, "M3": d.M3, **{f"rank {i}": d["rank"] == i for i in range(1, 8)}}.items(): R[nm] = lead(d, s, "ret")
     R["FULL Main, big losers that ended = total loss"] = lead(d, full, "ret2")
     R["FULL Main 2021"] = lead(d, full & (d.date.dt.year == 2021), "ret"); R["simple 2021"] = lead(d, simple & (d.date.dt.year == 2021), "ret")
-    for c in cols[2:]: R[f"FULL Main, {c}"] = lead(d, full, c)
+    for c in cols[2:5]: R[f"FULL Main, {c}"] = lead(d, full, c)
     for c in cols: R[f"FULL Main raw {c}"] = round(d[full].groupby("date")[c].mean().mean(), 2)
     R["under the 21-day line at entry %"] = {
         k: round(100 * float(d.under21[s].mean())) for k, s in {"sell-off": d["rank"].isin([1, 2, 6]), "retrace": d["rank"].isin([3, 4, 7]), "near high": d["rank"] == 5}.items()}
+    d = d.merge(pd.read_parquet(Path(work) / "healthy.parquet"), on="date", how="left"); f1 = d.fresh; f2 = d.fresh & d["rank"].isin([3, 4, 5, 7])
+    for nm, s in {"FRESH simple": f1, "FRESH full": f2, "FRESH pullback": f1 & d.R2, "FRESH near high": f1 & d.M3, "FRESH healthy market": f1 & d.healthy, "FRESH other market": f1 & ~d.healthy.astype(bool)}.items():
+        R[nm + ", 2-range stop"] = lead(d, s, "x_stop"); z = d[s]
+        R[nm + ", +15% before stop: signals / same-day movers"] = [round(z.hit15.mean(), 1), round(z.base_hit15.mean(), 1), len(z)]; R[nm + ", +15% lead"] = lead(d, s, "hit15")
     for g, s in {"sell-off": [1, 2, 6], "retrace": [3, 4, 7], "near high": [5]}.items():
-        for c in cols[2:]: R[f"{g}, {c}"] = lead(d, d["rank"].isin(s), c)
+        for c in cols[2:5]: R[f"{g}, {c}"] = lead(d, d["rank"].isin(s), c)
     Path(work, f"result_{which}.json").write_text(json.dumps(R, indent=1))
-    for k, v in R.items(): print(f"{k:46s}", v)
+    for k, v in R.items(): print(f"{k:46s}", {a: (float(b) if isinstance(b, np.floating) else b) for a, b in v.items()} if isinstance(v, dict) else v)
 
 if __name__ == "__main__":
     build(*sys.argv[2:]) if sys.argv[1] == "build" else report(*sys.argv[2:])
