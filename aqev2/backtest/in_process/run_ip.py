@@ -75,6 +75,7 @@ def pull(work, which, n):
         f = CA / f"{x['ticker'].replace('/', '_')}_{x['session']}.json"
         for i in range(7):
             if f.exists(): return
+            if 760 <= (lambda u: u.tm_hour * 60 + u.tm_min)(time.gmtime()) < 1275: raise SystemExit("FMP is reserved for the live alerts from 12:40 to 21:15 UTC: stopped, resume later")
             with lock: w = max(time.monotonic(), nx[0]); nx[0] = w + 1 / 4.2
             time.sleep(max(0, w - time.monotonic()))
             try:

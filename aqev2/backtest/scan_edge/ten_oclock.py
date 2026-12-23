@@ -23,6 +23,7 @@ def bars(t, day):
     f = CA / f"{t}_{day}.json"
     for i in range(6):
         if f.exists(): return json.loads(f.read_text())
+        if 760 <= (lambda u: u.tm_hour * 60 + u.tm_min)(time.gmtime()) < 1275: raise SystemExit("FMP is reserved for the live alerts from 12:40 to 21:15 UTC: stopped, resume later")
         with lock: w = max(time.monotonic(), n[0]); n[0] = w + 1 / 4.2
         time.sleep(max(0, w - time.monotonic()))
         try:

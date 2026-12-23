@@ -9,6 +9,7 @@ B = "https://financialmodelingprep.com/stable/"
 lock, nxt = threading.Lock(), [0.0]
 s = requests.Session(); s.headers.update({"apikey": "proxy-injected", "User-Agent": "aqev2-research"})
 def get(path, **p):
+    if 760 <= (lambda u: u.tm_hour * 60 + u.tm_min)(time.gmtime()) < 1275: raise SystemExit("FMP is reserved for the live alerts from 12:40 to 21:15 UTC: stopped, resume later")
     for i in range(7):
         with lock:
             t = max(time.monotonic(), nxt[0]); nxt[0] = t + 1 / 4.2
