@@ -126,6 +126,9 @@ def report(work, which):
     d["ret2"] = np.where(d.ended & (d.ret < -50), -100, d.ret)
     cols = ["ret", "ret2", "x_stop", "x_cond", "x_live", "hit15"]
     for c in cols: d["base_" + c] = d.groupby("date")[c].transform("mean")
+    d["vb"] = np.digitize(d.atr / d.close * 100, [5, 7, 10]); gv = d.groupby(["date", "vb"]); nn = gv["ret"].transform("count")
+    for c in cols:   # the average of the OTHER same-day movers in the same movement band
+        d["m_" + c] = d[c]; d["base_m_" + c] = ((gv[c].transform("sum") - d[c]) / (nn - 1)).where(nn >= 4)
     full, simple = d["rank"].between(1, 7), d[["F1", "R2", "M3"]].any(axis=1)
     R = {"base mover, average %": {c: round(d.groupby("date")[c].mean().mean(), 2) for c in cols}}
     for nm, s in {"FULL Main": full, "simple Main": simple, "F1": d.F1, "R2": d.R2, "M3": d.M3, **{f"rank {i}": d["rank"] == i for i in range(1, 8)}}.items(): R[nm] = lead(d, s, "ret")
@@ -139,6 +142,8 @@ def report(work, which):
     for nm, s in {"FRESH simple": f1, "FRESH full": f2, "FRESH pullback": f1 & d.R2, "FRESH near high": f1 & d.M3, "FRESH healthy market": f1 & d.healthy, "FRESH other market": f1 & ~d.healthy.astype(bool)}.items():
         R[nm + ", 2-range stop"] = lead(d, s, "x_stop"); z = d[s]
         R[nm + ", +15% before stop: signals / same-day movers"] = [round(z.hit15.mean(), 1), round(z.base_hit15.mean(), 1), len(z)]; R[nm + ", +15% lead"] = lead(d, s, "hit15")
+    for nm, s in {"FULL Main": full, "simple Main": simple, "ranks 1,2,6 sell-off": d["rank"].isin([1, 2, 6]), "ranks 3,4,7 retrace": d["rank"].isin([3, 4, 7]), "rank 5 near high": d["rank"] == 5, "FRESH simple": f1, "FRESH pullback": f1 & d.R2, "FRESH near high": f1 & d.M3}.items():
+        for c in ("ret", "x_stop", "x_live", "hit15"): R[f"SAME MOVEMENT {nm}, {c}"] = lead(d, s, "m_" + c)
     for g, s in {"sell-off": [1, 2, 6], "retrace": [3, 4, 7], "near high": [5]}.items():
         for c in cols[2:5]: R[f"{g}, {c}"] = lead(d, d["rank"].isin(s), c)
     Path(work, f"result_{which}.json").write_text(json.dumps(R, indent=1))

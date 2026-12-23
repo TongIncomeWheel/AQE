@@ -38,3 +38,8 @@ Asked for by the conductor, whose own figures on list A are: 1,699 signals, +15%
 - **+15% before the stop:** within 20 sessions the high reaches 15% over the entry before the low touches a stop two daily ranges under it. Both on one day counts as the stop.
 - **Healthy market:** the S&P 500 fund above its 200-day average and at least half of today's-list stocks above their 50-day average, at the signal's close.
 - These are extra readings chosen after seeing list A. They describe; the pass mark above still decides.
+
+## Second addition (23 Dec, before any list B result): the volatility attack
+A stock that moves more reaches +15% more often whether or not the signal is any good, and near-high names must move over 7% a day while the same-day movers need only 4%. So every main
+row is also shown against same-day movers **of similar movement**: daily range 4-5%, 5-7%, 7-10% or 10-15% of price (at least 3 others in the group, else the case is left out). If the
+lead disappears there, it was payment for volatility, not selection. This does not replace the pass mark; if the two disagree, both are reported and the stricter one is used in any proposal.
