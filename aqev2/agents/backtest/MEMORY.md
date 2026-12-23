@@ -13,9 +13,17 @@ End product: a ranked proposal of capabilities (what, which stage, evidence, wha
 | Objective | State |
 |---|---|
 | 1 Audit | First version done: `aqev2/backtest/AUDIT.md` |
-| 2 Methods | Waiting for the PM's knowledge sharing. Do not lock in a method list before it |
+| 2 Methods | First material received through the conductor, 23 Dec (below). The PM's choice of starting stage is still open |
 | 3 Where they apply | Not started |
 | 4 Proposal | Not started |
+
+## How the PM wants it (relayed by the conductor, 23 Dec; not said in this session)
+- "I'm a visual and concept person. I'm looking for cio insight and process. I am not a mathematical trained but can assess with executive lens.
+  Don't merge first, focus on analysis and UX and impact". So: pictures and plain concepts, no formulas; each idea as what it means, what it changes
+  on the desk, what it is worth. Do not merge.
+- Material: topic cards on backtest errors, risk measures, strategy types, volatility, luck against spread, hypothesis tests, regression, time series
+  and probability. Topics only are noted here; the cards themselves stay out of git.
+- The conductor builds the one visual page for these; this agent checks its figures and does not build a second page.
 
 ## Facts worth keeping
 - FMP serves `delisted-companies`, prices for failed names (SIVB) and `historical-market-capitalization`: a stock list as of each past date looks
@@ -33,3 +41,4 @@ End product: a ranked proposal of capabilities (what, which stage, evidence, wha
 
 ## Log
 - 2026-12-23: set up card, memory and first audit. No backtest run. Two price checks: the six earlier committee picks, and the delisted-stock endpoints.
+- 2026-12-23: the PM's first material arrived through the conductor. Nothing tested yet.
