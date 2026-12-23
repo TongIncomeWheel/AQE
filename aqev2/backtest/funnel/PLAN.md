@@ -62,3 +62,18 @@ Nothing in this section can become a finding. At most it picks the next question
 ## Order of work
 Lists for all nights first (about 90 minutes, prices already here). Then 5-minute bars: list names first, comparison names after. Downloads stop at 12:40 UTC and may resume after 21:15 UTC. The gate in `aqev2/backtest/README.md` applies: the
 conductor reproduces the account and a fixed set of trades before the PM sees anything.
+
+## Amendment before any pull (23 Dec, on the conductor's check; it replaces "The account" and "The one pass mark" above)
+At $620 a trade with stops this tight, one position is most of the account, so the result would hang on which one or two GOs came first. That is a lottery. So:
+
+**THE MARK is on every GO off the list** (themes off; one entry a name while it is held), all four:
+(a) average result in percent of price after costs, lower end of the luck range above zero; (b) the same less the S&P 500 fund over the same days, lower end above zero; (c) positive in at least 4 of the 6 years;
+(d) still positive without the best 1% of trades. Average R is printed beside it and must also be above zero. Under 200 closed trades: "too few to say". Luck range as before: whole quarters re-drawn 2,000 times.
+The S&P 500 leg runs from the GO's session to the exit's session: that session's close for the exit; for the entry, the fund's open of the GO session (its price at the GO minute is not pulled).
+
+**THE ACCOUNT is shown beside it, not judged:** risk $310 a trade and no position over one eighth of the account, the way the PM's paper book is run today (8 names open, about $300 to $310 risked on each). $66,699, no borrowing, GOs in
+time order, with 200 shuffles of the order inside each session as a range. **The one eighth is ours, read off the current book. It is arithmetic for this test, not a rule for the desk.** A second version at $620 with the cash rule above may be
+printed as description.
+
+**Settled:** stage 1 is any stock; themes off decides; no time limit on the exit; no half-risk for volume (the later rulings govern: 18 Dec "Just report the volume", and PROCESS.md of 19 Dec).
+**Order:** lists; 5-minute bars for list names (each night's as soon as its list exists); the deciding row and the trade file to the conductor, unchecked; comparison names after that.
