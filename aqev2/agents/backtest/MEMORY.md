@@ -25,6 +25,9 @@ End product: a ranked proposal of capabilities (what, which stage, evidence, wha
   and probability. Topics only are noted here; the cards themselves stay out of git.
 - The conductor builds the one visual page for these; this agent checks its figures and does not build a second page.
 
+## The gate (23 Dec): read `aqev2/backtest/README.md` before telling the PM any test result
+No instalments to the PM. This agent broke that on 23 Dec: it sent survivor-only figures that halved once matched for movement.
+
 ## Facts worth keeping
 - FMP serves `delisted-companies`, prices for failed names (SIVB) and `historical-market-capitalization`: a stock list as of each past date looks
   buildable. Completeness not checked.

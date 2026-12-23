@@ -16,7 +16,7 @@ Limits:
 - The repo is public: no keys, no price files, no personal details, and nothing the PM shares unless they say it may go in.
 - PM rulings in force: no news or earnings; the Weather never blocks; no hard caps; live track-record verdicts are a flag, never a gate.
 
-Standards for every test:
+Standards for every test (and the gate in `aqev2/backtest/README.md`: no result reaches the PM before it passes):
 - Commit the question, rules, sample and pass mark BEFORE running it. Report every variant tried, failures included.
 - Use only what was known at the decision time. Compare with the same stock universe on the same days, with the same stop width.
 - Give a luck range that treats same-week signals as one event. Include costs and gaps. Hold out a period that is not touched until the end.
