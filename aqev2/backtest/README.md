@@ -14,5 +14,5 @@ Until then a result goes to the conductor only, marked "unchecked". The PM gets 
 |---|---|---|
 | `AUDIT.md` | First audit of the daily process | Done; corrections at the top |
 | `checks/EDGE_PAGE.md` | Check of the page "Where is our edge" | Done |
-| `scan_edge/` | Do the scan's Main names beat similar stocks, failed companies included? | **Unchecked**, running |
-| `in_process/` | Do scanner names improve the Execution List, and does the GO entry and stop help? | Plan committed, no data yet |
+| `scan_edge/` | Do the scan's Main names beat similar stocks, failed companies included? | **Unchecked**: `RESULTS.md` |
+| `in_process/` | Do scanner names improve the Execution List, and does the GO entry and stop help? | **Unchecked**: `RESULTS.md`, one line per stock-day in `ip_trades_B.csv` |
