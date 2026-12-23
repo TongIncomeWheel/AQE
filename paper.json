@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated_at": "Thu 24 Dec 00:01 SGT",
-  "updated_at_iso": "2026-12-24T00:01:32+08:00",
+  "updated_at": "Thu 24 Dec 02:44 SGT",
+  "updated_at_iso": "2026-12-24T02:44:04+08:00",
   "note": "PAPER trades, not orders. Seeded 8-9 Dec 2026 from the PM's words. MORN, DIS and MGNI are sized at half R ($310) under the PM's rule: no volume confirmation, so the most risked on the entry is half of 1R. GMAB is a full 1R by the PM's own choice, over that rule.",
   "trades": [
     {
@@ -360,6 +360,53 @@
         },
         "trigger": "GO on a break of yesterday's high 42.44, a 5-minute close at 43.52 (22:50 SGT)"
       }
+    },
+    {
+      "id": "SAIL-20261224-0244",
+      "ticker": "SAIL",
+      "side": "long",
+      "shares": 722.0,
+      "entry": 27.79,
+      "entered_at": "Thu 24 Dec 02:44 SGT",
+      "entered_at_iso": "2026-12-24T02:44:04+08:00",
+      "stop": 27.4,
+      "initial_stop": 27.4,
+      "stop_shares": 722.0,
+      "initial_shares": 722.0,
+      "stop_on": "trade",
+      "stop_source": "the GO's stop: the day's low so far",
+      "shares_seen": 722,
+      "buy_point": 27.36,
+      "target": null,
+      "first_overhead": null,
+      "levels_from": "tonight's GO: base top 27.86, stop 27.40; flag line (buy point) 27.36",
+      "size_note": "half R: loss if stopped $309.74 with fees and spread (0.50R of $620), from the $310 budget",
+      "status": "open",
+      "exit": null,
+      "exit_at": null,
+      "exit_at_iso": null,
+      "exit_reason": null,
+      "from": "PM, 24 Dec 2026 02:43 SGT, in the alerts session (\"enter SAIL paper\"), on the standing half-R terms",
+      "cockpit": true,
+      "entry_kind": "market",
+      "price_at_iso": "2026-12-24T02:43:59+08:00",
+      "review_id": null,
+      "add_to": null,
+      "thread": {
+        "session": "2026-12-22",
+        "money": {
+          "side": "with",
+          "line": "Money: Technology 11th of 11 on the day, 1st over 5 days (22 Dec close); 5th of 11 tonight, 0.1 points ahead of the S&P"
+        },
+        "setup": "Momentum breakout (Entry Scanner)",
+        "vote": {
+          "verdict": "Hold",
+          "advance": 0,
+          "voters": 7,
+          "who": null
+        },
+        "trigger": "GO on a break of the base top 27.86 (11:25 ET), stop 27.40; entered later at the live price, back under 27.86"
+      }
     }
   ],
   "cockpit_log": [
@@ -383,6 +430,13 @@
       "ticker": "MP",
       "trade_id": "MP-20261224-0001",
       "text": "Bought on paper: 173 MP at 44.03, stop 42.28 (just under the day's low (42.29))."
+    },
+    {
+      "at_iso": "2026-12-24T02:44:04+08:00",
+      "kind": "Buy",
+      "ticker": "SAIL",
+      "trade_id": "SAIL-20261224-0244",
+      "text": "Bought on paper: 722 SAIL at 27.79, stop 27.40 (the GO's stop: the day's low so far)."
     }
   ]
 }
