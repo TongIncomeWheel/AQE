@@ -17,8 +17,8 @@ Nothing here supports a change to the live process. No group of GOs made money b
 |---|---|---|---|---|
 | Today's survivors | +1.69 | 0.62 to 2.87 | 6 of 6 | +0.17 (-0.77 to 1.21) |
 | **B1, as it stood (decides)** | **+1.15** | **-0.02 to 2.34** | **3 of 6** | +1.21 (0.37 to 2.12) |
-| B2, dollar volume | +0.57 | -0.25 to 1.41 | 3 of 6 | +0.79 (-0.08 to 1.66) |
-| B3, the day's 1,940 most traded | +0.45 | -0.35 to 1.31 | 2 of 6 | +0.72 (-0.07 to 1.61) |
+| B2, dollar volume | +0.57 | -0.25 to 1.41 | 4 of 6 | +0.79 (-0.08 to 1.66) |
+| B3, the day's 1,940 most traded | +0.45 | -0.35 to 1.31 | 3 of 6 | +0.72 (-0.07 to 1.61) |
 
 - B1 fails the mark on the lower end (by a hair) and clearly on years. B2 and B3 agree in direction and are weaker.
 - **Pullback ranks (3, 4, 7), movement-matched:** +1.89 (0.51 to 3.50), +2.21 (1.04 to 3.56), +2.04 (0.69 to 3.55) on B1, B2, B3. The steadiest row found, but one of many looked at, behind in 2022 and about
