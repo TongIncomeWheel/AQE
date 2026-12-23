@@ -135,6 +135,14 @@ def score(work, which, n):
     xs = take(work, which, n)
     with Pool(4) as p: R = [r for r in p.map(one, [(x, str(Path(work) / "m5")) for x in xs], chunksize=32) if r]
     out = {"list": which, "stock_days": {g: sum(r["group"] == g for r in R) for g in GR}, "covered": {g: sum(r["group"] == g and r["cover"] for r in R) for g in GR}}
+    import csv
+    with open(Path(work) / f"ip_trades_{which}.csv", "w", newline="") as fh:   # one line per stock-day, for the conductor's re-derivation; exit price = entry x (1 + result + cost)
+        w = csv.writer(fh); w.writerow("group kind order signal_date session ticker range_band daily_range covered go tactic go_time_ny entry stop result_pct result_r exit_price result_2range_stop_pct go10_time go10_result_pct open open_2range_result_pct first_held".split())
+        for r in sorted(R, key=lambda r: (r["group"], r["ord"])):
+            g, h = r.get("go"), r.get("go10"); px = lambda e, x: round(e * (1 + x / 100 + COST), 4)
+            w.writerow([r["group"], r.get("kind") or "", r["ord"], r["date"], r["session"], r["ticker"], "" if r["vb"] is None else r["vb"], r.get("range", ""), int(r["cover"]), int(bool(g))] +
+                       ([g["tactic"], g["t"], g["e"], round(g["e"] * (1 - g["risk"] / 100), 4), round(g["tight"], 3), round(g["tight"] / g["risk"], 3), px(g["e"], g["tight"]), round(g["wide"], 3)] if g else [""] * 8) +
+                       ([h["t"], round(h["tight"], 3)] if h else ["", ""]) + ([r["_P"][0][0], round(r["open_wide"], 3), r["held"] or ""] if r["cover"] else ["", "", ""]))
     R = [r for r in R if r["cover"]]; D = {g: [r for r in R if r["group"] == g] for g in GR}
     for key in ("go", "go10"):
         o = out[key] = {}
