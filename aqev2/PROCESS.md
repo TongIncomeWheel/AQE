@@ -110,6 +110,8 @@ Once a level has given its GO, that level is done for the session: later re-cros
   at the level, the push says so.
 - **No late GO**: a GO is given only on the newest candle or the one just settled (it ended at most 10 minutes before the check). One found in an
   older candle goes on the desk's review list. It is never pushed and never shown as a GO, and its level can still give a real GO later.
+- **Two looks at each candle**: about 30 to 45 seconds after it ends and again about 95 seconds after, when the feed has finished correcting it.
+  The alerts are saved before anything else the check does.
 - **Still true when it is sent**: the live price is read just before a GO goes out. If it is already back under the level, no GO is sent
   (CACI, 24 Dec 2026). It is read again at the next check while its candle is fresh.
 - **Correction**: a wrong alert is corrected in one file (`corrections.json` on the data branch). The next check sends the correction to the phone,

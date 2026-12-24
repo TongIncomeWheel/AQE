@@ -63,24 +63,11 @@ jobs:
           if [ -z "$FMP_API_KEY" ]; then echo "::error::FMP_API_KEY secret is missing: the PM must add it in the repository settings"; exit 1; fi
           args=""
           if [ "${{ github.event.inputs.force }}" = "true" ]; then args="--force"; fi
+          echo "FIRST_LOOK=$(( $(date +%s) % 300 ))" >> "$GITHUB_ENV"   # seconds since the last 5-minute candle ended
           python aqev2/triggers/monitor.py $args --book aqev2/dist/triggers.json --prev tdata/triggers_status.json --out tdata/triggers_status.json --paper tdata/paper.json --create-paper
       # PM, 25 Dec 2026 (alerts late): the pushes used to wait about 55 seconds for the money step below; they go out first now
       - name: Publish the alerts
-        run: |
-          cd tdata
-          if [ -z "$(git status --porcelain)" ]; then echo "nothing to publish (market closed or already settled)"; exit 0; fi
-          git config user.name "aqev2-triggers"
-          git config user.email "aqev2-triggers@users.noreply.github.com"
-          if [ -f triggers_status.json ]; then git add triggers_status.json; fi
-          if [ -f live_status.json ]; then git add live_status.json live_levels.json; fi   # the small files the desk page reads (the connector refuses files over 1 MB)
-          if [ -f paper.json ]; then git add paper.json; fi   # (only ever new: created from the seed on the first run)
-          git commit -q -m "Triggers status $(date -u +%Y-%m-%dT%H:%MZ)"
-          # ARM ALERTS on the desk writes armed.json to this branch at any time (PM, 7 Dec): replay our status commit on top of it, never over it
-          for i in 1 2 3; do
-            if git push -q origin HEAD:triggers-data; then exit 0; fi
-            git pull -q --rebase origin triggers-data || { git rebase --abort || true; exit 1; }
-          done
-          exit 1
+        run: bash aqev2/triggers/publish.sh "Triggers status"
       - name: Where the money is, live (sectors and themes vs the open, last close and last week)
         continue-on-error: true
         env:
@@ -90,19 +77,20 @@ jobs:
           if [ "${{ github.event.inputs.force }}" = "true" ]; then args="--force"; fi
           python aqev2/money_live.py $args --ref aqev2/dist/money_live_ref.json --prev tdata/money_status.json --out tdata/money_status.json
       - name: Publish the money read
+        run: bash aqev2/triggers/publish.sh "Money status"
+      # The feed corrects a 5-minute candle for up to about 90 seconds after it ends (measured 24 Dec 2026). A signal missing from its first copy
+      # used to wait for the next check, five minutes later. The second look reads it about 95 seconds after the candle ends.
+      - name: Look again once the candle has settled
+        env:
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
         run: |
-          cd tdata
-          if [ -z "$(git status --porcelain)" ]; then echo "nothing new to publish"; exit 0; fi
-          git config user.name "aqev2-triggers"
-          git config user.email "aqev2-triggers@users.noreply.github.com"
-          if [ -f triggers_status.json ]; then git add triggers_status.json; fi
-          if [ -f live_status.json ]; then git add live_status.json live_levels.json; fi   # the small files the desk page reads (the connector refuses files over 1 MB)
-          if [ -f paper.json ]; then git add paper.json; fi   # (only ever new: created from the seed on the first run)
-          if [ -f money_status.json ]; then git add money_status.json; fi
-          git commit -q -m "Money status $(date -u +%Y-%m-%dT%H:%MZ)"
-          # ARM ALERTS on the desk writes armed.json to this branch at any time (PM, 7 Dec): replay our status commit on top of it, never over it
-          for i in 1 2 3; do
-            if git push -q origin HEAD:triggers-data; then exit 0; fi
-            git pull -q --rebase origin triggers-data || { git rebase --abort || true; exit 1; }
-          done
-          exit 1
+          set -e
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then echo "a forced check looks once"; exit 0; fi
+          phase=$(python -c "import json; print(json.load(open('tdata/triggers_status.json')).get('phase'))")
+          if [ "$phase" != "open" ]; then echo "the market is not open ($phase): one look"; exit 0; fi
+          if [ "${FIRST_LOOK:-0}" -ge 90 ]; then echo "the first look came after the candle settled"; exit 0; fi
+          s=$(( $(date +%s) % 300 ))
+          if [ "$s" -lt 95 ]; then sleep $(( 95 - s )); fi
+          git -C tdata pull -q --rebase origin triggers-data || git -C tdata rebase --abort || true   # a trade or correction written meanwhile
+          python aqev2/triggers/monitor.py --book aqev2/dist/triggers.json --prev tdata/triggers_status.json --out tdata/triggers_status.json --paper tdata/paper.json
+          bash aqev2/triggers/publish.sh "Triggers status"
