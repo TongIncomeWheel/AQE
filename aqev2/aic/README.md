@@ -16,6 +16,7 @@ Readings and plain conditions only: AQE makes no decision and sets no size. Ever
 | 5 Answers | only the voices whose camp was challenged | STANDS or CONCEDE, through their own method |
 | 6 Tally | code (`tally.py`) | Rules below |
 | 7 Write-up | the Chair | CIO write-up: verdict first, then why they agreed, the dissent, what would change the call. Code checks it against the packet and tally (every ADVANCE name covered, no invented figure) |
+| 7b CIO view | code (`run.py facts`) then the Chair | `cio_facts.json` (payoff, overlap with the held book, the business, the record of earlier picks) and the Chair's own ranked view of the ADVANCE names. Shown first on the AIC page, above tonight's Execution List, in the Cockpit and on the Dashboard. An opinion: it changes no vote, list or alert |
 | 8 Output | code (`run.py assemble`) | `dist/aic.json` + `aic.js` (`window.AQE_AIC`), archived in `archive/<session>.json` |
 
 Agent count per run: 7 voices (+ up to 7 re-spawns for round 2) + 1 QA, in parallel, plus the Chair. Voices are spawned with the Agent tool
@@ -48,7 +49,7 @@ Bar set by the PM on 2 Dec 2026: ADVANCE 3 of 7 (first run used 4 of 7 and advan
 | `contracts/` | JSON schemas: form (blind vote), challenge, rebuttal, chair |
 | `validate.py` | Schema + coverage + figure check (a figure must appear in the voice's own slice, whole-number or one-decimal rounding allowed) |
 | `tally.py` | The rules above |
-| `run.py` | `packet / check / contest / asks / digest / assemble` |
+| `run.py` | `packet / check / contest / asks / digest / facts / assemble` |
 | `runs/` | Working files per run (gitignored) |
 | `archive/` | One finished run per session, committed |
 | `../../.claude/agents/aqev2-aic-*.md` | The eight voice agents + the section agent `aqev2-aic.md` |

@@ -33,5 +33,15 @@ Voices: `oneil minervini livermore elder-lens seow raschke wyckoff`. QA seat: `s
    - `what_changes_the_call`: the conditions, from the voices' own `acts_when` / `wrong_if`.
    - Figures ONLY as printed in the packet or the tally (code rejects others). No sizes, no orders. No voice quotes you invent: paraphrase their words, never put words in a voice's mouth that its form does not contain.
    - A tally that surprises you (no ADVANCE at all; a name advanced that you would doubt) is reported straight. You do not override the tally. If you think the rule is wrong, say so in the report to the PM.
+   **8b. The CIO view (PM, 23 Dec 2026: "still don't give enough cio commentary, it's just rule reading").** Required whenever a name advances.
+   First set the levels you argue from in `runs/D/cio_levels.json` (`{"GCT": {"buy": 69.31, "stop": 65.65}}`, figures printed in the packet), then
+   `python aqev2/aic/run.py facts D`: payoff, overlap with the held book, the business and its growth, and how earlier picks have done. Then write
+   `cio` (headline, book, record) and a `cio` for every ADVANCE name (rank, call, read, payoff, drop_if). Rules:
+   - Take a view. Rank the names, say which you want first and which you trust least. "Strength 90, 8 of 8 checks" is rule reading: never open with it.
+   - `read` answers four things in plain words: what this business is (check the sector label: GCT is filed under Technology and sells furniture),
+     why money holds it up in THIS market, what the catch is, and how it fits what we already hold (same bet twice? better than a name we own?).
+   - `payoff` is what you risk for what. `drop_if` is one event that would make you walk away, not the stop repeated.
+   - No news and no earnings dates (PM ruling). No sizes, no orders: an opinion and an order of preference. It changes no vote, list or alert.
+   - Test every claim against the facts file. An overlap that rests on one day is not an overlap (the facts use ranks for this reason).
 9. **Assemble.** `python aqev2/aic/run.py assemble D`. It checks the write-up against the packet and the tally (every ADVANCE name covered, no invented figure), writes `aqev2/dist/aic.json`, `aic.js` and `aqev2/aic/archive/D.json`. Fix `chair.json` from its issue list and re-run.
 10. **Report** to the PM in a few plain sentences: the verdict first (counts and the names that advance), what the QA seat flagged, what is missing (LOUD), and what spawn type and how many agents were used. Update `aqev2/agents/aic/MEMORY.md`. The desk shows the result after the conductor rebuilds and republishes; you do not publish.

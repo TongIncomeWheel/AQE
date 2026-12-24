@@ -40,7 +40,7 @@ On a Friday session also the weekly view. Then `python3 aqev2/house_view.py`.
 
 ## 5. AIC
 Follow `.claude/skills/aic/SKILL.md` exactly for session `D` (7 voices in parallel, check, contest, QA seat, asks,
-round 2, digest, chair, assemble). Lessons in `aqev2/agents/aic/MEMORY.md` (tell the QA seat the merged forms are FILES
+round 2, digest, chair with the CIO view (step 8b, `run.py facts`), assemble). Lessons in `aqev2/agents/aic/MEMORY.md` (tell the QA seat the merged forms are FILES
 `forms/<voice>.json`; respect the character limits).
 
 ## 6. Rebuild with the AIC and the pilot list, publish
