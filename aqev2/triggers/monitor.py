@@ -268,6 +268,18 @@ def execution_block(el: dict | None, why: str | None, session_date: str, pre: bo
     return out
 
 
+def live_prices(tickers: list, ses: str, now: datetime) -> dict:
+    """{ticker: the live price} for the names about to give a GO: a quote of this session at most 3 minutes old. A name without one is left out
+    (its newest candle's close is the price now)."""
+    out = {}
+    for t, r in (_get_many({t: "quote?symbol=" + urllib.parse.quote(t) for t in tickers}) if tickers else {}).items():
+        q = r[0] if isinstance(r, list) and r else {}
+        px, ts = P._f(q.get("price")), P._f(q.get("timestamp"))
+        if px and ts and datetime.fromtimestamp(ts, NY).date().isoformat() == ses and abs(now.timestamp() - ts) <= 180:
+            out[t] = px
+    return out
+
+
 def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, prev_block: dict | None, held: set, weather: str | None = None,
                   settled: bool = False, candles: dict | None = None, voided: dict | None = None) -> tuple[dict, dict]:
     """THE CHECK (PROCESS.md sections 2-3) on the list names, every check while open and at the settle: one historical-chart/5min call per
@@ -298,16 +310,24 @@ def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, pre
             opens[t] = q["open"]   # the official open, once: the gap is not decided again
     seen = {x["id"] for x in keep}
     new, missing, bars_of = [], [], {}
+    fell = store.setdefault("fell_back", {})   # {id: price}: a GO not sent because its price was already back under its level
     for e in names:
         rows = got.get(e["ticker"])
         if not isinstance(rows, list):
             missing.append(e["ticker"])
             continue
         bars_of[e["ticker"]] = TC.freeze(store, e["ticker"], TC.bars_regular(rows, ses, now.timestamp()), now)
-        if settled:
-            continue
+    todo = [] if settled else [e for e in names if e["ticker"] in bars_of]
+    quick = lambda e, **k: TC.read(e, bars_of[e["ticker"]], ses, seen, weather, open_px=opens.get(e["ticker"]), given=given, now_t=now, **k)   # noqa: E731
+    ask = []
+    for e in todo if ph["phase"] == "open" else []:   # a live price only for a name about to give a GO (or whose newest candle took it back)
+        f = {}
+        if any(x["go"] for x in quick(e, fell=f)) or f:
+            ask.append(e["ticker"])
+    live_px = live_prices(ask, ses, now)
+    for e in todo:
         draft = {b["t"].strftime("%H:%M") for b in bars_of[e["ticker"]]} - set(store["by"].get(e["ticker"]) or {})
-        for sig in TC.read(e, bars_of[e["ticker"]], ses, seen, weather, open_px=opens.get(e["ticker"]), given=given, now_t=now):
+        for sig in quick(e, live_px=live_px.get(e["ticker"]), fell=fell):
             if not sig["go"] and sig["bar"] in draft and ph["phase"] == "open":
                 continue   # held on a draft candle: read again when it has settled, so a draft never uses up a signal's id
             sig["at"] = TC.sgt_iso(now)
@@ -883,6 +903,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         if v.get("session") == ses:
             cands.append({"id": f"fix-{v['corrects']}", "kind": "correction", "at": at_iso, "text": v["text"], "ticker": v.get("ticker")})
     for a in hb.get("alerts") or []:
+        if a.get("before_entry"):
+            continue   # already true when the PM bought it: on the desk, not a push (VNT, 25 Dec 2026)
         cands.append({"id": a["id"], "kind": "held_book", "at": a.get("at") or at_iso, "text": a.get("text") or f"{a['ticker']} {a['kind']}", "ticker": a.get("ticker")})
     if sg.get("missing") and live:
         cands.append({"id": f"alarm-bars-{ses}-{'-'.join(sg['missing'])[:60]}", "kind": "alarm", "at": at_iso,

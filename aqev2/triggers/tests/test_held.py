@@ -79,6 +79,14 @@ def test_alert_ids_are_stable_across_checks_and_the_ma21_run_starts_a_new_id():
     assert a1.keys() == a2.keys() and all(a2[k]["first_seen_at"] == "first" and not a2[k]["first_seen"] for k in a2)
 
 
+def test_a_run_under_the_21_day_that_began_before_the_entry_is_not_a_push():
+    """VNT, 25 Dec 2026: pushed three minutes after the entry, about closes since 10 Dec."""
+    bars = _bars(list(zip(_sessions("2026-11-02", 28), [100.0] * 25 + [90.0] * 3)))
+    run = bars[25]["d"]
+    get = lambda d: [a for a in H.read(_pos({**HAS, "id": "V1", "ticker": "VVV", "entry": 90.0, "stop": 85.0, "entered_at_iso": d + "T23:59:00+08:00"}), bars, r1=620.0)["alerts"] if a["kind"] == "ma21"][0]  # noqa: E731
+    assert get(bars[27]["d"])["before_entry"] is True and get(run)["before_entry"] is False
+
+
 def test_a_breakout_that_went_nowhere_after_five_sessions_is_stalled():
     t = {**HAS, "id": "S1", "ticker": "STL", "entry": 50.0, "stop": 48.0, "entered_at_iso": "2026-12-10T23:00:00+08:00"}
     days = _sessions("2026-11-09", 30)

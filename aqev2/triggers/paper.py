@@ -236,6 +236,22 @@ def counts_from(t: dict, voids: dict | None = None, session: str | None = None) 
     return et
 
 
+def hit_seen(m: dict) -> datetime | None:
+    """When a mark's stop hit was FIRST seen (its "at" words, kept as the hit is carried from check to check; to the minute), else the mark's own
+    time. A correction takes away every hit first seen before it, also one a check carried on after the correction was written (VNT, 25 Dec)."""
+    try:
+        mk = datetime.fromisoformat(str(m.get("marked_at_iso")).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    try:
+        _, dd, mon, hm = str((m.get("stop_hit") or {}).get("at")).replace(" SGT", "").split(" ")
+        loc = mk.astimezone(SGT)
+        d = datetime.fromisoformat(f"{loc.year - (_MONS[mon] > loc.month):04d}-{_MONS[mon]:02d}-{int(dd):02d}T{hm}:00+08:00")
+        return min(d, mk)
+    except (ValueError, KeyError):
+        return mk
+
+
 def _prior(priors, pred):
     for p in priors or []:
         if p and pred(p):
@@ -293,7 +309,7 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
     sbars = [b for b in bars if (not ss or b["d"] >= ss) and (not cd or (b["d"] >= cd if on == "close" else b["d"] > cd))]
     vd = (voids or {}).get(f"stop-{t.get('id')}-{stop:.2f}") if stop is not None else None
     if vd:   # a stop hit that was corrected is not carried
-        priors = [p for p in priors or [] if not (p and p.get("stop_hit") and str(p.get("marked_at_iso") or "") and datetime.fromisoformat(str(p["marked_at_iso"])) <= datetime.fromisoformat(vd["at_iso"]))]
+        priors = [p for p in priors or [] if not (p and p.get("stop_hit") and hit_seen(p) and hit_seen(p) <= datetime.fromisoformat(vd["at_iso"]))]
     ok_on = lambda h: not ss or not isinstance(h.get("on"), str) or h["on"][:2] != "20" or h["on"] >= ss   # noqa: E731
     pnl = (px - en) * sh
     m.update({"state": "open", "price": rnd(px), "price_date": qd, "basis": {"open": "live", "premarket": "last close"}.get(ctx.get("phase"), "close"),

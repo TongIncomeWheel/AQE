@@ -110,12 +110,15 @@ Once a level has given its GO, that level is done for the session: later re-cros
   at the level, the push says so.
 - **No late GO**: a GO is given only on the newest candle or the one just settled (it ended at most 10 minutes before the check). One found in an
   older candle goes on the desk's review list. It is never pushed and never shown as a GO, and its level can still give a real GO later.
+- **Still true when it is sent**: the live price is read just before a GO goes out. If it is already back under the level, no GO is sent
+  (CACI, 24 Dec 2026). It is read again at the next check while its candle is fresh.
 - **Correction**: a wrong alert is corrected in one file (`corrections.json` on the data branch). The next check sends the correction to the phone,
   shows it on the Cockpit beside the alert it corrects, and takes the wrong GO or stop hit away.
 - **GO on a committee pick**: the same push, and after the stop it says "Committee pick, 3 of 7" and what the desk's own rules
   read for it, in words. When the push runs long the reasons shorten to the first one ("2 more"); the pick and its count always stay.
 - **Held**: not pushed. On the desk, with its reason.
 - **Held positions**: stop hit, giveback, 21-day line. Pushed, once each. On the day of the entry, or of a stop change, only prices after it count.
+  A run of closes under the 21-day line that began before the entry is shown on the desk and not pushed.
 - **Something broke**: pushed, loud. Late monitor, missing prices, list not built. Never a silent empty list.
 
 ## 5. The record

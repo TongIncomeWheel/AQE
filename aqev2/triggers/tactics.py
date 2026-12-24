@@ -280,14 +280,18 @@ def tests(px: float, stop: float, low_under: bool, rng: float | None, ema50: flo
 
 
 def read(entry: dict, bars: list, session: str, seen: set | None = None, weather: str | None = None,
-         open_px: float | None = None, given: dict | None = None, now_t: datetime | None = None) -> list:
+         open_px: float | None = None, given: dict | None = None, now_t: datetime | None = None, live_px: float | None = None,
+         fell: dict | None = None) -> list:
     """The signals one Execution List name gives on the session's finished regular bars, oldest first. `seen` = ids already given (each id
     is given once). id = sig-<ticker>-<session>-<tactic>-<level>[-n]. weather = the Weather's word, context only.
     THE LIVE CHECK (PM, 24 Dec 2026) also passes open_px = the session's official open (it decides the opening gap; the first candle's open when
     absent), given = {id: time} of the GOs really sent (such a level is spent, even when the settled candle
     no longer shows that GO: CVLT, 23 Dec), and now_t = the time of the check. A GO is then given only on a candle that ended at
     most FRESH_MIN minutes before now_t; one found in an older candle goes on the review list (`review`: True, go False), is never sent, and does
-    not use up its level. Without `given` (tests, back-tests) every candle counts, as before."""
+    not use up its level. Without `given` (tests, back-tests) every candle counts, as before.
+    live_px = the live price at the check (the newest candle's close when absent). A GO whose price is already back under its level is not given
+    (CACI, 24 Dec 2026: "back above 712.57 ... Now 708.40"): it is noted in fell = {id: price} and read again at the next check while its candle
+    is fresh; after that it is on the review list with that reason."""
     seen = set(seen or ())
     out = []
     if not bars:
@@ -300,7 +304,7 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
     src = entry.get("source") or "His rules"            # "Committee pick" for a name the committee advanced that is not on the list by his rules
     cp = entry.get("committee_pick") or None            # {text 'Committee pick, 3 of 7', desk_short [...]}: also on a his-rules name the committee advanced
     pick = ({"text": cp.get("text"), "reads": list(cp.get("desk_short") or []), "also": src != "Committee pick"} if cp and cp.get("text") else None)
-    now = bars[-1]["c"]                       # the price now: the close of the last finished bar
+    now = live_px or bars[-1]["c"]            # the price now: the live price, else the close of the last finished bar
     st = {("break", b["level"]): {"n": 1, "mode": "armed"} for b in brk}
     st.update({("take-back", s["level"]): {"n": 1, "mode": "armed", "under": False} for s in sup})
     for (tactic, L), S in st.items():
@@ -370,6 +374,10 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                 fail = None                            # the level has given its GO: a re-cross is a repeat, whatever its stop
             ok = fail is None and not spent and not off
             old = given is not None and sid not in given and (sid in seen or (now_t - bar_end).total_seconds() > FRESH_MIN * 60)
+            if ok and not old and given is not None and sid not in given and now < L:   # already back under its level: not a GO the PM can act on
+                if fell is not None:
+                    fell[sid] = round(now, 2)
+                continue
             if ok and not old:
                 S["go_at"] = sgt_hm(bar_end)
             if sid in seen:
@@ -389,6 +397,7 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                    "go": go,
                    "reason": (f"a {tactic}, {OFF_SETUP}" if off else fail["text"] if fail is not None
                               else f"already signalled at {spent} SGT: this level gave its GO today" if spent
+                              else f"not sent: it was already back under {L:.2f} at the check ({fell[sid]:.2f})" if review and sid in (fell or {})
                               else f"for review only: found at {sgt_hm(now_t)} SGT in a candle that ended at {sgt_hm(bar_end)} SGT" if review else None),
                    "now_limit": now_flag["test"] if now_flag else None,
                    "now_flag": (f"now {now:.2f}: " + now_flag["text"].split(" at ")[0] + ", past his limit at this price") if now_flag else None,

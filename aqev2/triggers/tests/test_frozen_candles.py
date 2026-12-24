@@ -113,6 +113,35 @@ def test_a_go_given_on_a_draft_candle_spends_its_level_even_when_the_settled_can
     assert a["go"] == 1 and b["go"] == 1
 
 
+def _px(monkeypatch, rows, now, prev, store, live, lst):
+    monkeypatch.setattr(monitor, "_get_many", lambda m: {t: [{"open": rows[0]["open"], "price": live, "timestamp": now.timestamp()}] if p.startswith("quote") else list(reversed(rows))
+                                                         for t, p in m.items()})
+    return monitor.signals_block(lst, None, PH, now, prev, set(), candles=store)[0]
+
+
+CACI = {"status": "OK", "session": "2026-12-22", "names": [{"ticker": "CACI", "breaks": [], "range": 25.0, "ema50": 660.0, "avg_vol": 1e6, "line": None, "buy": None, "tactics": ["take-back"],
+        "supports": [{"name": "yesterday's low", "level": 712.57, "cite": "c"}]}]}
+CROWS = [row("09:30", 711.99, 712.0, 710.88, 711.76), row("09:35", 711.0, 711.2, 706.87, 710.88), row("09:40", 710.88, 713.8, 707.99, 713.8)]
+
+
+def test_a_go_already_back_under_its_level_is_not_sent(monkeypatch):
+    """CACI, 24 Dec: the phone said "back above 712.57 ... Now 708.40"."""
+    store = {}
+    a = _px(monkeypatch, CROWS, at(9, 46), None, store, 708.40, CACI)
+    assert a["go"] == 0 and a["items"] == [] and list(store["fell_back"].values()) == [708.40]
+    b = _px(monkeypatch, CROWS + [row("09:45", 709.5, 714.1, 707.5, 708.81), row("09:50", 710, 710.1, 706.9, 709.5)], at(9, 56), a, store, 709.0, CACI)
+    assert b["go"] == 0 and b["items"][0]["review"] and "already back under 712.57" in b["items"][0]["reason"]
+    c = _px(monkeypatch, CROWS + [row("09:45", 709.5, 714.1, 707.5, 708.81), row("09:50", 710, 710.1, 706.9, 709.5), row("09:55", 709.5, 715.0, 709.0, 714.5)], at(10, 1), b, store, 714.6, CACI)
+    assert c["go"] == 1 and [x["bar"] for x in c["items"] if x["go"]] == ["09:55"]                       # its level can still give a real GO
+
+
+def test_a_go_that_comes_back_over_its_level_while_fresh_is_sent_with_the_live_price(monkeypatch):
+    store = {}
+    a = _px(monkeypatch, CROWS, at(9, 46), None, store, 712.0, CACI)
+    b = _px(monkeypatch, CROWS, at(9, 51), a, store, 713.9, CACI)
+    assert a["go"] == 0 and b["go"] == 1 and b["items"][0]["price_now"] == 713.9
+
+
 def test_a_corrected_go_is_no_go_any_more_and_its_level_stays_spent(monkeypatch):
     a, _ = check(monkeypatch, zs(283.27), at(9, 45), None, {}, quote=283.27)
     i = a["items"][0]["id"]

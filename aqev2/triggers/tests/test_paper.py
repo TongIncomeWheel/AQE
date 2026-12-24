@@ -264,6 +264,20 @@ def test_a_closed_trade_is_not_priced(tmp_path, monkeypatch):
     assert "1 closed, together +0.26R (+$159)" in st["paper"]["headline"]
 
 
+def test_a_correction_takes_away_a_hit_that_a_check_carried_on_after_it_was_written():
+    """VNT, 25 Dec 2026: false hit first seen 00:40, corrected 01:20, a check already under way carried it to 01:26: no "again" alert."""
+    t = {"id": "V1", "ticker": "VVV", "shares": 100, "entry": 44.35, "entered_at_iso": "2026-12-25T00:38:45+08:00", "stop": 43.75, "initial_stop": 43.75, "stop_on": "trade", "status": "open"}
+    old = {"id": "V1", "state": "open", "stop": 43.75, "stop_on": "trade", "stop_state": "HIT", "marked_at_iso": "2026-12-24T17:26:00+00:00",
+           "stop_hit": {"on": "2026-12-24", "price": 43.74, "at": "Fri 25 Dec 00:40 SGT"}}
+    q = {"price": 44.3, "high": 44.4, "low": 43.74, "date": "2026-12-24", "prev_close": 43.89, "m5": []}
+    ctx = {"phase": "open", "at": "Fri 25 Dec 01:31 SGT", "at_iso": "2026-12-24T17:31:00+00:00"}
+    v = {"stop-V1-43.75": {"at_iso": "2026-12-25T01:20:00+08:00", "text": "x"}}
+    m = P.mark_trade(t, q, ctx, [old], voids=v)
+    assert m.get("stop_state") not in ("HIT", "HIT_CLOSE") and not m.get("stop_again")
+    m = P.mark_trade(t, {**q, "price": 43.6}, ctx, [old], voids=v)
+    assert m["stop_state"] == "HIT" and m["stop_again"] and m["stop_hit"]["price"] == 43.6        # a real one after it still alerts
+
+
 def test_trail_rule_suggests_only_and_raises_only():
     """The trail rule (PM, 11 Dec): breakeven with fees after a close at +1R, under the 21-day average from +2R; a suggestion, raise only."""
     t = {"id": "X", "ticker": "X", "shares": 100, "entry": 50.0, "stop": 48.0, "stop_on": "trade", "buy_point": 49.9,
