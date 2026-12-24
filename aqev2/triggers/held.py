@@ -281,14 +281,16 @@ def read(pos: dict, bars: list, px=None, px_date=None, phase: str = "closed", ma
                                       f"and it is back at or under its {en:.2f} entry ({px:.2f}{' now' if live else ' at the close'})."})
     if out["close_vs_ma21"] == "below":
         run = _ma21_run(bars) or (last["d"] if last else None)
+        ent = P.entry_session((pos.get("trade") or {}).get("entered_at_iso"))
         out["alerts"].append({"id": f"ma21-{pos['id']}-{run}", "kind": "ma21", "ticker": tk, "trade_id": pos["id"], "book": book, "since": run,
                               "price": _r(lc), "level": _r(ma21), "close_date": last["d"] if last else None,
+                              "before_entry": bool(ent and run and run < ent),   # this run of closes began before the entry: nothing new
                               "text": f"{tk} closed under its 21-day average: {lc:.2f} against {ma21:.2f} on {day_words(last['d'])}"
                                       + (f" (closing under it since {day_words(run)})" if run and last and run != last["d"] else "") + "."})
     if hit and stop is not None:   # STOP HIT (19 Dec): pushed once per stop; the monitor never closes a trade
         h = (mark or {}).get("stop_hit") or {}
         lo = h.get("price") if h.get("price") is not None else px
-        out["alerts"].append({"id": f"stop-{pos['id']}-{stop:.2f}", "kind": "stop", "ticker": tk, "trade_id": pos["id"], "book": book,
+        out["alerts"].append({"id": f"stop-{pos['id']}-{stop:.2f}" + ("-again" if (mark or {}).get("stop_again") else ""), "kind": "stop", "ticker": tk, "trade_id": pos["id"], "book": book,
                               "price": _r(px), "level": stop, "traded": _r(lo),
                               "text": f"{tk} stop {stop:.2f} hit: it traded {lo:.2f}, {(stop - lo) / stop * 100:.1f}% under it"
                                       + (f"; {px:.2f} {'now' if live else 'at the close'}" if abs(px - lo) >= 0.005 else "")

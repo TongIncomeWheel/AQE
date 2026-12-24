@@ -77,6 +77,10 @@ break, and an Undercut and rally name gives its GO on a take-back. The other kin
 A committee pick has no set-up of his to follow, so both tactics can give its GO: a break of one of its break levels, or a
 take-back of a level it had already closed through.
 
+**The candles are kept as they settled.** The price feed's first copy of a candle, seconds after it ends, is a draft. Its copy at the next check,
+five minutes later, is kept for the session; if the feed rewrites it afterwards, the rewrite is counted and not used. Whether the stock gapped is
+decided once, from the official open.
+
 A name the PM already holds is not an entry, committee pick or not. It shows on the list as held and is managed in the held book.
 
 ## 3. The three tests, at the level
@@ -104,12 +108,17 @@ Once a level has given its GO, that level is done for the session: later re-cros
   stop, stop distance, and the Weather as two words of context (the live read while the market is open,
   otherwise the last close's read with its date). If the price now has run past a limit that passed
   at the level, the push says so.
-- **A late GO**: the price feed can correct an old candle. A GO first seen more than 15 minutes after its candle is still pushed, says how
-  late it is and the price now, and is scored from that price.
+- **No late GO**: a GO is given only on the newest candle or the one just settled (it ended at most 10 minutes before the check). One found in an
+  older candle goes on the desk's review list. It is never pushed and never shown as a GO, and its level can still give a real GO later.
+- **Still true when it is sent**: the live price is read just before a GO goes out. If it is already back under the level, no GO is sent
+  (CACI, 24 Dec 2026). It is read again at the next check while its candle is fresh.
+- **Correction**: a wrong alert is corrected in one file (`corrections.json` on the data branch). The next check sends the correction to the phone,
+  shows it on the Cockpit beside the alert it corrects, and takes the wrong GO or stop hit away.
 - **GO on a committee pick**: the same push, and after the stop it says "Committee pick, 3 of 7" and what the desk's own rules
   read for it, in words. When the push runs long the reasons shorten to the first one ("2 more"); the pick and its count always stay.
 - **Held**: not pushed. On the desk, with its reason.
-- **Held positions**: stop hit, giveback, 21-day line. Pushed, once each.
+- **Held positions**: stop hit, giveback, 21-day line. Pushed, once each. On the day of the entry, or of a stop change, only prices after it count.
+  A run of closes under the 21-day line that began before the entry is shown on the desk and not pushed.
 - **Something broke**: pushed, loud. Late monitor, missing prices, list not built. Never a silent empty list.
 
 ## 5. The record

@@ -13,6 +13,7 @@ SEED = json.loads(P.SEED.read_text(encoding="utf-8"))
 TR = {t["ticker"]: t for t in SEED["trades"]}
 OPEN = {"phase": "open", "at": "Tue 08 Dec 23:40 SGT", "at_iso": "2026-12-08T23:40:00+08:00"}
 CLOSED = {"phase": "closed", "at": "Wed 09 Dec 05:20 SGT", "at_iso": "2026-12-09T05:20:00+08:00"}
+LATER_ = {"phase": "open", "at": "Wed 09 Dec 00:10 SGT", "at_iso": "2026-12-09T00:10:00+08:00"}
 
 
 def q(price, low=None, high=None, date="2026-12-08", prev_close=None, bars=None):
@@ -60,8 +61,45 @@ def test_pnl_in_dollars_and_r_and_the_plain_sentence():
 
 
 # ---------------------------------------------------------------- the stop: a trade under vs a close under
+def m5(*rows):
+    """5-minute candles of 8 Dec 2026: (HH:MM New York, high, low)."""
+    return [{"t": datetime(2026, 12, 8, int(t[:2]), int(t[3:]), tzinfo=P.NY), "h": h, "l": lo} for t, h, lo in rows]
+
+
+def test_on_the_entry_day_only_prices_after_the_entry_count():
+    """PM, 24 Dec 2026: FOX (bought 13:45 New York, stop 64.72) was called stopped out on a 64.71 made at 10:20."""
+    fox = {"id": "FOX-1", "ticker": "FOX", "shares": 739, "entry": 65.10, "entered_at_iso": "2026-12-08T13:45:25-05:00", "stop": 64.72, "initial_stop": 64.72, "stop_on": "trade", "status": "open"}
+    day = {"price": 65.11, "low": 64.71, "high": 65.87, "date": "2026-12-08"}
+    early = m5(("10:20", 64.95, 64.71), ("13:45", 65.10, 64.70), ("13:50", 65.09, 65.01))   # the 13:45 candle holds the entry: part of it is from before
+    assert P.mark_trade(fox, {**day, "m5": early}, OPEN)["stop_state"] == "OK"
+    assert P.mark_trade(fox, day, OPEN)["stop_state"] == "OK"                                   # no candles in hand: the price now, never the day's low
+    assert P.mark_trade(fox, {**day, "price": 64.70}, OPEN)["stop_state"] == "HIT"
+    real = P.mark_trade(fox, {**day, "m5": early + m5(("14:30", 64.80, 64.68))}, OPEN)          # a real hit after the entry is still a hit
+    assert real["stop_state"] == "HIT" and real["stop_hit"]["price"] == 64.68
+    book = {"price": 65.0, "low": 64.9, "high": 65.5, "date": "2026-12-09", "bars": [{"d": "2026-12-08", "h": 65.87, "l": 64.71, "c": 65.0}, {"d": "2026-12-09", "h": 65.5, "l": 64.9, "c": 65.0}]}
+    assert P.mark_trade(fox, book, CLOSED)["stop_state"] == "OK"                                # nor does the daily bar of the entry day bring it back
+    assert P.mark_trade(fox, {**book, "low": 64.6}, CLOSED)["stop_state"] == "HIT"
+    tg = {**fox, "target": 65.8}
+    assert "target_hit" not in P.mark_trade(tg, {**day, "m5": early}, OPEN)                     # the same for a target: the morning's high is not his
+    moved = {**fox, "entered_at_iso": "2026-12-01T10:00:00-05:00", "stop": 65.0, "stop_set_at_iso": "2026-12-08T13:00:00-05:00"}
+    assert P.mark_trade(moved, {**day, "m5": early}, OPEN)["stop_state"] == "HIT"               # raised at 13:00: the 13:45 candle's 64.70 counts ...
+    assert P.mark_trade(moved, {**day, "m5": early[:1]}, OPEN)["stop_state"] == "OK"            # ... the 10:20 one does not
+
+
+def test_a_corrected_stop_hit_is_not_carried_and_a_new_one_is_a_new_alert():
+    fox = {"id": "FOX-1", "ticker": "FOX", "shares": 739, "entry": 65.10, "entered_at_iso": "2026-12-07T13:45:25-05:00", "stop": 64.72, "initial_stop": 64.72, "stop_on": "trade", "status": "open"}
+    was = P.mark_trade(fox, {"price": 65.11, "low": 64.71, "high": 65.87, "date": "2026-12-08"}, {**OPEN, "at_iso": "2026-12-08T23:40:00+08:00"})
+    fix = {"stop-FOX-1-64.72": {"corrects": "stop-FOX-1-64.72", "at_iso": "2026-12-08T23:45:00+08:00", "session": "2026-12-08", "text": "x"}}
+    day = {"price": 65.11, "low": 64.71, "high": 65.87, "date": "2026-12-08"}
+    assert was["stop_state"] == "HIT" and P.mark_trade(fox, day, LATER_, [was])["stop_state"] == "HIT"
+    x = P.mark_trade(fox, day, LATER_, [was], voids=fix)
+    assert x["stop_state"] == "OK" and "stop_again" not in x
+    y = P.mark_trade(fox, {**day, "price": 64.60}, LATER_, [was], voids=fix)
+    assert y["stop_state"] == "HIT" and y["stop_again"] and y["stop_hit"]["at"] == LATER_["at"]
+
+
 def test_a_trade_stop_is_hit_by_a_trade_under_it_and_stays_flagged():
-    x = P.mark_trade(TR["MGNI"], q(28.90, low=28.55), OPEN, r1=620)
+    x = P.mark_trade(TR["MGNI"], {**q(28.90, low=28.55), "m5": m5(("10:20", 29.5, 28.55))}, OPEN, r1=620)
     assert x["stop_state"] == "HIT" and x["stop_hit"]["price"] == 28.55 and x["stop_hit"]["at"] == OPEN["at"]
     assert "STOP HIT: it traded under the 28.61 stop (low 28.55 on 8 Dec)" in x["sentence"] and "never closes a paper trade" in x["sentence"]
     later = {"phase": "open", "at": "Wed 09 Dec 00:10 SGT", "at_iso": "2026-12-09T00:10:00+08:00"}
@@ -109,14 +147,14 @@ def test_a_price_from_before_the_entry_is_not_a_mark():
 
 
 def test_the_target_is_flagged_when_reached_never_closed():
-    x = P.mark_trade(TR["MGNI"], q(34.50, high=34.85), OPEN, r1=620)
+    x = P.mark_trade(TR["MGNI"], {**q(34.50, high=34.85), "m5": m5(("10:20", 34.85, 34.2))}, OPEN, r1=620)
     assert x["target_hit"]["price"] == 34.85 and "the 34.79 target was reached (high 34.85)" in x["sentence"] and x["state"] == "open"
 
 
 def test_the_book_reads_every_bar_since_the_entry():
-    bars = [{"d": "2026-12-07", "h": 31, "l": 28.0, "c": 30.25}, {"d": "2026-12-08", "h": 31.2, "l": 28.5, "c": 31.0}, {"d": "2026-12-09", "h": 32.0, "l": 30.6, "c": 31.8}]
-    x = P.mark_trade(TR["MGNI"], q(31.8, low=30.6, high=32.0, date="2026-12-09", prev_close=31.0, bars=bars), CLOSED, r1=620)
-    assert x["stop_state"] == "HIT" and x["stop_hit"]["on"] == "2026-12-08" and x["stop_hit"]["price"] == 28.5   # the 7 Dec low (before the entry) is not read
+    bars = [{"d": "2026-12-07", "h": 31, "l": 28.0, "c": 30.25}, {"d": "2026-12-08", "h": 31.2, "l": 28.4, "c": 31.0}, {"d": "2026-12-09", "h": 32.0, "l": 28.5, "c": 31.8}]
+    x = P.mark_trade(TR["MGNI"], q(31.8, low=28.5, high=32.0, date="2026-12-09", prev_close=31.0, bars=bars), CLOSED, r1=620)
+    assert x["stop_state"] == "HIT" and x["stop_hit"]["on"] == "2026-12-09" and x["stop_hit"]["price"] == 28.5   # the 7 Dec low, and the 8 Dec day low (it may be from before the 09:49 entry), are not read
     assert x["confirm"] == {"state": "yes", "session": "2026-12-08", "close": 31.0}
 
 
@@ -224,6 +262,20 @@ def test_a_closed_trade_is_not_priced(tmp_path, monkeypatch):
     st, calls = _run(tmp_path, monkeypatch, doc)
     assert not any("MGNI" in c for c in calls) and st["paper"]["marks"][TR["MGNI"]["id"]]["state"] == "closed"
     assert "1 closed, together +0.26R (+$159)" in st["paper"]["headline"]
+
+
+def test_a_correction_takes_away_a_hit_that_a_check_carried_on_after_it_was_written():
+    """VNT, 25 Dec 2026: false hit first seen 00:40, corrected 01:20, a check already under way carried it to 01:26: no "again" alert."""
+    t = {"id": "V1", "ticker": "VVV", "shares": 100, "entry": 44.35, "entered_at_iso": "2026-12-25T00:38:45+08:00", "stop": 43.75, "initial_stop": 43.75, "stop_on": "trade", "status": "open"}
+    old = {"id": "V1", "state": "open", "stop": 43.75, "stop_on": "trade", "stop_state": "HIT", "marked_at_iso": "2026-12-24T17:26:00+00:00",
+           "stop_hit": {"on": "2026-12-24", "price": 43.74, "at": "Fri 25 Dec 00:40 SGT"}}
+    q = {"price": 44.3, "high": 44.4, "low": 43.74, "date": "2026-12-24", "prev_close": 43.89, "m5": []}
+    ctx = {"phase": "open", "at": "Fri 25 Dec 01:31 SGT", "at_iso": "2026-12-24T17:31:00+00:00"}
+    v = {"stop-V1-43.75": {"at_iso": "2026-12-25T01:20:00+08:00", "text": "x"}}
+    m = P.mark_trade(t, q, ctx, [old], voids=v)
+    assert m.get("stop_state") not in ("HIT", "HIT_CLOSE") and not m.get("stop_again")
+    m = P.mark_trade(t, {**q, "price": 43.6}, ctx, [old], voids=v)
+    assert m["stop_state"] == "HIT" and m["stop_again"] and m["stop_hit"]["price"] == 43.6        # a real one after it still alerts
 
 
 def test_trail_rule_suggests_only_and_raises_only():

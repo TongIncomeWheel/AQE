@@ -268,13 +268,30 @@ def execution_block(el: dict | None, why: str | None, session_date: str, pre: bo
     return out
 
 
+def live_prices(tickers: list, ses: str, now: datetime) -> dict:
+    """{ticker: the live price} for the names about to give a GO: a quote of this session at most 3 minutes old. A name without one is left out
+    (its newest candle's close is the price now)."""
+    out = {}
+    for t, r in (_get_many({t: "quote?symbol=" + urllib.parse.quote(t) for t in tickers}) if tickers else {}).items():
+        q = r[0] if isinstance(r, list) and r else {}
+        px, ts = P._f(q.get("price")), P._f(q.get("timestamp"))
+        if px and ts and datetime.fromtimestamp(ts, NY).date().isoformat() == ses and abs(now.timestamp() - ts) <= 180:
+            out[t] = px
+    return out
+
+
 def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, prev_block: dict | None, held: set, weather: str | None = None,
-                  settled: bool = False) -> tuple[dict, dict]:
+                  settled: bool = False, candles: dict | None = None, voided: dict | None = None) -> tuple[dict, dict]:
     """THE CHECK (PROCESS.md sections 2-3) on the list names, every check while open and at the settle: one historical-chart/5min call per
     name. Signals already given today are carried (each id once). `settled` = this session's close has been processed: a later (forced) check
-    still reads the bars for the record but adds no signal (ZS, 23 Dec 2026: a 10:20 ET GO came out after the close). -> (block, {ticker: today's finished bars}) for the record."""
+    still reads the bars for the record but adds no signal (ZS, 23 Dec 2026: a 10:20 ET GO came out after the close).
+    candles = the session's candle store (tactics.freeze): every candle is kept as it settled, and the opening gap is decided once from the
+    official open. voided = {id: correction}: a GO corrected in corrections.json is no GO any more. -> (block, {ticker: today's finished bars})."""
     ses = ph["session_date"]
     keep = [x for x in ((prev_block or {}).get("items") or []) if (prev_block or {}).get("session_date") == ses]
+    given = {x["id"]: TC.sgt_hm(datetime.fromisoformat(x["bar_end_iso"])) for x in keep if x.get("go") or x.get("corrected")}   # a corrected GO was sent: its level has given its alert
+    keep = [{**x, "go": False, "pushed": False, "corrected": voided[x["id"]]["text"], "reason": voided[x["id"]]["text"]} if x["id"] in (voided or {}) else x for x in keep]
+    store = candles if candles is not None else {}
     base = {"session_date": ses, "list_session": (el or {}).get("session"), "rule": TC.RULE, "items": keep}
     if el is None:
         return {**base, "status": "MISSING", "reason": why, "watching": 0}, {}
@@ -285,17 +302,34 @@ def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, pre
         return {**base, "status": "OK", "reason": "read from the first 5-minute bar after the open", "watching": len(names),
                 **({"no_level": nolv} if nolv else {})}, {}
     got = _get_many({e["ticker"]: f"historical-chart/5min?symbol={urllib.parse.quote(e['ticker'])}&from={ses}&to={ses}" for e in names})
+    opens = store.setdefault("opens", {})
+    want = [e["ticker"] for e in names if e["ticker"] not in opens and any(x.get("if_opens_above") for x in e.get("supports") or [])]
+    for t, r in _get_many({t: "quote?symbol=" + urllib.parse.quote(t) for t in want}).items() if want else []:
+        q = r[0] if isinstance(r, list) and r else {}
+        if q.get("open") and q.get("timestamp") and datetime.fromtimestamp(q["timestamp"], NY).date().isoformat() == ses:
+            opens[t] = q["open"]   # the official open, once: the gap is not decided again
     seen = {x["id"] for x in keep}
     new, missing, bars_of = [], [], {}
+    fell = store.setdefault("fell_back", {})   # {id: price}: a GO not sent because its price was already back under its level
     for e in names:
         rows = got.get(e["ticker"])
         if not isinstance(rows, list):
             missing.append(e["ticker"])
             continue
-        bars_of[e["ticker"]] = TC.bars_regular(rows, ses, now.timestamp())
-        if settled:
-            continue
-        for sig in TC.read(e, bars_of[e["ticker"]], ses, seen, weather):
+        bars_of[e["ticker"]] = TC.freeze(store, e["ticker"], TC.bars_regular(rows, ses, now.timestamp()), now)
+    todo = [] if settled else [e for e in names if e["ticker"] in bars_of]
+    quick = lambda e, **k: TC.read(e, bars_of[e["ticker"]], ses, seen, weather, open_px=opens.get(e["ticker"]), given=given, now_t=now, **k)   # noqa: E731
+    ask = []
+    for e in todo if ph["phase"] == "open" else []:   # a live price only for a name about to give a GO (or whose newest candle took it back)
+        f = {}
+        if any(x["go"] for x in quick(e, fell=f)) or f:
+            ask.append(e["ticker"])
+    live_px = live_prices(ask, ses, now)
+    for e in todo:
+        draft = {b["t"].strftime("%H:%M") for b in bars_of[e["ticker"]]} - set(store["by"].get(e["ticker"]) or {})
+        for sig in quick(e, live_px=live_px.get(e["ticker"]), fell=fell):
+            if not sig["go"] and sig["bar"] in draft and ph["phase"] == "open":
+                continue   # held on a draft candle: read again when it has settled, so a draft never uses up a signal's id
             sig["at"] = TC.sgt_iso(now)
             TC.mark_late(sig, bars_of[e["ticker"]], now)
             new.append(sig)
@@ -303,7 +337,8 @@ def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, pre
     allx = keep + new
     out = {**base, "items": allx, "watching": len(names), "status": "OK" if not missing else "PARTIAL",
            "reason": None if not missing else f"no 5-minute bars for {', '.join(missing)} at this check", "missing": missing,
-           "go": sum(1 for x in allx if x.get("go")), "held": sum(1 for x in allx if not x.get("go") and not x.get("repeat") and not x.get("off_setup")),
+           "go": sum(1 for x in allx if x.get("go")), "held": sum(1 for x in allx if not x.get("go") and not x.get("repeat") and not x.get("off_setup") and not x.get("review") and not x.get("corrected")),
+           "review": sum(1 for x in allx if x.get("review")),   # found in an older candle: logged, never sent
            "repeats": sum(1 for x in allx if x.get("repeat")),
            "off_setup": sum(1 for x in allx if x.get("off_setup")),   # a break on a take-back set-up or the reverse: desk only (PB 431)
            "new": [x["id"] for x in new]}
@@ -359,15 +394,34 @@ def write_files(status: dict, out_path: Path) -> None:
     """triggers_status.json (everything), and beside it live_status.json (everything but `names`: the Cockpit, the Monitor, the alerts) and
     live_levels.json (`names`, the reference levels priced at the settle)."""
     small = lambda x: json.dumps(x, separators=(",", ":"), default=str)  # noqa: E731
-    live = small({k: v for k, v in status.items() if k != "names"})
+    live = small({k: v for k, v in status.items() if k not in ("names", "candles")})
     if len(live.encode()) > PAGE_FILE_MAX:   # never silent: the reading matter goes first, the Cockpit, the signals and the alerts always stay
         drop = [k for k in ("log", "summary", "vol", "items") if k in status]
         status["page_file_note"] = f"The live file was over {PAGE_FILE_MAX // 1000} KB, so the page is without: {', '.join(drop)}."
-        live = small({k: v for k, v in status.items() if k != "names" and k not in drop})
+        live = small({k: v for k, v in status.items() if k not in ("names", "candles") and k not in drop})
     levels = small({"status": "OK", "checked_at_iso": status.get("checked_at_iso"), "session_date": status.get("session_date"), "names": status.get("names") or {}})
     out_path.write_text(json.dumps(status, indent=1, default=str), encoding="utf-8")
     out_path.with_name("live_status.json").write_text(live, encoding="utf-8")
     out_path.with_name("live_levels.json").write_text(levels, encoding="utf-8")
+
+
+def load_corrections(path: Path) -> tuple[dict, str | None]:
+    """THE CORRECTIONS (PM, 24 Dec 2026: the Cockpit and the phone must say the same thing). A wrong alert is corrected in ONE place,
+    corrections.json beside paper.json: {"items": [{"corrects": <the alert's id>, "session", "text", "at_iso", "ticker", "by"}]}. The monitor sends
+    the text once as its own alert (id fix-<id>), shows it on the alert it corrects, and takes the GO (or the false stop hit) off the Cockpit.
+    -> ({id: item}, why it could not be used). No file = no corrections."""
+    if not path.exists():
+        return {}, None
+    try:
+        out, bad = {}, 0
+        for x in json.loads(path.read_text(encoding="utf-8"))["items"]:
+            if all(isinstance(x.get(k), str) and x[k] for k in ("corrects", "session", "text", "at_iso")) and datetime.fromisoformat(x["at_iso"]).tzinfo:
+                out[x["corrects"]] = x
+            else:
+                bad += 1
+        return out, f"{bad} of its entries lack an id, session, text or time" if bad else None
+    except Exception as exc:  # noqa: BLE001
+        return {}, f"{type(exc).__name__}: {exc}"
 
 
 def push_feed(prev_feed: dict | None, ses: str, cands: list) -> dict:
@@ -395,7 +449,7 @@ def push_feed(prev_feed: dict | None, ses: str, cands: list) -> dict:
 
 def cockpit_block(now: datetime, ph: dict, el: dict | None, el_why: str | None, pdoc: dict | None, pinfo: dict, hb: dict, quotes: dict, hbars: dict,
                   bars_of: dict, pre_raw: dict, signals: dict | None, pushes: dict | None, real_pos: list, prev: dict | None, dist: Path,
-                  weather: dict | None = None) -> dict:
+                  weather: dict | None = None, candles: dict | None = None) -> dict:
     """THE COCKPIT's block (aqev2/trade_cockpit/block.py; PM, 21 Dec: one screen that sizes a trade from his 1R, on the paper book). The
     monitor only fetches what the block still needs: while the market is open (and at the settle) one 5-minute call for each held name and
     each index fund; once a session one daily call for each list name and index fund (the 20-day average daily range); at a premarket read
@@ -411,7 +465,7 @@ def cockpit_block(now: datetime, ph: dict, el: dict | None, el_why: str | None, 
     q5 = lambda t, ext="": f"historical-chart/5min?symbol={urllib.parse.quote(t)}&from={ses}&to={ses}{ext}"   # noqa: E731
     if phase in ("open", "settle"):
         got = _get_many({t: q5(t) for t in held_tk + idx if t not in bars})
-        bars.update({t: TC.bars_regular(v, ses, now.timestamp()) for t, v in got.items() if isinstance(v, list)})
+        bars.update({t: TC.freeze(candles if candles is not None else {}, t, TC.bars_regular(v, ses, now.timestamp()), now) for t, v in got.items() if isinstance(v, list)})
     pre = {}
     if phase == "premarket" and pre_raw:
         raw = {**pre_raw, **{t: v for t, v in _get_many({t: q5(t, "&extended=true") for t in held_tk + idx if t not in pre_raw}).items() if isinstance(v, list)}}
@@ -668,6 +722,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     reference: price the old book's board at this check (default: at the settle run and with --force)."""
     now = now or datetime.now(timezone.utc)
     CALLS["n"] = 0
+    voids, vwhy = load_corrections((paper_path or (prev_path.parent / P.FILE)).with_name("corrections.json"))
     pdoc, pinfo = P.load(paper_path or (prev_path.parent / P.FILE), create=create_paper)
     book = json.loads(book_path.read_text(encoding="utf-8"))
     book.pop("candidates", None)
@@ -682,6 +737,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         return None
     live, pre, ses = ph["phase"] == "open", ph["phase"] == "premarket", ph["session_date"]
     checked, at_iso = sgt_stamp(now), TC.sgt_iso(now)
+    pc_ = prev.get("candles") or {}
+    candles = pc_ if pc_.get("session") == ses else {"session": ses, "opens": {}, "by": {}, "rewritten": {}}
     calls = {}
     status = {"status": "OK", "reason": None, "process": "aqev2/PROCESS.md", "checked_at": checked, "checked_at_iso": now.isoformat(timespec="seconds"),
               "phase": ph["phase"], "session_date": ses, "forced": bool(force and ph["phase"] == "closed"), "book_built_at": book.get("built_at")}
@@ -726,7 +783,15 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     pquotes = {s: (None if (quotes.get(s) or {}).get("stale") else ({**quotes[s], "hist": hbars[s]} if quotes.get(s) and hbars.get(s) else quotes.get(s))) for s in ptk}
     hquotes = {s: (None if (quotes.get(s) or {}).get("stale") else quotes.get(s)) for s in htk}
     pctx = {"phase": "open" if live else "premarket" if pre else "closed", "at": checked, "at_iso": now.isoformat(timespec="seconds")}
-    status["paper"] = P.block(pdoc, pinfo, pquotes, pctx, prev.get("paper"), book.get("paper"))
+    m5: dict = {}   # a paper stop counts only prices after the entry (PM, 24 Dec): the names entered, or whose stop was moved, in this session
+    if live or ph["phase"] == "settle":
+        fresh_tk = sorted({str(t["ticker"]).upper() for t in (pdoc or {}).get("trades") or [] if t.get("status", "open") == "open" and P.counts_from(t, voids, ses)})
+        raw5 = _get_many({t: f"historical-chart/5min?symbol={urllib.parse.quote(t)}&from={ses}&to={ses}" for t in fresh_tk}) if fresh_tk else {}
+        m5 = {t: TC.freeze(candles, t, TC.bars_regular(v, ses, now.timestamp()), now) for t, v in raw5.items() if isinstance(v, list)}
+        for t, b in m5.items():
+            if pquotes.get(t):
+                pquotes[t] = {**pquotes[t], "m5": b}
+    status["paper"] = P.block(pdoc, pinfo, pquotes, pctx, prev.get("paper"), book.get("paper"), voids=voids)
     try:
         status["held_book"] = H.block(hpos, hbars, {s: ({"price": q["price"], "date": q.get("date")} if live and q else None) for s, q in hquotes.items()},
                                       {**pctx, "phase": "open" if live else "closed"}, (status["paper"] or {}).get("marks"),
@@ -763,7 +828,8 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     c0 = CALLS["n"]
     try:
         status["signals"], bars_of = signals_block(el, el_why, ph, now, prev.get("signals"), set(htk), status["weather_now"].get("push"),
-                                                   settled=ph["phase"] == "settle" and prev.get("settled_session") == ses)
+                                                   settled=ph["phase"] == "settle" and prev.get("settled_session") == ses,
+                                                   candles=candles, voided=voids)
     except Exception as exc:  # noqa: BLE001
         bars_of = {}
         status["signals"] = {"status": "MISSING", "reason": f"the check could not be read ({type(exc).__name__}: {exc})", "session_date": ses,
@@ -833,17 +899,30 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
     for x in sg.get("items") or []:
         if x.get("go") and x.get("pushed"):
             cands.append({"id": x["id"], "kind": "go", "at": x.get("at") or at_iso, "text": x["text"], "ticker": x["ticker"]})
+    for v in voids.values():
+        if v.get("session") == ses:
+            cands.append({"id": f"fix-{v['corrects']}", "kind": "correction", "at": at_iso, "text": v["text"], "ticker": v.get("ticker")})
     for a in hb.get("alerts") or []:
+        if a.get("before_entry"):
+            continue   # already true when the PM bought it: on the desk, not a push (VNT, 25 Dec 2026)
         cands.append({"id": a["id"], "kind": "held_book", "at": a.get("at") or at_iso, "text": a.get("text") or f"{a['ticker']} {a['kind']}", "ticker": a.get("ticker")})
     if sg.get("missing") and live:
         cands.append({"id": f"alarm-bars-{ses}-{'-'.join(sg['missing'])[:60]}", "kind": "alarm", "at": at_iso,
                       "text": f"ALARM: no 5-minute bars at {et} ET for {', '.join(sg['missing'])}: their levels are not watched at this check."})
     if hb.get("status") == "MISSING" and htk:
         cands.append({"id": f"alarm-held-{ses}", "kind": "alarm", "at": at_iso, "text": f"ALARM: the held book was not read: {hb.get('reason')}."})
+    if vwhy:
+        health["corrections"] = {"status": "MISSING", "reason": vwhy}
+        cands.append({"id": f"alarm-corrections-{ses}", "kind": "alarm", "at": at_iso, "text": f"ALARM: the corrections file could not be used: {vwhy}."})
     if gap is not None and gap > LATE_MIN:
         cands.append({"id": f"alarm-late-{ses}-{et}", "kind": "alarm", "at": at_iso,
-                      "text": f"ALARM: the monitor is late: {gap:.0f} minutes since the check before ({et} ET). Signals in the gap are pushed late."})
+                      "text": f"ALARM: the monitor is late: {gap:.0f} minutes since the check before ({et} ET). A signal in a candle that ended more than {TC.FRESH_MIN} minutes ago is on the review list, not pushed."})
     status["pushes"] = push_feed(prev.get("pushes"), ses, cands)
+    for x in status["pushes"]["items"]:
+        if x["id"] in voids:
+            x["corrected"] = voids[x["id"]]["text"]
+    status["candles"] = candles
+    status["corrections"] = {"status": "MISSING" if vwhy else "OK", "reason": vwhy, "items": [v for v in voids.values() if v.get("session") == ses]}
     # 8 THE COCKPIT (aqev2/trade_cockpit; PM, 21 Dec): the paper book's tiles, positions and stops, the focus list with its stop choices, the
     # activity log and the closed-trade R curve, for the desk's Cockpit page. Readings and arithmetic on the PM's own 1R: never an order.
     c0 = CALLS["n"]
@@ -858,7 +937,7 @@ def run(book_path: Path, prev_path: Path, out_path: Path, force: bool, now: date
         wtab = {"status": "MISSING", "reason": f"the market weather table could not be built ({type(exc).__name__}: {exc})", "rows": []}
     try:
         status["cockpit"] = cockpit_block(now, ph, el, el_why, pdoc, pinfo, hb, quotes, hbars, bars_of, pre_raw, status["signals"], status["pushes"],
-                                          real_pos, prev.get("cockpit"), (list_path or (DIST / "execution_list.json")).parent, wtab)
+                                          real_pos, prev.get("cockpit"), (list_path or (DIST / "execution_list.json")).parent, wtab, candles)
     except Exception as exc:  # noqa: BLE001
         status["cockpit"] = {"status": "MISSING", "reason": f"the cockpit block could not be built at this check ({type(exc).__name__}: {exc})"}
     calls["cockpit"] = CALLS["n"] - c0
