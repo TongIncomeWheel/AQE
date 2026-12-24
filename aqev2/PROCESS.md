@@ -114,6 +114,7 @@ Once a level has given its GO, that level is done for the session: later re-cros
   The alerts are saved before anything else the check does.
 - **Still true when it is sent**: the live price is read just before a GO goes out. If it is already back under the level, no GO is sent
   (CACI, 24 Dec 2026). It is read again at the next check while its candle is fresh.
+  If the next candle closes above the level too, that gives the GO (RBRK, 24 Dec 2026).
 - **Correction**: a wrong alert is corrected in one file (`corrections.json` on the data branch). The next check sends the correction to the phone,
   shows it on the Cockpit beside the alert it corrects, and takes the wrong GO or stop hit away.
 - **GO on a committee pick**: the same push, and after the stop it says "Committee pick, 3 of 7" and what the desk's own rules
