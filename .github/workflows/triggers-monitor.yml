@@ -64,15 +64,8 @@ jobs:
           args=""
           if [ "${{ github.event.inputs.force }}" = "true" ]; then args="--force"; fi
           python aqev2/triggers/monitor.py $args --book aqev2/dist/triggers.json --prev tdata/triggers_status.json --out tdata/triggers_status.json --paper tdata/paper.json --create-paper
-      - name: Where the money is, live (sectors and themes vs the open, last close and last week)
-        continue-on-error: true
-        env:
-          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
-        run: |
-          args=""
-          if [ "${{ github.event.inputs.force }}" = "true" ]; then args="--force"; fi
-          python aqev2/money_live.py $args --ref aqev2/dist/money_live_ref.json --prev tdata/money_status.json --out tdata/money_status.json
-      - name: Publish to the data branch
+      # PM, 25 Dec 2026 (alerts late): the pushes used to wait about 55 seconds for the money step below; they go out first now
+      - name: Publish the alerts
         run: |
           cd tdata
           if [ -z "$(git status --porcelain)" ]; then echo "nothing to publish (market closed or already settled)"; exit 0; fi
@@ -81,8 +74,32 @@ jobs:
           if [ -f triggers_status.json ]; then git add triggers_status.json; fi
           if [ -f live_status.json ]; then git add live_status.json live_levels.json; fi   # the small files the desk page reads (the connector refuses files over 1 MB)
           if [ -f paper.json ]; then git add paper.json; fi   # (only ever new: created from the seed on the first run)
-          if [ -f money_status.json ]; then git add money_status.json; fi
           git commit -q -m "Triggers status $(date -u +%Y-%m-%dT%H:%MZ)"
+          # ARM ALERTS on the desk writes armed.json to this branch at any time (PM, 7 Dec): replay our status commit on top of it, never over it
+          for i in 1 2 3; do
+            if git push -q origin HEAD:triggers-data; then exit 0; fi
+            git pull -q --rebase origin triggers-data || { git rebase --abort || true; exit 1; }
+          done
+          exit 1
+      - name: Where the money is, live (sectors and themes vs the open, last close and last week)
+        continue-on-error: true
+        env:
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+        run: |
+          args=""
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then args="--force"; fi
+          python aqev2/money_live.py $args --ref aqev2/dist/money_live_ref.json --prev tdata/money_status.json --out tdata/money_status.json
+      - name: Publish the money read
+        run: |
+          cd tdata
+          if [ -z "$(git status --porcelain)" ]; then echo "nothing new to publish"; exit 0; fi
+          git config user.name "aqev2-triggers"
+          git config user.email "aqev2-triggers@users.noreply.github.com"
+          if [ -f triggers_status.json ]; then git add triggers_status.json; fi
+          if [ -f live_status.json ]; then git add live_status.json live_levels.json; fi   # the small files the desk page reads (the connector refuses files over 1 MB)
+          if [ -f paper.json ]; then git add paper.json; fi   # (only ever new: created from the seed on the first run)
+          if [ -f money_status.json ]; then git add money_status.json; fi
+          git commit -q -m "Money status $(date -u +%Y-%m-%dT%H:%MZ)"
           # ARM ALERTS on the desk writes armed.json to this branch at any time (PM, 7 Dec): replay our status commit on top of it, never over it
           for i in 1 2 3; do
             if git push -q origin HEAD:triggers-data; then exit 0; fi
