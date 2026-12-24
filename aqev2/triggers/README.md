@@ -154,3 +154,11 @@ close's list; `replay/timeline.py` lists every push. `replay/2026-12-18/` holds 
 status file whose reference board was priced (a settle run, or `git show 56edb239^:aqev2/triggers/replay/2026-12-18/triggers_status.json`).
 
 The earlier README and the old funnel audit are in `FUNNEL_HISTORY.md`.
+
+### Stop ladder (PM, 14 Dec 2026: "I don't agree to hard caps. I think we should improve our SL triggers and notifications.")
+Every open paper trade's mark carries a stop ladder: `r_at_stop` (the plan's exit in R), `r_to_stop` (R left from here to the stop),
+`stop_zone` (OK, NEAR within 1.5%, CLOSE within 0.5%, UNDER for a close stop, HIT through it). A HIT trade still open also carries
+`hit_sessions` (sessions through it, the first breach counted) and `beyond_plan_r` / `beyond_plan_usd` (what it has given up beyond the
+plan's exit). `stop_hit` keeps the FIRST breach (`on`, `price`, `at`) and `low_since`; before 14 Dec its day moved to the latest day, and
+the first check's time repairs it. The book summary adds `hit_open`, `beyond_plan_r`, `near_stop` and `r_left_to_stops` (what the book
+gives up if every stop not yet hit is hit from here), all in the headline. Readings only: the monitor never closes a paper trade.

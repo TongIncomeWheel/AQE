@@ -53,7 +53,7 @@ def test_pnl_in_dollars_and_r_and_the_plain_sentence():
     x = P.mark_trade(TR["MGNI"], q(31.50), OPEN, r1=620)
     assert x["state"] == "open" and x["pnl_usd"] == 89.7 and x["pnl_r"] == 0.14 and x["pnl_pct"] == 2.1 and x["basis"] == "live"
     assert x["stop_dist_pct"] == 9.2 and x["target_dist_pct"] == 10.4
-    assert x["sentence"] == "MGNI is 2.1% above entry, +0.14R (+$90); the stop at 28.61 is 9.2% below (the stop was 7.3% under the entry); the 34.79 target is 10.4% above."
+    assert x["sentence"] == "MGNI is 2.1% above entry, +0.14R (+$90); the stop at 28.61 is 9.2% below (0.64R left before the plan's exit at -0.50R) (the stop was 7.3% under the entry); the 34.79 target is 10.4% above."
     y = P.mark_trade(TR["MORN"], q(242.00), OPEN, r1=620)
     assert y["pnl_usd"] == -5.51 and y["sentence"].startswith("MORN is 0.1% below entry, -0.01R (-$6)") and "first overhead at 251.04 is 3.7% above" in y["sentence"]
     z = P.mark_trade(TR["DIS"], q(133.10), OPEN, r1=620)
@@ -101,7 +101,7 @@ def test_a_corrected_stop_hit_is_not_carried_and_a_new_one_is_a_new_alert():
 def test_a_trade_stop_is_hit_by_a_trade_under_it_and_stays_flagged():
     x = P.mark_trade(TR["MGNI"], {**q(28.90, low=28.55), "m5": m5(("10:20", 29.5, 28.55))}, OPEN, r1=620)
     assert x["stop_state"] == "HIT" and x["stop_hit"]["price"] == 28.55 and x["stop_hit"]["at"] == OPEN["at"]
-    assert "STOP HIT: it traded under the 28.61 stop (low 28.55 on 8 Dec)" in x["sentence"] and "never closes a paper trade" in x["sentence"]
+    assert "STOP HIT: it traded under the 28.61 stop on 8 Dec (lowest since 28.55)" in x["sentence"] and "never closes a paper trade" in x["sentence"]
     later = {"phase": "open", "at": "Wed 09 Dec 00:10 SGT", "at_iso": "2026-12-09T00:10:00+08:00"}
     y = P.mark_trade(TR["MGNI"], q(29.40, low=29.30), later, [x], r1=620)    # back above: the hit is carried, with its first time
     assert y["stop_state"] == "HIT" and y["stop_hit"]["at"] == OPEN["at"]
@@ -170,7 +170,8 @@ def test_the_summary_line_comes_first():
     s = P.summarise(SEED["trades"], marks)
     assert s["open"] == 4 and s["marked"] == 4 and s["open_pnl_usd"] == 358.0
     assert s["open_risk_usd"] == 1536.99 and s["open_risk_r"] == 2.48       # the total open risk in R (PM, 9 Dec)
-    assert s["headline"] == "4 paper trades open, together +0.58R (+$358); open risk 2.48R ($1,537) from the entries to the stops."
+    assert s["headline"] == ("4 paper trades open, together +0.58R (+$358); open risk 2.48R ($1,537) from the entries to the stops; "
+                             "if every stop not yet hit is hit from here, the book gives up another 3.05R.")
 
 
 # ---------------------------------------------------------------- the file: created once, LOUD when missing or unreadable
@@ -292,3 +293,43 @@ def test_trail_rule_suggests_only_and_raises_only():
     assert t["stop"] == 48.0 and "your call, nothing moves it" in m["sentence"]
     m2 = P.mark_trade({**t, "stop": 50.10, "initial_stop": 48.0}, {"price": 52.1, "high": 52.3, "low": 50.4, "date": "2026-12-09", "prev_close": 50.5, "bars": bars}, ctx, [], 620.0)
     assert m2["trail"]["suggest"] is None and "already at or above" in m2["trail"]["text"]
+
+
+# ---------------------------------------------------------------- the stop ladder (PM, 14 Dec: better stop triggers and notifications, no hard caps)
+def test_stop_ladder_near_close_and_r_left():
+    t = {"id": "X1", "ticker": "XX", "shares": 100, "entry": 50.0, "stop": 46.9, "status": "open", "entered_at_iso": "2026-12-08T23:00:00+08:00"}
+    near = P.mark_trade(t, q(47.5, low=47.4), OPEN, r1=620)
+    assert near["stop_zone"] == "NEAR" and near["r_at_stop"] == -0.5 and near["r_to_stop"] == 0.1
+    assert "NEAR THE STOP: the stop at 46.90 is 1.3% below (0.10R left before the plan's exit at -0.50R)" in near["sentence"]
+    close = P.mark_trade(t, q(47.1, low=47.0), OPEN, r1=620)
+    assert close["stop_zone"] == "CLOSE" and "VERY CLOSE TO THE STOP" in close["sentence"]
+    s = P.summarise([t], {"X1": close})
+    assert s["near_stop"] == [{"id": "X1", "ticker": "XX", "zone": "CLOSE", "dist_pct": 0.4, "r_to_stop": 0.03}]
+    assert "near the stop: XX 0.4% away (0.03R left)" in s["headline"]
+
+
+def test_hit_and_still_open_counts_sessions_and_r_beyond_plan_and_keeps_the_first_breach():
+    t = {"id": "M1", "ticker": "MM", "shares": 29, "entry": 242.19, "stop": 231.82, "status": "open", "entered_at_iso": "2026-12-08T03:07:00+08:00"}
+    fri = {"phase": "open", "at": "Sat 12 Dec 03:49 SGT", "at_iso": "2026-12-12T03:49:00+08:00"}
+    m1 = P.mark_trade(t, q(230.84, low=230.5, date="2026-12-11"), fri, r1=620)
+    assert m1["stop_hit"]["on"] == "2026-12-11" and m1["hit_sessions"] == 1
+    mon = {"phase": "open", "at": "Mon 14 Dec 23:27 SGT", "at_iso": "2026-12-14T23:27:00+08:00"}
+    m2 = P.mark_trade(t, q(225.93, low=224.07, date="2026-12-14"), mon, priors=[m1], r1=620)
+    assert m2["stop_hit"]["on"] == "2026-12-11" and m2["stop_hit"]["at"] == "Sat 12 Dec 03:49 SGT" and m2["stop_hit"]["low_since"] == 224.07
+    assert m2["hit_sessions"] == 2 and m2["r_at_stop"] == -0.49 and m2["pnl_r"] == -0.76 and m2["beyond_plan_r"] == -0.28
+    assert "through it for 2 sessions; the plan's exit was -0.49R, it is -0.76R now: 0.28R given up beyond the plan" in m2["sentence"]
+    s = P.summarise([t], {"M1": m2})
+    assert s["hit_open"][0]["sessions"] == 2 and s["beyond_plan_r"] == -0.28
+    assert "STOP HIT and still open: MM (2 sessions, 0.28R beyond its plan): 0.28R ($171) given up beyond the plan's exits so far, and closing is your call" in s["headline"]
+
+
+def test_a_moved_hit_day_is_repaired_from_the_first_check_time():
+    """Before 14 Dec the hit day moved to the latest day (MORN read 14 Dec); the first check's time (Sat 12 Dec 03:49 SGT) puts it back on 11 Dec."""
+    t = {"id": "M1", "ticker": "MM", "shares": 29, "entry": 242.19, "stop": 231.82, "status": "open", "entered_at_iso": "2026-12-08T03:07:00+08:00"}
+    old = {"id": "M1", "stop": 231.82, "stop_on": "trade", "state": "open", "stop_state": "HIT", "stop_hit": {"on": "2026-12-14", "price": 224.07, "at": "Sat 12 Dec 03:49 SGT"}}
+    mon = {"phase": "open", "at": "Mon 14 Dec 23:27 SGT", "at_iso": "2026-12-14T23:27:00+08:00"}
+    m = P.mark_trade(t, q(225.93, low=224.07, date="2026-12-14"), mon, priors=[old], r1=620)
+    assert m["stop_hit"]["on"] == "2026-12-11" and m["hit_sessions"] == 2
+
+
+# ---------------------------------------------------------------- a session no run settled is settled by a later run (11 Dec was missed)
