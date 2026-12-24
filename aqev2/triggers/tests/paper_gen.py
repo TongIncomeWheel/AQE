@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -36,7 +36,7 @@ def main(out_dir: str) -> None:
     cases = []
 
     def add(name, t, qq, ctx, priors=None):
-        cases.append({"name": name, "t": t, "q": qq, "ctx": ctx, "priors": priors or [], "expect": P.mark_trade(t, qq, ctx, priors or [], 620.0)})
+        cases.append({"name": name, "t": t, "q": {**qq, "m5": [{**b, "t": b["t"].isoformat()} for b in qq["m5"]]} if (qq or {}).get("m5") else qq, "ctx": ctx, "priors": priors or [], "expect": P.mark_trade(t, qq, ctx, priors or [], 620.0)})
         return cases[-1]["expect"]
 
     for tk in TR:
@@ -45,6 +45,10 @@ def main(out_dir: str) -> None:
     add("MORN confirm from the previous close", TR["MORN"], q(243.0, prev_close=241.05), OPEN)
     add("MORN confirm yes from the previous close", TR["MORN"], q(243.0, prev_close=241.5), OPEN)
     h = add("MGNI trade under the stop", TR["MGNI"], q(28.9, low=28.55), OPEN)
+    c5 = lambda *r: {"m5": [{"t": datetime(2026, 12, 8, a, b, tzinfo=P.NY), "h": x, "l": y} for a, b, x, y in r]}   # noqa: E731
+    h = add("MGNI trade under the stop after the entry", TR["MGNI"], {**q(28.9, low=28.55), **c5((9, 35, 30, 28.4), (10, 20, 29.5, 28.55))}, OPEN)
+    add("MGNI target after the entry", TR["MGNI"], {**q(34.5, high=34.95), **c5((9, 40, 34.95, 30), (10, 20, 34.85, 34.2))}, OPEN)
+    add("stop raised today: only prices after the raise", {**TR["MGNI"], "initial_stop": 28.61, "stop": 30.0, "stop_set_at_iso": "2026-12-08T23:10:00+08:00"}, {**q(31.0, low=29.5), **c5((9, 50, 31, 29.5), (10, 15, 31, 30.4))}, OPEN)
     add("MGNI hit carried", TR["MGNI"], q(29.4, low=29.3), LATER, [h])
     add("MGNI hit not carried on a raised stop", {**TR["MGNI"], "stop": 28.0}, q(29.4, low=29.3), LATER, [h])
     u = add("DIS under the close stop intraday", TR["DIS"], q(114.8, low=114.5), OPEN)

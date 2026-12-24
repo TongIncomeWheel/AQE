@@ -58,7 +58,7 @@ signal candle's close (the push; the record scores from it), `price_now` the las
 
 The status file has ONE push feed, `pushes`:
 `{session_date, items[{id, kind, at, text, ticker, new}], new[ids], by_kind, sent_ids}`. Kinds: `go`, `held_book` (`held.py` alert ids),
-`premarket` (`premarket-<session>`), `alarm` (`alarm-list-`, `alarm-bars-`, `alarm-held-`, `alarm-late-`). Every `text` is under 200 characters.
+`premarket` (`premarket-<session>`), `correction` (`fix-<the corrected alert's id>`, from `corrections.json` beside `paper.json`: `{"items": [{"corrects", "session", "text", "at_iso", "ticker", "by"}]}`), `alarm` (`alarm-corrections-`, `alarm-list-`, `alarm-bars-`, `alarm-held-`, `alarm-late-`). Every `text` is under 200 characters.
 An id is pushed once, ever. The alerts session sends `pushes.new`.
 
 The three id lists and what each holds (they are meant to differ):
