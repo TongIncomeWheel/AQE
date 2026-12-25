@@ -182,3 +182,25 @@ def test_a_check_after_the_close_is_processed_adds_no_signal(monkeypatch):
     assert after["items"] == [] and after["new"] == [] and after["status"] == "OK" and set(bars) == {"AAA", "BBB"}
     kept, _ = monitor.signals_block(LIST, None, ph, OPEN, {**first, "session_date": "2026-12-18"}, set(), settled=True)
     assert kept["items"] == first["items"] and kept["new"] == []
+
+
+def test_christmas_is_closed_whatever_the_feed_calls_it_and_mondays_list_is_good(monkeypatch, tmp_path):
+    """25 Dec 2026: FMP sent Christmas as isClosed with no isFullyClosed; the desk ran as if open and Monday would have refused the 24 Dec list."""
+    from datetime import datetime as DT
+    rows = [{"date": "2026-12-25", "name": "Christmas", "isClosed": True, "adjCloseTime": None},
+            {"date": "2026-12-24", "isClosed": None, "isFullyClosed": False, "adjCloseTime": "13:00"},
+            {"date": "2026-12-30", "name": "a day of mourning the desk does not know", "isClosed": True},
+            {"date": "2027-01-01", "isFullyClosed": False}]
+    p = tmp_path / "el.json"
+    p.write_text(json.dumps({"status": "OK", "session": "2026-12-24", "names": []}), encoding="utf-8")
+    for feed in (rows, [], None):   # the feed as sent, empty, and not answering
+        monkeypatch.setattr(monitor, "_get", lambda *_a, **_k: feed)
+        h = monitor.load_holidays()
+        assert monitor.market_phase(DT(2026, 12, 25, 13, 30, tzinfo=monitor.NY), h)["phase"] == "closed"
+        assert monitor.market_phase(DT(2026, 12, 24, 12, 59, tzinfo=monitor.NY), h)["phase"] == "open"
+        assert monitor.market_phase(DT(2026, 12, 24, 13, 1, tzinfo=monitor.NY), h)["phase"] != "open"
+        assert monitor.market_phase(DT(2027, 1, 1, 10, 0, tzinfo=monitor.NY), h)["phase"] == "closed"
+        assert monitor.prev_session("2026-12-28", h) == "2026-12-24"
+        assert monitor.load_list(p, "2026-12-28", h)[1] is None
+    monkeypatch.setattr(monitor, "_get", lambda *_a, **_k: rows)
+    assert monitor.load_holidays()["2026-12-30"]["closed"]

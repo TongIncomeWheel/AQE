@@ -292,3 +292,27 @@ def test_trail_rule_suggests_only_and_raises_only():
     assert t["stop"] == 48.0 and "your call, nothing moves it" in m["sentence"]
     m2 = P.mark_trade({**t, "stop": 50.10, "initial_stop": 48.0}, {"price": 52.1, "high": 52.3, "low": 50.4, "date": "2026-12-09", "prev_close": 50.5, "bars": bars}, ctx, [], 620.0)
     assert m2["trail"]["suggest"] is None and "already at or above" in m2["trail"]["text"]
+
+
+def test_a_stop_raised_after_the_close_is_not_hit_by_that_days_low():
+    """U, 25 Dec 2026: the stop went from 50.47 to 51.60 at 10:55 SGT, after the 24 Dec close; that day's low, 51.29, had come before it."""
+    u = {"id": "U-1", "ticker": "U", "shares": 272, "entry": 51.57, "entered_at_iso": "2026-12-24T02:45:25+08:00", "initial_stop": 50.47, "stop": 51.60,
+         "stop_set_at_iso": "2026-12-25T10:55:27+08:00", "stop_on": "trade", "status": "open"}
+    thu = {"price": 53.49, "high": 53.6, "low": 51.29, "date": "2026-12-24", "prev_close": 51.38,
+           "bars": [{"d": "2026-12-23", "h": 52.0, "l": 50.6, "c": 51.38}, {"d": "2026-12-24", "h": 53.6, "l": 51.29, "c": 53.49}]}
+    for phase in ("closed", "premarket"):
+        assert P.mark_trade(u, thu, {"phase": phase, "at": "Mon 28 Dec 21:00 SGT", "at_iso": "2026-12-28T21:00:00+08:00"})["stop_state"] == "OK"
+    # a false hit an earlier check wrote is not carried into Monday
+    bad = {"id": "U-1", "stop": 51.60, "stop_on": "trade", "state": "open", "stop_state": "HIT", "marked_at_iso": "2026-12-25T10:56:00+08:00",
+           "stop_hit": {"on": "2026-12-24", "price": 51.29, "at": "Fri 25 Dec 10:55 SGT"}}
+    mon = {"price": 53.0, "high": 53.6, "low": 52.4, "date": "2026-12-28", "prev_close": 53.49}
+    ctx = {"phase": "open", "at": "Mon 28 Dec 22:35 SGT", "at_iso": "2026-12-28T22:35:00+08:00"}
+    assert P.mark_trade(u, mon, ctx, [bad])["stop_state"] == "OK"
+    # a real trade under it on Monday is still a hit
+    m = P.mark_trade(u, {**mon, "low": 51.40}, ctx, [bad])
+    assert m["stop_state"] == "HIT" and m["stop_hit"]["on"] == "2026-12-28"
+    # a stop on a close, raised after a close under it: that close does not count, the next one does
+    a = {**u, "stop": 54.0, "stop_on": "close"}
+    assert P.mark_trade(a, {**mon, "price": 54.5}, ctx)["stop_state"] == "OK"
+    tue = {**mon, "date": "2026-12-29", "price": 54.5, "prev_close": 53.0}
+    assert P.mark_trade(a, tue, {**ctx, "at_iso": "2026-12-29T22:35:00+08:00"})["stop_state"] == "HIT_CLOSE"
