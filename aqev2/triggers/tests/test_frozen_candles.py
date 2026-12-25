@@ -142,6 +142,31 @@ def test_a_go_that_comes_back_over_its_level_while_fresh_is_sent_with_the_live_p
     assert a["go"] == 0 and b["go"] == 1 and b["items"][0]["price_now"] == 713.9
 
 
+RBRK = {"status": "OK", "session": "2026-12-22", "names": [{"ticker": "RBRK", "breaks": [{"name": "yesterday's high", "level": 142.78, "cite": "c"}], "range": 9.0, "ema50": 130.0, "avg_vol": 1e6,
+        "line": 142.78, "buy": 142.78, "tactics": ["break"], "supports": []}]}
+RROWS = [row("09:30", 140.5, 141.0, 139.75, 140.2), row("12:25", 142.385, 142.7237, 142.1177, 142.3505), row("12:30", 142.685, 143.0648, 142.3773, 143.0648)]
+R2 = RROWS + [row("12:35", 143.11, 143.25, 142.5701, 142.92)]
+
+
+def test_a_go_held_back_on_a_dip_is_sent_when_the_next_candle_holds_above_the_level(monkeypatch):
+    """RBRK, 24 Dec: 142.64 for a moment at the 12:40 check, then a second candle closed above 142.78 and it traded 142.84. It must be sent, once."""
+    store = {}
+    a = _px(monkeypatch, RROWS, at(12, 40), None, store, 142.64, RBRK)
+    assert a["go"] == 0 and a["items"] == []
+    b = _px(monkeypatch, R2, at(12, 46), a, store, 142.84, RBRK)
+    gos = [x for x in b["items"] if x["go"]]
+    assert [(x["bar"], x["price"], x["price_now"]) for x in gos] == [("12:35", 142.92, 142.84)]
+    c = _px(monkeypatch, R2 + [row("12:40", 142.9, 143.4, 142.8, 143.3), row("12:45", 143.3, 143.5, 142.9, 143.2)], at(12, 56), b, store, 143.2, RBRK)
+    assert c["go"] == 1 and c["new"] == []                                    # one GO for the level, never a second
+
+
+def test_a_go_held_back_twice_is_still_not_sent_under_its_level(monkeypatch):
+    store = {}
+    a = _px(monkeypatch, RROWS, at(12, 40), None, store, 142.64, RBRK)
+    b = _px(monkeypatch, R2, at(12, 46), a, store, 142.60, RBRK)
+    assert b["go"] == 0
+
+
 def test_a_corrected_go_is_no_go_any_more_and_its_level_stays_spent(monkeypatch):
     a, _ = check(monkeypatch, zs(283.27), at(9, 45), None, {}, quote=283.27)
     i = a["items"][0]["id"]

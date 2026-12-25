@@ -321,8 +321,8 @@ def signals_block(el: dict | None, why: str | None, ph: dict, now: datetime, pre
     quick = lambda e, **k: TC.read(e, bars_of[e["ticker"]], ses, seen, weather, open_px=opens.get(e["ticker"]), given=given, now_t=now, **k)   # noqa: E731
     ask = []
     for e in todo if ph["phase"] == "open" else []:   # a live price only for a name about to give a GO (or whose newest candle took it back)
-        f = {}
-        if any(x["go"] for x in quick(e, fell=f)) or f:
+        f = dict(fell)
+        if any(x["go"] for x in quick(e, fell=f)) or any(i.startswith(f"sig-{e['ticker']}-") for i in f):
             ask.append(e["ticker"])
     live_px = live_prices(ask, ses, now)
     for e in todo:

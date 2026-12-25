@@ -336,6 +336,11 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                     S["mode"] = "armed"
                 elif b["c"] > L and has_room(b["c"], low, rng):
                     hits.append((lv, "break", b["c"], S, False, "room"))
+            elif S["mode"] == "held":   # a GO held back because the price dipped under the level at the check: the next candle that closes above it is the next attempt
+                if b["c"] < L:
+                    S["mode"] = "armed"
+                elif b["c"] > L:
+                    hits.append((lv, "break", b["c"], S, False, "held"))
             elif S["mode"] == "done" and b["c"] < L:   # closed back under after a signal: a later re-cross is the next attempt (pushed only if the level has not given its GO)
                 S["mode"], S["n"] = "armed", S["n"] + 1
         for lv in sup:
@@ -349,6 +354,11 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
                     S["mode"] = "armed"
                 elif b["c"] > L and b["c"] > vwap and has_room(b["c"], low, rng):
                     hits.append((lv, "take-back", b["c"], S, False, "room"))
+            elif S["mode"] == "held":
+                if b["c"] < L:
+                    S["mode"] = "armed"
+                elif b["c"] > L and b["c"] > vwap:
+                    hits.append((lv, "take-back", b["c"], S, False, "held"))
             elif S["mode"] == "done" and b["c"] < L:
                 S["mode"], S["n"] = "armed", S["n"] + 1
         bar_end = b["t"] + timedelta(minutes=5)
@@ -377,7 +387,10 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
             if ok and not old and given is not None and sid not in given and now < L:   # already back under its level: not a GO the PM can act on
                 if fell is not None:
                     fell[sid] = round(now, 2)
+                S["mode"], S["n"] = "held", n_now + 1
                 continue
+            if ok and old and sid in (fell or {}):   # held back on a dip and now too old itself: a newer candle above the level still gives the GO (RBRK 142.78, 24 Dec 2026)
+                S["mode"], S["n"] = "held", n_now + 1
             if ok and not old:
                 S["go_at"] = sgt_hm(bar_end)
             if sid in seen:
@@ -386,6 +399,7 @@ def read(entry: dict, bars: list, session: str, seen: set | None = None, weather
             at_now = tests(now, low, True, rng, ema50, lbuy) if not fail else []
             now_flag = next((x for x in at_now[1:] if not x["ok"]), None)
             notes = ([f"opened above {L:.2f}"] if opened else []) + (["the stop has room now: priced at this candle's close"] if back == "room" else
+                                                                       ["held above the level on the next candle: priced at its close"] if back == "held" else
                                                                        ["the low came back under the level, so the stop is usable now"] if back else [])
             go = ok and not old
             review = ok and old
