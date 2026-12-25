@@ -165,12 +165,17 @@ def gate_block(book: dict, wx_items: dict, lmb: dict | None, checked: str, live:
 
 def load_holidays() -> dict:
     """FMP's exchange holidays, with the desk's own calendar (common.py) under them: FMP's table ended on 27 Nov 2026 when this was
-    written (21 Dec 2026), so a day FMP does not list is read from common.HOLIDAYS and common.EARLY_CLOSES. FMP wins where it has the day."""
+    written (21 Dec 2026), so a day FMP does not list is read from common.HOLIDAYS and common.EARLY_CLOSES. FMP adds closed days and early
+    closes; it never opens a day the desk's calendar has closed (25 Dec 2026: FMP renamed its field, isFullyClosed to isClosed, on Christmas
+    alone, so the check ran as if the market were open and Monday's list would have read as a day old)."""
     import common as CM
     out = {d: {"closed": True, "close": None} for d in CM.HOLIDAYS}
     out.update({d: {"closed": False, "close": c} for d, c in CM.EARLY_CLOSES.items()})
     rows = _get("holidays-by-exchange?exchange=NASDAQ") or []
-    out.update({r["date"]: {"closed": bool(r.get("isFullyClosed")), "close": r.get("adjCloseTime")} for r in rows if r.get("date")})
+    for r in rows:
+        if r.get("date"):
+            own = out.get(r["date"]) or {}
+            out[r["date"]] = {"closed": bool(own.get("closed") or r.get("isFullyClosed") or r.get("isClosed")), "close": r.get("adjCloseTime") or own.get("close")}
     return out
 
 
