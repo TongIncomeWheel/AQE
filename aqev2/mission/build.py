@@ -1,14 +1,18 @@
-"""AQEv2 Mission control -- the data file for the mission-control page (PM, 10 Dec 2026).
+"""AQEv2 Mission control -- the data file behind the desk's Mission control views (PM, 10 Dec 2026; folded into the desk 25 Dec).
 
-    python3 aqev2/mission/build.py        (after build.py; reads aqev2/dist/*, writes aqev2/dist/mission/data.json)
+    python3 aqev2/mission/build.py        (run by build.py after the trigger book; reads aqev2/dist/*, writes aqev2/dist/mission.js)
 
-One file, three views plus the status strip:
-  hud        market call (house view), Weather, breadth, fear and greed, AIC counts, armed set, paper book (last monitor file)
+PM, 25 Dec 2026: "Fold it into the desk as planned". The separate Mission control artifact is retired. Its views live on the desk:
+  Money flow       -> Where the money is (#money-flow)       reads flow from this file, live from money_status.json
+  Signal engines   -> Triggers (#trig-engines)               reads the level tags from this file, live from the desk's monitor read
+  Committee board  -> AIC (#aic-board)                       reads aic.js directly (always the latest AIC run)
+  Status strip     -> top of the Dashboard                   reads the Dashboard's own sources; breadth from this file
+This file carries only what the page cannot work out itself:
+  breadth    share of the sector drill-down's stocks above their 50-day (the Dashboard strip); armed = armed.json counts at build
   flow       11 sector funds + the PM's special-watch baskets against the S&P 500 (last session / this week / 1 month / 3 months),
              strong-sector checks, top industries, strength leaders; live on the page from money_status.json (5-minute monitor)
   engines    every trigger level the monitor watches, tagged by the module that wrote it (the page joins it to the live
-             triggers_status.json), plus each module's measured record so far, always with its sample size
-  committee  the AIC run: every name's tally; the full voice-by-voice cases for the names that drew any ADVANCE vote or a HOLD
+             live monitor file), plus each module's measured record so far, always with its sample size
 Nothing here decides or sizes anything: readings and levels only. Nothing reads v1 files.
 """
 from __future__ import annotations
@@ -23,7 +27,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "aqev2" / "dist"
-OUT = DIST / "mission" / "data.json"
+OUT = DIST / "mission.js"
 SGT = ZoneInfo("Asia/Singapore")
 WATCH = [("Gaming", "Gambling"), ("Online betting", "Gambling Online"), ("Ad Tech", "Advertising Technology"), ("Cyber", "Cyber Security")]
 MODS = ["Daily Scan", "Entry Scanner", "TrendScan", "AIC", "Desk standard levels", "Market read", "Adhoc insights", "Weather"]
@@ -135,26 +139,13 @@ def main():
     engines = {"mods": MODS, "levels": lv, "status_snapshot": {k: (status or {}).get(k) for k in ("checked_at", "session_date", "items", "names", "summary", "log")},
                "record": rec, "pilot_sessions": len(logs)}
 
-    # ---- committee
-    voices = [{"id": v["id"], "name": v["name"], "lens": v.get("lens")} for v in aic["voices"]]
-    names, full = [], {}
-    for n in aic["names"]:
-        names.append({"t": n["ticker"], "name": n["name"], "sector": n.get("sector"), "v": n["verdict"], "c": n["counts"], "from": n.get("from")})
-        if n["verdict"] not in ("SKIP", "PASS") or (n["counts"].get("ADVANCE") or 0) > 0:
-            full[n["ticker"]] = {"setup": n.get("setup") or n.get("entry_setup"), "close": n.get("close"), "conv": n.get("avg_conviction"),
-                                 "stances": {vid: {"s": s.get("stance"), "f": s.get("first_stance"), "c": s.get("conviction"), "for": s.get("case_for"),
-                                                   "against": s.get("case_against"), "acts": s.get("acts_when"), "wrong": s.get("wrong_if")}
-                                             for vid, s in (n.get("stances") or {}).items()},
-                                 "challenges": [{"target": c.get("target"), "severity": c.get("severity"), "point": c.get("point"),
-                                                 "replies": [{"v": r.get("voice"), "r": r.get("reply"), "after": r.get("stance_after"), "a": r.get("answer")}
-                                                             for r in (c.get("replies") or [])]} for c in (n.get("challenges") or [])]}
-    committee = {"session": aic.get("session"), "sentence": aic.get("counts_sentence"), "voices": voices, "names": names, "full": full,
-                 "verdict": (aic.get("chair") or {}).get("verdict"), "qa": (aic.get("qa") or {}).get("note"), "need": (aic.get("rules") or {}).get("advance_need"), "pass_need": (aic.get("rules") or {}).get("pass_need")}
+    engines.pop("status_snapshot")   # the desk reads the live monitor file itself
 
-    out = {"built_at": datetime.now(SGT).strftime("%a %d %b %H:%M SGT"), "session": ses, "hud": hud, "flow": flow, "engines": engines, "committee": committee}
-    OUT.write_text(json.dumps(out, separators=(",", ":"), default=str), encoding="utf-8")
+    out = {"built_at": datetime.now(SGT).strftime("%a %d %b %H:%M SGT"), "session": ses, "breadth": hud["breadth"], "armed": hud["armed"],
+           "flow": {k: v for k, v in flow.items() if k != "money_snapshot"}, "engines": engines}
+    OUT.write_text("window.AQE_MISSION=" + json.dumps(out, separators=(",", ":"), default=str).replace("</", "<\\/") + ";\n", encoding="utf-8")
     print(f"mission data {ses}: {OUT.stat().st_size // 1024} KB · {len(sectors)} sectors, {len(themes)} watched groups, {len(lv)} levels, "
-          f"{len(names)} AIC names ({len(full)} with full cases) · live files: status {'OK' if status else 'MISSING'}, money {'OK' if money else 'MISSING'}")
+          f"live files: status {'OK' if status else 'MISSING'}, money {'OK' if money else 'MISSING'}")
 
 
 if __name__ == "__main__":

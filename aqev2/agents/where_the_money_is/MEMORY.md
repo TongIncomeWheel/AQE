@@ -117,3 +117,15 @@ Read `aqev2/agents/SHARED.md` first. Owns the tabs: **Summary, Sectors, Industry
   Technology was the best on the last day (+3.0%). Top themes on 5 days: Argentina, China EV, Data Storage, Optical
   Network Infra, Semis AI. The PM's 3-day numbers (SMH +10.4%, XLK +6.2%) include 17 Dec's session, not in the panel yet.
   Pre-existing failure on main, not ours: triggers test_book_buy_levels_come_from_two_places...
+
+## 25 Dec 2026: Mission control folded into the desk (PM: "Fold it into the desk as planned")
+- Separate artifact `d183b804-...` retired (runbook section 10 no longer publishes it; `aqev2/dist/mission/` removed from git).
+- Desk tabs: Money flow (`#money-flow`, this section), Signal engines (`#trig-engines`, Triggers), Committee board (`#aic-board`, AIC),
+  status strip on the Dashboard (`mcHud`). One canvas engine in index.html (`MC`, `mc*` functions, block "MISSION CONTROL ON THE DESK").
+- `aqev2/mission/build.py` now writes `dist/mission.js` (window.AQE_MISSION: breadth, armed counts at build, flow, engines levels/record);
+  build.py runs it after the trigger book; bundle.py packs it; the SHARED publish list has it. Live reads reuse TRM (money) and TRS (monitor).
+- Committee board reads AQE_AIC directly (every name keeps its cases). The strip uses dshBook (paper P&L = the risk card) and trArmCur
+  (armed = the Shortlist card): fixes the 16 Dec preview mismatch (+2.07R vs +0.3R).
+- Map labels fall back to their short forms when they would run off the canvas (measured). Stage grid 2fr:1fr; side panel grows, no clip.
+- First mission.js committed from the 24 Dec Mission control data (the cloud has no price file); the next build replaces it.
+- Open: the PM merges (new feature). Republish the pinned desk after the merge.

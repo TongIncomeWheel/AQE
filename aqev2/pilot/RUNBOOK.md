@@ -48,6 +48,7 @@ round 2, digest, chair, assemble). Lessons in `aqev2/agents/aic/MEMORY.md` (tell
 TZ=Asia/Singapore python3 aqev2/build.py      # the trigger book now has the AIC levels and the pilot names' levels; the Execution List gets the committee's ADVANCE names as committee picks
 python3 aqev2/pilot/watch.py list              # same rule, on the final book
 TZ=Asia/Singapore python3 aqev2/triggers/book.py
+python3 aqev2/mission/build.py                 # Money flow + Signal engines tabs: tags the final book's levels
 python3 aqev2/bundle.py
 git checkout -- aqev2/archive/cs_weekly/ aqev2/dist/cs_view.json aqev2/dist/cs_view.js   # the CS Weekly is the PM's, never rebuilt here
 ```
@@ -155,8 +156,8 @@ Commit, PR, merge, notify the PM with the headline. Then disable this scheduled 
 Runs where the artifact tools are. `git fetch origin main` and work on a clean checkout of it. If the pilot log for the newest
 closed session `D` is not on main yet, the routine is still running or failed: say which, and check once more an hour later.
 Otherwise: shortlist sync (section 2; the shortlist is a desk read and does not change tonight's Execution List); `python3 aqev2/pilot/watch.py arm` (prints the
-list), `python3 aqev2/bundle.py`, the checks of section 6, and publish to the desk artifact. Push one line to the PM.
-Then refresh Mission control (separate artifact, slug `d183b804-e29d-4ba6-aed3-01170188fe99`): `python3 aqev2/mission/build.py`,
-`node --check` its script, and `publish_files` (`index.html` and `data.json` from `aqev2/dist/mission/`) onto that slug.
-Its live view reads `triggers_status.json` and `money_status.json` from branch `triggers-data` by itself; the rebuild carries
-the new session's sectors, levels and AIC.
+list), `python3 aqev2/mission/build.py`, `python3 aqev2/bundle.py`, the checks of section 6, and publish to the desk artifact
+(`mission.js` is one of the desk's files). Push one line to the PM.
+Mission control is no longer a separate artifact (PM 25 Dec: "Fold it into the desk as planned"): its views are the desk's
+Money flow, Signal engines and Committee board tabs and the Dashboard's status strip. Do not publish to the old slug
+`d183b804-e29d-4ba6-aed3-01170188fe99`; it is retired.
