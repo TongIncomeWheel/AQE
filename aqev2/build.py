@@ -365,6 +365,11 @@ def main():
     r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "triggers", "book.py")], capture_output=True, text=True, timeout=5 * 60)
     tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
     print(f"  triggers    {'OK · ' if r.returncode == 0 else 'FAILED (page keeps the last book): '}{tail[:300]}")
+    # Mission control on the desk (aqev2/mission/build.py, PM 25 Dec: folded into the desk): money flow and the module tag of
+    # every level, for the Money flow and Signal engines tabs. After the trigger book, which it tags. LOUD: the tabs say so.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "aqev2", "mission", "build.py")], capture_output=True, text=True, timeout=5 * 60)
+    tail = (r.stdout.strip().splitlines() or [""])[0] if r.returncode == 0 else (r.stderr.strip().splitlines() or ["no output"])[-1]
+    print(f"  mission     {'OK · ' if r.returncode == 0 else 'FAILED (the tabs keep the last file): '}{tail[:300]}")
     import bundle  # aqev2/bundle.py: the one-file desk for the Claude app
     print(f"wrote {bundle.bundle()} (the whole desk in one file)")
 

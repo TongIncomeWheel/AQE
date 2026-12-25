@@ -65,3 +65,5 @@ About 23 quote calls + 3 news/calendar calls a refresh, one symbol a call, paced
 - BB stop moved from $10.40 to $10.75 (entry $10.764): 700 sh, GTC, same order. A hit now costs about $10 (0.02R), down from $255 (0.41R).
 - Lesson: the Tiger connector cannot cancel or amend this order. Its id (45592638845094910) is longer than a JSON number holds exactly, so the id is rounded and Tiger answers "order does not exist". Never guess nearby ids. Never place a second stop beside the live one: two sells of 700 could leave the account short. Ask the PM to modify the order in the Tiger app, then check it with get_open_orders.
 - The desk shows the new stop after the next Aegis Daily journal (05:30 SGT) and a rebuild.
+
+- 2026-12-25 — Mission control folded into the desk (PM). This section gained: the status strip under the title (mcHud): paper book from dshBook, armed from trArmCur, so it matches the cards. Code: index.html block "MISSION CONTROL ON THE DESK"; data: dist/mission.js (aqev2/mission/build.py); details in where_the_money_is/MEMORY.md.

@@ -14,6 +14,10 @@ in the page; they never change how the page loads.
 | | Daily market action | What moved: market action, sectors best to worst, theme movers, leadership |
 | | Adhoc insights | Guru updates a peer forwards, summarised by Claude, each marked agrees / adds / challenges against our read, plus food for consideration |
 | Where the money is | Summary, Sectors, Industry rank, Theme leaders | Claude's write-up plus top/bottom tables and charts |
+| | Money flow | Mission control map: the 11 sector funds and the four special-watch groups against the S&P 500 (last session, week, 1 and 3 months, today live) |
+| Triggers | Signal engines | Mission control map: every level the monitor watches, by the module that wrote it; confirmed, near and wrong-if counts live |
+| AIC | Committee board | Mission control map: one name at a time, the seven voices' votes, conviction, cases and QA challenges |
+| Dashboard | Status strip | One line of the desk under the Dashboard title (call, S&P 500, breadth, fear and greed, paper book, armed alerts, committee, money flow); each cell opens its tab |
 | Daily Scan | Daily Scan | The AQEv2 scan: set-up, rank, backtested odds and a plain reason for every stock, with Top picks (the playbook overlay) on top. Module `daily_scan/` (see its README) |
 | EV Finder | EV Finder | A peer's weekly growth list (bear / base / bull valuation, 3-year expected return, labels, Top 10 capped at 2 per sector), recalculated by AQEv2 on FMP + SEC data and shown in his format, with his own published list and the calibration beside it |
 | Journal | Journal | **Hidden** (PM 2026-11-30) until the PM asks for it back. Code kept: closed Aegis trades, win rate, P&L |
@@ -117,6 +121,20 @@ slow read) while money had moved into technology, chips and cyber security for t
 - **On the page:** Where the money is Summary (rotation line under the title, the 11-sector table after the strong
   tests) and Sectors (rotation line under the title; section 3 sectors, section 4 themes with the full list).
 - Tests: `python -m pytest aqev2/tests/test_money_leadership.py -q` (no network).
+
+## Mission control on the desk (every build; PM 25 Dec 2026)
+The separate Mission control page (10 Dec) is retired; the PM: "Fold it into the desk as planned". Its four parts sit where
+the PM agreed on 10 Dec: **Money flow** (Where the money is, `#money-flow`), **Signal engines** (Triggers, `#trig-engines`),
+**Committee board** (AIC, `#aic-board`) and the **status strip** at the top of the Dashboard.
+- **Builder:** `aqev2/mission/build.py` -> `dist/mission.js` (`window.AQE_MISSION`): sector and watched-group returns, breadth,
+  strong-sector checks, leading industries and strength leaders; every trigger level tagged with the module(s) that wrote it;
+  each module's measured record. Run by `build.py` after the trigger book. About 220 KB.
+- **Live:** no poller of its own. Money flow's "Today, live" reads the money file and Signal engines reads the monitor file
+  the Triggers section already loads every minute. The Committee board reads `aic.js` directly, so it is always the latest run
+  and keeps the seven cases for every name, skips included. The status strip reads the Dashboard's own sources, so its paper
+  book and armed count are the same numbers as the Dashboard's risk and shortlist cards.
+- **Rules:** every line, light and size encodes a number (written under each map); the map keeps a night ground in both themes;
+  reduced motion stops the animation. A missing file is LOUD on the tab. Readings only: no decision, no size.
 
 ## Claude's house view
 
