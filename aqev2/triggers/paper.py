@@ -321,7 +321,7 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
         b = next((b for b in sbars if b.get("l") is not None and b["l"] < stop), None)
         if b:
             hit = {"state": "HIT", "on": b["d"], "price": b["l"]}
-        elif lo is not None and lo < stop:
+        elif lo is not None and lo < stop and (not ss or not qd or qd >= ss):   # a stop raised after the close is not hit by that day's low (U, 25 Dec)
             hit = {"state": "HIT", "on": qd, "price": lo}
         elif px < stop:
             hit = {"state": "HIT", "on": qd, "price": px}
@@ -331,7 +331,7 @@ def mark_trade(t: dict, q: dict | None, ctx: dict, priors=None, r1: float | None
             hit = {"state": "HIT_CLOSE", "on": b["d"], "price": b["c"]}
         elif ctx.get("phase") in ("closed", "premarket") and px < stop:
             hit = {"state": "HIT_CLOSE", "on": qd, "price": px}
-        elif ctx.get("phase") == "open" and pc is not None and qd and es and qd > es and pc < stop:
+        elif ctx.get("phase") == "open" and pc is not None and qd and es and qd > max(es, ss or es) and pc < stop:
             hit = {"state": "HIT_CLOSE", "on": "the previous session", "price": pc}
     if hit is None:
         p = _prior(priors, lambda p: same_stop(p) and p.get("stop_state") in ("HIT", "HIT_CLOSE") and ok_on(p.get("stop_hit") or {}))
